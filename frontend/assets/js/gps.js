@@ -1431,7 +1431,14 @@ async function loadCases(preselectedCaseId = '') {
     const select = document.getElementById('proofCaseId');
     const result = await gpsApi(proofApiUrl);
 
-    allLoadedSummonCases = Array.isArray(result.data) ? result.data : [];
+    const rawCases = Array.isArray(result.data) ? result.data : [];
+    const seenCaseIds = new Set();
+    allLoadedSummonCases = rawCases.filter((item) => {
+        const cid = Number(item?.case_id || 0);
+        if (!cid || seenCaseIds.has(cid)) return false;
+        seenCaseIds.add(cid);
+        return true;
+    });
 
     if (select) {
         select.innerHTML =

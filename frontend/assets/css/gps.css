@@ -117,6 +117,9 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -775,8 +778,10 @@
 }
 .expanded-columns-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+    width: 100%;
+    min-width: 0;
 }
 
 /* Horizontal Stepper (Task 5) */
@@ -784,16 +789,20 @@
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    padding: 14px 16px;
+    padding: 14px 12px;
     margin-bottom: 12px;
     overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 .summon-stepper {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     position: relative;
-    min-width: 580px;
+    width: 100%;
+    min-width: 320px;
 }
 .summon-stepper::before {
     content: '';
@@ -1755,4 +1764,76 @@
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px 10px !important;
     }
+}
+
+/* Desktop Alignment & Anti-Overflow Guards for Proof of Service Table */
+@media (min-width: 961px) {
+    .agap-list-shell .proof-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+    .agap-list-shell .proof-table thead th:nth-child(1) { width: 44px; }
+    .agap-list-shell .proof-table thead th:nth-child(2) { width: 30%; }
+    .agap-list-shell .proof-table thead th:nth-child(3) { width: 17%; }
+    .agap-list-shell .proof-table thead th:nth-child(4) { width: 17%; }
+    .agap-list-shell .proof-table thead th:nth-child(5) { width: 17%; }
+    .agap-list-shell .proof-table thead th:nth-child(6) { width: 19%; }
+}
+
+@media (max-width: 1120px) {
+    .expanded-columns-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.agap-list-shell .proof-table .agap-rec-id-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    white-space: normal;
+    min-width: 0;
+    width: 100%;
+}
+
+.agap-list-shell .proof-table .agap-rec-id-wrap > div {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.agap-list-shell .proof-table .case-row-subtitle {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.agap-list-shell .proof-table .agap-person-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+
+.agap-list-shell .proof-table .service-status-dual {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.expanded-inline-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.delivery-card-body {
+    min-width: 0;
+}
+
+.delivery-card-header > div {
+    min-width: 0;
 }

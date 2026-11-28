@@ -908,4 +908,111 @@ class CaseTransmittal
             'punong_barangay_name' => $pbName,
         ];
     }
+
+    /**
+     * Lists all resolved/eligible cases for the Court & DILG Transmittals hub.
+     */
+    public function listTransmittalQueue(?int $officerId = null): array
+    {
+        $sql = "
+            SELECT DISTINCT
+                c.case_id,
+                c.case_number,
+                c.case_type,
+                c.case_status,
+                c.docket_date,
+                co.complaint_id,
+                co.complaint_number,
+                co.complaint_title
+            FROM cases c
+            INNER JOIN complaints co ON co.complaint_id = c.complaint_id
+            WHERE c.deleted_at IS NULL
+              AND co.deleted_at IS NULL
+              AND (
+                  EXISTS (
+                      SELECT 1 FROM case_transmittals ct
+                      WHERE ct.case_id = c.case_id
+                        AND ct.superseded_at IS NULL
+                        AND ct.status <> 'Cancelled'
+                  )
+                  OR EXISTS (
+                      SELECT 1 FROM cfa_records cf
+                      WHERE cf.case_id = c.case_id
+                  )
+                  OR EXISTS (
+                      SELECT 1 FROM settlements s
+                      WHERE s.case_id = c.case_id
+                        AND s.settlement_status = 'Signed and Attested'
+                        AND COALESCE(s.repudiation_status, 'None') <> 'Repudiated'
+                  )
+                  OR EXISTS (
+                      SELECT 1 FROM arbitration_records ar
+                      WHERE ar.case_id = c.case_id
+                        AND COALESCE(ar.award_status, '') IN ('Issued', 'Finalized')
+                  )
+              )
+            ORDER BY c.case_id DESC
+        ";
+        $caseRows = $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        if (!$caseRows) {
+            return [];
+        }
+
+        $complaintIds = array_values(array_unique(array_filter(array_map(
+            static fn (array $r): int => (int) ($r['complaint_id'] ?? 0),
+            $caseRows
+        ))));
+        $partyMap = [];
+        if ($complaintIds) {
+            $placeholders = implode(',', array_fill(0, count($complaintIds), '?'));
+            $pStmt = $this->conn->prepare("
+                SELECT cp.complaint_id, cp.party_type, r.first_name, r.middle_name, r.last_name
+                FROM complaint_parties cp
+                INNER JOIN residents r ON r.resident_id = cp.resident_id
+                WHERE cp.complaint_id IN ($placeholders)
+                  AND cp.party_type IN ('Complainant', 'Respondent')
+                ORDER BY cp.party_id ASC
+            ");
+            $pStmt->execute($complaintIds);
+            foreach ($pStmt->fetchAll(PDO::FETCH_ASSOC) as $pRow) {
+                $cid = (int) $pRow['complaint_id'];
+                $fullName = trim(implode(' ', array_filter([
+                    trim((string) ($pRow['first_name'] ?? '')),
+                    trim((string) ($pRow['middle_name'] ?? '')),
+                    trim((string) ($pRow['last_name'] ?? '')),
+                ])));
+                if ($fullName !== '') {
+                    $partyMap[$cid][$pRow['party_type']][] = $fullName;
+                }
+            }
+        }
+
+        $items = [];
+        foreach ($caseRows as $row) {
+            $caseId = (int) $row['case_id'];
+            $transmittal = $this->createOrGetTransmittal($caseId, $officerId);
+            if (!$transmittal) {
+                continue;
+            }
+            $cid = (int) $row['complaint_id'];
+            $compNames = implode(', ', $partyMap[$cid]['Complainant'] ?? []);
+            $respNames = implode(', ', $partyMap[$cid]['Respondent'] ?? []);
+
+            $items[] = [
+                'case_id' => $caseId,
+                'case_number' => (string) ($row['case_number'] ?? ('Case #' . $caseId)),
+                'case_type' => (string) ($row['case_type'] ?? ''),
+                'case_status' => (string) ($row['case_status'] ?? ''),
+                'docket_date' => (string) ($row['docket_date'] ?? ''),
+                'complaint_id' => $cid,
+                'complaint_number' => (string) ($row['complaint_number'] ?? ''),
+                'complaint_title' => (string) ($row['complaint_title'] ?? ''),
+                'complainant_names' => $compNames ?: 'Not recorded',
+                'respondent_names' => $respNames ?: 'Not recorded',
+                'transmittal' => $transmittal,
+            ];
+        }
+
+        return $items;
+    }
 }

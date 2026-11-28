@@ -193,11 +193,17 @@ class ProofOfService
                 SELECT h1.*
                 FROM hearings h1
                 INNER JOIN (
-                    SELECT case_id, MIN(hearing_date) AS min_date
-                    FROM hearings
-                    WHERE status = 'Scheduled'
-                    GROUP BY case_id
-                ) h2 ON h1.case_id = h2.case_id AND h1.hearing_date = h2.min_date
+                    SELECT h_min.case_id, MAX(h_min.hearing_id) AS picked_hearing_id
+                    FROM hearings h_min
+                    INNER JOIN (
+                        SELECT case_id, MIN(hearing_date) AS min_date
+                        FROM hearings
+                        WHERE status = 'Scheduled'
+                        GROUP BY case_id
+                    ) hd ON hd.case_id = h_min.case_id AND hd.min_date = h_min.hearing_date
+                    WHERE h_min.status = 'Scheduled'
+                    GROUP BY h_min.case_id
+                ) h2 ON h1.hearing_id = h2.picked_hearing_id
             ) h ON h.case_id = c.case_id
             WHERE c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'DISMISSED_BARRED')
             ORDER BY 

@@ -21,7 +21,7 @@ function value(string $key, string $default = ''): string { return trim((string)
 function h(?string $value): string { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function dateLabel(?string $value): string { return $value ? date('M. j, Y', strtotime($value)) : ''; }
 function cleanYear(): int { $year = filter_var($_GET['year'] ?? date('Y'), FILTER_VALIDATE_INT); return ($year && $year >= 2000 && $year <= 2100) ? $year : (int) date('Y'); }
-function officialType(): string { $type = value('report_type'); return in_array($type, ['certificate', 'monitoring', 'form8', 'form6'], true) ? $type : 'certificate'; }
+function officialType(): string { $type = value('report_type') ?: value('type'); return in_array($type, ['certificate', 'monitoring', 'form8', 'form6'], true) ? $type : 'certificate'; }
 
 $type = officialType();
 $year = cleanYear();
