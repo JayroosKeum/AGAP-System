@@ -905,7 +905,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                             <?php endif; ?>
                         <?php endif; ?>
                         <a id="cdProofServiceLink" href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft">
-                            <span>Proof of Service</span>
+                            <span><?php echo $roleId === 2 ? 'Summons &amp; Service Log' : 'Proof of Service'; ?></span>
                         </a>
                         <?php if (!$isLuponReadOnly): ?>
                             <button type="button" id="openPendingCloseBtn" class="cd-btn-rose" onclick="openPendingCloseModal()" title="Request complainant-verified Pending Close"<?php echo $canRequestPendingClose ? '' : ' style="display:none;"'; ?>>
@@ -1727,7 +1727,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Paghahatid ng Paanyaya at Paunawa sa Magkabilang Panig na may GPS at Proof of Service.</p>
                 </div>
                 <a href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="border-color:#93c5fd; color:#0284c7 !important;">
-                    <span>Buksan ang Buong Proof of Service &#8599;</span>
+                    <span><?php echo $roleId === 2 ? 'Buksan ang Summons &amp; Service Log &#8599;' : 'Buksan ang Buong Proof of Service &#8599;'; ?></span>
                 </a>
             </div>
             <?php if ($preparation || $preparationFlash): ?>

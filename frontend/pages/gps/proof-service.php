@@ -93,9 +93,13 @@ window.AGAP_SETTINGS = <?php echo json_encode([
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
                             <h1>Summons</h1>
-                            <span class="agap-stage-pill">Service of Notice</span>
+                            <span class="agap-stage-pill"><?php echo $roleId === 2 ? 'Service Monitoring' : 'Service of Notice'; ?></span>
                         </div>
-                        <p class="agap-list-subtitle">Manage summons and notice delivery, record Officers' Returns, and review service progress for each case.</p>
+                        <p class="agap-list-subtitle">
+                            <?php echo $roleId === 2
+                                ? 'Monitor summons and notice delivery progress, inspect Summons Server returns, and issue retry or replacement notices.'
+                                : 'Manage summons and notice delivery, record Officers\' Returns, and review service progress for each case.'; ?>
+                        </p>
                     </div>
                 </div>
 
@@ -176,7 +180,11 @@ window.AGAP_SETTINGS = <?php echo json_encode([
                 </div>
 
                 <div class="agap-list-meta">
-                    <span id="summonListSummary">Click any case row to expand party returns and record service attempts.</span>
+                    <span id="summonListSummary">
+                        <?php echo $roleId === 2
+                            ? 'Click any case row to view delivery attempts, inspect uploaded proofs, and issue retry notices.'
+                            : 'Click any case row to expand party returns and record service attempts.'; ?>
+                    </span>
                 </div>
 
                 <!-- Unified Expandable Case Table Workspace -->
@@ -274,6 +282,7 @@ window.AGAP_SETTINGS = <?php echo json_encode([
     </div>
 </div>
 
+<?php if ($roleId !== 2): ?>
 <!-- Task 6: Modern Slide-in Officer's Return Drawer & Responsive Modal -->
 <div id="officerReturnDrawerOverlay" class="proof-drawer-overlay proof-modal-overlay" onclick="closeOfficerReturnModal()" aria-hidden="true"></div>
 <div id="officerReturnModal" class="proof-drawer" role="dialog" aria-modal="true" aria-labelledby="officerReturnModalTitle">
@@ -421,6 +430,7 @@ window.AGAP_SETTINGS = <?php echo json_encode([
         </div>
     </form>
 </div>
+<?php endif; ?>
 
 <script src="../../assets/js/gps.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/gps.js'); ?>"></script>
 <?php include '../../layouts/footer.php'; ?>

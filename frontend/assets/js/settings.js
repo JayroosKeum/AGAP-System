@@ -323,69 +323,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // 7. Test SMS Modal & Sender
-    window.openTestSmsModal = function() {
-        document.getElementById('modalTestSms')?.classList.add('open');
-    };
-
-    window.closeTestSmsModal = function() {
-        document.getElementById('modalTestSms')?.classList.remove('open');
-    };
-
-    window.submitTestSms = async function() {
-        const recipient = document.getElementById('testSmsRecipient')?.value || '';
-        const message = document.getElementById('testSmsMessage')?.value || '';
-        const provider = document.getElementById('selectSmsProvider')?.value || 'Semaphore';
-        const apiKey = document.getElementById('inputSmsApiKey')?.value || '';
-        if (recipient.trim() && window.AgapFieldValidator && !window.AgapFieldValidator.isValidPhone(recipient)) {
-            alert('Enter a valid Philippine mobile number (e.g. 09171234567).');
-            document.getElementById('testSmsRecipient')?.focus();
-            return;
-        }
-
-        if (!recipient) {
-            alert('Please enter a recipient mobile number.');
-            return;
-        }
-
-        const btn = document.getElementById('btnSendTestSms');
-        if (btn) {
-            btn.disabled = true;
-            btn.textContent = 'Sending...';
-        }
-
-        try {
-            const res = await fetch('../../../backend/api/settings/test-sms.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': csrfToken
-                },
-                body: JSON.stringify({
-                    provider: provider,
-                    sms_api_key: apiKey,
-                    recipient: recipient,
-                    message: message
-                })
-            });
-
-            const data = await res.json();
-            if (data.success) {
-                showToast(data.message, 'success');
-                closeTestSmsModal();
-            } else {
-                showToast(data.message, 'error');
-            }
-        } catch (err) {
-            showToast('Failed to dispatch test SMS: ' + err.message, 'error');
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = 'Send Test SMS';
-            }
-        }
-    };
-
     // 8. Categories CRUD Modals & Handlers
     window.openCategoryModal = function(catData = null) {
         document.getElementById('catModalId').value = catData ? (catData.category_id || '') : '';

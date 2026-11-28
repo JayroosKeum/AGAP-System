@@ -337,7 +337,7 @@
             <span id="kpDocFooterSpecLabel">2-Panel Split-Screen Live Editor (50% Inputs + 50% Legal/A4 Paper Preview) &bull; Real-Time DOM Sync</span>
             <div style="display: flex; gap: 8px; align-items: center;">
                 <a href="../gps/proof-service.php" id="btnKpDocProceedOfficerLog" class="btn-create" style="display: none; font-size: 0.8rem; padding: 6px 14px; background: #0284c7; border-color: #0284c7; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; align-items: center; gap: 5px;">
-                    Proceed to Officer's Log / Proof of Service &rarr;
+                    <?php echo ((int) ($_SESSION['role_id'] ?? 0) === 2) ? 'Open Summons &amp; Service Log &rarr;' : 'Proceed to Officer\'s Log / Proof of Service &rarr;'; ?>
                 </a>
                 <button type="button" class="btn-secondary" onclick="closeKpDocumentPreviewModal()" style="font-size: 0.8rem; padding: 5px 14px; background: #334155; color: #f8fafc; border-color: #475569;">
                     Close Editor

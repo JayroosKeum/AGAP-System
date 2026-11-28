@@ -111,11 +111,15 @@ $dashboardLink = match (true) {
             <details class="nav-group"<?php echo $isGroupActive(['gps', 'reports']) ? ' open' : ''; ?> data-nav-group="operations">
                 <summary>Operations</summary>
                 <div class="nav-group-links">
-                    <a href="../gps/proof-service.php"<?php echo $isActive(['proof-service.php'], 'gps'); ?> title="Proof of service">
+                    <?php
+                    $isClerkNav = ($roleId === 2 || $roleName === 'Lupon Clerk');
+                    $serviceNavLabel = $isClerkNav ? 'Summons & Service Log' : 'Proof of service';
+                    ?>
+                    <a href="../gps/proof-service.php"<?php echo $isActive(['proof-service.php'], 'gps'); ?> title="<?php echo htmlspecialchars($serviceNavLabel, ENT_QUOTES, 'UTF-8'); ?>">
                         <span class="nav-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path><path d="m9 10 2 2 4-4"></path></svg>
                         </span>
-                        <span class="nav-link-label">Proof of service</span>
+                        <span class="nav-link-label"><?php echo htmlspecialchars($serviceNavLabel, ENT_QUOTES, 'UTF-8'); ?></span>
                     </a>
                     <?php if (in_array($roleId, [1, 2], true) || in_array($roleName, ['Administrator', 'Lupon Clerk'], true)): ?>
                         <a href="../reports/report-list.php"<?php echo $isActive(['report-list.php'], 'reports'); ?> title="LTIA &amp; DILG Reports">

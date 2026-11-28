@@ -1,5 +1,9 @@
 const proofApiUrl = '../../../backend/api/gps/proof-service.php';
 
+function isClerkMonitorOnly() {
+    return Number(window.AGAP_USER_ROLE_ID || window.AGAP_SETTINGS?.user_role_id || 0) === 2;
+}
+
 function escapeGpsHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -768,7 +772,7 @@ async function renderExpandedCaseView(caseId) {
                                     <a href="../../../backend/api/documents/kp-form.php?document_id=${Number(notice.document_id)}" target="_blank" rel="noopener">Preview notice</a>
                                     <a href="../../../backend/api/documents/kp-form.php?document_id=${Number(notice.document_id)}&amp;pdf=1" target="_blank" rel="noopener">Open printable PDF</a>
                                     ${notice.proof_file_path ? `<a href="../../../${escapeGpsHtml(notice.proof_file_path)}" target="_blank" rel="noopener">View proof</a>` : ''}
-                                    ${isReadOnly ? '' : `<button type="button" class="btn-log-return" data-replacement-return="${Number(notice.delivery_id)}">${notice.delivery_status === 'Pending' ? 'Log return' : 'Edit return'}</button>`}
+                                    ${(isReadOnly || isClerkMonitorOnly()) ? '' : `<button type="button" class="btn-log-return" data-replacement-return="${Number(notice.delivery_id)}">${notice.delivery_status === 'Pending' ? 'Log return' : 'Edit return'}</button>`}
                                     ${(!isReadOnly && notice.can_retry) ? `<button type="button" class="btn-create" data-replacement-retry="${Number(notice.delivery_id)}" style="font-size: 0.78rem; padding: 5px 10px;">Retry delivery (Attempt ${usedAttempts + 1}/${maxAttempts})</button>` : ''}
                                 </div>
                             </li>
@@ -1230,7 +1234,7 @@ async function renderExpandedCaseView(caseId) {
                     </div>
 
                     <div class="delivery-card-footer" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
-                        ${targetCompAttemptForReturn ? `
+                        ${(!isClerkMonitorOnly() && targetCompAttemptForReturn) ? `
                             <button type="button" class="btn-log-return" style="font-size: 0.82rem; padding: 6px 12px;" onclick="openOfficerReturnModal(
                                 'Complainant',
                                 ${compResidentId},
@@ -1292,7 +1296,7 @@ async function renderExpandedCaseView(caseId) {
                     </div>
 
                     <div class="delivery-card-footer" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
-                        ${targetRespAttemptForReturn ? `
+                        ${(!isClerkMonitorOnly() && targetRespAttemptForReturn) ? `
                             <button type="button" class="btn-log-return" style="font-size: 0.82rem; padding: 6px 12px;" onclick="openOfficerReturnModal(
                                 'Respondent',
                                 ${respResidentId},
@@ -1555,16 +1559,19 @@ function buildSingleAttemptCardHtml(att, totalAttempts, collapsedCount, latestNu
         statusBadge = `<span class="service-result-badge badge-warning" style="font-size: 0.72rem; padding: 2px 8px;">Pending Service</span>`;
     }
 
+    const clerkReadOnly = isClerkMonitorOnly();
     const collapsedHeaderHtml = collapsedCount > 0 ? `
         <div class="collapsed-history-bar">
             <div class="collapsed-history-info">
                 <span class="collapsed-history-dot"></span>
                 <span><strong>${collapsedCount} older attempt${collapsedCount > 1 ? 's' : ''} collapsed</strong> &middot; Tap any node circle above</span>
             </div>
+            ${clerkReadOnly ? '' : `
             <button type="button" class="btn-history-drawer-pill" onclick="handleStepperNodeClick(${Number(caseId)}, '${partyType}', ${attNum}, true)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                 History Drawer (${totalAttempts})
             </button>
+            `}
         </div>
     ` : '';
 
@@ -1578,9 +1585,11 @@ function buildSingleAttemptCardHtml(att, totalAttempts, collapsedCount, latestNu
                 </div>
                 <div style="display: inline-flex; align-items: center; gap: 6px;">
                     ${statusBadge}
+                    ${clerkReadOnly ? '' : `
                     <button type="button" class="btn-Attempt-inspect-inline" onclick="handleStepperNodeClick(${Number(caseId)}, '${partyType}', ${attNum}, true)" title="Open in Off-Canvas Drawer">
                         ${att.is_pending ? 'Log Return' : 'Inspect / Edit'} &rarr;
                     </button>
+                    `}
                 </div>
             </div>
             <div class="compact-attempt-grid">
@@ -1654,7 +1663,7 @@ function handleStepperNodeClick(caseId, partyType, attemptNumber, openDrawer = t
     }
 
     // 3. Open or sync the Single Off-Canvas Drawer for inspecting / editing this attempt and viewing collapsed history
-    if (openDrawer) {
+    if (openDrawer && !isClerkMonitorOnly()) {
         const resIdVal = Number(att.resident_id || stateObj.residentId) || 0;
         const deliveryId = Number(att.delivery_id);
         const attDelivId = (Number.isSafeInteger(deliveryId) && deliveryId > 0) ? deliveryId : null;
@@ -2175,7 +2184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await toggleExpandCase(targetCase.case_id);
             }
 
-            if (shouldOpenReturn) {
+            if (shouldOpenReturn && !isClerkMonitorOnly()) {
                 setTimeout(() => {
                     const activeHearing = window.activeExpandedHearingData || {};
                     if (activeHearing.replacement_notices?.length) return;

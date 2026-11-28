@@ -43,12 +43,7 @@ class SettingsController
             }
         }
 
-        if (!empty($maskedSettings['sms_api_key'])) {
-            $len = strlen($maskedSettings['sms_api_key']);
-            $maskedSettings['sms_api_key_masked'] = substr($maskedSettings['sms_api_key'], 0, 4) . str_repeat('•', max(0, $len - 8)) . substr($maskedSettings['sms_api_key'], -4);
-        } else {
-            $maskedSettings['sms_api_key_masked'] = '';
-        }
+        unset($maskedSettings['sms_api_key'], $maskedSettings['sms_provider'], $maskedSettings['sms_sender_name'], $maskedSettings['sms_paanyaya_template'], $maskedSettings['sms_hearing_template']);
 
         return [
             'success' => true,
@@ -152,8 +147,7 @@ class SettingsController
             'jurisdiction_auto_referral_notice', 'default_map_latitude', 'default_map_longitude',
             'default_map_zoom', 'document_paper_size', 'auto_serve_complainant_notice',
             'kp_header_title', 'kp_lgu_header', 'gemini_model', 'ai_narrative_refinement_enabled',
-            'ai_ocr_processing_enabled', 'ai_case_summaries_enabled', 'sms_provider',
-            'sms_sender_name', 'sms_paanyaya_template', 'sms_hearing_template',
+            'ai_ocr_processing_enabled', 'ai_case_summaries_enabled',
             'map_tile_provider'
         ];
         foreach ($miscKeys as $k) {
@@ -165,9 +159,6 @@ class SettingsController
         // API keys (only update if not empty and not masked placeholder)
         if (!empty($data['gemini_api_key']) && !str_contains($data['gemini_api_key'], '••••')) {
             $toUpdate['gemini_api_key'] = trim((string)$data['gemini_api_key']);
-        }
-        if (!empty($data['sms_api_key']) && !str_contains($data['sms_api_key'], '••••')) {
-            $toUpdate['sms_api_key'] = trim((string)$data['sms_api_key']);
         }
 
         // JSON fields (Holidays, Working days, Mediation slots, Puroks)
@@ -367,63 +358,6 @@ class SettingsController
             'message' => $lastError,
             'latency_ms' => $lastLatency
         ];
-    }
-
-    /**
-     * Tests SMS Gateway connection.
-     */
-    public function testSmsGateway(string $provider, ?string $apiKey, string $recipient, string $message): array
-    {
-        $key = trim((string)$apiKey);
-        if ($key === '' || str_contains($key, '••••')) {
-            $key = (string)$this->model->get('sms_api_key', '');
-        }
-
-        $recipient = trim($recipient);
-        if ($recipient === '') {
-            return ['success' => false, 'message' => 'Recipient mobile number is required.'];
-        }
-
-        if ($provider === 'Disabled') {
-            return ['success' => false, 'message' => 'SMS Gateway provider is currently set to Disabled.'];
-        }
-
-        if ($key === '') {
-            return ['success' => false, 'message' => 'SMS Gateway API key/token is missing.'];
-        }
-
-        $senderName = (string)$this->model->get('sms_sender_name', 'BRGY_TUMANA');
-
-        if ($provider === 'Semaphore') {
-            $ch = curl_init('https://api.semaphore.co/api/v4/messages');
-            $data = [
-                'apikey' => $key,
-                'number' => $recipient,
-                'message' => $message ?: 'AGAP System test dispatch from Barangay Tumana.',
-                'sendername' => $senderName
-            ];
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
-            curl_setopt($ch, CURLOPT_TIMEOUT, 12);
-
-            $res = curl_exec($ch);
-            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $err = curl_error($ch);
-            @curl_close($ch);
-
-            if ($err) {
-                return ['success' => false, 'message' => "SMS dispatch failed: {$err}"];
-            }
-
-            if ($code === 200) {
-                return ['success' => true, 'message' => "Test SMS sent successfully via Semaphore to {$recipient}."];
-            }
-
-            return ['success' => false, 'message' => "Semaphore returned HTTP {$code}: " . substr($res, 0, 200)];
-        }
-
-        return ['success' => false, 'message' => "Provider '{$provider}' test protocol not configured."];
     }
 
     /**

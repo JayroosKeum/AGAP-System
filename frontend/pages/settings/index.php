@@ -680,52 +680,6 @@ include '../../layouts/header.php';
                                         </div>
                                     </div>
                                 </div>
-
-                                <div class="settings-card">
-                                    <div class="settings-card-header">
-                                        <div>
-                                            <h3 class="settings-card-title">📱 SMS Gateway Service (Citizen Alerts)</h3>
-                                            <p class="settings-card-subtitle">Automated outbound SMS notifications for hearings, summons, and Paanyaya invitations.</p>
-                                        </div>
-                                        <div>
-                                            <button type="button" class="btn-secondary btn-sm" onclick="openTestSmsModal()">
-                                                📤 Send Test SMS
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="settings-card-body">
-                                        <div class="form-grid-3">
-                                            <div class="form-group">
-                                                <label class="form-label">Gateway Provider</label>
-                                                <select id="selectSmsProvider" name="sms_provider" class="form-control">
-                                                    <option value="Semaphore" <?php echo ($settings['sms_provider'] ?? 'Semaphore') === 'Semaphore' ? 'selected' : ''; ?>>Semaphore (Philippines)</option>
-                                                    <option value="Twilio" <?php echo ($settings['sms_provider'] ?? '') === 'Twilio' ? 'selected' : ''; ?>>Twilio</option>
-                                                    <option value="Disabled" <?php echo ($settings['sms_provider'] ?? '') === 'Disabled' ? 'selected' : ''; ?>>Disabled</option>
-                                                </select>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="form-label">SMS API Key / Auth Token</label>
-                                                <input type="password" id="inputSmsApiKey" name="sms_api_key" class="form-control" value="<?php echo htmlspecialchars($settings['sms_api_key_masked'] ?? ''); ?>" placeholder="Enter API Key to update">
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="form-label">Sender Name (Alphanumeric)</label>
-                                                <input type="text" name="sms_sender_name" class="form-control" maxlength="20" pattern="[A-Za-z0-9_ -]{1,20}" value="<?php echo htmlspecialchars($settings['sms_sender_name'] ?? 'BRGY_TUMANA'); ?>">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group" style="margin-top: 14px;">
-                                            <label class="form-label">Paanyaya Invitation SMS Template</label>
-                                            <textarea name="sms_paanyaya_template" class="form-control"><?php echo htmlspecialchars($settings['sms_paanyaya_template'] ?? ''); ?></textarea>
-                                            <div class="form-help">Variables available: <code>{case_number}</code>, <code>{date}</code>, <code>{time}</code>, <code>{venue}</code>.</div>
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label class="form-label">Hearing Notice SMS Template</label>
-                                            <textarea name="sms_hearing_template" class="form-control"><?php echo htmlspecialchars($settings['sms_hearing_template'] ?? ''); ?></textarea>
-                                            <div class="form-help">Variables available: <code>{case_number}</code>, <code>{date}</code>, <code>{time}</code>, <code>{venue}</code>.</div>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
 
                             <!-- ===================================================================
@@ -1186,33 +1140,6 @@ include '../../layouts/header.php';
         <div class="settings-modal-footer">
             <button type="button" class="btn-secondary" onclick="closeHolidayModal()">Cancel</button>
             <button type="button" class="btn-primary" onclick="submitHolidayForm()">Add Holiday</button>
-        </div>
-    </div>
-</div>
-
-<!-- =========================================================================
-     MODAL 3: TEST SMS GATEWAY
-     ========================================================================= -->
-<div class="settings-modal-overlay" id="modalTestSms">
-    <div class="settings-modal">
-        <div class="settings-modal-header">
-            <h3 class="settings-modal-title">📤 Send Test SMS Dispatch</h3>
-            <button type="button" class="settings-modal-close" onclick="closeTestSmsModal()">&times;</button>
-        </div>
-        <div class="settings-modal-body">
-            <div class="form-group">
-                <label class="form-label">Recipient Mobile Number <span class="required">*</span></label>
-                <input type="tel" id="testSmsRecipient" class="form-control" maxlength="20" data-validate="phone" placeholder="e.g. 09171234567" required>
-                <div class="form-help">Enter an 11-digit mobile number for immediate SMS dispatch.</div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Message Content</label>
-                <textarea id="testSmsMessage" class="form-control">AGAP System: Ito ay isang pagsubok na mensahe mula sa Lupong Tagapamayapa ng Barangay Tumana.</textarea>
-            </div>
-        </div>
-        <div class="settings-modal-footer">
-            <button type="button" class="btn-secondary" onclick="closeTestSmsModal()">Cancel</button>
-            <button type="button" class="btn-primary" id="btnSendTestSms" onclick="submitTestSms()">Send Test SMS</button>
         </div>
     </div>
 </div>
