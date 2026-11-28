@@ -61,24 +61,107 @@ include '../../layouts/header.php';
             <div id="activeLisoList" class="active-liso-list" aria-live="polite">Checking available Lupon Members…</div>
         </section>
 
-        <section class="paanyaya-preparation" id="clerkPaanyayaPreparation" aria-labelledby="paanyaya-queue-title">
-            <h2 id="paanyaya-queue-title">Paanyaya next actions</h2>
-            <?php if ($paanyayaQueueUnavailable): ?>
-                <p>The Paanyaya queue is currently unavailable.</p>
-            <?php elseif (!$paanyayaQueue): ?>
-                <p>No complaints are waiting for Paanyaya action.</p>
-            <?php else: ?>
-                <ul class="paanyaya-prep-list">
-                    <?php foreach ($paanyayaQueue as $intake): ?>
-                        <li>
-                            <a href="../complaints/complaint-details.php?id=<?= (int) $intake['complaint_id'] ?>#<?= htmlspecialchars($intake['target_section']) ?>">
-                                <strong><?= htmlspecialchars($intake['intake_reference'] ?: 'Intake #' . $intake['complaint_id']) ?></strong>
-                                <?= htmlspecialchars($intake['complaint_title']) ?>
-                                <?php if ((int) $intake['invitation_number'] === 2): ?> · Second Paanyaya<?php endif; ?>
-                            </a>
-                            <span class="paanyaya-prep-status">
-                                <?= htmlspecialchars($intake['next_action']) ?>
+        <?php
+        $queueActionCount = 0;
+        $queueWaitingCount = 0;
+        foreach ($paanyayaQueue as $qRow) {
+            if (!empty($qRow['awaiting_server'])) {
+                $queueWaitingCount++;
+            } else {
+                $queueActionCount++;
+            }
+        }
+        ?>
+        <section class="paanyaya-preparation paanyaya-queue-card" id="clerkPaanyayaPreparation" aria-labelledby="paanyaya-queue-title">
+            <div class="paanyaya-queue-header">
+                <div class="paanyaya-queue-heading">
+                    <p class="liso-availability-eyebrow">Stage 0 &middot; Pre-Docket Workflow</p>
+                    <div class="paanyaya-queue-title-row">
+                        <h2 id="paanyaya-queue-title">Paanyaya next actions</h2>
+                        <span class="paanyaya-queue-count-pill"><?= count($paanyayaQueue) ?> total</span>
+                    </div>
+                    <p class="paanyaya-queue-subtitle">Pre-mediation invitations, server deliveries, and dialogue follow-ups requiring tracking.</p>
+                </div>
+                <?php if (!$paanyayaQueueUnavailable && $paanyayaQueue): ?>
+                    <div class="paanyaya-queue-summary-pills" aria-label="Paanyaya queue summary">
+                        <?php if ($queueActionCount > 0): ?>
+                            <span class="pq-summary-pill is-action">
+                                <span class="pq-dot" aria-hidden="true"></span>
+                                <?= $queueActionCount ?> Action Needed
                             </span>
+                        <?php endif; ?>
+                        <?php if ($queueWaitingCount > 0): ?>
+                            <span class="pq-summary-pill is-waiting">
+                                <span class="pq-dot" aria-hidden="true"></span>
+                                <?= $queueWaitingCount ?> Awaiting Server
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($paanyayaQueueUnavailable): ?>
+                <div class="paanyaya-queue-empty is-error" role="alert">
+                    The Paanyaya queue is currently unavailable. Please refresh or check database connectivity.
+                </div>
+            <?php elseif (!$paanyayaQueue): ?>
+                <div class="paanyaya-queue-empty">
+                    <span class="pq-empty-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <strong>All caught up</strong>
+                        <span>No complaints are currently waiting for Paanyaya preparation or follow-up.</span>
+                    </div>
+                </div>
+            <?php else: ?>
+                <ul class="paanyaya-queue-list">
+                    <?php foreach ($paanyayaQueue as $intake):
+                        $actionText = (string) ($intake['next_action'] ?? 'Pending');
+                        $isWaiting = !empty($intake['awaiting_server']);
+                        $isUrgent = !$isWaiting && (
+                            str_contains($actionText, 'expired')
+                            || str_contains($actionText, 'Reschedule')
+                            || str_contains($actionText, 'Retry')
+                        );
+                        $toneClass = $isUrgent ? 'is-urgent' : ($isWaiting ? 'is-waiting' : 'is-ready');
+                        $invNum = (int) ($intake['invitation_number'] ?? 1);
+                        $refText = (string) ($intake['intake_reference'] ?: ('Intake #' . (int) $intake['complaint_id']));
+                        $apptRaw = (string) ($intake['appointment_at'] ?? '');
+                        $apptLabel = '';
+                        if ($apptRaw !== '') {
+                            $apptTs = strtotime($apptRaw);
+                            if ($apptTs !== false) {
+                                $apptLabel = date('M j, Y · g:i A', $apptTs);
+                            }
+                        }
+                        $href = '../complaints/complaint-details.php?id=' . (int) $intake['complaint_id'] . '#' . htmlspecialchars((string) $intake['target_section'], ENT_QUOTES, 'UTF-8');
+                    ?>
+                        <li class="paanyaya-queue-item <?= $toneClass ?>">
+                            <a href="<?= $href ?>" class="paanyaya-queue-link">
+                                <div class="pq-main">
+                                    <div class="pq-meta-row">
+                                        <span class="pq-ref-badge"><?= htmlspecialchars($refText, ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="pq-stage-badge <?= $invNum === 2 ? 'is-second' : '' ?>">
+                                            <?= $invNum === 2 ? '2nd Paanyaya' : '1st Paanyaya' ?>
+                                        </span>
+                                        <?php if ($apptLabel !== ''): ?>
+                                            <span class="pq-appt-meta<?= !empty($intake['appointment_passed']) && !$isWaiting && ($intake['service_outcome'] ?? '') !== 'Delivered' ? ' is-overdue' : '' ?>">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                                <?= htmlspecialchars($apptLabel, ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="pq-title">
+                                        <?= htmlspecialchars((string) ($intake['complaint_title'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                    </div>
+                                </div>
+                                <div class="pq-action-wrap">
+                                    <span class="pq-action-pill <?= $toneClass ?>">
+                                        <span class="pq-dot" aria-hidden="true"></span>
+                                        <span><?= htmlspecialchars($actionText, ENT_QUOTES, 'UTF-8') ?></span>
+                                        <svg class="pq-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                                    </span>
+                                </div>
+                            </a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
