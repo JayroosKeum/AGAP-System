@@ -1034,6 +1034,42 @@ include '../../layouts/header.php';
     color: #334155 !important;
     margin-bottom: 6px !important;
 }
+
+/* Five-field intake surface. The full case wizard remains available below for
+   supporting evidence, classification, and staff-only verification. */
+.five-field-intake {
+    background:#fff; border:1px solid #dbe3ee; border-radius:14px; padding:22px;
+    margin-bottom:18px; box-shadow:0 8px 24px rgba(15,23,42,.06);
+}
+.five-field-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; }
+.five-field-head h2 { margin:0; font-size:1.08rem; color:#0f172a; }
+.five-field-head p { margin:5px 0 0; font-size:.82rem; color:#64748b; }
+.identity-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0 14px; }
+.identity-mode-card { display:flex; gap:9px; align-items:flex-start; border:1px solid #cbd5e1; border-radius:10px; padding:11px; cursor:pointer; background:#f8fafc; }
+.identity-mode-card:has(input:checked) { border-color:#2563eb; background:#eff6ff; box-shadow:0 0 0 2px rgba(37,99,235,.1); }
+.identity-mode-card strong { display:block; font-size:.83rem; color:#0f172a; }
+.identity-mode-card small { display:block; color:#64748b; font-size:.74rem; margin-top:2px; line-height:1.35; }
+.resident-summary-banner { padding:11px 13px; border-radius:9px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:.8rem; line-height:1.45; margin-bottom:16px; }
+.five-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.five-field-item { min-width:0; }
+.five-field-item.full { grid-column:1/-1; }
+.five-field-item label { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:6px; color:#1e293b; font-weight:700; font-size:.82rem; }
+.five-field-item input[type="text"], .five-field-item input[type="datetime-local"], .five-field-item textarea { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:10px 11px; font:inherit; color:#0f172a; background:#fff; box-sizing:border-box; }
+.five-field-item textarea { min-height:118px; resize:vertical; }
+.five-field-intake .location-map-pinbox { display:none; }
+.five-field-intake .location-map-pinbox.is-open { display:block; }
+.five-field-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.five-field-inline .same-address { margin-left:auto; font-size:.75rem; font-weight:500; color:#475569; }
+.five-field-actions { display:flex; justify-content:space-between; gap:10px; align-items:center; border-top:1px solid #e2e8f0; padding-top:14px; margin-top:16px; flex-wrap:wrap; }
+.five-helper-btn { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:8px 11px; color:#334155; cursor:pointer; font-weight:700; font-size:.78rem; }
+.five-primary-btn { border:0; background:#2563eb; color:#fff; border-radius:8px; padding:10px 16px; cursor:pointer; font-weight:800; }
+.five-ai-state { color:#2563eb; font-size:.74rem; font-weight:700; }
+.intake-advanced-details { border:1px solid #dbe3ee; border-radius:12px; background:#f8fafc; overflow:hidden; }
+.intake-advanced-details > summary { cursor:pointer; list-style:none; padding:13px 16px; font-weight:800; color:#334155; }
+.intake-advanced-details > summary::after { content:' +'; float:right; color:#2563eb; }
+.intake-advanced-details[open] > summary::after { content:' −'; }
+.intake-advanced-details .wizard-layout-container { padding:0 12px 12px; }
+@media (max-width:760px) { .five-field-grid,.identity-mode-grid { grid-template-columns:1fr; } .five-field-head { display:block; } }
 </style>
 
 <div class="dashboard-layout">
@@ -1117,6 +1153,83 @@ include '../../layouts/header.php';
                 <input type="hidden" name="is_draft" id="complaintIsDraftInput" value="0">
                 <input type="hidden" name="bypass_office_hours" value="1">
                 <input type="hidden" name="escalated_from_paanyaya_id" value="<?php echo htmlspecialchars((string)($old['escalated_from_paanyaya_id'] ?? ($escalatePaanyaya['paanyaya_id'] ?? ''))); ?>">
+
+                <?php
+                $intakeProfile = $residents[0] ?? [];
+                $intakeResidentName = trim((string)($old['complainant_name'] ?? implode(' ', array_filter([
+                    $old['complainant_first_name'] ?? '', $old['complainant_middle_name'] ?? '', $old['complainant_last_name'] ?? ''
+                ]))));
+                $intakeResidentId = (int)($old['complainant_resident_id'] ?? ($intakeProfile['resident_id'] ?? 0));
+                $intakeHandle = $intakeResidentId > 0 ? sprintf('RES-TMN-%05d', $intakeResidentId) : 'Reference assigned after submission';
+                $intakeContact = trim((string)($old['complainant_contact_no'] ?? ($intakeProfile['contact_no'] ?? '')));
+                $intakeAddress = trim((string)($old['complainant_address'] ?? ($intakeProfile['address'] ?? '')));
+                ?>
+                <section class="five-field-intake" aria-labelledby="fiveFieldTitle">
+                    <div class="five-field-head">
+                        <div>
+                            <h2 id="fiveFieldTitle"><?= $isResidentPortal ? 'Online Grievance / Complaint Submission' : 'Walk-in Grievance / Complaint Intake' ?></h2>
+                            <p>Complete the five essential incident details. AI assistance and precise map pinning remain available.</p>
+                        </div>
+                        <span class="five-ai-state" id="fiveAiState">AI assistance available</span>
+                    </div>
+
+                    <div style="font-size:.76rem;color:#475569;">Identity Status at Submission</div>
+                    <div class="identity-mode-grid" role="radiogroup" aria-label="Identity status at submission">
+                        <label class="identity-mode-card">
+                            <input type="radio" name="identity_submission_mode" value="Registered" checked>
+                            <span><strong>With Registered Account</strong><small>BPSO screens online, then LISO meets the complainant in person.</small></span>
+                        </label>
+                        <label class="identity-mode-card">
+                            <input type="radio" name="identity_submission_mode" value="Withheld">
+                            <span><strong>Unverified / Identity Withheld</strong><small>Receives a reference number but cannot be forwarded to LISO until verified.</small></span>
+                        </label>
+                    </div>
+                    <div class="resident-summary-banner" id="fiveResidentSummary">
+                        <strong><?= $intakeResidentName !== '' ? htmlspecialchars($intakeResidentName) : 'Walk-in resident details pending' ?></strong>
+                        · <?= htmlspecialchars($intakeHandle) ?>
+                        <?= $intakeContact !== '' ? ' · ' . htmlspecialchars($intakeContact) : '' ?>
+                        <?= $intakeAddress !== '' ? ' · ' . htmlspecialchars($intakeAddress) : '' ?>
+                    </div>
+
+                    <div class="five-field-grid">
+                        <div class="five-field-item">
+                            <label for="fiveRespondentName">1. Respondent Name <span class="required-mark">*</span></label>
+                            <input type="text" id="fiveRespondentName" autocomplete="name" required value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="e.g., Juan Dela Cruz">
+                        </div>
+                        <div class="five-field-item">
+                            <label for="fiveRespondentAddress">2. Respondent Address <span class="required-mark">*</span></label>
+                            <input type="text" id="fiveRespondentAddress" required value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="e.g., Block 3 Lot 8, Purok 2, Tumana">
+                        </div>
+                        <div class="five-field-item">
+                            <div class="five-field-inline">
+                                <label for="fiveIncidentPlace">3. Where did it happen? <span class="required-mark">*</span></label>
+                                <label class="same-address"><input type="checkbox" id="fiveSameAddress"> Same as Respondent's Address</label>
+                            </div>
+                            <input type="text" id="fiveIncidentPlace" required value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="e.g., In front of Tumana Market">
+                        </div>
+                        <div class="five-field-item">
+                            <label for="fiveIncidentDateTime">4. Date &amp; Time of Incident <span style="font-weight:500;color:#64748b;">(Optional if unknown)</span></label>
+                            <input type="datetime-local" id="fiveIncidentDateTime" max="<?= date('Y-m-d\TH:i') ?>" value="<?= htmlspecialchars((string)($old['incident_datetime'] ?? '')) ?>">
+                        </div>
+                        <div class="five-field-item full">
+                            <label for="fiveNarrative">5. Narrative (What happened?) <span class="required-mark">*</span></label>
+                            <textarea id="fiveNarrative" required maxlength="15000" placeholder="Describe what happened in chronological order..."><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
+                            <div class="five-field-inline" style="margin-top:8px;">
+                                <button type="button" class="five-helper-btn" id="fiveEnhanceNarrative">Enhance with AI</button>
+                                <button type="button" class="five-helper-btn" id="fiveToggleMap">Open Precise Map Pinning</button>
+                                <span class="five-ai-state" id="fiveSyncStatus" aria-live="polite"></span>
+                            </div>
+                            <div id="fiveMapMount" style="margin-top:10px;"></div>
+                        </div>
+                    </div>
+                    <div class="five-field-actions">
+                        <button type="button" class="five-helper-btn" id="fiveExampleFill">Try Example: Unpaid Debt</button>
+                        <button type="button" class="five-primary-btn" id="fiveContinue">Continue to Verification &amp; Submit →</button>
+                    </div>
+                </section>
+
+                <details class="intake-advanced-details" id="intakeAdvancedDetails">
+                    <summary>Additional verification, classification, evidence, and review</summary>
 
                 <div class="wizard-layout-container" id="intakeLayoutContainer">
 
@@ -2338,6 +2451,8 @@ include '../../layouts/header.php';
                         </div><!-- /.wizard-card-container -->
                     </div><!-- /.wizard-main-col -->
                 </div><!-- /.wizard-layout-container -->
+
+                </details>
 
 
             </form>
@@ -4035,6 +4150,34 @@ document.addEventListener('DOMContentLoaded', () => {
             birth_unknown: document.getElementById('respBirthUnknown')?.value === '1'
         });
     }
+
+    // Bridge the concise five-field surface to the existing party-state
+    // validator. A respondent entered above becomes the primary respondent
+    // card automatically, but a later manual party edit always wins.
+    window.upsertFiveFieldRespondent = (fullName, address) => {
+        const cleanName = String(fullName || '').trim();
+        const cleanAddress = String(address || '').trim();
+        if (!cleanName || !cleanAddress) return;
+        if (respondentsList.length > 0 && !respondentsList[0]?.from_five_field) return;
+
+        const parts = cleanName.split(/\s+/).filter(Boolean);
+        const firstName = parts.length > 1 ? parts.slice(0, -1).join(' ') : (parts[0] || '');
+        const lastName = parts.length > 1 ? parts.at(-1) : (parts[0] || '');
+        const detectedPurok = typeof autoDetectPurokFromAddress === 'function'
+            ? (autoDetectPurokFromAddress(cleanAddress) || 'Purok 1')
+            : 'Purok 1';
+        respondentsList[0] = {
+            resident_id: '', first_name: firstName, middle_name: '', last_name: lastName,
+            suffix: '', birthdate: '', age: '', gender: '', civil_status: '', occupation: '',
+            contact_no: '', email: '', purok: detectedPurok, is_tenant: '0', address: cleanAddress,
+            home_latitude: null, home_longitude: null, is_minor: false,
+            guardian_name: '', guardian_relationship: '', guardian_contact: '', guardian_address: '',
+            contact_unknown: true, middle_unknown: true, birth_unknown: true,
+            kp_jurisdiction_exception: 0, from_five_field: true
+        };
+        syncHiddenPartyInputs();
+        renderParties();
+    };
 
     // Modal state variables
     let currentModalRole = 'complainant';
@@ -8143,6 +8286,108 @@ document.addEventListener('DOMContentLoaded', () => {
         renderEvidenceQueue();
         updateStep5ReviewSummary();
     });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const quick = {
+        name: document.getElementById('fiveRespondentName'),
+        address: document.getElementById('fiveRespondentAddress'),
+        place: document.getElementById('fiveIncidentPlace'),
+        datetime: document.getElementById('fiveIncidentDateTime'),
+        narrative: document.getElementById('fiveNarrative')
+    };
+    const canonical = {
+        name: document.getElementById('respondentName'),
+        first: document.getElementById('respondentFirstName'),
+        last: document.getElementById('respondentLastName'),
+        address: document.getElementById('respondentAddress'),
+        place: document.getElementById('incidentStreet'),
+        datetime: document.getElementById('incidentDateTime'),
+        narrative: document.getElementById('narrative'),
+        title: document.getElementById('complaintTitle')
+    };
+    const status = document.getElementById('fiveSyncStatus');
+
+    const syncFiveFields = () => {
+        if (canonical.name) canonical.name.value = quick.name?.value.trim() || '';
+        if (canonical.address) canonical.address.value = quick.address?.value.trim() || '';
+        if (canonical.place) canonical.place.value = quick.place?.value.trim() || '';
+        if (canonical.datetime && quick.datetime?.value) canonical.datetime.value = quick.datetime.value;
+        if (canonical.narrative) {
+            canonical.narrative.value = quick.narrative?.value.trim() || '';
+            canonical.narrative.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        const nameParts = (quick.name?.value || '').trim().split(/\s+/).filter(Boolean);
+        if (canonical.first) canonical.first.value = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : (nameParts[0] || '');
+        if (canonical.last) canonical.last.value = nameParts.length > 1 ? nameParts.at(-1) : (nameParts[0] || '');
+        window.upsertFiveFieldRespondent?.(quick.name?.value || '', quick.address?.value || '');
+        if (canonical.title && !canonical.title.value.trim() && quick.narrative?.value.trim()) {
+            canonical.title.value = quick.narrative.value.trim().replace(/\s+/g, ' ').slice(0, 120);
+            canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        if (status) status.textContent = 'Five essential details synced';
+    };
+
+    Object.values(quick).forEach((field) => field?.addEventListener('input', syncFiveFields));
+    document.getElementById('fiveSameAddress')?.addEventListener('change', (event) => {
+        if (event.target.checked && quick.place && quick.address) {
+            quick.place.value = quick.address.value;
+            quick.place.readOnly = true;
+        } else if (quick.place) {
+            quick.place.readOnly = false;
+        }
+        syncFiveFields();
+    });
+
+    document.getElementById('fiveExampleFill')?.addEventListener('click', () => {
+        if (quick.name) quick.name.value = 'Juan Dela Cruz';
+        if (quick.address) quick.address.value = 'Block 3 Lot 8, Purok 2, Tumana';
+        if (quick.place) quick.place.value = 'In front of Tumana Market, Sampaguita Street';
+        if (quick.narrative) quick.narrative.value = 'The respondent borrowed money and agreed to repay it on the stated date, but payment remains unpaid despite follow-up requests.';
+        syncFiveFields();
+    });
+
+    document.getElementById('fiveEnhanceNarrative')?.addEventListener('click', () => {
+        syncFiveFields();
+        document.querySelector('[data-enhance-narrative]')?.click();
+        document.getElementById('fiveAiState').textContent = 'AI review requested';
+    });
+
+    const mapPinbox = document.getElementById('locationMapPinbox');
+    const mapMount = document.getElementById('fiveMapMount');
+    if (mapPinbox && mapMount) mapMount.appendChild(mapPinbox);
+    document.getElementById('fiveToggleMap')?.addEventListener('click', () => {
+        document.getElementById('btnTogglePaperMap')?.click();
+        const open = mapPinbox?.classList.contains('is-open');
+        document.getElementById('fiveToggleMap').textContent = open ? 'Close Precise Map Pinning' : 'Open Precise Map Pinning';
+    });
+
+    document.getElementById('fiveContinue')?.addEventListener('click', () => {
+        const required = [quick.name, quick.address, quick.place, quick.narrative];
+        const missing = required.find((field) => !field?.value.trim());
+        if (missing) {
+            missing.focus();
+            missing.reportValidity?.();
+            return;
+        }
+        syncFiveFields();
+        const advanced = document.getElementById('intakeAdvancedDetails');
+        if (advanced) advanced.open = true;
+        document.getElementById('intakeLayoutContainer')?.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+
+    document.querySelectorAll('input[name="identity_submission_mode"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            const banner = document.getElementById('fiveResidentSummary');
+            if (!banner) return;
+            banner.style.background = radio.value === 'Withheld' && radio.checked ? '#fff7ed' : '#eff6ff';
+            banner.style.borderColor = radio.value === 'Withheld' && radio.checked ? '#fed7aa' : '#bfdbfe';
+        });
+    });
+
+    syncFiveFields();
 });
 </script>
 

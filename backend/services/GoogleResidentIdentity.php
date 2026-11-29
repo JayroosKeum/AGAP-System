@@ -66,6 +66,11 @@ final class GoogleResidentIdentity
             || !str_ends_with(strtolower($email), '@gmail.com')) {
             throw new DomainException('Sign in with a verified Gmail account.');
         }
-        return ['google_subject' => $subject, 'email' => strtolower($email)];
+        return [
+            'google_subject' => $subject,
+            'email' => strtolower($email),
+            'first_name' => trim((string) ($claims->given_name ?? '')),
+            'last_name' => trim((string) ($claims->family_name ?? '')),
+        ];
     }
 }

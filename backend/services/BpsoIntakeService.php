@@ -67,8 +67,13 @@ final class BpsoIntakeService
         }
 
         $normalizedAction = strtolower(trim($action));
-        if (!in_array($normalizedAction, ['endorse', 'request_info', 'reject'], true)) {
-            return ['success' => false, 'message' => 'Select a valid BPSO validation action (endorse, request_info, or reject).'];
+        if (!in_array($normalizedAction, ['classify', 'endorse', 'request_info', 'send_notice', 'reject'], true)) {
+            return ['success' => false, 'message' => 'Select a valid BPSO review action.'];
+        }
+
+        $concernType = ucfirst(strtolower(trim((string) ($payload['concern_type'] ?? ''))));
+        if ($concernType !== '' && !in_array($concernType, ['Complaint', 'Grievance'], true)) {
+            return ['success' => false, 'message' => 'Classify the concern as Complaint or Grievance.'];
         }
 
         $privateNotes = trim((string) ($payload['private_notes'] ?? $payload['bpso_private_notes'] ?? ''));
@@ -79,7 +84,7 @@ final class BpsoIntakeService
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                "SELECT c.complaint_id, c.intake_source, c.intake_reference, c.complaint_title,
+                "SELECT c.complaint_id, c.intake_source, c.concern_type, c.intake_reference, c.complaint_title,
                         c.bpso_status, c.bpso_blotter_no, c.status, c.screening_decision,
                         c.submitted_by, c.is_draft, c.routing_route, c.assigned_queue,
                         cs.case_id
@@ -104,6 +109,20 @@ final class BpsoIntakeService
                 throw new DomainException('This complaint is not awaiting BPSO validation.');
             }
 
+            if ($normalizedAction === 'classify') {
+                if ($concernType === '') {
+                    throw new DomainException('Choose Complaint or Grievance before saving the classification.');
+                }
+                $queue = $concernType === 'Complaint' ? 'BPSO_VALIDATION' : 'BPSO_GRIEVANCE';
+                $this->db->prepare('UPDATE complaints SET concern_type = ?, assigned_queue = ?, bpso_reviewed_by = ?, bpso_reviewed_at = NOW() WHERE complaint_id = ?')
+                    ->execute([$concernType, $queue, $actorUserId, $complaintId]);
+                $this->audit->logStrict($actorUserId, 'BPSO Classified Concern', 'Complaints', $complaintId, [
+                    'after' => ['concern_type' => $concernType, 'assigned_queue' => $queue],
+                ]);
+                $this->db->commit();
+                return ['success' => true, 'concern_type' => $concernType, 'message' => "Concern classified as {$concernType}."];
+            }
+
             if ($normalizedAction === 'endorse') {
                 $identityVerified = !empty($payload['identity_verified']) || !empty($payload['bpso_identity_verified']);
                 $detailsVerified = array_key_exists('details_verified', $payload) ? !empty($payload['details_verified']) : true;
@@ -117,6 +136,16 @@ final class BpsoIntakeService
                 }
                 if (!$respondentInTumana) {
                     throw new DomainException('Confirm that the respondent resides in Barangay Tumana. Complaints against non-Tumana respondents cannot be endorsed to LISO for KP proceedings—reject with walk-in/venue guidance instead.');
+                }
+                // Legacy API clients did not send a classification. Treat an
+                // unclassified endorsement as Complaint, while explicitly
+                // blocking records already classified as Grievance.
+                $effectiveConcernType = $concernType !== '' ? $concernType : (string) ($complaint['concern_type'] ?? 'Unclassified');
+                if ($effectiveConcernType === 'Unclassified') {
+                    $effectiveConcernType = 'Complaint';
+                }
+                if ($effectiveConcernType !== 'Complaint') {
+                    throw new DomainException('Only concerns classified as Complaint can be recorded and forwarded to LISO.');
                 }
 
                 $blotterNo = trim((string) ($payload['blotter_no'] ?? $payload['bpso_blotter_no'] ?? ''));
@@ -155,6 +184,7 @@ final class BpsoIntakeService
 
                 $updateSql = "UPDATE complaints
                     SET bpso_status = 'Endorsed to LISO',
+                        concern_type = 'Complaint',
                         bpso_blotter_no = ?,
                         bpso_respondent_in_tumana = 1,
                         bpso_identity_verified = 1,
@@ -226,14 +256,17 @@ final class BpsoIntakeService
                 ];
             }
 
-            if ($normalizedAction === 'request_info') {
+            if (in_array($normalizedAction, ['request_info', 'send_notice'], true)) {
                 if (empty($complaint['submitted_by'])) {
                     throw new DomainException('Clarification messages can only be sent to online resident accounts. Use Reject with walk-in instructions instead.');
                 }
                 $requestMessage = trim((string) ($payload['request_message'] ?? ''));
+                if ($requestMessage === '') {
+                    $requestMessage = trim((string) ($payload['notice_message'] ?? ''));
+                }
                 if ($requestMessage === '' || !ValidationService::maxLength($requestMessage, ComplaintInformationService::REQUEST_LIMIT)
                     || !ValidationService::text($requestMessage, true)) {
-                    throw new DomainException('Provide a clear clarification message for the complainant (up to 2,000 characters).');
+                    throw new DomainException('Provide a clear notice for the complainant (up to 2,000 characters).');
                 }
                 if (($complaint['bpso_status'] ?? '') === 'Needs Clarification') {
                     $pending = $this->db->prepare('SELECT responded_at FROM complaint_information_requests WHERE complaint_id = ? ORDER BY request_id DESC LIMIT 1');
@@ -249,24 +282,25 @@ final class BpsoIntakeService
                 $this->db->prepare(
                     "UPDATE complaints
                      SET bpso_status = 'Needs Clarification',
+                         concern_type = CASE WHEN ? IN ('Complaint','Grievance') THEN ? ELSE concern_type END,
                          bpso_private_notes = ?,
                          bpso_reviewed_by = ?,
                          bpso_reviewed_at = NOW(),
                          status = 'Needs Information',
                          screening_decision = 'Needs Information'
                      WHERE complaint_id = ?"
-                )->execute([$privateNotes !== '' ? $privateNotes : null, $actorUserId, $complaintId]);
+                )->execute([$concernType, $concernType, $privateNotes !== '' ? $privateNotes : null, $actorUserId, $complaintId]);
 
-                $this->audit->logStrict($actorUserId, 'BPSO Requested Clarification', 'Complaints', $complaintId, [
-                    'after' => ['bpso_status' => 'Needs Clarification'],
+                $this->audit->logStrict($actorUserId, 'BPSO Sent Resident Notice', 'Complaints', $complaintId, [
+                    'after' => ['bpso_status' => 'Needs Clarification', 'concern_type' => $concernType ?: ($complaint['concern_type'] ?? 'Unclassified')],
                 ]);
 
                 $this->db->commit();
                 $this->notifyResident(
                     (int) $complaint['submitted_by'],
                     $complaintId,
-                    'BPSO Requested Additional Information',
-                    'Your online complaint (' . ($complaint['intake_reference'] ?: '#' . $complaintId) . ') needs additional details before endorsement to LISO: ' . $requestMessage,
+                    'BPSO Notice and Blotter Status Update',
+                    'BPSO updated your submission (' . ($complaint['intake_reference'] ?: '#' . $complaintId) . '): ' . $requestMessage,
                     $actorUserId,
                     'warning'
                 );
@@ -274,7 +308,7 @@ final class BpsoIntakeService
                 return [
                     'success' => true,
                     'bpso_status' => 'Needs Clarification',
-                    'message' => 'Clarification request sent to the complainant\'s Resident Portal.',
+                    'message' => 'Notice sent to the Resident Portal and blotter status updated.',
                 ];
             }
 
@@ -392,7 +426,7 @@ final class BpsoIntakeService
 
     private function fetchQueueRows(string $whereClause, string $orderClause, int $limit): array
     {
-        $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_title, c.intake_source,
+        $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_title, c.intake_source, c.concern_type,
                        c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana,
                        c.bpso_identity_verified, c.bpso_rejection_reason, c.bpso_reviewed_at,
                        c.status, c.screening_decision, c.incident_purok, c.incident_location,

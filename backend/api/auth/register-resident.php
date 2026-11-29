@@ -35,5 +35,9 @@ if ($isQuickMode && !empty($_SESSION['user_id']) && ($_SESSION['role_name'] ?? '
 }
 
 $notice = !empty($result['google_verified']) ? 'email_verified' : 'registered';
+if (!empty($_SESSION['user_id']) && ($_SESSION['role_name'] ?? '') === 'Resident') {
+    header('Location: ../../../frontend/pages/complaints/complaint-create.php', true, 303);
+    exit;
+}
 header('Location: ../../../frontend/pages/resident/login.php?notice=' . $notice, true, 303);
 exit;

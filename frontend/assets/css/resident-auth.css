@@ -107,3 +107,111 @@
     .resident-auth-panel { padding: 36px 20px; }
     .resident-auth-intro { padding: 24px 20px; }
 }
+
+/* Compact resident sign-in layout using the portal's existing light palette. */
+.resident-login-page { background: #f5f8f5; color: var(--resident-deep); }
+.resident-login-page .resident-auth-shell {
+    background: #fff; border-color: #e1e9e3; border-radius: 12px;
+    box-shadow: 0 24px 70px rgba(29, 65, 55, .1); grid-template-columns: 42% 58%; margin: 10px auto;
+    max-width: 1100px; min-height: min(620px, calc(100vh - 20px)); width: calc(100% - 20px);
+}
+.resident-login-page .resident-auth-intro {
+    background: radial-gradient(circle at 100% 0, rgba(113, 164, 132, .22), transparent 38%), #eaf2ed; padding: 24px; gap: 28px;
+}
+.resident-login-page .resident-brand img { height: 30px; width: 30px; }
+.resident-login-page .resident-brand strong { font-size: 14px; letter-spacing: 0; }
+.resident-login-page .resident-brand small,
+.resident-login-page .resident-auth-support,
+.resident-login-page .resident-auth-intro h1 + p { color: #4e6861; }
+.resident-login-page .resident-eyebrow { color: var(--resident-green); margin-bottom: 7px; }
+.resident-login-page .resident-auth-intro h1 {
+    font-size: clamp(21px, 2.5vw, 29px); letter-spacing: -.035em; line-height: 1.18;
+}
+.resident-login-page .resident-auth-intro h1 span { color: var(--resident-green); }
+.resident-login-page .resident-auth-intro h1 + p { font-size: 12px; line-height: 1.55; margin-top: 10px; }
+.resident-login-page .resident-auth-panel { align-items: center; padding: 24px; }
+.resident-login-page .resident-auth-card { max-width: 100%; }
+.resident-login-page .resident-auth-card h2 { font-size: 19px; letter-spacing: -.025em; }
+.resident-login-page .resident-auth-lead {
+    border-bottom: 1px solid var(--resident-line); color: var(--resident-muted); font-size: 12px;
+    margin: 3px 0 16px; padding-bottom: 13px;
+}
+.resident-login-page .resident-field { margin-bottom: 14px; }
+.resident-login-page .resident-field label { color: #344d49; font-size: 11px; }
+.resident-login-page .resident-field label span { color: #b43e3e; }
+.resident-login-page .resident-field input {
+    background: #fff; border-color: var(--resident-line); color: var(--resident-deep); min-height: 36px;
+}
+.resident-login-page .resident-field input:focus { border-color: #5f9279; box-shadow: 0 0 0 3px rgba(68, 132, 99, .12); }
+.resident-login-page .resident-password-toggle { color: #3b6257; }
+.resident-login-page .resident-password-toggle:hover { background: #edf5ef; }
+.resident-login-page .resident-submit { background: var(--resident-deep); border-color: var(--resident-deep); min-height: 38px; }
+.resident-login-page .resident-submit:hover { background: #24544c; transform: none; }
+.resident-login-page .resident-switch,
+.resident-login-page .resident-staff-link { color: var(--resident-muted); }
+.resident-login-page .resident-switch a,
+.resident-login-page .resident-staff-link a,
+.resident-login-page .resident-terms-link button { color: var(--resident-green); }
+.resident-login-page .resident-auth-card > .resident-switch:last-of-type { border-top: 1px solid var(--resident-line); padding-top: 13px; }
+.resident-login-page .g_id_signin { min-height: 36px; }
+.resident-login-divider { align-items: center; color: var(--resident-muted); display: flex; font-size: 11px; gap: 12px; margin: 14px 0; }
+.resident-login-divider::before, .resident-login-divider::after { background: var(--resident-line); content: ''; flex: 1; height: 1px; }
+.resident-login-google .resident-field { margin-bottom: 0; }
+.resident-login-page button:focus-visible,
+.resident-login-page input:focus-visible { outline-color: #79a98d; }
+
+@media (max-width: 760px) {
+    .resident-login-page .resident-auth-shell { grid-template-columns: 1fr; margin: 0; min-height: 100vh; width: 100%; border-radius: 0; }
+    .resident-login-page .resident-auth-intro { min-height: 230px; padding: 24px; }
+    .resident-login-page .resident-auth-panel { padding: 28px 24px 38px; }
+}
+@media (max-width: 430px) {
+    .resident-login-page .resident-auth-intro { padding: 20px; }
+    .resident-login-page .resident-auth-panel { padding: 24px 20px 36px; }
+}
+
+/* Resident registration uses the same light, compact two-column format. */
+.resident-registration-page .resident-register-shell {
+    grid-template-columns: 42% 58%; max-width: 1100px; min-height: min(620px, calc(100vh - 20px));
+    margin: 10px auto; width: calc(100% - 20px);
+}
+.resident-registration-page .resident-auth-intro { padding: 24px; gap: 28px; }
+.resident-registration-page .resident-auth-intro h1 { font-size: clamp(21px, 2.5vw, 29px); letter-spacing: -.035em; line-height: 1.18; }
+.resident-registration-page .resident-auth-intro h1 + p { font-size: 12px; line-height: 1.55; margin-top: 10px; }
+.resident-registration-page .resident-auth-panel { padding: 24px; }
+.resident-registration-page .resident-register-card { max-width: 100%; }
+.resident-registration-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.resident-registration-heading h2 { font-size: 19px; letter-spacing: -.025em; }
+.resident-registration-heading .resident-eyebrow { margin-bottom: 7px; }
+.resident-registration-tabs { background: #edf4ef; border-radius: 8px; display: flex; gap: 3px; padding: 4px; }
+.resident-registration-tabs a { border-radius: 6px; color: #4e6861; font-size: 11px; padding: 7px 9px; text-decoration: none; white-space: nowrap; }
+.resident-registration-tabs a[aria-current="page"] { background: var(--resident-green); color: #fff; font-weight: 750; }
+.resident-registration-page .resident-auth-lead { border-bottom: 1px solid var(--resident-line); margin: 8px 0 16px; padding-bottom: 12px; }
+.resident-registration-note { background: #fff; border: 1px solid var(--resident-line); border-radius: 8px; display: grid; gap: 5px; padding: 12px; }
+.resident-registration-note strong { font-size: 11px; }
+.resident-registration-note span { color: var(--resident-muted); font-size: 11px; line-height: 1.45; }
+.resident-profile-fields { background: #f8faf8; border: 1px solid var(--resident-line); border-radius: 8px; margin-bottom: 17px; padding: 12px; }
+.resident-profile-fields .resident-field { margin-bottom: 10px; }
+.resident-profile-fields .resident-name-grid:last-child .resident-field { margin-bottom: 0; }
+.resident-registration-page .resident-field label { font-size: 11px; }
+.resident-registration-page .resident-field input { min-height: 38px; }
+.resident-registration-page .resident-submit { min-height: 40px; }
+.resident-registration-page .resident-agreement { align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
+.resident-registration-page .resident-agreement input { margin-right: 2px; }
+.resident-registration-page .resident-switch { border-top: 1px solid var(--resident-line); padding-top: 13px; }
+.resident-registration-google { padding: 20px 12px; text-align: center; }
+.resident-registration-google .resident-field { display: inline-block; text-align: left; }
+@media (max-width: 760px) {
+    .resident-registration-page .resident-register-shell { grid-template-columns: 1fr; margin: 0; min-height: 100vh; width: 100%; border-radius: 0; }
+    .resident-registration-page .resident-auth-intro { min-height: 230px; padding: 24px; }
+    .resident-registration-page .resident-auth-panel { padding: 28px 24px 38px; }
+}
+@media (max-width: 430px) {
+    .resident-registration-page .resident-auth-intro { padding: 20px; }
+    .resident-registration-page .resident-auth-panel { padding: 24px 20px 36px; }
+    .resident-registration-heading { align-items: flex-start; }
+    .resident-registration-tabs { width: 100%; }
+    .resident-registration-tabs a { flex: 1; text-align: center; }
+    .resident-profile-fields .resident-name-grid { grid-template-columns: 1fr; }
+    .resident-profile-fields .resident-name-grid .resident-field { margin-bottom: 10px; }
+}

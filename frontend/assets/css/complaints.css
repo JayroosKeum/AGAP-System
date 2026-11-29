@@ -3972,6 +3972,12 @@ input[data-ai-external-consent]:focus {
     overflow: hidden;
     background: #f8fafc;
 }
+.five-field-intake .location-map-pinbox {
+    display: none;
+}
+.five-field-intake .location-map-pinbox.is-open {
+    display: block;
+}
 .map-pinbox-topbar {
     display: flex;
     align-items: center;

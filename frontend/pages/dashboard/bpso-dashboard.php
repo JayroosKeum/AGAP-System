@@ -144,6 +144,29 @@ include '../../layouts/header.php';
         color: #0f172a;
         border: 1px solid #cbd5e1;
     }
+    .bpso-online-queue .bpso-panel-head { border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; }
+    .bpso-online-queue .bpso-panel-head p { margin: 4px 0 0; color: #64748b; font-size: .82rem; }
+    .bpso-queue-search { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; color: #0f172a; font: inherit; font-size: .82rem; min-height: 38px; padding: 8px 12px; width: min(260px, 100%); }
+    .bpso-queue-search:focus-visible, .bpso-queue-filter:focus-visible { outline: 3px solid #79a98d; outline-offset: 2px; }
+    .bpso-queue-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 14px; }
+    .bpso-queue-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+    .bpso-queue-filter { background: #f8fafc; border: 1px solid #d8e4dc; border-radius: 7px; color: #475569; cursor: pointer; font: inherit; font-size: .75rem; padding: 7px 11px; }
+    .bpso-queue-filter[aria-pressed="true"] { background: #1b6553; border-color: #1b6553; color: #fff; }
+    .bpso-queue-role { color: #64748b; font-size: .75rem; }
+    .bpso-online-queue .bpso-queue-table { border: 1px solid #e2e8f0; border-collapse: separate; border-radius: 9px; border-spacing: 0; overflow: hidden; }
+    .bpso-online-queue .bpso-queue-table th { background: #f8fafc; font-size: .7rem; letter-spacing: 0; padding: 12px 10px; text-transform: none; }
+    .bpso-online-queue .bpso-queue-table td { border-bottom: 1px solid #e2e8f0; padding: 14px 10px; vertical-align: middle; }
+    .bpso-online-queue .bpso-queue-table tr:last-child td { border-bottom: 0; }
+    .bpso-queue-primary { color: #0f172a; display: block; font-size: .8rem; font-weight: 700; }
+    .bpso-queue-secondary { color: #64748b; display: block; font-size: .75rem; line-height: 1.4; margin-top: 3px; }
+    .bpso-queue-ref { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap; }
+    .bpso-queue-state { border-radius: 5px; display: inline-block; font-size: .72rem; font-weight: 700; padding: 3px 7px; }
+    .bpso-queue-state.is-registered { background: #dcfce7; color: #166534; }
+    .bpso-queue-state.is-unverified { background: #fef3c7; color: #92400e; }
+    .bpso-online-queue .bpso-action-btn { background: #1b6553; font-size: .76rem; padding: 7px 11px; }
+    .bpso-queue-empty { color: #64748b; padding: 22px; text-align: center; }
+    .bpso-online-queue .sr-only { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+    @media (max-width: 900px) { .bpso-online-queue .bpso-table-scroll { overflow-x: auto; } .bpso-online-queue .bpso-queue-table { min-width: 920px; } }
 </style>
 
 <div class="dashboard-layout">
@@ -194,12 +217,29 @@ include '../../layouts/header.php';
             </article>
         </section>
 
-        <section class="bpso-panel" aria-labelledby="bpsoOnlineQueueTitle">
+        <section class="bpso-panel bpso-online-queue" aria-labelledby="bpsoOnlineQueueTitle">
             <div class="bpso-panel-head">
                 <div>
-                    <h2 id="bpsoOnlineQueueTitle">Online Validation Queue (<?= count($pendingOnline) ?> Pending &amp; Awaiting Clarification)</h2>
-                    <p style="margin:2px 0 0; font-size:0.84rem; color:#64748b;">Verify details and confirm the respondent is a Barangay Tumana resident before endorsing to LISO.</p>
+                    <h2 id="bpsoOnlineQueueTitle">Online Grievance Submissions (BPSO List)</h2>
+                    <p>Open a submission to perform BPSO review and forward it to LISO.</p>
                 </div>
+                <label class="sr-only" for="bpsoQueueSearch">Search submissions</label>
+                <input id="bpsoQueueSearch" class="bpso-queue-search" type="search" placeholder="Search ref #, respondent, place..." aria-controls="bpsoQueueRows">
+            </div>
+
+            <div class="bpso-queue-toolbar">
+                <div class="bpso-queue-filters" role="group" aria-label="Filter by verification state">
+                    <button type="button" class="bpso-queue-filter" data-bpso-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="bpso-queue-filter" data-bpso-filter="registered" aria-pressed="false">Registered Resident</button>
+                    <button type="button" class="bpso-queue-filter" data-bpso-filter="unverified" aria-pressed="false">Unverified / Pending Verification</button>
+                </div>
+                <div class="bpso-queue-filters" role="group" aria-label="Filter by concern type">
+                    <button type="button" class="bpso-queue-filter" data-bpso-concern-filter="all" aria-pressed="true">All Concern Types</button>
+                    <button type="button" class="bpso-queue-filter" data-bpso-concern-filter="complaint" aria-pressed="false">Complaints</button>
+                    <button type="button" class="bpso-queue-filter" data-bpso-concern-filter="grievance" aria-pressed="false">Grievances</button>
+                    <button type="button" class="bpso-queue-filter" data-bpso-concern-filter="unclassified" aria-pressed="false">Unclassified</button>
+                </div>
+                <span class="bpso-queue-role">Logged in as: <?= htmlspecialchars((string) ($_SESSION['role_name'] ?? 'BPSO Officer'), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
 
             <?php if (!$pendingOnline): ?>
@@ -207,69 +247,62 @@ include '../../layouts/header.php';
                     No online complaints are currently waiting for BPSO validation.
                 </div>
             <?php else: ?>
-                <div style="overflow-x:auto;">
+                <div class="bpso-table-scroll">
                     <table class="bpso-queue-table">
                         <thead>
                             <tr>
-                                <th>Complaint Reference Number &amp; Subject</th>
+                                <th>Complaint<br>Reference Number</th>
+                                <th>Verification<br>State</th>
                                 <th>Complainant</th>
-                                <th>Respondent Information &amp; Tumana Check</th>
-                                <th>Status</th>
-                                <th>Submitted</th>
-                                <th>BPSO Review &amp; Verification</th>
+                                <th>Respondent<br>Information</th>
+                                <th>Place of<br>Incident</th>
+                                <th>Date</th>
+                                <th>Blotter Status</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="bpsoQueueRows">
                             <?php foreach ($pendingOnline as $item): ?>
                                 <?php
                                     $cid = (int) $item['complaint_id'];
                                     $ref = (string) ($item['intake_reference'] ?: ('CMP-' . $cid));
                                     $isClarify = ($item['bpso_status'] ?? '') === 'Needs Clarification';
                                     $replied = !empty($item['resident_replied_at']);
-                                    $channelLabel = (($item['intake_source'] ?? 'Online') === 'Online') ? 'Online Grievance Submission' : 'Walk-in Blotter';
+                                    $registered = !empty($item['complainant_profile_verified']);
+                                    $incidentPlace = trim((string) ($item['incident_location'] ?? ''));
+                                    $incidentPurok = trim((string) ($item['incident_purok'] ?? ''));
+                                    $place = implode(', ', array_filter([$incidentPlace, $incidentPurok !== '' ? 'Purok ' . $incidentPurok : '']));
                                 ?>
-                                <tr>
+                                <tr data-bpso-state="<?= $registered ? 'registered' : 'unverified' ?>" data-bpso-concern="<?= htmlspecialchars(strtolower((string) ($item['concern_type'] ?? 'Unclassified')), ENT_QUOTES, 'UTF-8') ?>" data-bpso-search="<?= htmlspecialchars(mb_strtolower(implode(' ', [$ref, $item['concern_type'] ?? 'Unclassified', $item['complainant_names'], $item['respondent_names'], $item['respondent_addresses'], $place, $item['complaint_title']])), ENT_QUOTES, 'UTF-8') ?>">
                                     <td>
-                                        <strong><?= htmlspecialchars($ref, ENT_QUOTES, 'UTF-8') ?></strong>
-                                        <div style="color:#0f172a; font-weight:600; margin-top:2px;"><?= htmlspecialchars((string) ($item['complaint_title'] ?? 'Untitled'), ENT_QUOTES, 'UTF-8') ?></div>
-                                        <small style="color:#64748b;"><?= htmlspecialchars($channelLabel, ENT_QUOTES, 'UTF-8') ?></small>
+                                        <span class="bpso-queue-primary bpso-queue-ref"><?= htmlspecialchars($ref, ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="bpso-queue-secondary"><?= htmlspecialchars((string) ($item['complaint_title'] ?? 'Untitled'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    </td>
+                                    <td><span class="bpso-queue-state <?= $registered ? 'is-registered' : 'is-unverified' ?>"><?= $registered ? 'Registered' : 'Unverified' ?></span></td>
+                                    <td>
+                                        <span class="bpso-queue-primary"><?= htmlspecialchars((string) $item['complainant_names'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php if (!$registered): ?><span class="bpso-queue-secondary">Unverified / Pending Verification</span><?php endif; ?>
                                     </td>
                                     <td>
-                                        <div><?= htmlspecialchars((string) $item['complainant_names'], ENT_QUOTES, 'UTF-8') ?></div>
-                                        <?php if (!empty($item['complainant_profile_verified'])): ?>
-                                            <span class="bpso-pill is-tumana" style="margin-top:4px;">Verified Resident</span>
-                                        <?php else: ?>
-                                            <span class="bpso-pill is-check" style="margin-top:4px;">Unverified / Pending Verification</span>
-                                        <?php endif; ?>
+                                        <span class="bpso-queue-primary"><?= htmlspecialchars((string) $item['respondent_names'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="bpso-queue-secondary"><?= htmlspecialchars((string) $item['respondent_addresses'], ENT_QUOTES, 'UTF-8') ?></span>
                                     </td>
-                                    <td>
-                                        <div><?= htmlspecialchars((string) $item['respondent_names'], ENT_QUOTES, 'UTF-8') ?></div>
-                                        <div style="font-size:0.8rem; color:#475569;"><?= htmlspecialchars((string) $item['respondent_addresses'], ENT_QUOTES, 'UTF-8') ?></div>
-                                        <?php if (!empty($item['respondent_tumana_hint'])): ?>
-                                            <span class="bpso-pill is-tumana" style="margin-top:4px;">Tumana Address Detected</span>
-                                        <?php else: ?>
-                                            <span class="bpso-pill is-check" style="margin-top:4px;">Verify Tumana Residency</span>
-                                        <?php endif; ?>
-                                    </td>
+                                    <td><span class="bpso-queue-primary"><?= htmlspecialchars($place !== '' ? $place : 'Not provided', ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span class="bpso-queue-secondary"><?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) $item['created_at'])), ENT_QUOTES, 'UTF-8') ?></span></td>
                                     <td>
                                         <span class="bpso-pill <?= $isClarify ? 'is-clarify' : 'is-pending' ?>">
                                             <?= htmlspecialchars((string) $item['bpso_status'], ENT_QUOTES, 'UTF-8') ?>
                                         </span>
-                                        <?php if ($replied): ?>
-                                            <div style="font-size:0.76rem; color:#15803d; font-weight:600; margin-top:4px;">Resident replied</div>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td style="color:#475569; font-size:0.8rem;">
-                                        <?= htmlspecialchars(date('M j, Y', strtotime((string) $item['created_at'])), ENT_QUOTES, 'UTF-8') ?><br>
-                                        <small><?= htmlspecialchars(date('g:i A', strtotime((string) $item['created_at'])), ENT_QUOTES, 'UTF-8') ?></small>
+                                        <?php if ($replied): ?><span class="bpso-queue-secondary">Resident replied</span><?php endif; ?>
                                     </td>
                                     <td>
                                         <a class="bpso-action-btn" href="../complaints/complaint-details.php?id=<?= $cid ?>#bpso-validation">
-                                            Validate &amp; Endorse &rarr;
+                                            Open &rarr;
                                         </a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
+                            <tr id="bpsoQueueNoResults" hidden><td colspan="8" class="bpso-queue-empty">No submissions match your search or filter.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -330,4 +363,5 @@ include '../../layouts/header.php';
     </div>
 </div>
 
+<script src="../../assets/js/bpso-queue.js?v=<?= filemtime(__DIR__ . '/../../assets/js/bpso-queue.js') ?>" defer></script>
 <?php include '../../layouts/footer.php'; ?>

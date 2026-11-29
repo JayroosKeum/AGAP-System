@@ -311,6 +311,8 @@ class Complaint
                     additional_details,
                     requested_resolution,
                     intake_source,
+                    concern_type,
+                    identity_submission_mode,
                     bpso_status,
                     bpso_blotter_no,
                     bpso_respondent_in_tumana,
@@ -335,7 +337,7 @@ class Complaint
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                 )
             ");
 
@@ -374,6 +376,8 @@ class Complaint
                 trim((string) ($data['additional_details'] ?? '')) ?: null,
                 trim((string) ($data['requested_resolution'] ?? '')) ?: null,
                 $data['intake_source'],
+                in_array(($data['concern_type'] ?? ''), ['Complaint', 'Grievance'], true) ? $data['concern_type'] : 'Unclassified',
+                (($data['identity_submission_mode'] ?? '') === 'Withheld') ? 'Withheld' : 'Registered',
                 $bpsoStatus,
                 $bpsoBlotterNo,
                 $isResidentPortal ? null : 1,

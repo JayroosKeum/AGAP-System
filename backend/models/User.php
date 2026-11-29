@@ -52,6 +52,28 @@ class User {
         return $row ? $this->crypto->decryptRow($row, ['email', 'contact_no']) : false;
     }
 
+    public function findResidentByMobileOrEmail(string $identity): array|false
+    {
+        $clean = trim($identity);
+        if ($clean === '') {
+            return false;
+        }
+        $emailHash = str_contains($clean, '@') ? $this->crypto->emailBlindIndex($clean) : null;
+        $contactHash = preg_match('/^[+\d\s().-]+$/', $clean) ? $this->crypto->contactBlindIndex($clean) : null;
+        $stmt = $this->db->prepare(
+            "SELECT u.*, r.role_name FROM users u
+             INNER JOIN roles r ON r.role_id = u.role_id
+             WHERE r.role_name = 'Resident'
+               AND ((? IS NOT NULL AND u.email_hash = ?)
+                 OR (? IS NOT NULL AND u.contact_no_hash = ?)
+                 OR (u.email IS NOT NULL AND u.email <> '' AND LOWER(u.email) = LOWER(?)))
+             ORDER BY u.user_id ASC LIMIT 1"
+        );
+        $stmt->execute([$emailHash, $emailHash, $contactHash, $contactHash, $clean]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? $this->crypto->decryptRow($row, ['email', 'contact_no']) : false;
+    }
+
     public function findResidentByGoogleSubject(string $subject): array|false
     {
         $stmt = $this->db->prepare("SELECT u.user_id, u.username, u.role_id, u.status, r.role_name
@@ -449,8 +471,8 @@ class User {
             $userId = (int) $this->db->lastInsertId();
 
             $resident = $this->db->prepare(
-                "INSERT INTO residents (first_name, last_name, contact_no, contact_no_hash, contact_last4_hash, email, email_hash, barangay, city_municipality, residency_verified)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 'Tumana', 'Marikina City', 0)"
+                "INSERT INTO residents (first_name, last_name, contact_no, contact_no_hash, contact_last4_hash, email, email_hash, address, barangay, city_municipality, residency_verified)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Tumana', 'Marikina City', 0)"
             );
             $resident->execute([
                 $data['first_name'],
@@ -460,6 +482,7 @@ class User {
                 $this->crypto->contactLast4BlindIndex($contactRaw),
                 $this->crypto->encrypt($emailRaw),
                 $this->crypto->emailBlindIndex($emailRaw),
+                trim((string) ($data['address'] ?? '')) ?: null,
             ]);
             $residentId = (int) $this->db->lastInsertId();
 

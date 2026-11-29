@@ -41,17 +41,21 @@ class AuthController {
     {
         $googleConfigured = GoogleResidentIdentity::clientId() !== '';
         $identity = $googleConfigured ? ($_SESSION['resident_google_registration'] ?? null) : null;
-        if ($googleConfigured && (!is_array($identity) || ($identity['expires_at'] ?? 0) <= time())) {
+        $googleMode = (($data['account_mode'] ?? '') === 'google');
+        if ($googleMode && (!$googleConfigured || !is_array($identity) || ($identity['expires_at'] ?? 0) <= time())) {
             return ['success' => false, 'code' => 'google_required', 'message' => 'Confirm your Gmail address with Google first.'];
         }
 
-        $firstName = trim((string) ($data['first_name'] ?? ''));
-        $lastName = trim((string) ($data['last_name'] ?? ''));
-        $username = trim((string) ($data['username'] ?? ''));
-        $email = $identity['email'] ?? strtolower(trim((string) ($data['email'] ?? '')));
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        $nameParts = preg_split('/\s+/', $fullName, 2) ?: [];
+        $firstName = trim((string) ($nameParts[0] ?? ''));
+        $lastName = trim((string) ($nameParts[1] ?? ''));
+        $username = $this->userModel->generateResidentHandle();
+        $email = $googleMode ? (string) $identity['email'] : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
-        $password = (string) ($data['password'] ?? '');
-        $confirmation = (string) ($data['password_confirmation'] ?? '');
+        $address = trim((string) ($data['address'] ?? ''));
+        $password = $googleMode ? bin2hex(random_bytes(32)) : (string) ($data['password'] ?? '');
+        $confirmation = $googleMode ? $password : (string) ($data['password_confirmation'] ?? '');
 
         if (($data['terms_agreed'] ?? '') !== '1') {
             return ['success' => false, 'code' => 'validation', 'message' => 'You must agree to the Resident Portal User Agreement.'];
@@ -60,14 +64,14 @@ class AuthController {
         if ($firstName === '' || $lastName === '' || mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter your first and last name.'];
         }
-        if (!preg_match('/^[A-Za-z0-9._-]{3,100}$/', $username)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Choose a username with 3 to 100 letters, numbers, periods, underscores, or hyphens.'];
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) {
+        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid email address.'];
         }
-        if ($contactNo !== '' && (!preg_match('/^[0-9+() -]{7,20}$/', $contactNo))) {
+        if (!preg_match('/^[0-9+() .-]{10,20}$/', $contactNo)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid contact number.'];
+        }
+        if ($address === '' || mb_strlen($address) > 255) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address.'];
         }
         if (($error = $this->passwordError($password, $confirmation)) !== null) {
             return ['success' => false, 'code' => 'validation', 'message' => $error];
@@ -82,15 +86,20 @@ class AuthController {
             'username' => $username,
             'email' => $email,
             'contact_no' => $contactNo,
+            'address' => $address,
             'password' => $password,
-            'google_subject' => $identity['google_subject'] ?? null,
+            'google_subject' => $googleMode ? $identity['google_subject'] : null,
         ]);
         if ($result['success']) {
             unset($_SESSION['resident_google_registration']);
-            $event = $googleConfigured ? 'Registered with a Google-verified Gmail address and accepted User Agreement'
+            $event = $googleMode ? 'Registered with a Google-verified Gmail address and accepted User Agreement'
                 : 'Registered resident portal account and accepted User Agreement';
             $this->audit->log((int) $result['user_id'], $event, 'Resident Portal', (int) $result['resident_id']);
-            $result['google_verified'] = $googleConfigured;
+            $result['google_verified'] = $googleMode;
+            $account = $this->userModel->findByUsername($username);
+            if ($account) {
+                $this->establishSession($account);
+            }
         }
         return $result;
     }
@@ -210,7 +219,7 @@ class AuthController {
 
     private function pendingResidentAccount(string $username, string $password): ?array
     {
-        $account = $this->userModel->findByUsername($username);
+        $account = $this->userModel->findResidentByMobileOrEmail($username);
         return $account && $account['role_name'] === 'Resident' && $account['status'] === 'Inactive'
             && !empty($account['email_verification_token']) && is_string($account['password_hash'])
             && password_verify($password, $account['password_hash']) ? $account : null;
@@ -410,9 +419,11 @@ class AuthController {
 
     private function attemptLogin(string $username, string $password, ?bool $residentOnly = null): bool
     {
-        $user = ($residentOnly === true || str_contains($username, '@'))
-            ? $this->userModel->findByUsernameOrEmail($username)
-            : $this->userModel->findByUsername($username);
+        $user = $residentOnly === true
+            ? $this->userModel->findResidentByMobileOrEmail($username)
+            : (str_contains($username, '@')
+                ? $this->userModel->findByUsernameOrEmail($username)
+                : $this->userModel->findByUsername($username));
         $isResident = ($user['role_name'] ?? '') === 'Resident';
         if (
             !$user ||
