@@ -7,18 +7,14 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 
-$roleId = (int) $_SESSION['role_id'];
-if ($roleId === 4) {
-    header('Location: ../gps/proof-service.php');
-    exit;
-}
-if (!in_array($roleId, [1, 2, 3], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
-}
-
 require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
+
+$roleId = (int) $_SESSION['role_id'];
 $db = (new Database())->connect();
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'], $db)) {
+    agapRedirectUnauthorizedPage($db);
+}
 
 $canAuthorizePastDate = $roleId === 1;
 $caseId = filter_var($_GET['case_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -36,8 +32,12 @@ if (!$caseId && $complaintId) {
 
 if (!$caseId) {
     $redirect = in_array($roleId, [1, 2], true) ? '../cases/case-list.php' : '../dashboard/lupon-dashboard.php';
-    header('Location: ' . $redirect);
+    header('Location: ' . $redirect, true, 303);
     exit;
+}
+
+if (!agapCanAccessCase($db, (int) $caseId, agapSessionUserId(), agapGetRoleName($db), 'read')) {
+    agapRedirectUnauthorizedPage($db);
 }
 
 $initialAttCardTitle = 'Hearing Session Attendance — 1st Conciliation';
@@ -211,7 +211,7 @@ window.AGAP_SETTINGS.mediation_venue = <?= json_encode($medVenue) ?>;
         <div class="stage-workspace-container">
             <!-- Breadcrumbs -->
             <div class="stage-breadcrumbs">
-                <a href="../cases/case-list.php">Cases</a>
+                <a href="<?php echo $roleId === 3 ? '../dashboard/lupon-dashboard.php#assignedCasesSection' : '../cases/case-list.php'; ?>">Cases</a>
                 <span>&rsaquo;</span>
                 <a id="wsBackToComplaintLink" href="../complaints/complaint-details.php?id=<?php echo $complaintId; ?>">Complaint Details</a>
                 <span>&rsaquo;</span>

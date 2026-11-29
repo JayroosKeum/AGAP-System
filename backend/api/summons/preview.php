@@ -226,7 +226,7 @@ if (!$docKp8 || empty($docKp8['document_id'])) {
 
         $insDoc8 = $db->prepare("
             INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
-            VALUES (?, ?, ?, NULL, 'Served', 'KP Form 8 automatically marked served with current hearing schedule')
+            VALUES (?, ?, ?, '', 'Served', 'KP Form 8 automatically marked served with current hearing schedule')
         ");
         $insDoc8->execute([$caseId, $templateId8, $userId]);
         $newDocId8 = (int) $db->lastInsertId();
@@ -272,7 +272,7 @@ if (!$doc || empty($doc['document_id'])) {
 
         $insDoc = $db->prepare("
             INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
-            VALUES (?, ?, ?, NULL, 'For Service', 'Synchronized with current saved hearing schedule')
+            VALUES (?, ?, ?, '', 'For Service', 'Synchronized with current saved hearing schedule')
         ");
         $insDoc->execute([$caseId, $templateId, $userId]);
         $newDocId = (int) $db->lastInsertId();
@@ -301,6 +301,19 @@ if (!$doc || empty($doc['document_id'])) {
 $previewHtmlKp9 = $pdfService->renderNoticeHtml('KP Form 9', $kp9Data);
 $docIdKp9 = !empty($doc['document_id']) ? (int) $doc['document_id'] : 0;
 
+$kp8PdfUrl = $docIdKp8 > 0
+    ? ('../../../backend/api/documents/download.php?id=' . $docIdKp8)
+    : ('../../../backend/api/documents/kp-form.php?case_id=' . (int) $caseId . '&hearing_id=' . (int) $hearing['hearing_id'] . '&form_code=KP+Form+8&pdf=1');
+$kp8DownloadUrl = $docIdKp8 > 0
+    ? ('../../../backend/api/documents/download.php?id=' . $docIdKp8 . '&download=1')
+    : ($kp8PdfUrl . '&download=1');
+$kp9PdfUrl = $docIdKp9 > 0
+    ? ('../../../backend/api/documents/download.php?id=' . $docIdKp9)
+    : ('../../../backend/api/documents/kp-form.php?case_id=' . (int) $caseId . '&hearing_id=' . (int) $hearing['hearing_id'] . '&form_code=KP+Form+9&pdf=1');
+$kp9DownloadUrl = $docIdKp9 > 0
+    ? ('../../../backend/api/documents/download.php?id=' . $docIdKp9 . '&download=1')
+    : ($kp9PdfUrl . '&download=1');
+
 echo json_encode([
     'success' => true,
     'case_id' => (int) $caseId,
@@ -320,15 +333,15 @@ echo json_encode([
     'target_party_name' => $primaryRespondent['full_name'] ?? 'Respondent',
     'official_name' => $officialName,
     'service_status' => $doc['service_status'] ?? 'For Service',
-    'pdf_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp9,
-    'download_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp9 . '&download=1',
+    'pdf_url' => $kp9PdfUrl,
+    'download_url' => $kp9DownloadUrl,
     'officer_return_url' => '../gps/proof-service.php?case_id=' . $caseId . ($docIdKp9 ? '&document_id=' . $docIdKp9 : ''),
     'html' => $previewHtmlKp9,
     'kp8' => [
         'document_id' => $docIdKp8,
         'html' => $previewHtmlKp8,
-        'pdf_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp8,
-        'download_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp8 . '&download=1',
+        'pdf_url' => $kp8PdfUrl,
+        'download_url' => $kp8DownloadUrl,
         'target_party_name' => $primaryComplainant['full_name'] ?? 'Complainant',
         'form_name' => 'KP Form No. 8',
         'form_title' => 'Patalastas ng Pagdinig (Notice of Hearing)'
@@ -336,8 +349,8 @@ echo json_encode([
     'kp9' => [
         'document_id' => $docIdKp9,
         'html' => $previewHtmlKp9,
-        'pdf_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp9,
-        'download_url' => '../../../backend/api/documents/download.php?id=' . $docIdKp9 . '&download=1',
+        'pdf_url' => $kp9PdfUrl,
+        'download_url' => $kp9DownloadUrl,
         'target_party_name' => $primaryRespondent['full_name'] ?? 'Respondent',
         'form_name' => 'KP Form No. 9',
         'form_title' => 'Patawag (Summons)'

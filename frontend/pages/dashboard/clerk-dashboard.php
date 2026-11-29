@@ -1,11 +1,12 @@
 <?php
 require_once '../../../backend/services/SecurityBootstrap.php';
 SecurityBootstrap::startSession();
+require_once '../../../backend/config/database.php';
+require_once '../../../backend/middleware/rbac.php';
 
 // Only the administrator and clerk use the front-desk workflow.
 if (!isset($_SESSION['user_id']) || !in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2], true)) {
-    header('Location: ../auth/login.php');
-    exit;
+    agapRedirectUnauthorizedPage();
 }
 
 require_once __DIR__ . '/../../../backend/services/PaanyayaPreparationService.php';

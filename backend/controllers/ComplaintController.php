@@ -64,8 +64,12 @@ class ComplaintController
         }
         $complaint = $this->complaint->getById($id, $includeDeleted);
         if (!$complaint) return false;
-        if (isset($_SESSION['role_name']) && $_SESSION['role_name'] === 'Resident') {
-            unset($complaint['bpso_private_notes'], $complaint['review_notes']);
+        $viewerRole = agapGetRoleName($this->conn);
+        if (!in_array($viewerRole, ['BPSO', 'Administrator', 'Super Administrator'], true)) {
+            unset($complaint['bpso_private_notes']);
+        }
+        if ($viewerRole === 'Resident') {
+            unset($complaint['review_notes']);
         }
         $complaint['parties'] = $this->complaintParty->getByComplaint($id);
         $complaint['attachments'] = $this->attachment->getByComplaint($id);

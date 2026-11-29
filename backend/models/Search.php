@@ -37,8 +37,13 @@ class Search
         if ($term !== '') {
             $nameIds = ResidentNameLookup::matchingIds($this->conn, $filters['q']);
             $nameMatch = $nameIds === [] ? '0 = 1' : 'cp_search.resident_id IN (' . implode(',', $nameIds) . ')';
-            $where[] = "(c.case_number LIKE :term OR co.complaint_number LIKE :term OR co.complaint_title LIKE :term OR co.narrative LIKE :term OR EXISTS (SELECT 1 FROM complaint_parties cp_search WHERE cp_search.complaint_id = co.complaint_id AND {$nameMatch}))";
+            $numericTerm = ctype_digit($term) ? (int) $term : 0;
+            $numericClause = $numericTerm > 0 ? ' OR co.complaint_id = :term_id' : '';
+            $where[] = "(c.case_number LIKE :term OR co.complaint_number LIKE :term OR co.intake_reference LIKE :term OR co.bpso_blotter_no LIKE :term OR CONCAT('INT-', YEAR(co.created_at), '-', LPAD(co.complaint_id, 6, '0')) LIKE :term OR co.complaint_title LIKE :term OR co.narrative LIKE :term{$numericClause} OR EXISTS (SELECT 1 FROM complaint_parties cp_search WHERE cp_search.complaint_id = co.complaint_id AND {$nameMatch}))";
             $params[':term'] = '%' . $term . '%';
+            if ($numericTerm > 0) {
+                $params[':term_id'] = $numericTerm;
+            }
         }
 
         $statuses = ['Filed', 'Under Review', 'Needs Information', 'Accepted', 'Rejected', 'Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'Settled', 'Dismissed', 'CFA Issued', 'Archived', 'Pre-Docketed (Paanyaya)', 'Resolved at Paanyaya / Closed'];
@@ -50,7 +55,7 @@ class Search
             $where[] = "(co.status != 'Archived' AND (c.case_status IS NULL OR c.case_status != 'Archived'))";
 
             if ($filterStatus === 'Paanyaya' || $filterStatus === 'Pre-Docketed (Paanyaya)' || $filterStatus === 'Pending') {
-                $where[] = "(c.case_id IS NULL AND (co.status = 'Pre-Docketed (Paanyaya)' OR co.status = 'Resolved at Paanyaya / Closed' OR co.status LIKE '%Paanyaya%' OR co.status NOT IN ('Mediation','Conciliation','CFA Issued','Settled','Dismissed','Archived','Arbitration','Rejected')))";
+                $where[] = "(c.case_id IS NULL AND (co.status IN ('Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', '1st Paanyaya Failed (No-Show)', 'Accepted', 'Resolved at Paanyaya / Closed') OR co.status LIKE '%Paanyaya%' OR EXISTS (SELECT 1 FROM paanyaya_sessions ps_tab WHERE ps_tab.complaint_id = co.complaint_id)) AND co.status NOT IN ('Submitted', 'Filed', 'Under Review', 'Needs Information', 'Rejected', 'Referred', 'Dismissed', 'Archived'))";
             } elseif ($filterStatus === 'Resolution / Closed') {
                 $where[] = "(EXISTS (SELECT 1 FROM settlements s_closed WHERE s_closed.case_id = c.case_id)
                     OR EXISTS (SELECT 1 FROM arbitration_records ar_closed WHERE ar_closed.case_id = c.case_id)
@@ -144,7 +149,7 @@ class Search
             $params[':date_to'] = $filters['date_to'];
         }
 
-        $sql = "SELECT c.case_id, c.case_number, COALESCE(c.case_type, co.case_type) AS case_type, c.case_status, co.status, co.status AS complaint_status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.resolution_type, COALESCE(c.case_status, co.status) AS raw_record_status, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft,
+        $sql = "SELECT c.case_id, c.case_number, COALESCE(c.case_type, co.case_type) AS case_type, c.case_status, co.status, co.status AS complaint_status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, co.resolution_type, COALESCE(c.case_status, co.status) AS raw_record_status, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft,
         GROUP_CONCAT(DISTINCT CONCAT(cp.party_type, ': ', TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name))) ORDER BY cp.party_type SEPARATOR ' | ') AS parties,
         MAX(history.repeat_count) AS repeat_party_count,
         (SELECT COALESCE(MAX(ps.attempt_number), 1) FROM paanyaya_sessions ps WHERE ps.complaint_id = co.complaint_id) AS paanyaya_attempt,
@@ -212,7 +217,7 @@ class Search
 
         $orderClause = $sortColumns[$sortBy] ?? "co.incident_date DESC, c.case_id DESC, co.complaint_id DESC";
 
-        $sql .= " GROUP BY c.case_id, c.case_number, c.case_type, co.case_type, c.case_status, co.status, co.bpso_status, co.bpso_blotter_no, co.intake_source, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft ORDER BY {$orderClause} LIMIT 250";
+        $sql .= " GROUP BY c.case_id, c.case_number, c.case_type, co.case_type, c.case_status, co.status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft ORDER BY {$orderClause} LIMIT 250";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);

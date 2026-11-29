@@ -1,13 +1,14 @@
 <?php
 
 session_start();
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 
 if (
     !isset($_SESSION['role_id']) ||
     !in_array((int)$_SESSION['role_id'], [1, 2], true)
 ) {
-    header('Location: ../auth/login.php');
-    exit;
+    agapRedirectUnauthorizedPage();
 }
 
 $complaintId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);

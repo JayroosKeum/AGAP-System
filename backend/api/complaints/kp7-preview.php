@@ -87,12 +87,18 @@ $parties = $partyStmt->fetchAll(PDO::FETCH_ASSOC);
 $complainants = [];
 $respondents = [];
 foreach ($parties as $p) {
-    $addressDec = PiiCryptoService::decryptField($p['address'] ?? null);
+    $addressDec = trim((string) (PiiCryptoService::decryptField($p['address'] ?? null) ?? ''));
+    $purokStr = trim((string) ($p['purok'] ?? ''));
+    if ($purokStr !== '' && stripos($addressDec, $purokStr) === false) {
+        $formattedPartyAddr = trim(implode(', ', array_filter([$addressDec, $purokStr])));
+    } else {
+        $formattedPartyAddr = $addressDec !== '' ? $addressDec : $purokStr;
+    }
     $item = [
         'resident_id' => (int) $p['resident_id'],
         'party_type' => $p['party_type'],
         'full_name' => $p['full_name'],
-        'address' => trim(implode(', ', array_filter([$addressDec ?? '', $p['purok'] ?? '']))),
+        'address' => $formattedPartyAddr,
         'is_minor' => (int) ($p['is_minor'] ?? 0),
         'guardian_name' => PiiCryptoService::decryptField($p['guardian_name'] ?? null),
         'guardian_relationship' => $p['guardian_relationship'] ?? null,

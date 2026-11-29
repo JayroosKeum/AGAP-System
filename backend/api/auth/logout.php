@@ -5,6 +5,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../services/CsrfService.php';
+require_once __DIR__ . '/../../services/GuardedNavigationService.php';
+GuardedNavigationService::register();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (!CsrfService::expectsJson()) {

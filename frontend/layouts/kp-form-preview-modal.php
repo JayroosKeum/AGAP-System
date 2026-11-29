@@ -195,7 +195,7 @@
                 <button type="button" class="btn-create" onclick="printKpDocIframe()" style="font-size: 0.8rem; padding: 6px 13px; display: inline-flex; align-items: center; gap: 5px; background: #2563eb; border-color: #2563eb;">
                     Print Form
                 </button>
-                <a href="#" id="btnDownloadKpDocPdf" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #1e293b; color: #f8fafc; border-color: #475569;" download>
+                <a href="#" id="btnDownloadKpDocPdf" target="_blank" rel="noopener" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #1e293b; color: #f8fafc; border-color: #475569;" download>
                     Download PDF
                 </a>
                 <!-- Proceed to Officer's Log / Proof of Service -->
@@ -521,6 +521,7 @@ function updateKpLivePdfDownloadLink() {
     if (currentKpLiveMeta.hearing_id) params.set('hearing_id', currentKpLiveMeta.hearing_id);
     params.set('form_code', currentKpLiveMeta.form_code || 'KP Form 7');
     params.set('pdf', '1');
+    params.set('download', '1');
     pdfBtn.href = `../../../backend/api/documents/kp-form.php?${params.toString()}`;
 }
 

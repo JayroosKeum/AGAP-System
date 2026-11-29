@@ -1308,6 +1308,40 @@ async function loadLuponMembers() {
 function populateLuponDropdowns() {
     loadBulkPangkatDutyGroups();
 
+    const members = stageWorkspaceState.luponMembers || [];
+
+    const selects = ['referChairmanId', 'referSecretaryId', 'referMemberId'];
+
+
+
+    selects.forEach(id => {
+
+        const sel = document.getElementById(id);
+
+        if (!sel) return;
+
+        const currentVal = sel.value;
+
+        let opts = '<option value="">-- Select Lupon Member --</option>';
+
+        members.forEach(m => {
+
+            const name = `${m.last_name}, ${m.first_name} ${m.middle_name || ''}`.trim();
+
+            const dutySuffix = m.duty_day ? ` — ${m.duty_day} Duty` : '';
+
+            opts += `<option value="${Number(m.member_id)}">${escapeHtml(name + dutySuffix)}</option>`;
+
+        });
+
+        sel.innerHTML = opts;
+
+        if (currentVal) sel.value = currentVal;
+
+    });
+
+}
+
 let cachedPangkatDutyGroups = [];
 
 async function loadBulkPangkatDutyGroups() {
@@ -1410,41 +1444,6 @@ function alignDateToGroupDutyDay(dutyDayName) {
     }
 }
 window.alignDateToGroupDutyDay = alignDateToGroupDutyDay;
-
-
-    const members = stageWorkspaceState.luponMembers || [];
-
-    const selects = ['referChairmanId', 'referSecretaryId', 'referMemberId'];
-
-
-
-    selects.forEach(id => {
-
-        const sel = document.getElementById(id);
-
-        if (!sel) return;
-
-        const currentVal = sel.value;
-
-        let opts = '<option value="">-- Select Lupon Member --</option>';
-
-        members.forEach(m => {
-
-            const name = `${m.last_name}, ${m.first_name} ${m.middle_name || ''}`.trim();
-
-            const dutySuffix = m.duty_day ? ` — ${m.duty_day} Duty` : '';
-
-            opts += `<option value="${Number(m.member_id)}">${escapeHtml(name + dutySuffix)}</option>`;
-
-        });
-
-        sel.innerHTML = opts;
-
-        if (currentVal) sel.value = currentVal;
-
-    });
-
-}
 
 
 
@@ -1551,11 +1550,28 @@ function renderWorkspaceUI() {
 
 
 
+    renderHeaderAndBreadcrumbs(data, stage);
+
     if (stage.is_locked) {
 
-        if (lockedGateEl) lockedGateEl.style.display = 'block';
-
-        if (contentWrapEl) contentWrapEl.style.display = 'none';
+        if (lockedGateEl) {
+            lockedGateEl.style.display = 'block';
+            if (contentWrapEl) contentWrapEl.style.display = 'none';
+        } else if (contentWrapEl) {
+            contentWrapEl.style.display = 'block';
+            contentWrapEl.innerHTML = `
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 32px 24px; text-align: center; max-width: 640px; margin: 24px auto; box-shadow: 0 2px 8px rgba(15,23,42,0.04);">
+                    <h2 style="margin: 0 0 8px; font-size: 1.18rem; color: #0f172a;">${escapeHtml(mode)} Stage is Currently Locked</h2>
+                    <p style="margin: 0 0 18px; font-size: 0.9rem; color: #64748b; line-height: 1.5;">
+                        This case is currently in <strong>${escapeHtml(data.case?.case_status || 'Mediation')}</strong>. ${escapeHtml(mode)} unlocks once the current stage concludes with a formal escalation or referral.
+                    </p>
+                    <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                        <a href="mediation-workspace.php?case_id=${encodeURIComponent(stageWorkspaceState.caseId)}&complaint_id=${encodeURIComponent(stageWorkspaceState.complaintId)}" class="btn-create" style="text-decoration: none;">Open Mediation Workspace &rarr;</a>
+                        <a href="../complaints/complaint-details.php?id=${encodeURIComponent(stageWorkspaceState.complaintId)}" class="btn-secondary" style="text-decoration: none;">Back to Complaint Details</a>
+                    </div>
+                </div>
+            `;
+        }
 
         return;
 
@@ -1566,10 +1582,6 @@ function renderWorkspaceUI() {
         if (contentWrapEl) contentWrapEl.style.display = 'block';
 
     }
-
-
-
-    renderHeaderAndBreadcrumbs(data, stage);
 
     renderStageOverview(data, stage);
 
@@ -2402,9 +2414,28 @@ function renderStageOverview(data, stage) {
 
 
 
-        // 15-Day Conciliation Limit clock removed
+        // 15-Day Conciliation Period Statutory Clock (RA 7160 §410b)
+        let deadlineStatHtml = '';
+        if (dl.conciliation_deadline) {
+            const concDaysLeft = Number(dl.days_remaining ?? dl.conciliation_days_remaining ?? 0);
+            const isConcOverdue = Boolean(dl.is_overdue || concDaysLeft < 0);
+            const concBg = dl.is_concluded ? '#f1f5f9' : (isConcOverdue ? '#fee2e2' : '#eff6ff');
+            const concColor = dl.is_concluded ? '#475569' : (isConcOverdue ? '#991b1b' : '#1d4ed8');
+            const concText = dl.is_concluded
+                ? 'Concluded'
+                : (isConcOverdue ? `Overdue (${Math.abs(concDaysLeft)}d past deadline)` : `${concDaysLeft} day(s) remaining`);
+            deadlineStatHtml = `
+                <div class="overview-stat-card" style="border-left: 4px solid ${dl.is_concluded ? '#94a3b8' : (isConcOverdue ? '#ef4444' : '#3b82f6')};">
+                    <span class="stat-label">15-Day Conciliation Period</span>
+                    <span style="font-size: 0.8rem; padding: 3px 8px; border-radius: 4px; font-weight: 700; background: ${concBg}; color: ${concColor}; display: inline-flex; width: fit-content; margin: 3px 0;">
+                        ${concText}
+                    </span>
+                    <span class="stat-sub">Deadline: ${formatDateReadable(dl.conciliation_deadline)} (RA 7160 §410b)</span>
+                </div>
+            `;
+        }
 
-        deadlineBadgeHtml = conveningHtml;
+        deadlineBadgeHtml = conveningHtml + deadlineStatHtml;
 
     } else if (mode === 'Arbitration') {
 
@@ -2530,7 +2561,7 @@ function renderInheritedSalaysayCard(caseData) {
                     <p id="wsSalaysayTitleText" style="margin: 2px 0 0; font-size: 0.86rem; font-weight: 600; color: #1e293b;"></p>
                     <p id="wsSalaysayIncidentText" style="margin: 2px 0 0; font-size: 0.78rem; color: #64748b;"></p>
                 </div>
-                <button type="button" id="wsCopySalaysayBtn" class="btn-secondary" style="font-size: 0.78rem; padding: 5px 11px; white-space: nowrap;">Copy Salaysay</button>
+                <button type="button" id="wsCopySalaysayBtn" data-readonly-exempt="true" class="btn-secondary" style="font-size: 0.78rem; padding: 5px 11px; white-space: nowrap;">Copy Salaysay</button>
             </div>
             <div id="wsSalaysayBody" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; font-size: 0.91rem; line-height: 1.62; color: #0f172a; white-space: pre-wrap;"></div>
             <div id="wsSalaysayResolutionWrap" style="display:none; margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; font-size: 0.85rem; color: #78350f;">
@@ -3797,17 +3828,17 @@ function renderSingleSessionMinutesCard(session, mode, allSessions) {
 
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
 
-                <div>
+                <div style="min-width: 0; flex: 1 1 240px;">
 
-                    <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
 
-                        <span style="background: ${sessionIndex === 1 ? '#2563eb' : (sessionIndex === 2 ? '#0284c7' : '#7c3aed')}; color: #fff; font-size: 0.76rem; font-weight: 800; padding: 2px 9px; border-radius: 6px;">
+                        <span style="background: ${sessionIndex === 1 ? '#2563eb' : (sessionIndex === 2 ? '#0284c7' : '#7c3aed')}; color: #fff; font-size: 0.76rem; font-weight: 800; padding: 2px 9px; border-radius: 6px; white-space: nowrap; flex-shrink: 0;">
 
                             ${escapeHtml(mode.toUpperCase())} #${sessionIndex}
 
                         </span>
 
-                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">
+                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; line-height: 1.3;">
 
                             Minutes of the Meeting &amp; Hearing: ${escapeHtml(sessionLabel)}
 
@@ -3877,7 +3908,7 @@ function renderSingleSessionMinutesCard(session, mode, allSessions) {
 
                         <div style="display: flex; align-items: center; gap: 8px;">
 
-                            <span style="background: #2563eb; color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700;">2</span>
+                            <span style="background: #2563eb; color: #fff; width: 24px; height: 24px; min-width: 24px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700;">2</span>
 
                             <div>
 
@@ -4404,25 +4435,17 @@ function handleMinutesOutcomeChange(outcomeVal, isUserChange = false, hearingId 
                 </div>
 
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-
-                    <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="openInlineSettlementModal(${Number(activeHearingId || 0)})" style="font-size: 0.82rem; padding: 7px 14px; background: #fff; border-color: #86efac; color: #166534; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; cursor: pointer;">
-
-                        Record KP Form 16
-
-                    </button>
-
-                    <button type="button" class="btn-create" data-readonly-exempt="true" onclick="issueSettledOutcome(${Number(activeHearingId || 0)})" style="font-size: 0.82rem; padding: 7px 16px; display: inline-flex; align-items: center; gap: 5px; background: #16a34a; border-color: #16a34a; color: #ffffff; border-radius: 6px; font-weight: 700; cursor: pointer;">
-
-                        Open Amicable Settlement &rarr;
-
-                    </button>
-
+                    ${(!stageWorkspaceState.readOnly && canAttestKpForm16Settlement()) ? `
+                        <button type="button" class="btn-secondary" onclick="openInlineSettlementModal(${Number(activeHearingId || 0)})" style="font-size: 0.82rem; padding: 7px 14px; background: #fff; border-color: #86efac; color: #166534; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; cursor: pointer;">
+                            Record KP Form 16
+                        </button>
+                        <button type="button" class="btn-create" data-readonly-exempt="true" onclick="issueSettledOutcome(${Number(activeHearingId || 0)})" style="font-size: 0.82rem; padding: 7px 16px; display: inline-flex; align-items: center; gap: 5px; background: #16a34a; border-color: #16a34a; color: #ffffff; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                            Open Amicable Settlement &rarr;
+                        </button>
+                    ` : ''}
                     <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="openKpFormModal(${Number(caseId)}, 'KP Form 16', ${Number(activeHearingId || 0)})" style="font-size: 0.82rem; padding: 7px 14px; background: #fff; border-color: #86efac; color: #166534; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-
                         Preview / Print KP Form 16
-
                     </button>
-
                 </div>
 
             </div>
@@ -5232,9 +5255,11 @@ async function saveHearingMinutes(status = 'Draft', targetHearingId = null, skip
 
                 const isSettledAlready = (stageWorkspaceState.stageData?.case?.case_status === 'Settled')
                     || (stageWorkspaceState.stageData?.settlement?.settlement_status === 'Signed and Attested');
-                if ((outcomeVal === 'Settled' || outcomeVal === 'Amicably Settled') && !isSettledAlready && typeof openInlineSettlementModal === 'function') {
+                if ((outcomeVal === 'Settled' || outcomeVal === 'Amicably Settled') && !isSettledAlready && canAttestKpForm16Settlement() && typeof openInlineSettlementModal === 'function') {
                     notifyUser('Session minutes finalized. Complete signatures and Punong Barangay attestation on KP Form 16 to conclude the case as Settled.', 'success', 'Record & Attest KP Form 16', 4500);
                     openInlineSettlementModal(hearingId);
+                } else if ((outcomeVal === 'Settled' || outcomeVal === 'Amicably Settled') && !isSettledAlready) {
+                    notifyUser('Session minutes finalized as Settled. Have the Lupon Clerk or Punong Barangay record & attest KP Form 16 to conclude the case.', 'success', 'Minutes Finalized (Settled)', 5500);
                 } else {
                     notifyUser(`Session minutes finalized successfully. Opening ${targetKpForm} printable preview...`, 'success', 'Session Minutes Finalized', 2500);
 
@@ -5451,11 +5476,13 @@ function renderOutcomeAndReferralSection(data, stage) {
 
                         </button>
 
+                        ${(!stageWorkspaceState.readOnly && canAttestKpForm16Settlement()) ? `
                         <button type="button" class="btn-create" onclick="openInlineSettlementModal(${activeHId})" style="font-size: 0.82rem; padding: 6px 14px; background: #16a34a; border-color: #16a34a; color: #ffffff; cursor: pointer;">
 
                             Record &amp; Attest KP Form 16 &rarr;
 
                         </button>
+                        ` : '<span style="font-size: 0.78rem; color: #92400e; font-weight: 600; padding: 6px 10px;">Pending Clerk / PB attestation</span>'}
 
                     </div>
 
@@ -6069,11 +6096,12 @@ async function openScheduleModal(hearingId = null, targetStageType = null) {
 
     } else if (stageWorkspaceState.mode === 'Mediation') {
         if (presiderGroupEl) presiderGroupEl.style.display = 'none';
+        const existingSessions = Array.isArray(stageWorkspaceState.sessions) ? stageWorkspaceState.sessions : [];
         const activeHearingId = stageWorkspaceState.activeSessionHearingId;
-        const activeSession = stageWorkspaceState.sessions.find(s => Number(s.hearing_id) === Number(activeHearingId)) || {};
-        const curSeq = Number(activeSession.session_index || 1);
+        const activeSession = existingSessions.find(s => Number(s.hearing_id) === Number(activeHearingId)) || {};
+        const curSeq = existingSessions.length > 0 ? Number(activeSession.session_index || existingSessions.length) : 0;
         const nextSeq = curSeq + 1;
-        const nextSeqOrdinal = nextSeq === 2 ? '2nd' : (nextSeq === 3 ? '3rd' : `${nextSeq}th`);
+        const nextSeqOrdinal = nextSeq === 1 ? '1st' : (nextSeq === 2 ? '2nd' : (nextSeq === 3 ? '3rd' : `${nextSeq}th`));
 
         if (titleEl) titleEl.innerHTML = sessionToUpdate
             ? '<span>⚖️</span> Update Mediation Hearing Schedule'
@@ -6338,7 +6366,7 @@ function renderWorkspaceVisualDatePicker(windowMeta, selectedDate) {
             cardStyle = 'border: 1px dashed #cbd5e1; background: #f8fafc; color: #64748b; cursor: not-allowed; opacity: 0.55;';
             disabledAttr = 'disabled';
             tooltip = `${d.date}: ${d.is_non_working_day ? 'Official holiday' : 'Weekend'}. Closed for conciliation.`;
-        } else if (d.is_fully_booked || (d.max > 0 && d.available <= 0)) {
+        } else if (d.is_fully_booked || (d.available !== undefined && Number(d.available) <= 0)) {
             badgeText = `${d.max || 8}/${d.max || 8} Full`;
             badgeBg = '#fee2e2';
             badgeColor = '#b91c1c';
@@ -7235,6 +7263,26 @@ async function openAttendanceModal(hearingId, shouldScroll = true) {
 
             }
 
+            if (res.status === 403) {
+                const minCard = document.getElementById(`minutesCard_${hearingId}`) || document.getElementById('minutesSection');
+                if (minCard) {
+                    minCard.querySelectorAll('input, select, textarea, button').forEach((el) => {
+                        if (/print|preview|download|close|wizard|view/i.test(`${el.id} ${el.textContent}`)) return;
+                        el.disabled = true;
+                        el.setAttribute('aria-disabled', 'true');
+                        el.title = json.message || 'Read-only: you are not assigned to edit this hearing.';
+                    });
+                    if (!minCard.querySelector('.ws-hearing-auth-notice')) {
+                        const notice = document.createElement('div');
+                        notice.className = 'ws-hearing-auth-notice';
+                        notice.setAttribute('role', 'status');
+                        notice.style.cssText = 'margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid #fecdd3; background: #fff1f2; color: #9f1239; font-size: 0.84rem; font-weight: 600;';
+                        notice.textContent = `Read-only mode: ${json.message || 'You are not authorized to edit this hearing.'}`;
+                        minCard.prepend(notice);
+                    }
+                }
+            }
+
             return;
 
         }
@@ -7622,7 +7670,7 @@ function renderAttendanceModalForm(data) {
 
         return `
 
-            <div class="party-att-person-card" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+            <div class="party-att-person-card" data-party-type="${escapeHtml(p.party_type || '')}" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
 
@@ -7964,11 +8012,26 @@ function renderPartyAbsentOutcomeBanner(bannerEl, caseId, activeHearingId) {
 
     document.querySelectorAll('input[type="radio"][name^="att_party_"]:checked').forEach(rad => {
         const row = rad.closest('.party-att-person-card') || rad.closest('.party-att-item');
-        const isComp = row?.querySelector('.badge-complainant') !== null || row?.textContent.includes('Nagpaanyaya');
-        const isResp = row?.querySelector('.badge-respondent') !== null || row?.textContent.includes('Inanyayahan');
+        const pType = String(row?.dataset?.partyType || '').toLowerCase();
+        const isComp = pType === 'complainant' || (!pType && (row?.querySelector('.badge-complainant') !== null || row?.textContent.includes('Nagpaanyaya') || row?.textContent.includes('May Sumbong')));
+        const isResp = pType === 'respondent' || (!pType && (row?.querySelector('.badge-respondent') !== null || row?.textContent.includes('Inanyayahan') || row?.textContent.includes('Ipinagsusumbong')));
         if (isComp && rad.value === 'Absent') isCompAbsent = true;
         if (isResp && rad.value === 'Absent') isRespAbsent = true;
     });
+
+    if (!isCompAbsent && !isRespAbsent) {
+        const sessions = stageWorkspaceState.stageData?.sessions || stageWorkspaceState.sessions || [];
+        const activeSess = sessions.find(s => Number(s.hearing_id) === Number(activeHearingId)) || null;
+        if (activeSess) {
+            if (String(activeSess.complainant_attendance || '').toLowerCase() === 'absent') isCompAbsent = true;
+            if (String(activeSess.respondent_attendance || '').toLowerCase() === 'absent') isRespAbsent = true;
+        }
+    }
+
+    if (!isCompAbsent && !isRespAbsent) {
+        bannerEl.innerHTML = '';
+        return;
+    }
 
     const currentMode = stageWorkspaceState.mode || stageWorkspaceState.stageType;
     if (currentMode !== 'Conciliation') {
@@ -8292,7 +8355,7 @@ function renderInlineSchedVisualDays(hearingId, windowMeta, selectedDate) {
             tooltip = (d.date === curHearingDate)
                 ? `${d.date}: Current session date. 2nd mediation must be scheduled on a future date.`
                 : `${d.date}: Prior date. Cannot schedule on or before current session date.`;
-        } else if (!d.can_schedule || d.is_fully_booked || (d.max > 0 && d.available <= 0)) {
+        } else if (!d.can_schedule || d.is_fully_booked || (d.available !== undefined && Number(d.available) <= 0)) {
             badgeText = `${d.max || 8}/${d.max || 8} Full`;
             badgeBg = '#fee2e2';
             badgeColor = '#b91c1c';
@@ -9957,7 +10020,20 @@ function ensureInlineSettlementModal() {
     return modal;
 }
 
+function canAttestKpForm16Settlement() {
+    const roleId = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0);
+    return roleId !== 3 && [1, 2].includes(roleId || 1);
+}
+
 function openInlineSettlementModal(hearingId = null) {
+    if (!canAttestKpForm16Settlement()) {
+        notifyUser('Only the Lupon Clerk or Punong Barangay (Admin) can formally record & attest KP Form 16.', 'warning', 'Clerk / Admin Action Required', 4500);
+        return;
+    }
+    if (stageWorkspaceState.readOnly) {
+        notifyUser('This concluded case is read-only.', 'info');
+        return;
+    }
     const modal = ensureInlineSettlementModal();
     if (!modal) return;
     document.getElementById('inlineRecordSettlementForm')?.reset();
@@ -10773,6 +10849,22 @@ async function checkReferScheduleConflict() {
 
             referCalendarWindowMeta = result.window;
 
+            let effectiveDate = dateVal;
+            if (result.is_invalid_day && result.window.daily_slots) {
+                const firstOpenDay = Object.values(result.window.daily_slots).find(d => {
+                    const dt = new Date(d.date + 'T00:00:00');
+                    const dow = dt.getDay();
+                    return !d.is_past && dow !== 0 && dow !== 6 && dow !== 2 && !d.is_non_working_day && !d.is_fully_booked && Number(d.available ?? 1) > 0;
+                });
+                if (firstOpenDay) {
+                    effectiveDate = firstOpenDay.date;
+                    dateInput.value = firstOpenDay.date;
+                    result.has_conflict = false;
+                    result.is_invalid_day = false;
+                    result.success = true;
+                }
+            }
+
             if (result.window.settings) {
                 if (venueInput && result.window.settings.default_venue && venueInput.dataset.userEdited !== '1') {
                     venueInput.value = result.window.settings.default_venue;
@@ -10780,7 +10872,7 @@ async function checkReferScheduleConflict() {
                 renderReferSlotButtons(result.window.settings);
             }
 
-            renderReferVisualDays(result.window, dateVal);
+            renderReferVisualDays(result.window, effectiveDate);
 
         }
 
@@ -13557,9 +13649,11 @@ function renderWorkspaceOutcomesSummary(data) {
                     <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="openKpFormModal(${Number(stageWorkspaceState.caseId)}, 'KP Form 16', ${activeHId})" style="font-size: 0.8rem; padding: 6px 12px; background: #fff; border-color: #fcd34d; color: #92400e; cursor: pointer;">
                         Preview KP Form 16
                     </button>
-                    <button type="button" class="btn-create" data-readonly-exempt="true" onclick="openInlineSettlementModal(${activeHId})" style="font-size: 0.8rem; padding: 6px 14px; background: #16a34a; border-color: #16a34a; color: #ffffff; cursor: pointer;">
+                    ${(!stageWorkspaceState.readOnly && canAttestKpForm16Settlement()) ? `
+                    <button type="button" class="btn-create" onclick="openInlineSettlementModal(${activeHId})" style="font-size: 0.8rem; padding: 6px 14px; background: #16a34a; border-color: #16a34a; color: #ffffff; cursor: pointer;">
                         Record &amp; Attest KP Form 16 &rarr;
                     </button>
+                    ` : ''}
                 </div>
             </div>
         `;

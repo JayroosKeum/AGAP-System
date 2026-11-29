@@ -9,60 +9,38 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
+
 $roleId = (int) $_SESSION['role_id'];
-if ($roleId === 4) {
-    // Summons Servers access only their assigned Proof of Service workflow.
-    header('Location: ../gps/proof-service.php');
-    exit;
-}
-if (!in_array($roleId, [1, 2, 3], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+$db = (new Database())->connect();
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'], $db)) {
+    agapRedirectUnauthorizedPage($db);
 }
 
 $canAuthorizePastDate = $roleId === 1;
 
-
-
-require_once __DIR__ . '/../../../backend/config/database.php';
-
-$db = (new Database())->connect();
-
-
-
 $caseId = filter_var($_GET['case_id'] ?? $_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
 $complaintId = filter_var($_GET['complaint_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-
-
 if (!$caseId && $complaintId) {
-
     $cStmt = $db->prepare('SELECT case_id FROM cases WHERE complaint_id = ? LIMIT 1');
-
     $cStmt->execute([$complaintId]);
-
     $caseId = (int) $cStmt->fetchColumn();
-
 } elseif ($caseId && !$complaintId) {
-
     $cStmt = $db->prepare('SELECT complaint_id FROM cases WHERE case_id = ? LIMIT 1');
-
     $cStmt->execute([$caseId]);
-
     $complaintId = (int) $cStmt->fetchColumn();
-
 }
 
-
-
 if (!$caseId) {
-
     $redirect = in_array($roleId, [1, 2], true) ? '../cases/case-list.php' : '../dashboard/lupon-dashboard.php';
-    header('Location: ' . $redirect);
-
+    header('Location: ' . $redirect, true, 303);
     exit;
+}
 
+if (!agapCanAccessCase($db, (int) $caseId, agapSessionUserId(), agapGetRoleName($db), 'read')) {
+    agapRedirectUnauthorizedPage($db);
 }
 
 $initialAttCardTitle = 'Hearing Session Attendance — 1st Mediation';
@@ -371,7 +349,7 @@ window.AGAP_SETTINGS.mediation_venue = <?= json_encode($medVenue) ?>;
 
             <div class="stage-breadcrumbs">
 
-                <a href="../cases/case-list.php">Cases</a>
+                <a href="<?php echo $roleId === 3 ? '../dashboard/lupon-dashboard.php#assignedCasesSection' : '../cases/case-list.php'; ?>">Cases</a>
 
                 <span>&rsaquo;</span>
 
@@ -539,7 +517,7 @@ window.AGAP_SETTINGS.mediation_venue = <?= json_encode($medVenue) ?>;
         <div class="modal-header" style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; background: #ffffff; margin-bottom: 0; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <h2 id="wsSchedModalTitle" style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
                 <svg class="workspace-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v18M5 7h14M6.5 7 3 14h7L6.5 7Zm11 0L14 14h7l-3.5-7ZM4 18h6m4 0h6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                2nd Formal Mediation Hearing Schedule
+                Formal Mediation Hearing Schedule
             </h2>
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="schedHeaderBadge" style="font-size: 0.72rem; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 9999px; font-weight: 700;">

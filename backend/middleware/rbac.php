@@ -564,3 +564,30 @@ if (!function_exists('agapBuildComplaintVisibilitySql')) {
         return ['1 = 0', []];
     }
 }
+
+if (!function_exists('agapDashboardUrl')) {
+    function agapDashboardUrl(?PDO $conn = null): string
+    {
+        if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
+            return '../auth/login.php?error=login_required';
+        }
+        $roleName = agapGetRoleName($conn);
+        $roleId = (int) ($_SESSION['role_id'] ?? 0);
+        return match (true) {
+            $roleName === 'Resident' || $roleId === 5 => '../resident/dashboard.php',
+            $roleName === 'BPSO' => '../dashboard/bpso-dashboard.php',
+            $roleName === 'Summons Server' || $roleId === 4 => '../dashboard/server-dashboard.php',
+            $roleName === 'Lupon Member' || $roleId === 3 => '../dashboard/lupon-dashboard.php',
+            $roleName === 'Lupon Clerk' || $roleId === 2 => '../dashboard/clerk-dashboard.php',
+            default => '../dashboard/admin-dashboard.php',
+        };
+    }
+}
+
+if (!function_exists('agapRedirectUnauthorizedPage')) {
+    function agapRedirectUnauthorizedPage(?PDO $conn = null): never
+    {
+        header('Location: ' . agapDashboardUrl($conn), true, 303);
+        exit;
+    }
+}

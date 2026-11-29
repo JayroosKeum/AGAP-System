@@ -9,8 +9,7 @@ require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $rbacDb = (new Database())->connect();
 if (!agapHasRole(['Administrator', 'Lupon Clerk', 'Lupon Member', 'LISO'], $rbacDb)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+    agapRedirectUnauthorizedPage($rbacDb);
 }
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
@@ -21,6 +20,9 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
 }
 
 $complaintId = (int)$_GET['id'];
+if (!agapCanAccessComplaint($rbacDb, $complaintId, agapSessionUserId(), agapGetRoleName($rbacDb), 'read')) {
+    agapRedirectUnauthorizedPage($rbacDb);
+}
 $stageType = trim((string)($_GET['stage'] ?? 'Paanyaya 1'));
 if (!in_array($stageType, ['Paanyaya 1', 'Paanyaya 2'], true)) {
     $stageType = 'Paanyaya 1';

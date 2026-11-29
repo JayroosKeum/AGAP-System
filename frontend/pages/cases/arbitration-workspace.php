@@ -13,11 +13,12 @@ if ($roleId === 4) {
     exit;
 }
 if (!in_array($roleId, [1, 2, 3], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+    require_once __DIR__ . '/../../../backend/config/database.php'; require_once __DIR__ . '/../../../backend/middleware/rbac.php'; agapRedirectUnauthorizedPage((new Database())->connect());
+    // Redirected cleanly above.
 }
 
 require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $db = (new Database())->connect();
 
 $caseId = filter_var($_GET['case_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -37,6 +38,10 @@ if (!$caseId) {
     $redirect = in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2], true) ? '../cases/case-list.php' : '../dashboard/lupon-dashboard.php';
     header('Location: ' . $redirect);
     exit;
+}
+
+if (!agapCanAccessCase($db, (int) $caseId, agapSessionUserId(), agapGetRoleName($db), 'read')) {
+    agapRedirectUnauthorizedPage($db);
 }
 
 include '../../layouts/header.php';
@@ -156,7 +161,7 @@ include '../../layouts/header.php';
         <div class="stage-workspace-container">
             <!-- Breadcrumbs -->
             <div class="stage-breadcrumbs">
-                <a href="../cases/case-list.php">Cases</a>
+                <a href="<?php echo $roleId === 3 ? '../dashboard/lupon-dashboard.php#assignedCasesSection' : '../cases/case-list.php'; ?>">Cases</a>
                 <span>&rsaquo;</span>
                 <a id="wsBackToComplaintLink" href="../complaints/complaint-details.php?id=<?php echo $complaintId; ?>">Complaint Details</a>
                 <span>&rsaquo;</span>

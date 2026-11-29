@@ -1,20 +1,17 @@
 <?php
 session_start();
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     header('Location: ../auth/login.php?error=login_required');
     exit;
 }
-if (!in_array((int) $_SESSION['role_id'], [1, 2, 3, 4], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+$inboxDb = (new Database())->connect();
+if (!agapHasRole(['Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO'], $inboxDb)) {
+    agapRedirectUnauthorizedPage($inboxDb);
 }
 $inboxRoleId = (int) $_SESSION['role_id'];
-$backDashboardUrl = [
-    1 => '../dashboard/admin-dashboard.php',
-    2 => '../dashboard/clerk-dashboard.php',
-    3 => '../dashboard/lupon-dashboard.php',
-    4 => '../dashboard/server-dashboard.php',
-][$inboxRoleId] ?? '../dashboard/admin-dashboard.php';
+$backDashboardUrl = agapDashboardUrl($inboxDb);
 $settingsUrl = in_array($inboxRoleId, [1, 2], true)
     ? '../settings/index.php'
     : '../settings/index.php?tab=profile';

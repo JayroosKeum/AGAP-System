@@ -905,9 +905,12 @@ async function renderExpandedCaseView(caseId) {
             compBadgeHtml = `<span class="service-result-badge badge-warning">Pending Service</span>`;
         }
 
-        const compFormTitle = isConciliation
-            ? `KP Form No. 12 – Notice of Hearing (Pangkat) (${maxAllowedAttempts} Attempts Max)`
-            : 'KP Form No. 8 – Notice of Hearing';
+        const compFormType = String(compDeliv?.form_type || '');
+        const compFormTitle = /18/.test(compFormType)
+            ? `KP Form No. 18 – Show Cause Notice (${maxAllowedAttempts} Attempts Max)`
+            : (isConciliation
+                ? `KP Form No. 12 – Notice of Hearing (Pangkat) (${maxAllowedAttempts} Attempts Max)`
+                : 'KP Form No. 8 – Notice of Hearing');
 
         // 2. Respondent Party Details & Status
         const respDeliv = deliveries.find(d => d.party_type === 'Respondent') || null;
@@ -935,11 +938,16 @@ async function renderExpandedCaseView(caseId) {
             respBadgeHtml = `<span class="service-result-badge badge-warning">Pending Service</span>`;
         }
 
+        const respFormType = String(respDeliv?.form_type || '');
         const respFormTitle = isPaanyayaCase
             ? `${escapeGpsHtml(activeHearing.hearing_type || 'Paanyaya')} – Preliminary Invitation Tracking (${maxAllowedAttempts} Attempts Max)`
-            : (isConciliation
-                ? `KP Form No. 12 – Notice of Hearing (Pangkat) (${maxAllowedAttempts} Attempts Max)`
-                : `KP Form No. 9 – Summons Delivery Tracking (${maxAllowedAttempts} Attempts Max)`);
+            : (/19/.test(respFormType)
+                ? `KP Form No. 19 – Notice of Hearing / Show Cause (${maxAllowedAttempts} Attempts Max)`
+                : (/18/.test(respFormType)
+                    ? `KP Form No. 18 – Show Cause Notice (${maxAllowedAttempts} Attempts Max)`
+                    : (isConciliation
+                        ? `KP Form No. 12 – Notice of Hearing (Pangkat) (${maxAllowedAttempts} Attempts Max)`
+                        : `KP Form No. 9 – Summons Delivery Tracking (${maxAllowedAttempts} Attempts Max)`)));
 
         // Store party attempt state for Interactive Stepper Node Circle & Single Off-Canvas Drawer UX
         window.selectedPartyAttemptMap = window.selectedPartyAttemptMap || {};
@@ -1850,12 +1858,23 @@ function openOfficerReturnModal(partyType, residentId, hearingId, caseId, curren
     let stageBadgeText = '';
     let docBadgeText = '';
 
+    const activeAttForHeader = (window.activePartyAttemptsState?.[`${caseId}_${partyType || 'Respondent'}`]?.attempts || [])
+        .find(a => Number(a.delivery_id) === Number(deliveryId) || Number(a.attempt_number) === Number(attemptNumber))
+        || (activeExpandedH.deliveries || []).find(d => Number(d.delivery_id) === Number(deliveryId) || d.party_type === partyType)
+        || null;
+    const attFormType = String(replacement?.form_type || activeAttForHeader?.form_type || caseItem?.form_type || '');
     if (replacement) {
         docBadgeText = replacement.form_type;
         stageBadgeText = `${partyType} · Rescheduled hearing`;
     } else if (isPaanyaya) {
         docBadgeText = `${caseItem.paanyaya_stage_type || 'Paanyaya'} Invitation`;
         stageBadgeText = `Paanyaya Stage · Invitation Attempt ${attemptNumber} of ${maxAtt}`;
+    } else if (/19/.test(attFormType)) {
+        docBadgeText = 'KP Form No. 19 – Show Cause Notice (Respondent)';
+        stageBadgeText = `Show Cause · KP Form 19 Notice Attempt ${attemptNumber} of ${maxAtt}`;
+    } else if (/18/.test(attFormType)) {
+        docBadgeText = 'KP Form No. 18 – Show Cause Notice (Complainant)';
+        stageBadgeText = `Show Cause · KP Form 18 Notice Attempt ${attemptNumber} of ${maxAtt}`;
     } else if (isConciliationStage) {
         docBadgeText = 'KP Form No. 12 – Notice of Hearing (Conciliation)';
         stageBadgeText = `Conciliation Stage · KP Form 12 Notice Attempt ${attemptNumber} of ${maxAtt}`;
@@ -1959,7 +1978,14 @@ function openOfficerReturnModal(partyType, residentId, hearingId, caseId, curren
         const stateObj = window.activePartyAttemptsState?.[`${caseId}_${partyType || 'Respondent'}`];
         const attempts = stateObj?.attempts || [];
         const activeAtt = attempts.find(a => Number(a.attempt_number) === Number(attemptNumber || 1)) || attempts[attempts.length - 1];
-        const targetServerId = Number(replacement?.served_by || (!replacement && activeAtt?.served_by) || window.AGAP_CURRENT_USER_ID || 0);
+        const isPendingAttempt = !isEditMode || !activeAtt?.delivery_status || String(activeAtt.delivery_status).toLowerCase() === 'pending' || String(activeAtt.delivery_status).toLowerCase() === 'pending service';
+        const targetServerId = Number(
+            replacement?.served_by
+            || (!isPendingAttempt && activeAtt?.served_by_user_id)
+            || (!isPendingAttempt && activeAtt?.served_by)
+            || window.AGAP_CURRENT_USER_ID
+            || 0
+        );
         if (targetServerId && Array.from(servedBySelect.options).some(o => Number(o.value) === targetServerId)) {
             servedBySelect.value = String(targetServerId);
         } else if (window.AGAP_CURRENT_USER_ID && Array.from(servedBySelect.options).some(o => Number(o.value) === Number(window.AGAP_CURRENT_USER_ID))) {

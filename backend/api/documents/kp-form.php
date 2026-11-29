@@ -285,8 +285,9 @@ if ($asPdf) {
     try {
         $pdfPath = $kpFormService->generatePdf($formCode, $caseId, $hearingId);
         $downloadName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $formCode) . '_' . ($formData['case_number'] ?? $caseId) . '.pdf';
+        $disposition = !empty($_GET['download']) ? 'attachment' : 'inline';
         header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . $downloadName . '"');
+        header('Content-Disposition: ' . $disposition . '; filename="' . $downloadName . '"');
         readfile($pdfPath);
         @unlink($pdfPath);
         exit;

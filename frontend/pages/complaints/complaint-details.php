@@ -24,8 +24,7 @@ require_once __DIR__ . '/../../../backend/services/ComplaintRoutingService.php';
 require_once __DIR__ . '/../../../backend/services/ClosureEvidenceService.php';
 require_once __DIR__ . '/../../../backend/services/PiiCryptoService.php';
 if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO'])) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+    agapRedirectUnauthorizedPage();
 }
 
 $activeRoleName = agapGetRoleName();
@@ -52,7 +51,9 @@ if (($preparationFlash['complaint_id'] ?? null) === $complaintId) {
 
 require_once __DIR__ . '/../../../backend/services/PaanyayaPreparationService.php';
 $preparationDb = (new Database())->connect();
-agapRequireComplaintAccess($preparationDb, $complaintId, 'read', false);
+if (!agapCanAccessComplaint($preparationDb, $complaintId, agapSessionUserId(), agapGetRoleName($preparationDb), 'read')) {
+    agapRedirectUnauthorizedPage($preparationDb);
+}
 $usesPaanyayaPreparation = PaanyayaPreparationService::requiresPreparation($preparationDb, $complaintId);
 if (in_array($roleId, [1, 2, 3], true)) {
     try {
@@ -836,12 +837,12 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
 
         <!-- Cross-Link Alert Banner (Module 5: Multi-Complaint Handling & Resident Linkage) -->
         <?php $hasConcurrent = !empty($concurrentDisputes['has_concurrent']); ?>
-        <div id="crossLinkAlertBanner" class="cross-link-alert-banner" style="<?php echo $hasConcurrent ? 'display: flex;' : 'display: none;'; ?> align-items: center; justify-content: space-between; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 16px; margin-bottom: 14px; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="color: #b45309; display: flex; align-items: center;">
+        <div id="crossLinkAlertBanner" class="cross-link-alert-banner" style="<?php echo $hasConcurrent ? 'display: flex;' : 'display: none;'; ?> align-items: center; justify-content: space-between; flex-wrap: wrap; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 16px; margin-bottom: 14px; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); max-width: 100%; box-sizing: border-box;">
+            <div style="display: flex; align-items: center; gap: 10px; flex: 1 1 280px; min-width: 0;">
+                <span style="color: #b45309; display: flex; align-items: center; flex-shrink: 0;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                 </span>
-                <div id="crossLinkBannerContent" style="font-size: 0.88rem; color: #92400e; line-height: 1.4;">
+                <div id="crossLinkBannerContent" style="font-size: 0.88rem; color: #92400e; line-height: 1.4; min-width: 0; overflow-wrap: anywhere;">
                     <?php if ($hasConcurrent): ?>
                         <?php 
                             $alerts = $concurrentDisputes['alerts'] ?? [];
@@ -904,9 +905,12 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                                 </button>
                             <?php endif; ?>
                         <?php endif; ?>
-                        <a id="cdProofServiceLink" href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft">
-                            <span><?php echo $roleId === 2 ? 'Summons &amp; Service Log' : 'Proof of Service'; ?></span>
-                        </a>
+                        <?php $showProofServiceAction = !$isBpsoUser && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
+                        <?php if ($showProofServiceAction): ?>
+                            <a id="cdProofServiceLink" href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft">
+                                <span><?php echo $roleId === 2 ? 'Summons &amp; Service Log' : 'Proof of Service'; ?></span>
+                            </a>
+                        <?php endif; ?>
                         <?php if (!$isLuponReadOnly): ?>
                             <button type="button" id="openPendingCloseBtn" class="cd-btn-rose" onclick="openPendingCloseModal()" title="Request complainant-verified Pending Close"<?php echo $canRequestPendingClose ? '' : ' style="display:none;"'; ?>>
                                 <span>Request Pending Close</span>
@@ -960,7 +964,13 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 </div>
                 <div class="cd-meta-cell">
                     <span class="cd-meta-label">Susunod na Hakbang</span>
-                    <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
+                    <?php if ($isBpsoUser): ?>
+                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($bpsoStatusVal === 'Endorsed to LISO' ? 'LISO Jurisdiction Screening' : ($bpsoStatusVal === 'Rejected' ? 'Returned to Complainant' : 'BPSO Blotter Validation'), ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php elseif (in_array($complaintStatusVal, ['Rejected', 'Referred', 'Dismissed', 'Closed'], true) || !$isBpsoEndorsed): ?>
+                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($complaintStatusVal ?: $bpsoStatusVal, ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php else: ?>
+                        <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -1137,7 +1147,14 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 $bpsoFormalRejectTemplate = IntakeNoticeFormatter::formatInsufficientInfoNotice()['combined'];
                 $bpsoParties = [];
                 try {
-                    $bpsoParties = (new PaanyayaPreparationService($preparationDb))->parties($complaintId);
+                    $bpStmt = $preparationDb->prepare(
+                        "SELECT cp.party_type, r.address, r.purok, r.is_tenant, r.residency_verified
+                         FROM complaint_parties cp
+                         INNER JOIN residents r ON r.resident_id = cp.resident_id
+                         WHERE cp.complaint_id = ? AND cp.party_type IN ('Complainant', 'Respondent')"
+                    );
+                    $bpStmt->execute([$complaintId]);
+                    $bpsoParties = PiiCryptoService::decryptPayload($bpStmt->fetchAll(PDO::FETCH_ASSOC));
                 } catch (Throwable) {
                     $bpsoParties = [];
                 }
@@ -1261,7 +1278,9 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 <div class="sophos-card" style="margin-bottom:16px; border:1px solid #99f6e4; background:#f0fdfa; padding:12px 16px; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                     <div>
                         <strong style="font-size:0.88rem; color:#115e59; display:block;">
-                            BPSO Blotter Logged &amp; Endorsed to LISO
+                            <?php echo !empty($intakeScreeningMeta['bpso_blotter_no'])
+                                ? 'BPSO Blotter Logged &amp; Endorsed to LISO'
+                                : 'Walk-In Intake Validated &amp; Endorsed to LISO'; ?>
                             <?php if (!empty($intakeScreeningMeta['bpso_blotter_no'])): ?>
                                 &middot; <span style="font-family:monospace;"><?= htmlspecialchars((string) $intakeScreeningMeta['bpso_blotter_no'], ENT_QUOTES, 'UTF-8') ?></span>
                             <?php endif; ?>
@@ -1275,7 +1294,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                                 (<?= htmlspecialchars(date('M j, Y g:i A', strtotime((string) $intakeScreeningMeta['bpso_reviewed_at'])), ENT_QUOTES, 'UTF-8') ?>)
                             <?php endif; ?>
                         </span>
-                        <?php if (!empty($intakeScreeningMeta['bpso_private_notes'])): ?>
+                        <?php if ($canValidateBpsoIntake && !empty($intakeScreeningMeta['bpso_private_notes'])): ?>
                             <div style="margin-top:4px; font-size:0.78rem; color:#334155;">
                                 <strong>Private BPSO Notes:</strong> <?= htmlspecialchars((string) $intakeScreeningMeta['bpso_private_notes'], ENT_QUOTES, 'UTF-8') ?>
                             </div>
@@ -1584,7 +1603,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
 
                         <!-- Secondary LISO Actions (Pre-Filing Counseling & Endorsement / Needs Information / Reject) -->
                         <details style="margin-top:2px;">
-                            <summary style="font-size:0.78rem; color:#64748b; font-weight:700; cursor:pointer;">Iba pang Aksyon sa Screening (Endorse to External Agency / Humingi ng Impormasyon / I-reject)</summary>
+                            <summary style="font-size:0.78rem; color:#64748b; font-weight:700; cursor:pointer;">Iba pang Aksyon sa Screening (Endorse to External Agency<?= $hasResidentAccount ? ' / Humingi ng Impormasyon' : '' ?> / I-reject)</summary>
                             <div style="margin-top:10px; padding:12px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:12px;">
                                 <div style="padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; display:grid; gap:8px;">
                                     <div style="font-size:0.82rem; font-weight:700; color:#1e3a8a;">Outside KP Jurisdiction &mdash; Pre-Filing Counseling &amp; Agency Endorsement</div>
@@ -1726,9 +1745,11 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:#0f172a;">Stage 0 &mdash; Paanyaya (Di-Formal na Usapan bago ang Formal Docket)</h2>
                     <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Paghahatid ng Paanyaya at Paunawa sa Magkabilang Panig na may GPS at Proof of Service.</p>
                 </div>
-                <a href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="border-color:#93c5fd; color:#0284c7 !important;">
-                    <span><?php echo $roleId === 2 ? 'Buksan ang Summons &amp; Service Log &#8599;' : 'Buksan ang Buong Proof of Service &#8599;'; ?></span>
-                </a>
+                <?php if (!$isBpsoUser): ?>
+                    <a href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="border-color:#93c5fd; color:#0284c7 !important;">
+                        <span><?php echo $roleId === 2 ? 'Buksan ang Summons &amp; Service Log &#8599;' : 'Buksan ang Buong Proof of Service &#8599;'; ?></span>
+                    </a>
+                <?php endif; ?>
             </div>
             <?php if ($preparation || $preparationFlash): ?>
                 <div id="paanyaya-preparation">
@@ -2126,7 +2147,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     <span style="font-size: 0.82rem; color: #64748b;">
                         Under Sec. 413 of RA 7160, parties may agree in writing to submit their dispute to binding arbitration at any stage of the proceedings.
                     </span>
-                    <a id="cwManageArbitrationLink" href="#" class="btn-case-outline" style="font-size: 0.84rem; padding: 6px 14px;">
+                    <a id="cwManageArbitrationLink" href="#" class="btn-case-outline" style="font-size: 0.84rem; padding: 6px 14px; display: none;">
                         Open Arbitration Workspace &rarr;
                     </a>
                 </div>
@@ -2394,44 +2415,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
     </div>
 </div>
 
-<!-- Modal: Official KP Form Document Preview & Print -->
-<div id="kpDocumentPreviewModal" class="modal" style="display:none; padding: 12px; box-sizing: border-box; align-items: center; justify-content: center; z-index: 9999;" role="dialog" aria-modal="true" aria-labelledby="kpDocModalHeading">
-    <div class="modal-content" style="max-width: 1350px; width: 96vw; height: calc(100vh - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 35px -5px rgba(0, 0, 0, 0.35); background: #ffffff;">
-        <div class="modal-header" style="padding: 14px 24px; margin-bottom: 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #ffffff; flex-shrink: 0;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span id="kpDocModalIcon" style="font-size: 1.3rem;"></span>
-                <div>
-                    <h2 id="kpDocModalHeading" style="font-size: 1.15rem; margin: 0; color: #0f172a; font-weight: 700;">KP Form Document Preview</h2>
-                    <p id="kpDocModalSub" style="margin: 2px 0 0; font-size: 0.78rem; color: #64748b;">Barangay Tumana Lupong Tagapamayapa Official Katarungang Pambarangay Form</p>
-                </div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" class="btn-create" onclick="printKpDocIframe()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 600; font-size: 0.85rem;">
-                    Print Form
-                </button>
-                <a id="btnDownloadKpDocPdf" href="#" class="btn-pdf-chip" download style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; text-decoration: none; font-size: 0.85rem;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span>PDF</span>
-                </a>
-                <button type="button" class="close-btn" onclick="closeKpDocumentPreviewModal()" aria-label="Close modal">&times;</button>
-            </div>
-        </div>
-        <div style="flex: 1 1 auto; overflow: hidden; background: #334155; min-height: 0; height: 100%; display: flex; position: relative;">
-            <iframe id="kpDocPreviewIframe" loading="lazy" style="width: 100%; height: 100%; border: none; background: #334155;"></iframe>
-        </div>
-        <div class="modal-actions" style="padding: 12px 24px; border-top: 1px solid #e2e8f0; background: #f8fafc; margin-top: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0;">
-            <div id="kpDocModalFooterInfo" style="font-size: 0.82rem; color: #64748b;">
-                Official Katarungang Pambarangay Legal Document
-            </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="btn-create" onclick="printKpDocIframe()" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; font-weight: 600;">
-                    Print Form
-                </button>
-                <button type="button" class="btn-secondary" onclick="closeKpDocumentPreviewModal()">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- Official KP Form preview modal is included once below via kp-form-preview-modal.php -->
 
 <!-- Modal: Upload / Replace Handwritten KP Form 7 Scan -->
 <div id="kp7UploadScanModal" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="uploadScanModalTitle">

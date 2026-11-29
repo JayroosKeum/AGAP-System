@@ -5,6 +5,7 @@
   "main": "index.php",
   "scripts": {
     "test": "node tests/run_tests.js",
+    "test:connectivity": "node tests/test_connectivity_browser.js",
     "test:e2e": "node tests/run_tests.js paanyaya conciliation cfa",
     "test:paanyaya": "node tests/run_tests.js paanyaya",
     "test:sched": "node tests/run_tests.js scheduling",

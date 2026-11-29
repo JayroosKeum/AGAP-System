@@ -11,6 +11,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../../layouts/connectivity.php'; ?>
     <title>Anonymous Concern &amp; Token Tracker · AGAP Barangay Tumana</title>
     <link rel="icon" type="image/jpeg" href="../../assets/images/tumana_logo.jpg">
     <link rel="stylesheet" href="../../assets/css/app.css?v=<?= file_exists(__DIR__ . '/../../assets/css/app.css') ? filemtime(__DIR__ . '/../../assets/css/app.css') : '1' ?>">

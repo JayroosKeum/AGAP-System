@@ -1090,8 +1090,17 @@ async function loadComplaintDetails() {
             if (tab2AddWrap) tab2AddWrap.style.display = 'none';
         }
 
-        // Incident Location & Leaflet Maps
-        const locAddress = data.incident_location || (data.location && data.location.address) || 'Not specified';
+        // Incident Location & Leaflet Maps (deduplicate repeated Purok / Tumana, Marikina City)
+        const rawLoc = String(data.incident_location || (data.location && data.location.address) || '').trim();
+        const dedupParts = [];
+        rawLoc.split(',').forEach(part => {
+            const clean = part.trim();
+            if (!clean) return;
+            if (!dedupParts.some(p => p.toLowerCase() === clean.toLowerCase())) {
+                dedupParts.push(clean);
+            }
+        });
+        const locAddress = dedupParts.join(', ') || 'Not specified';
         const locLandmark = data.incident_landmark || 'None';
         setText('locationAddressText', locAddress);
         setText('cdLocCardAddress', locAddress);
@@ -1626,6 +1635,22 @@ function renderCaseWorkspace(workspace, complaint) {
                 if (stage3Icon) stage3Icon.textContent = '3';
             }
         }
+    } else {
+        if (stage1Card && stage1Status) {
+            stage1Card.className = 'stage-card-item locked';
+            stage1Status.textContent = 'Locked until formal docketing';
+            if (stage1Icon) stage1Icon.textContent = '1';
+        }
+        if (stage2Card && stage2Status && stage2Icon) {
+            stage2Card.className = 'stage-card-item locked';
+            stage2Icon.textContent = '2';
+            stage2Status.textContent = 'Locked until mediation concludes';
+        }
+        if (stage3Card && stage3Status) {
+            stage3Card.className = 'stage-card-item locked';
+            stage3Status.textContent = 'Pending';
+            if (stage3Icon) stage3Icon.textContent = '3';
+        }
     }
 
     // 2. Session #1 Schedule & Attendance Card
@@ -1817,7 +1842,7 @@ function renderCaseWorkspace(workspace, complaint) {
         renderPaanyayaTab(complaint || window.complaintData);
     }
     renderMediationCard(stages, stageCaseId, complaint, workspace);
-    renderArbitrationCard(stages, stageCaseId, complaint);
+    renderArbitrationCard(stages, stageCaseId, complaint, workspace);
 
     // Dynamic Outcomes Tab & Amicable Settlement Workspace Transformation (RA 7160)
     const settlement = workspace?.settlement || complaint?.settlement || complaint?.case_settlement || {};
@@ -3302,13 +3327,26 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
     }
 
     const cStatus = String(data.case_status || data.case_workspace?.case?.case_status || data.status || '');
-    const isIntakeDone = Boolean(
-        data.screening_decision === 'Eligible' || hasFormalDocket ||
-        ['Accepted', 'Pre-Docketed (Paanyaya)', 'Mediation', 'Conciliation', 'Arbitration', 'Settled', 'CFA Issued'].includes(cStatus)
+    const arbMeta = data.case_workspace?.arbitration || data.arbitration || data.case_workspace?.stages?.arbitration || {};
+    const isArbAwardRendered = Boolean(
+        cStatus === 'Arbitration Award'
+        || arbMeta?.award_status === 'Finalized'
+        || Boolean(arbMeta?.award_date)
+        || arbMeta?.stage_status === 'Arbitration Award'
+        || String(displayStage || '').toLowerCase().includes('award')
     );
-    const isMediation = Boolean(hasFormalDocket && ['Mediation', 'Docketed', 'Docketed (Mediation)'].includes(cStatus));
-    const isConciliation = Boolean(hasFormalDocket && ['Conciliation'].includes(cStatus));
-    const isClosed = Boolean(['Settled', 'Dismissed', 'CFA Issued', 'Arbitration Award', 'Resolved at Paanyaya / Closed'].includes(cStatus));
+    const isReferredExternal = Boolean(data.screening_decision === 'Referred' || cStatus === 'Referred');
+    const isRejectedExternal = Boolean(data.screening_decision === 'Rejected' || cStatus === 'Rejected');
+    const isIntakeDone = Boolean(
+        data.screening_decision === 'Eligible' || isReferredExternal || hasFormalDocket ||
+        ['Accepted', 'Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', 'Pre-Docketed (Paanyaya 2 Authorized)', 'Mediation', 'Conciliation', 'Arbitration', 'Arbitration Award', 'Settled', 'CFA Issued'].includes(cStatus)
+    );
+    const isMediation = Boolean(hasFormalDocket && !isArbAwardRendered && ['Mediation', 'Docketed', 'Docketed (Mediation)'].includes(cStatus));
+    const isConciliation = Boolean(hasFormalDocket && !isArbAwardRendered && ['Conciliation'].includes(cStatus));
+    const isClosed = Boolean(
+        isArbAwardRendered
+        || ['Settled', 'Dismissed', 'CFA Issued', 'Arbitration Award', 'Resolved at Paanyaya / Closed', 'Closed', 'Archived', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated'].includes(cStatus)
+    );
 
     const setStepState = (idx, mode) => {
         const el = document.getElementById(`cdStep${idx}`);
@@ -3324,6 +3362,11 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
         setStepState(2, 'done');
         setStepState(3, 'done');
         setStepState(4, 'done');
+    } else if (isReferredExternal || isRejectedExternal) {
+        setStepState(1, 'done');
+        setStepState(2, 'pending');
+        setStepState(3, 'pending');
+        setStepState(4, 'pending');
     } else if (isConciliation) {
         setStepState(1, 'done');
         setStepState(2, 'done');
@@ -3356,6 +3399,12 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
         if (isClosed) {
             nextLink.textContent = displayStage || 'Tapos na ang Usapin';
             nextLink.onclick = () => switchCaseTab('tab-arbitration');
+        } else if (isReferredExternal) {
+            nextLink.textContent = displayStage || 'Endorsed to External Agency';
+            nextLink.onclick = () => switchCaseTab('tab-overview');
+        } else if (isRejectedExternal) {
+            nextLink.textContent = 'Returned / Excluded from KP';
+            nextLink.onclick = () => switchCaseTab('tab-overview');
         } else if (isConciliation) {
             nextLink.textContent = 'Pagdinig ng Pangkat (Conciliation)';
             nextLink.onclick = () => switchCaseTab('tab-conciliation');
@@ -3570,15 +3619,19 @@ async function loadHearingSessions(stageType = 'Mediation') {
     if (!container) return;
 
     if (!caseId) {
+        const curRoleId = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0);
+        const canGoToPaanyaya = [1, 2].includes(curRoleId);
         if (stageType === 'Mediation') {
             container.innerHTML = `
                 <div class="empty-detail-state" style="text-align: center; padding: 28px 20px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px;">
                     <p style="margin: 0 0 10px; font-size: 0.88rem; color: #64748b;">
-                        Case is currently in the Paanyaya (Preliminary Dialogue) stage. Formal mediation sessions will unlock once Paanyaya concludes or escalates to Punong Barangay Mediation.
+                        ${canGoToPaanyaya
+                            ? 'Case is currently in the Paanyaya (Preliminary Dialogue) stage. Formal mediation sessions will unlock once Paanyaya concludes or escalates to Punong Barangay Mediation.'
+                            : 'Formal mediation sessions will appear here once this complaint completes screening and Paanyaya and is docketed for Mediation.'}
                     </p>
-                    <button type="button" class="btn-create" onclick="switchCaseTab('tab-paanyaya')" style="font-size: 0.82rem; padding: 6px 14px;">
+                    ${canGoToPaanyaya ? `<button type="button" class="btn-create" onclick="switchCaseTab('tab-paanyaya')" style="font-size: 0.82rem; padding: 6px 14px;">
                         Go to Paanyaya Dialogue &rarr;
-                    </button>
+                    </button>` : ''}
                 </div>
             `;
         } else {
@@ -5770,14 +5823,26 @@ async function submitEmbeddedAttendance(e, hearingId) {
 window.submitEmbeddedAttendance = submitEmbeddedAttendance;
 window.submitAttendance = submitEmbeddedAttendance;
 
-function renderArbitrationCard(stages, caseId, complaint) {
+function renderArbitrationCard(stages, caseId, complaint, workspace = null) {
     const arb = stages?.arbitration || {};
     const badgeEl = document.getElementById('cwArbitrationStatusBadge');
     const linkEl = document.getElementById('cwManageArbitrationLink');
     const container = document.getElementById('cwArbitrationContainer');
 
-    const status = arb.stage_status || (arb.is_locked ? 'Pending' : 'Not Started');
-    const isLocked = Boolean(arb.is_locked !== false && (status === 'Locked' || status === 'Pending'));
+    const cfa = workspace?.cfa || complaint?.cfa || null;
+    const caseStatus = String(workspace?.case?.case_status || complaint?.case_status || complaint?.status || '');
+    const cfaElig = workspace?.cfa_eligibility || stages?.conciliation?.cfa_eligibility || stages?.mediation?.cfa_eligibility || {};
+    const rawStatus = arb.stage_status || (arb.is_locked ? 'Pending' : 'Not Started');
+    const isCfaIssued = Boolean(
+        caseStatus === 'CFA Issued' ||
+        rawStatus === 'CFA Issued' ||
+        rawStatus === 'Certified for Court' ||
+        (cfa && cfa.cfa_id) ||
+        Number(complaint?.cfa_count || 0) > 0
+    );
+    const isCfaEligible = Boolean(!isCfaIssued && (caseStatus === 'For CFA' || cfaElig?.eligible));
+    const status = isCfaIssued ? 'CFA Issued' : (isCfaEligible && (rawStatus === 'Locked' || rawStatus === 'Pending') ? 'For CFA' : rawStatus);
+    const isLocked = Boolean(!isCfaIssued && !isCfaEligible && arb.is_locked !== false && (status === 'Locked' || status === 'Pending'));
 
     if (badgeEl) {
         badgeEl.textContent = status;
@@ -5785,16 +5850,51 @@ function renderArbitrationCard(stages, caseId, complaint) {
         if (status === 'Completed' || status === 'Award Rendered' || status === 'Settled') { bg = '#dcfce7'; color = '#15803d'; }
         else if (status === 'In Progress') { bg = '#fae8ff'; color = '#86198f'; }
         else if (status === 'CFA Issued' || status === 'Certified for Court') { bg = '#fee2e2'; color = '#b91c1c'; }
+        else if (status === 'For CFA') { bg = '#fef3c7'; color = '#92400e'; }
         else if (status === 'Pending' || status === 'Locked') { bg = '#f8fafc'; color = '#64748b'; }
         badgeEl.style.background = bg;
         badgeEl.style.color = color;
     }
 
-    if (linkEl && caseId) {
-        linkEl.href = `../cases/arbitration-workspace.php?case_id=${encodeURIComponent(caseId)}&complaint_id=${encodeURIComponent(complaint.complaint_id || '')}`;
+    const curRoleId = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0);
+    const canOpenArbWorkspace = Boolean(caseId) && [1, 2, 3].includes(curRoleId);
+
+    if (linkEl) {
+        if (canOpenArbWorkspace) {
+            linkEl.href = `../cases/arbitration-workspace.php?case_id=${encodeURIComponent(caseId)}&complaint_id=${encodeURIComponent(complaint.complaint_id || '')}`;
+            linkEl.style.display = 'inline-flex';
+        } else {
+            linkEl.style.display = 'none';
+            linkEl.removeAttribute('href');
+        }
     }
 
     if (!container) return;
+
+    if (isCfaIssued) {
+        const cfaFormNo = cfa?.kp_form_no || cfa?.form_type || cfaElig?.kp_form_no || 'KP Form 20';
+        const cfaNumber = cfa?.cfa_number || cfa?.control_number || 'Recorded';
+        const issuedDate = cfa?.issuance_date ? formatDateReadable(cfa.issuance_date) : 'Recorded';
+        const cfaReason = cfa?.issuance_reason || cfa?.reason || cfaElig?.reason || 'Conciliation / mediation proceedings concluded with Certificate to File Action.';
+        const cfaDocId = Number(cfa?.document_id || 0);
+        container.innerHTML = `
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; color: #7f1d1d;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                    <div>
+                        <div style="font-size: 0.94rem; font-weight: 700; color: #991b1b;">Certificate to File Action (CFA) Issued</div>
+                        <div style="font-size: 0.8rem; color: #b91c1c; margin-top: 2px;">${escapeHtml(cfaFormNo)} &bull; Ref: <strong>${escapeHtml(cfaNumber)}</strong> &bull; Issued ${escapeHtml(issuedDate)}</div>
+                    </div>
+                    <span style="background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">CFA Issued</span>
+                </div>
+                <p style="margin: 0 0 12px; font-size: 0.82rem; color: #7f1d1d; line-height: 1.5;">${escapeHtml(cfaReason)}</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    ${cfaDocId ? `<a href="../../../backend/api/documents/download.php?id=${cfaDocId}" target="_blank" class="btn-small-link" style="background: #fff; border: 1px solid #fca5a5; color: #991b1b;">Download CFA PDF &rarr;</a>` : ''}
+                    ${canOpenArbWorkspace ? `<a href="../cases/arbitration-workspace.php?case_id=${encodeURIComponent(caseId || '')}&complaint_id=${encodeURIComponent(complaint.complaint_id || '')}" class="btn-small-link">Open Arbitration / CFA Workspace &rarr;</a>` : ''}
+                </div>
+            </div>
+        `;
+        return;
+    }
 
     if (isLocked) {
         container.innerHTML = `
@@ -5806,11 +5906,11 @@ function renderArbitrationCard(stages, caseId, complaint) {
                 <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.5; max-width: 480px; margin: 0 auto;">
                     Parties may enter binding arbitration at any stage by executing <strong>KP Form 14 (Agreement for Arbitration)</strong>, or obtain a <strong>Certificate to File Action (KP Form 20/21/22)</strong> upon failure to settle.
                 </p>
-                <div style="margin-top: 12px;">
+                ${canOpenArbWorkspace ? `<div style="margin-top: 12px;">
                     <a href="../cases/arbitration-workspace.php?case_id=${encodeURIComponent(caseId || '')}&complaint_id=${encodeURIComponent(complaint.complaint_id || '')}" class="btn-create" style="font-size: 0.78rem; padding: 5px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
                         Open Arbitration / CFA Workspace &rarr;
                     </a>
-                </div>
+                </div>` : ''}
             </div>
         `;
         return;
@@ -5836,11 +5936,11 @@ function renderArbitrationCard(stages, caseId, complaint) {
                     <strong style="font-size: 0.84rem; color: #0f172a;">${escapeHtml(outcome)}</strong>
                 </div>
             </div>
-            <div style="margin-top: 6px;">
+            ${canOpenArbWorkspace ? `<div style="margin-top: 6px;">
                 <a href="../cases/arbitration-workspace.php?case_id=${encodeURIComponent(caseId || '')}&complaint_id=${encodeURIComponent(complaint.complaint_id || '')}" class="btn-small-link">
                     Open Arbitration Workspace &rarr;
                 </a>
-            </div>
+            </div>` : ''}
         </div>
     `;
 }
@@ -11646,10 +11746,14 @@ function renderArbitrationProgressiveWorkspace(workspace, complaint, caseId) {
     if (sessCount === 0) {
         hearingsListHtml = `
             <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 20px; text-align: center; color: #64748b; margin-top: 12px;">
-                <p style="margin: 0 0 10px; font-size: 0.86rem; color: #475569;">No arbitration hearings have been scheduled yet. You may schedule a hearing for the same day or succeeding days.</p>
+                <p style="margin: 0 ${hasAward ? '0' : '0 10px'}; font-size: 0.86rem; color: #475569;">${hasAward
+                    ? 'Arbitration award has already been rendered and finalized.'
+                    : 'No arbitration hearings have been scheduled yet. You may schedule a hearing for the same day or succeeding days.'}</p>
+                ${!hasAward ? `
                 <button type="button" class="btn-create" onclick="openEmbeddedScheduleModal('Arbitration')" style="background: #d97706; border-color: #d97706; font-size: 0.82rem; padding: 7px 16px;">
                     + Schedule 1st Arbitration Hearing
                 </button>
+                ` : ''}
             </div>
         `;
     } else {
@@ -11759,7 +11863,7 @@ function renderArbitrationProgressiveWorkspace(workspace, complaint, caseId) {
                             <button type="button" class="btn-create" onclick="printKpFormModalDirect(${activeCaseId}, 'KP Form 14')" style="font-size: 0.78rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 5px; background: #0284c7; border-color: #0284c7;">
                                 🖨️ Print Form 14
                             </button>
-                            <a href="../../../backend/api/documents/kp-form.php?action=pdf&case_id=${activeCaseId}&form_code=KP+Form+14" class="btn-secondary" download style="font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                            <a href="../../../backend/api/documents/kp-form.php?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+14&pdf=1&download=1" target="_blank" rel="noopener" class="btn-secondary" download style="font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
                                 📥 PDF
                             </a>
                         </div>
@@ -11819,10 +11923,10 @@ function renderArbitrationProgressiveWorkspace(workspace, complaint, caseId) {
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <button type="button" class="btn-secondary" onclick="openKpFormModal(${activeCaseId}, 'KP Form 17')" style="font-size: 0.78rem; padding: 6px 14px; border-color: #cbd5e1; color: #0f172a;">
+                                <button type="button" class="btn-secondary" onclick="openKpFormModal(${activeCaseId}, 'KP Form 17')" ${hasAward ? 'disabled title="Arbitration award already rendered; repudiation window closed"' : ''} style="font-size: 0.78rem; padding: 6px 14px; border-color: #cbd5e1; color: #0f172a;">
                                     🔍 Preview KP Form 17
                                 </button>
-                                <button type="button" class="btn-secondary" onclick="printKpFormModalDirect(${activeCaseId}, 'KP Form 17')" style="font-size: 0.78rem; padding: 6px 14px; border-color: #cbd5e1; color: #0f172a;">
+                                <button type="button" class="btn-secondary" onclick="printKpFormModalDirect(${activeCaseId}, 'KP Form 17')" ${hasAward ? 'disabled title="Arbitration award already rendered; repudiation window closed"' : ''} style="font-size: 0.78rem; padding: 6px 14px; border-color: #cbd5e1; color: #0f172a;">
                                     🖨️ Print KP Form 17
                                 </button>
                             </div>
@@ -11840,9 +11944,11 @@ function renderArbitrationProgressiveWorkspace(workspace, complaint, caseId) {
                                 <span style="font-size: 0.76rem; color: #64748b;">Flexible scheduling (same day or succeeding days) &bull; Segregated strictly as Arbitration Hearings</span>
                             </div>
                         </div>
+                        ${!hasAward ? `
                         <button type="button" class="btn-create" onclick="openEmbeddedScheduleModal('Arbitration')" style="background: #d97706; border-color: #d97706; font-size: 0.78rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 5px;">
                             + Schedule Arbitration Hearing
                         </button>
+                        ` : ''}
                     </div>
                     <div style="padding: 16px 20px;">
                         <p style="margin: 0 0 10px; font-size: 0.84rem; color: #475569; line-height: 1.5;">

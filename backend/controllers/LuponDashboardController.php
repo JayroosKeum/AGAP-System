@@ -92,7 +92,7 @@ class LuponDashboardController
              FROM complaints c
              LEFT JOIN complaint_categories cat ON cat.category_id = c.category_id
              LEFT JOIN users encoder ON encoder.user_id = c.encoded_by
-             WHERE c.liso_assigned_to = ?
+             WHERE (c.liso_assigned_to = ? OR c.liso_assigned_to IS NULL)
                AND c.is_draft = 0 AND c.status IN ('Submitted', 'Filed', 'Under Review')
                AND COALESCE(c.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
                AND c.screening_decision = 'Pending'
@@ -220,6 +220,8 @@ class LuponDashboardController
             JOIN complaints co ON co.complaint_id = c.complaint_id
             LEFT JOIN complaint_categories cat ON cat.category_id = co.category_id
             WHERE pm.member_id = ? AND pm.status = 'Active'
+              AND c.deleted_at IS NULL
+              AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')
             ORDER BY c.case_id DESC
         ");
         $stmt->execute([$userId]);
@@ -275,6 +277,8 @@ class LuponDashboardController
                     SELECT 1 FROM pangkat_members pm_chk
                     WHERE pm_chk.pangkat_id = pg.pangkat_id AND pm_chk.status = 'Active'
                 )
+                  AND c.deleted_at IS NULL
+                  AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')
                 ORDER BY c.case_id DESC
             ");
             $rows = $oversightStmt ? $oversightStmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -330,6 +334,8 @@ class LuponDashboardController
                 LEFT JOIN pangkat_groups pg ON pg.case_id = c.case_id
                 LEFT JOIN pangkat_members pm ON pm.pangkat_id = pg.pangkat_id AND pm.member_id = ?
                 WHERE ({$dayClause}pg.pangkat_id IS NOT NULL)
+                  AND c.deleted_at IS NULL
+                  AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')
                   AND h.status NOT IN ('Cancelled', 'Office Cancelled', 'Completed', 'Rescheduled')
                   AND COALESCE(h.queue_status, 'Waiting') <> 'Concluded'
                 ORDER BY h.hearing_date ASC
@@ -365,6 +371,8 @@ class LuponDashboardController
             LEFT JOIN pangkat_groups pg ON pg.case_id = c.case_id
             LEFT JOIN pangkat_members pm ON pm.pangkat_id = pg.pangkat_id AND pm.member_id = ?
             WHERE ({$dayClause}pm.member_id IS NOT NULL)
+              AND c.deleted_at IS NULL
+              AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')
               AND h.status NOT IN ('Cancelled', 'Office Cancelled', 'Completed', 'Rescheduled')
               AND COALESCE(h.queue_status, 'Waiting') <> 'Concluded'
             ORDER BY h.hearing_date ASC

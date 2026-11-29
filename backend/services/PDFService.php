@@ -464,6 +464,14 @@ class PDFService
         return date('g:i A', $ts);
     }
 
+    private function filipinoPeriodOfDay(int $hour24): string
+    {
+        if ($hour24 < 12) return 'umaga';
+        if ($hour24 === 12) return 'tanghali';
+        if ($hour24 < 18) return 'hapon';
+        return 'gabi';
+    }
+
     public function renderNoticeHtml(string $formCode, array $data): string
     {
         return $this->noticeHtml($formCode, $data);
@@ -821,7 +829,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -973,7 +981,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -1130,7 +1138,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -1480,7 +1488,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -1614,7 +1622,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -1766,7 +1774,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -1939,7 +1947,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold; font-size: 10pt;">Barangay Tumana</div>
                 <div style="font-size: 8.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 8.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 8.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 70px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 65px; height: 65px; object-fit: contain;">' : '') . '
@@ -2076,10 +2084,6 @@ class PDFService
         $isViolence = stripos($rawGrounds, 'karahasan') !== false || stripos($rawGrounds, 'violence') !== false;
         $isIntimidation = stripos($rawGrounds, 'pananakot') !== false || stripos($rawGrounds, 'intimidation') !== false;
 
-        if (!$isFraud && !$isViolence && !$isIntimidation && $rawGrounds !== '') {
-            $isFraud = true;
-        }
-
         // Determine which side is repudiating
         $isCompRepudiating = false;
         if (!empty($repudiatingParty)) {
@@ -2150,7 +2154,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -2343,7 +2347,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -2450,13 +2454,13 @@ class PDFService
             $hMonth = $this->filipinoMonth((int) date('n', $hearingTs));
             $hYear = date('Y', $hearingTs);
             $hTime = date('g:i', $hearingTs);
-            $hAmPm = $this->filipinoTime((int) date('H', $hearingTs));
+            $hAmPm = $this->filipinoPeriodOfDay((int) date('H', $hearingTs));
         } else {
             $hDayOfWeek = '________'; $hDay = '___'; $hMonth = '________'; $hYear = '____'; $hTime = '_____'; $hAmPm = 'umaga/hapon';
         }
 
         $missedTs = !empty($data['missed_hearing_date']) ? strtotime($data['missed_hearing_date']) : null;
-        $missedDateStr = $missedTs ? 'ika-' . date('j', $missedTs) . ' ng ' . $this->filipinoMonth((int) date('n', $missedTs)) . ', ' . date('Y', $missedTs) : '___________, 2025';
+        $missedDateStr = $missedTs ? 'ika-' . date('j', $missedTs) . ' ng ' . $this->filipinoMonth((int) date('n', $missedTs)) . ', ' . date('Y', $missedTs) : ('___________, ' . date('Y'));
 
         $noticeTs = !empty($data['notice_date']) ? strtotime($data['notice_date']) : time();
         $noticeDay = date('j', $noticeTs);
@@ -2497,7 +2501,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -2669,7 +2673,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -2830,7 +2834,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -2961,7 +2965,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -3097,7 +3101,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -3237,7 +3241,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -3385,7 +3389,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -3582,7 +3586,7 @@ class PDFService
                 <div>Lungsod ng Marikina</div>
                 <div style="font-weight: bold;">Barangay Tumana</div>
                 <div style="font-size: 9.5pt;">Telephone Nos. 8-238-4208</div>
-                <div style="font-size: 9.5pt;">EMAILADDRESS:barangaytumana2023@gmail.com</div>
+                <div style="font-size: 9.5pt;">Email: barangaytumana2023@gmail.com</div>
             </td>
             <td style="width: 80px; text-align: right; vertical-align: top;">
                 ' . (!empty($marikinaLogo) ? '<img src="' . $marikinaLogo . '" alt="Lungsod ng Marikina" style="width: 76px; height: 76px; object-fit: contain;">' : '') . '
@@ -4356,7 +4360,8 @@ class PDFService
         foreach ($parties as $p) {
             $addr = trim((string)(PiiCryptoService::decryptField($p['address'] ?? null) ?? ''));
             if ($addr === '' && !empty($p['purok'])) {
-                $addr = 'Purok ' . $p['purok'] . ', Barangay Tumana, Marikina City';
+                $pStr = trim((string) $p['purok']);
+                $addr = (stripos($pStr, 'purok') === 0 ? $pStr : 'Purok ' . $pStr) . ', Barangay Tumana, Marikina City';
             } elseif ($addr === '') {
                 $addr = 'Barangay Tumana, Marikina City';
             }
@@ -4561,7 +4566,8 @@ class PDFService
         foreach ($parties as $p) {
             $addr = trim((string)(PiiCryptoService::decryptField($p['address'] ?? null) ?? ''));
             if ($addr === '' && !empty($p['purok'])) {
-                $addr = 'Purok ' . $p['purok'] . ', Barangay Tumana, Marikina City';
+                $pStr = trim((string) $p['purok']);
+                $addr = (stripos($pStr, 'purok') === 0 ? $pStr : 'Purok ' . $pStr) . ', Barangay Tumana, Marikina City';
             } elseif ($addr === '') {
                 $addr = 'Barangay Tumana, Marikina City';
             }

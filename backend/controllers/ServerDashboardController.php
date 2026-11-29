@@ -26,14 +26,19 @@ class ServerDashboardController
         $statusFilter = trim((string) ($params['status'] ?? 'pending'));
 
         $baseActiveWhere = "sd.delivery_status <> 'Superseded' AND (h.hearing_id IS NULL OR h.status NOT IN ('Cancelled', 'Office Cancelled'))";
+        $activePendingWhere = $baseActiveWhere
+            . " AND c.deleted_at IS NULL"
+            . " AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')"
+            . " AND (h.hearing_id IS NULL OR h.status NOT IN ('Completed', 'Rescheduled', 'Cancelled', 'Office Cancelled'))";
 
         // 1. Dispatch Summary KPIs
         // a. Pending Delivery (All active pending deliveries)
         $pendingStmt = $this->conn->query("
             SELECT COUNT(*) 
             FROM summon_deliveries sd
+            JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
-            WHERE $baseActiveWhere
+            WHERE $activePendingWhere
               AND sd.delivery_status = 'Pending'
         ");
         $pendingDelivery = (int) $pendingStmt->fetchColumn();
@@ -42,8 +47,10 @@ class ServerDashboardController
         $servedTodayStmt = $this->conn->prepare("
             SELECT COUNT(*)
             FROM summon_deliveries sd
+            JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
             WHERE $baseActiveWhere
+              AND c.deleted_at IS NULL
               AND sd.delivery_status LIKE 'Served%'
               AND (DATE(sd.served_at) = ? OR DATE(sd.updated_at) = ?)
         ");
@@ -53,8 +60,10 @@ class ServerDashboardController
         $totalServedSummons = (int) $this->conn->query("
             SELECT COUNT(*)
             FROM summon_deliveries sd
+            JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
             WHERE $baseActiveWhere
+              AND c.deleted_at IS NULL
               AND sd.delivery_status LIKE 'Served%'
         ")->fetchColumn();
 
@@ -62,8 +71,11 @@ class ServerDashboardController
         $unservedStmt = $this->conn->query("
             SELECT COUNT(*)
             FROM summon_deliveries sd
+            JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
             WHERE $baseActiveWhere
+              AND c.deleted_at IS NULL
+              AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')
               AND (sd.delivery_status IN ('Unserved', 'Attempted', 'Refused')
                    OR (sd.unserved_reason IS NOT NULL AND TRIM(sd.unserved_reason) != ''))
         ");
@@ -79,18 +91,18 @@ class ServerDashboardController
         $puroks = $purokStmt->fetchAll(PDO::FETCH_COLUMN);
 
         // 3. Dispatch Tasks Query with Purok & Status filters
-        $where = [$baseActiveWhere];
+        $where = [$baseActiveWhere, "c.deleted_at IS NULL"];
         $queryParams = [];
 
         if ($statusFilter === 'served') {
             $where[] = "(sd.delivery_status LIKE 'Served%')";
         } elseif ($statusFilter === 'unserved') {
-            $where[] = "(sd.delivery_status IN ('Unserved', 'Attempted', 'Refused') OR (sd.unserved_reason IS NOT NULL AND TRIM(sd.unserved_reason) != ''))";
+            $where[] = "c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated') AND (sd.delivery_status IN ('Unserved', 'Attempted', 'Refused') OR (sd.unserved_reason IS NOT NULL AND TRIM(sd.unserved_reason) != ''))";
         } elseif ($statusFilter === 'all') {
             // No status constraint
         } else {
             // Default: Pending deliveries
-            $where[] = "(sd.delivery_status = 'Pending')";
+            $where = [$activePendingWhere, "(sd.delivery_status = 'Pending')"];
         }
 
         if ($purokFilter !== 'all' && $purokFilter !== '') {
@@ -172,8 +184,11 @@ class ServerDashboardController
                 ) latest_pa ON latest_pa.latest_attempt_id = a.attempt_id
                 JOIN complaints c ON c.complaint_id = a.complaint_id
                 WHERE a.outcome IS NULL
+                  AND c.deleted_at IS NULL
                   AND c.screening_decision = 'Eligible'
-                  AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)')
+                  AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', 'Pre-Docketed (Paanyaya 2 Authorized)')
+                  AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL)
+                  AND NOT EXISTS (SELECT 1 FROM paanyaya_preparations p_newer WHERE p_newer.complaint_id = a.complaint_id AND p_newer.invitation_number > a.invitation_number)
             ")->fetchColumn();
             $pendingDelivery += $paPending;
 
@@ -221,7 +236,7 @@ class ServerDashboardController
             } elseif ($statusFilter === 'unserved') {
                 $paWhere[] = "a.outcome = 'Not Delivered'";
             } elseif ($statusFilter !== 'all') {
-                $paWhere[] = "a.outcome IS NULL AND c.screening_decision = 'Eligible' AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)')";
+                $paWhere[] = "a.outcome IS NULL AND c.deleted_at IS NULL AND c.screening_decision = 'Eligible' AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', 'Pre-Docketed (Paanyaya 2 Authorized)') AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL) AND NOT EXISTS (SELECT 1 FROM paanyaya_preparations p_newer WHERE p_newer.complaint_id = a.complaint_id AND p_newer.invitation_number > a.invitation_number)";
             }
             if ($purokFilter !== 'all' && $purokFilter !== '') {
                 $paWhere[] = "resp.purok = ?";
@@ -243,7 +258,13 @@ class ServerDashboardController
                            ELSE 'Pending'
                        END AS delivery_status,
                        NULL AS replacement_document_id,
-                       a.invitation_number AS attempt_number,
+                       (
+                           SELECT COUNT(*)
+                           FROM paanyaya_service_attempts a_cnt
+                           WHERE a_cnt.complaint_id = a.complaint_id
+                             AND a_cnt.invitation_number = a.invitation_number
+                             AND a_cnt.attempt_id <= a.attempt_id
+                       ) AS attempt_number,
                        NULL AS service_method,
                        a.recorded_at AS served_at,
                        CASE WHEN a.outcome = 'Not Delivered' THEN a.notes ELSE NULL END AS unserved_reason,

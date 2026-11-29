@@ -1,0 +1,19 @@
+:root { --agap-connection-height: 0px; }
+/* Reserve space above the application and its fixed modals; never cover inputs. */
+html.agap-connection-visible { padding-top: var(--agap-connection-height); scroll-padding-top: calc(var(--agap-connection-height) + 16px); }
+#agapConnectionBanner {
+    position: fixed; inset: 0 0 auto; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    box-sizing: border-box; padding: 10px 16px;
+    background: #fff4d6; color: #713f12; border-bottom: 1px solid #e4c778;
+    font: 600 14px/1.45 system-ui, sans-serif; text-align: left;
+}
+#agapConnectionBanner[hidden] { display: none; }
+#agapConnectionBanner[data-state="restored"] { background: #e6f5eb; color: #165632; border-color: #9cc9ae; }
+#agapConnectionBanner button { flex-shrink: 0; margin: 0; padding: 5px 10px; min-height: 32px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#agapConnectionBanner button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html.agap-connection-visible :is(.navbar, #appSidebar, .landing-nav) { top: var(--agap-connection-height); }
+html.agap-connection-visible :is(.modal, .modal-overlay, .modal-backdrop, .modal-drawer, .side-drawer, .agap-drawer, .officer-return-drawer, .agap-signout-modal-overlay) { top: var(--agap-connection-height); max-height: calc(100dvh - var(--agap-connection-height)); }
+.agap-network-feedback { color: #713f12; background: #fff4d6; border: 1px solid #e4c778; border-radius: 7px; padding: 10px 12px; font: 500 14px/1.5 system-ui, sans-serif; }
+@media (max-width: 600px) { #agapConnectionBanner { font-size: 12px; padding: 8px 10px; gap: 8px; } }
+@media print { #agapConnectionBanner, .agap-network-feedback { display: none !important; } html.agap-connection-visible { padding-top: 0; } }

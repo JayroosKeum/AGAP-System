@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 CsrfService::enforceForApiRequest();
 
 $db = (new Database())->connect();
-agapRequireApiRoles(['Administrator', 'Lupon Clerk', 'Lupon Member', 'LISO', 'Secretary', 'Barangay Secretary'], $db);
+agapRequireApiRoles(['Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO', 'LISO', 'Secretary', 'Barangay Secretary'], $db);
 
 $maxRequestBytes = 65536;
 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $maxRequestBytes) {

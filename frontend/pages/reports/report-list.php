@@ -9,14 +9,13 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 $roleName = (string) ($_SESSION['role_name'] ?? '');
-if (!in_array($roleId, [1, 2], true) && !in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk'], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk'])) {
+    agapRedirectUnauthorizedPage();
 }
-
-require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/models/CaseTransmittal.php';
 
 $transmittalQueue = [];
@@ -490,9 +489,8 @@ include '../../layouts/header.php';
                     <input id="officialReportYear" name="year" type="number" min="2020" max="2100" value="<?= $currentYear ?>" required>
                 </div>
                 <div class="form-group">
-                    <label for="officialReportMonth">Month
-                        <select id="officialReportMonth" name="month" required></select>
-                    </label>
+                    <label for="officialReportMonth">Month</label>
+                    <select id="officialReportMonth" name="month" required></select>
                 </div>
             </div>
 

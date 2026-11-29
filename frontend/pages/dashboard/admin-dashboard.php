@@ -1,12 +1,13 @@
 <?php
 require_once '../../../backend/services/SecurityBootstrap.php';
 SecurityBootstrap::startSession();
+require_once '../../../backend/config/database.php';
+require_once '../../../backend/middleware/rbac.php';
 
 // The administrator overview contains management-wide statistics and report
 // controls, so it must not be rendered for an expired session or another role.
 if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || (int) $_SESSION['role_id'] !== 1) {
-    header('Location: ../auth/login.php?error=login_required');
-    exit;
+    agapRedirectUnauthorizedPage();
 }
 
 require_once '../../../backend/models/Setting.php';

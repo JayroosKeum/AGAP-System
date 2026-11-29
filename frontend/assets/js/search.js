@@ -838,10 +838,15 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const rawQueue = String(row.assigned_queue || '').trim();
         const agencyName = String(row.liso_endorsement_agency || '').trim();
+        const rowLifecycle = String(row.lifecycle_status || row.status || '').trim();
+        const isPostIntakeStage = Boolean(
+            hasCase
+            || ['Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'Settled', 'Arbitration Award', 'CFA Issued', 'Closed', 'Dismissed', 'Referred', 'Archived', 'Rejected', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Resolved at Paanyaya / Closed'].includes(rowLifecycle)
+        );
         const queueDisplay = agencyName !== ''
             ? agencyName
             : (queueLabels[rawQueue] || rawQueue);
-        const queueBadgeHtml = rawQueue
+        const queueBadgeHtml = (rawQueue && (!isPostIntakeStage || agencyName !== ''))
             ? `<span class="agap-pill-badge ${rawQueue === 'REVIEW_EXCEPTION_QUEUE' ? 'is-amber' : 'is-slate'}" style="padding:1px 7px; font-size:0.7rem;" title="Assigned receiving queue">${escapeHtml(queueDisplay)}</span>`
             : '';
 
@@ -957,14 +962,18 @@ document.addEventListener('DOMContentLoaded', () => {
         );
         const isArchived = row.status === 'Archived' || row.case_status === 'Archived' || row.complaint_status === 'Archived';
 
-        const editBtnHtml = !isDisposedOrClosed
+        const currentRoleId = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0);
+        const currentRoleName = String(document.querySelector('meta[name="agap-role-name"]')?.content || '').trim();
+        const canMutateComplaints = ([1, 2].includes(currentRoleId) || ['Super Administrator', 'Administrator', 'Lupon Clerk'].includes(currentRoleName)) && currentRoleName !== 'BPSO';
+
+        const editBtnHtml = (canMutateComplaints && !isDisposedOrClosed)
             ? `<button type="button" class="agap-btn-act is-primary-soft" onclick="window.location.href='complaint-edit.php?id=${id}'" title="Edit complaint">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                     Edit
                 </button>`
             : '';
 
-        const archiveBtnHtml = !isArchived
+        const archiveBtnHtml = (canMutateComplaints && !isArchived)
             ? `<button type="button" class="agap-btn-act is-danger-soft" onclick="archiveComplaint(${id})" title="Archive complaint">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
                 </button>`

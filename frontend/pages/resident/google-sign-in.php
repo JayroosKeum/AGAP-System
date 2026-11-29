@@ -5,7 +5,11 @@ require_once __DIR__ . '/../../../backend/services/CsrfService.php';
 require_once __DIR__ . '/../../../backend/services/GoogleResidentIdentity.php';
 
 $googleClientId = GoogleResidentIdentity::clientId();
-if ($googleClientId === '' || session_status() !== PHP_SESSION_ACTIVE) {
+$rawHost = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+$hostOnly = preg_replace('/:\d+$/', '', $rawHost);
+$isIpHost = ($hostOnly !== null && filter_var($hostOnly, FILTER_VALIDATE_IP) !== false);
+$allowIpOrigin = filter_var((string) (getenv('GOOGLE_RESIDENT_ALLOW_IP_ORIGIN') ?: ''), FILTER_VALIDATE_BOOLEAN);
+if ($googleClientId === '' || session_status() !== PHP_SESSION_ACTIVE || ($isIpHost && !$allowIpOrigin)) {
     return;
 }
 $googleAttempt = $_SESSION['resident_google_attempt'] ?? [];

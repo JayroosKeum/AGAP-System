@@ -4,9 +4,10 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     header('Location: ../auth/login.php?error=login_required');
     exit;
 }
-if (!in_array((int) $_SESSION['role_id'], [1, 2, 3, 4], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server'])) {
+    agapRedirectUnauthorizedPage();
 }
 require_once '../../../backend/controllers/CaseController.php';
 $case = (new CaseController())->show($_GET['case_id'] ?? 0);

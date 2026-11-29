@@ -1,8 +1,9 @@
 <?php
-$roleNames = [1 => 'Administrator', 2 => 'Lupon Clerk', 3 => 'Lupon Member', 4 => 'Summons Server', 5 => 'Resident'];
+$roleNames = [1 => 'Administrator', 2 => 'Lupon Clerk', 3 => 'Lupon Member', 4 => 'Summons Server', 5 => 'Resident', 12 => 'Super Administrator', 41 => 'BPSO'];
 $navRoleId = (int) ($_SESSION['role_id'] ?? 0);
-$isResidentNav = (($_SESSION['role_name'] ?? '') === 'Resident' || $navRoleId === 5);
-$roleName = $roleNames[$navRoleId] ?? ($isResidentNav ? 'Resident' : 'Staff Member');
+$sessionNavRole = trim((string) ($_SESSION['role_name'] ?? ''));
+$isResidentNav = ($sessionNavRole === 'Resident' || $navRoleId === 5);
+$roleName = $sessionNavRole !== '' ? $sessionNavRole : ($roleNames[$navRoleId] ?? ($isResidentNav ? 'Resident' : 'Staff Member'));
 $navSettingsHref = $isResidentNav || !in_array($navRoleId, [1, 2], true)
     ? '../settings/index.php?tab=profile'
     : '../settings/index.php';

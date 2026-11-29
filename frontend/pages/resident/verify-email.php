@@ -22,6 +22,7 @@ if ($confirming && $showConfirmation) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../../layouts/connectivity.php'; ?>
     <title>Verify Resident Email | AGAP</title>
     <link rel="stylesheet" href="../../assets/css/resident-auth.css?v=<?= filemtime(__DIR__ . '/../../assets/css/resident-auth.css') ?>">
 </head>

@@ -16,6 +16,10 @@
     max-width: 420px;
     width: calc(100% - 48px);
 }
+body:has(.officer-return-drawer.is-open, .modal-drawer.is-open, .side-drawer.is-open, .agap-drawer.is-open) #agapToastContainer {
+    right: auto;
+    left: 24px;
+}
 
 /* Individual Toast */
 .agap-toast {
@@ -1199,8 +1203,39 @@
         right: auto;
     }
 
+    .notif-item-row {
+        grid-template-columns: 24px minmax(0, 1fr);
+        grid-template-areas:
+            "chk left"
+            "chk meta"
+            "chk status";
+        gap: 6px 10px;
+        padding: 12px;
+    }
+
+    .notif-row-title,
+    .notif-row-msg {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        word-break: break-word;
+    }
+
+    .notif-row-status-col {
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
     .notif-row-time {
         display: none;
+    }
+
+    #agapToastContainer {
+        right: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: auto;
+        max-width: none;
     }
 }
 

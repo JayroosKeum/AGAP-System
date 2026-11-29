@@ -1166,16 +1166,16 @@ class Report
         $cases = $this->conn->prepare(
             "SELECT c.case_id, c.case_number, c.case_type, c.case_status, c.docket_date,
                     c.archived_date, co.complaint_number, co.complaint_title, co.incident_date,
-                    cat.category_name, s.settlement_date, s.compliance_status,
-                    ar.award_date, cf.issuance_date AS cfa_issuance_date,
+                    cat.category_name,
+                    (SELECT MIN(s.settlement_date) FROM settlements s WHERE s.case_id = c.case_id) AS settlement_date,
+                    (SELECT s2.compliance_status FROM settlements s2 WHERE s2.case_id = c.case_id ORDER BY s2.settlement_id DESC LIMIT 1) AS compliance_status,
+                    (SELECT MAX(ar.award_date) FROM arbitration_records ar WHERE ar.case_id = c.case_id) AS award_date,
+                    (SELECT MAX(cf.issuance_date) FROM cfa_records cf WHERE cf.case_id = c.case_id) AS cfa_issuance_date,
                     (SELECT COUNT(*) FROM hearings h WHERE h.case_id = c.case_id) AS hearing_count,
                     (SELECT MAX(h.hearing_date) FROM hearings h WHERE h.case_id = c.case_id) AS last_hearing_date
              FROM cases c
              INNER JOIN complaints co ON co.complaint_id = c.complaint_id
              INNER JOIN complaint_categories cat ON cat.category_id = co.category_id
-             LEFT JOIN settlements s ON s.case_id = c.case_id
-             LEFT JOIN arbitration_records ar ON ar.case_id = c.case_id
-             LEFT JOIN cfa_records cf ON cf.case_id = c.case_id
              $whereCases
              ORDER BY c.docket_date ASC, c.case_number ASC"
         );

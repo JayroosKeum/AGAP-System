@@ -1,15 +1,11 @@
 <?php
 session_start();
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 if (!in_array($roleId, [1, 2], true)) {
-    $redirect = match ($roleId) {
-        3 => '../dashboard/lupon-dashboard.php',
-        4 => '../dashboard/server-dashboard.php',
-        default => '../auth/login.php',
-    };
-    header('Location: ' . $redirect);
-    exit;
+    agapRedirectUnauthorizedPage();
 }
 
 include '../../layouts/header.php';
@@ -69,6 +65,9 @@ $docketMessages = [
                             <button type="button" class="agap-tab-item" data-case-status="Arbitration">
                                 Arbitration <span class="agap-tab-count" id="caseTabCountArbitration">0</span>
                             </button>
+                            <button type="button" class="agap-tab-item" data-case-status="CFA Issued">
+                                CFA Issued <span class="agap-tab-count" id="caseTabCountCfaIssued">0</span>
+                            </button>
                         </div>
 
                         <div class="agap-inline-controls">
@@ -108,6 +107,7 @@ $docketMessages = [
                                     <option value="Mediation">Mediation</option>
                                     <option value="Conciliation">Conciliation</option>
                                     <option value="Arbitration">Arbitration</option>
+                                    <option value="CFA Issued">CFA Issued</option>
                                 </select>
                             </div>
                             <div class="agap-drawer-field">

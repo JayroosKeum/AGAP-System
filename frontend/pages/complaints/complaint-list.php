@@ -69,7 +69,10 @@ include '../../layouts/header.php';
         <div class="agap-list-shell">
             <div class="agap-list-card">
                 <!-- Header -->
-                <?php $canAccessStandalonePaanyaya = in_array($roleId, [1, 2, 3], true) && $roleName !== 'BPSO'; ?>
+                <?php
+                    $canAccessStandalonePaanyaya = in_array($roleId, [1, 2, 3], true) && $roleName !== 'BPSO';
+                    $canFileComplaint = in_array($roleId, [1, 2], true) || in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'BPSO'], true);
+                ?>
                 <div class="agap-list-header">
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
@@ -83,10 +86,12 @@ include '../../layouts/header.php';
                                 <span>Standalone Paanyaya Log</span>
                             </a>
                         <?php endif; ?>
-                        <a href="complaint-create.php" class="agap-list-primary-btn">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>File Official Complaint</span>
-                        </a>
+                        <?php if ($canFileComplaint): ?>
+                            <a href="complaint-create.php" class="agap-list-primary-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                <span><?php echo $roleName === 'BPSO' ? 'Log Walk-in Blotter' : 'File Official Complaint'; ?></span>
+                            </a>
+                        <?php endif; ?>
                     </div>
                 </div>
 

@@ -1,5 +1,7 @@
 <?php
 date_default_timezone_set('Asia/Manila');
+require_once __DIR__ . '/../services/GuardedNavigationService.php';
+GuardedNavigationService::register();
 
 // All database-backed API mutations pass through this configuration file. Keep
 // CSRF enforcement here so new routes do not depend on each controller author

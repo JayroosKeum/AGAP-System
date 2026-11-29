@@ -356,7 +356,7 @@ $hasCarryoverBox = ($priorSummaryText !== '' || $priorUnresolvedText !== '' || $
         </table>
 
         <div class="minutes-heading">
-            MINUTES OF <?= htmlspecialchars($respondents) ?> vs. <?= htmlspecialchars($complainants) ?>
+            MINUTES OF <?= htmlspecialchars($complainants) ?> vs. <?= htmlspecialchars($respondents) ?>
         </div>
 
         <table class="particulars-table">

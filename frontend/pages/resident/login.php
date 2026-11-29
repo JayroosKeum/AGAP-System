@@ -33,6 +33,7 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../../layouts/connectivity.php'; ?>
     <meta name="referrer" content="no-referrer-when-downgrade">
     <title>Resident Sign In | AGAP</title>
     <link rel="icon" type="image/jpeg" href="../../assets/images/tumana_logo.jpg">

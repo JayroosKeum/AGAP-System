@@ -49,7 +49,8 @@
             document.getElementById('officialReportModalTitle').textContent = title;
             document.getElementById('officialReportDescription').textContent = description;
             monitoring.hidden = reportType !== 'monitoring';
-            month.closest('label').style.display = reportType === 'monitoring' ? 'none' : '';
+            const monthGroupEl = month.closest('.form-group') || month.closest('label');
+            if (monthGroupEl) monthGroupEl.style.display = reportType === 'monitoring' ? 'none' : '';
             month.required = reportType !== 'monitoring';
             if (reportType === 'monitoring') { quarter.value = String(Math.floor(now.getMonth() / 3) + 1); setQuarterMonths(); }
             modal.style.display = 'flex'; document.body.style.overflow = 'hidden';

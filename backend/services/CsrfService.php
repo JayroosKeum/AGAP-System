@@ -68,6 +68,10 @@ final class CsrfService
             2 => $frontendPagesPrefix . 'dashboard/clerk-dashboard.php',
             3 => $frontendPagesPrefix . 'dashboard/lupon-dashboard.php',
             4 => $frontendPagesPrefix . 'dashboard/server-dashboard.php',
+            5 => ($_SESSION['role_name'] ?? '') === 'BPSO'
+                ? $frontendPagesPrefix . 'dashboard/bpso-dashboard.php'
+                : $frontendPagesPrefix . 'resident/dashboard.php',
+            6 => $frontendPagesPrefix . 'resident/dashboard.php',
             default => $frontendPagesPrefix . 'auth/login.php',
         };
     }

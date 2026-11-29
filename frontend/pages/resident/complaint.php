@@ -95,6 +95,7 @@ $request = $timeline['request'] ?? null;
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../../layouts/connectivity.php'; ?>
     <meta name="theme-color" content="#102b2d">
     <title data-en="Concern details | AGAP Resident Portal">Detalye ng Sumbong | AGAP Portal ng Residente</title>
     <link rel="icon" type="image/jpeg" href="../../assets/images/tumana_logo.jpg">

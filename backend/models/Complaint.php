@@ -1645,12 +1645,19 @@ class Complaint
 
     private function buildIncidentAddress(array $data): string
     {
-        return implode(', ', array_filter([
-            trim((string) ($data['incident_street'] ?? '')),
-            trim((string) ($data['incident_purok'] ?? '')),
-            trim((string) ($data['incident_barangay'] ?? 'Tumana')),
-            trim((string) ($data['incident_city'] ?? 'Marikina City')),
-        ]));
+        $parts = [];
+        $appendUnique = static function (string $seg) use (&$parts): void {
+            $clean = trim($seg, " \t\n\r\0\x0B,");
+            if ($clean === '') return;
+            $joinedLower = strtolower(implode(', ', $parts));
+            if (str_contains($joinedLower, strtolower($clean))) return;
+            $parts[] = $clean;
+        };
+        $appendUnique((string) ($data['incident_street'] ?? ''));
+        $appendUnique((string) ($data['incident_purok'] ?? ''));
+        $appendUnique((string) ($data['incident_barangay'] ?? 'Tumana'));
+        $appendUnique((string) ($data['incident_city'] ?? 'Marikina City'));
+        return implode(', ', $parts);
     }
 
     private function isWithinTumana(float $latitude, float $longitude): bool

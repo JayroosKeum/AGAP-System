@@ -197,7 +197,34 @@ final class ResidentComplaintTimeline
             }
         }
 
-        usort($events, static fn (array $left, array $right): int => strcmp(substr($left['date'], 0, 16), substr($right['date'], 0, 16)) ?: ($left['sequence'] <=> $right['sequence']));
+        usort($events, static function (array $left, array $right): int {
+            $leftMin = substr((string) $left['date'], 0, 16);
+            $rightMin = substr((string) $right['date'], 0, 16);
+            $cmpMin = strcmp($leftMin, $rightMin);
+            if ($cmpMin !== 0) {
+                return $cmpMin;
+            }
+            // Keep same-minute Paanyaya appointment confirmation before dialogue outcomes (minute-level dialogue_date)
+            $isAppt = static fn(string $t): bool => str_contains($t, 'Paanyaya appointment confirmed');
+            $isDiag = static fn(string $t): bool => in_array($t, [
+                'Settled at Paanyaya',
+                'Dismissed at Paanyaya',
+                'Second Paanyaya requested',
+                'Dialogue ended without agreement. Formal mediation requested.',
+                'Paanyaya dialogue concluded',
+            ], true);
+            if ($isAppt((string) $left['title']) && $isDiag((string) $right['title'])) {
+                return -1;
+            }
+            if ($isDiag((string) $left['title']) && $isAppt((string) $right['title'])) {
+                return 1;
+            }
+            $cmpSec = strcmp(substr((string) $left['date'], 0, 19), substr((string) $right['date'], 0, 19));
+            if ($cmpSec !== 0) {
+                return $cmpSec;
+            }
+            return ($left['sequence'] <=> $right['sequence']);
+        });
         return ['complaint' => $complaint, 'events' => $events, 'request' => $openRequest, 'pending_closure' => $pendingClosure];
     }
 

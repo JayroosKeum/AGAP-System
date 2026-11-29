@@ -1056,7 +1056,7 @@ include '../../layouts/header.php';
                         <p class="wizard-subtitle"<?= $rEnAttr('Katarungang Pambarangay — Preliminary Intake & Screening') ?>><?= $rOut('Katarungang Pambarangay — Paunang Pagsusuri at Pagtatala', 'Katarungang Pambarangay — Preliminary Intake & Screening') ?></p>
                     </div>
                 </div>
-                <?php if (!$isResidentPortal): ?>
+                <?php if (!$isResidentPortal && !$isBpsoPortal): ?>
                 <div class="wizard-header-actions">
                     <a href="../paanyaya/index.php" class="wizard-header-alt-btn">
                         <span>🤝 Prefer an Informal Dialogue first? Go to Paanyaya Module &rarr;</span>
@@ -2041,7 +2041,7 @@ include '../../layouts/header.php';
                                         </div>
                                         <div>
                                             <label for="bpsoPrivateNotesInput" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Private BPSO Desk Notes (Staff Only)</label>
-                                            <input type="text" id="bpsoPrivateNotesInput" name="bpso_private_notes" maxlength="2000" value="<?= htmlspecialchars((string) ($old['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Internal BPSO desk observations (never shown to residents)..." style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
+                                            <input type="text" id="bpsoPrivateNotesInput" name="bpso_private_notes" maxlength="2000" value="<?= htmlspecialchars((string) ($old['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Internal BPSO notes..." style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
                                         </div>
                                     </div>
                                 </div>
@@ -6377,8 +6377,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             }
-            const locParts = [street, purok, 'Tumana, Marikina City'].filter(Boolean).join(', ');
-            incEl.textContent = `${formattedDt} — ${locParts}`;
+            const rawParts = [street, purok, 'Tumana, Marikina City'].filter(Boolean);
+            const locParts = [];
+            rawParts.forEach((seg) => {
+                const cleanSeg = String(seg).trim().replace(/^,+|,+$/g, '');
+                if (!cleanSeg) return;
+                const curJoined = locParts.join(', ').toLowerCase();
+                if (!curJoined.includes(cleanSeg.toLowerCase())) {
+                    locParts.push(cleanSeg);
+                }
+            });
+            incEl.textContent = `${formattedDt} — ${locParts.join(', ')}`;
         }
 
         const compEl = document.getElementById('revComplainants');

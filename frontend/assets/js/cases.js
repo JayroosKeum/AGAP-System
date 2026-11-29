@@ -344,7 +344,8 @@ function updateCaseTabCounts() {
         Docketed: 0,
         Mediation: 0,
         Conciliation: 0,
-        Arbitration: 0
+        Arbitration: 0,
+        'CFA Issued': 0
     };
     allLoadedCases.forEach((item) => {
         if (Object.prototype.hasOwnProperty.call(counts, item.case_status)) {
@@ -360,6 +361,7 @@ function updateCaseTabCounts() {
     setCnt('caseTabCountMediation', counts.Mediation);
     setCnt('caseTabCountConciliation', counts.Conciliation);
     setCnt('caseTabCountArbitration', counts.Arbitration);
+    setCnt('caseTabCountCfaIssued', counts['CFA Issued']);
 }
 
 function applyCaseFiltersAndRender() {
@@ -425,7 +427,7 @@ function applyCaseFiltersAndRender() {
     if (hasActiveFilters && filteredCases.length === 1) {
         const singleCase = filteredCases[0];
         activeSelectedCaseId = String(singleCase.case_id);
-        if (typeof window.openCaseAssignments === 'function') {
+        if (document.getElementById('caseAssignmentsSection') && typeof window.openCaseAssignments === 'function') {
             window.openCaseAssignments(singleCase.case_id, false);
         }
     }
@@ -606,6 +608,7 @@ function renderCaseRow(item, isSelected = false) {
         Mediation: 'is-amber',
         Conciliation: 'is-purple',
         Arbitration: 'is-emerald',
+        'CFA Issued': 'is-purple',
         Settled: 'is-green',
         Dismissed: 'is-red'
     };
@@ -1085,20 +1088,15 @@ function openCaseAssignments(caseId, shouldScroll = true, elevate = false) {
         return;
     }
 
-    if (
-        typeof window.openCaseAssignments !==
-        'function'
-    ) {
-        window.agapNotify?.(
-            'The case assignment section is unavailable.',
-            'error',
-            'Unable to open assignments'
-        );
-
+    if (typeof window.loadCaseAssignments === 'function') {
+        window.loadCaseAssignments(id, shouldScroll, elevate);
         return;
     }
 
-    window.openCaseAssignments(id, shouldScroll, elevate);
+    const rowEl = document.getElementById(`case-row-${id}`);
+    if (rowEl && shouldScroll) {
+        rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 }
 
 

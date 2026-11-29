@@ -7,14 +7,11 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $roleId = (int) $_SESSION['role_id'];
-if ($roleId === 4) {
-    header('Location: ../gps/proof-service.php');
-    exit;
-}
-if (!in_array($roleId, [1, 2, 3], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'])) {
+    agapRedirectUnauthorizedPage();
 }
 
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

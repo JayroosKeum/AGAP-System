@@ -278,7 +278,8 @@ if ($hearingType === 'Mediation') {
             'message' => "Mediation hearings can only be scheduled on designated mediation days ({$medDaysLabel}).",
             'conflict' => [
                 'message' => "Selected date ({$curDayCode}) is not a designated mediation day. Formal mediation hearings are held on {$medDaysLabel}."
-            ]
+            ],
+            'window' => $windowMeta,
         ]);
         exit;
     }
@@ -296,7 +297,8 @@ if ($hearingType === 'Mediation') {
                 'message' => "Mediation hearings must be scheduled between {$startFmt} and {$endFmt} (Operating window set in Settings).",
                 'conflict' => [
                     'message' => "Selected time ({$time}) is outside the designated mediation hours ({$startFmt} – {$endFmt})."
-                ]
+                ],
+                'window' => $windowMeta,
             ]);
             exit;
         }
@@ -313,8 +315,9 @@ if ($hearingType === 'Mediation') {
             'conflict' => [
                 'message' => $curDayCode === 'Tue'
                     ? 'Tuesday is reserved for formal mediation. Conciliation hearings are held on Monday, Wednesday, Thursday, and Friday.'
-                    : "Selected date is a " . ($isWeekend ? "weekend" : "non-working holiday") . "."
-            ]
+                    : 'Selected date is a ' . ($isWeekend ? 'weekend' : 'non-working holiday') . '.'
+            ],
+            'window' => $windowMeta,
         ]);
         exit;
     }

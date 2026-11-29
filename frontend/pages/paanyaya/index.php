@@ -11,8 +11,7 @@ require_once __DIR__ . '/../../../backend/services/CsrfService.php';
 $rbacDb = (new Database())->connect();
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 if (!in_array($roleId, [1, 2, 3, 4], true) && !agapHasRole(['Administrator', 'Lupon Clerk', 'Lupon Member', 'LISO', 'Summons Server', 'Secretary', 'Barangay Secretary'], $rbacDb)) {
-    header('Location: ../auth/login.php');
-    exit;
+    agapRedirectUnauthorizedPage($rbacDb);
 }
 
 $canEditPaanyaya = in_array($roleId, [1, 2], true) || agapHasRole(['Administrator', 'Lupon Clerk', 'Secretary', 'Barangay Secretary'], $rbacDb);
@@ -523,12 +522,14 @@ include '../../layouts/header.php';
 
 /* Multi-Step Schedule & Send Paanyaya Wizard Modal */
 #schedulePaanyayaModal .modal-card.wiz-modal-card {
-    width: min(1060px, calc(100vw - 32px));
-    max-width: 1060px;
-    height: min(760px, 90vh);
-    max-height: 90vh;
+    width: min(1060px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    height: min(760px, 92vh);
+    max-height: 92vh;
     border-radius: 16px;
     background: #f8fafc;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 #schedulePaanyayaModal .wiz-top-header {
     display: flex;
@@ -1816,10 +1817,12 @@ tr[data-paanyaya-row="1"].is-expanded td {
                         </div>
                         <p class="agap-list-subtitle">Pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
                     </div>
-                    <button type="button" class="agap-list-primary-btn" id="btnOpenScheduleModal">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>Schedule New Paanyaya</span>
-                    </button>
+                    <?php if ($canEditPaanyaya): ?>
+                        <button type="button" class="agap-list-primary-btn" id="btnOpenScheduleModal">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>Schedule New Paanyaya</span>
+                        </button>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Underlined Tabs + Inline Search -->
@@ -1940,7 +1943,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                         string $dateLabel,
                                         string $timeLabel,
                                         bool $includeStage = true
-                                    ) use ($canEditPaanyaya): string {
+                                    ) use ($canEditPaanyaya, $rbacDb): string {
                                         $pid = (int)($row['paanyaya_id'] ?? 0);
                                         $cid = (int)($row['complaint_id'] ?? $linkedCid);
                                         $isPreparedComp = !empty($row['is_complaint_preparation']);
@@ -1948,12 +1951,20 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                         $normRowStatus = strtolower($rawRowStatus);
                                         $hasRecorded = !empty($row['attendance_recorded_at'])
                                             || in_array($normRowStatus, ['completed', 'done', 'resolved', 'settled', 'dismissed', 'escalated'], true);
-                                        $allowDialogueRecord = ($pid > 0
+                                        $allowDialogueRecord = ($canEditPaanyaya
+                                            && $pid > 0
                                             && !$isPreparedComp
                                             && !in_array($normRowStatus, ['resolved', 'settled', 'completed', 'done', 'dismissed', 'escalated', 'cancelled'], true));
                                         $attemptTitleLabel = $attemptNum >= 2 ? '2nd Paanyaya' : '1st Paanyaya';
                                         $rowLinkedCaseId = (int)($row['linked_case_id'] ?? 0);
                                         $rowCompNumber = (string)($row['complaint_number'] ?? '');
+                                        $canReadComplaintDetails = ($cid > 0) && agapCanAccessComplaint(
+                                            $rbacDb,
+                                            $cid,
+                                            agapSessionUserId(),
+                                            agapGetRoleName($rbacDb),
+                                            'read'
+                                        );
                                         ob_start();
                                         ?>
                                         <?php if ($cid > 0 && $canEditPaanyaya && !$isPreparedComp): ?>
@@ -1965,12 +1976,12 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                                             </a>
                                         <?php endif; ?>
-                                        <?php if ($isPreparedComp && $cid > 0): ?>
+                                        <?php if ($isPreparedComp && $canReadComplaintDetails): ?>
                                             <a href="../complaints/complaint-details.php?id=<?php echo $cid; ?>#paanyaya-preparation"
                                                class="agap-btn-act is-primary-soft"
                                                title="Open Paanyaya Preparation, Delivery &amp; Dialogue on the Complaint"
                                                style="text-decoration: none;">
-                                                <span><?php echo $pid > 0 ? 'Manage / Dialogue' : 'Prepare / Track'; ?></span>
+                                                <span><?php echo $pid > 0 ? ($canEditPaanyaya ? 'Manage / Dialogue' : 'View Dialogue') : ($canEditPaanyaya ? 'Prepare / Track' : 'View Record'); ?></span>
                                             </a>
                                         <?php endif; ?>
                                         <button type="button" class="agap-btn-act is-primary-soft btn-preview-modal"
@@ -2258,6 +2269,13 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                 <!-- Pagination & Items Per Page Footer -->
                 <div class="agap-list-footer" id="paanyayaListFooter" <?php echo empty($paanyayas) ? 'hidden' : ''; ?>>
+                    <?php
+                        $initPaanyayaTotal = count($paanyayas);
+                        $initPaanyayaEnd = min(10, $initPaanyayaTotal);
+                        $initSummaryLabel = $initPaanyayaTotal > 0
+                            ? "Showing 1–{$initPaanyayaEnd} of {$initPaanyayaTotal} record" . ($initPaanyayaTotal === 1 ? '' : 's')
+                            : 'Showing 0 records';
+                    ?>
                     <div class="agap-page-size-wrap">
                         <span>Items Per Page</span>
                         <select id="paanyayaPageSize" class="agap-page-size-select" aria-label="Items per page">
@@ -2266,7 +2284,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             <option value="25">25</option>
                             <option value="50">50</option>
                         </select>
-                        <span class="agap-page-summary" id="paanyayaPaginationSummary">Showing 0 records</span>
+                        <span class="agap-page-summary" id="paanyayaPaginationSummary"><?php echo htmlspecialchars($initSummaryLabel, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                     <div class="agap-pagination-controls" id="paanyayaPaginationControls"></div>
                 </div>

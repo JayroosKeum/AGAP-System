@@ -68,13 +68,15 @@ try {
 }
 
 $summary = ['total' => count($complaints), 'pending' => 0, 'needs_information' => 0, 'in_progress' => 0];
+$concludedResidentStatuses = ['Settled', 'Resolved at Paanyaya / Closed', 'Arbitration Award', 'CFA Issued', 'Dismissed', 'Archived', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Rejected'];
 foreach ($complaints as $complaint) {
     $decision = (string) ($complaint['screening_decision'] ?? 'Pending');
+    $cStatus = trim((string) ($complaint['status'] ?? ''));
     if ($decision === 'Pending') {
         $summary['pending']++;
     } elseif ($decision === 'Needs Information') {
         $summary['needs_information']++;
-    } elseif (in_array($decision, ['Eligible', 'Referred'], true)) {
+    } elseif (in_array($decision, ['Eligible', 'Referred'], true) && !in_array($cStatus, $concludedResidentStatuses, true)) {
         $summary['in_progress']++;
     }
 }
@@ -124,6 +126,46 @@ $statusDetails = static function (array $complaint) use ($translateStatusLabel):
             'message' => ($reason !== '' ? $reason . ' ' : '') . 'Maaari kayong magtungo nang personal (walk-in) sa BPSO Desk ng Barangay Tumana.',
             'message_en' => ($reason !== '' ? $reason . ' ' : '') . 'You may visit the Barangay Tumana BPSO Desk in person to file walk-in.',
             'tone' => 'attention',
+        ];
+    }
+    if ($status === 'Settled' || $status === 'Resolved at Paanyaya / Closed') {
+        return [
+            'label' => $translateStatusLabel($status),
+            'label_en' => $status,
+            'message' => 'Matagumpay na naayos ang usaping ito sa tanggapan ng barangay. Buksan ang timeline upang makita ang mga detalye ng kasunduan.',
+            'message_en' => 'This concern has been settled through the barangay. Open the timeline to review settlement details.',
+            'tone' => 'progress',
+        ];
+    }
+    if ($status === 'Arbitration Award') {
+        return [
+            'label' => 'May Hatol ng Arbitrasyon',
+            'label_en' => 'Arbitration Award',
+            'message' => 'Naglabas na ng pinal na hatol ng arbitrasyon (KP Form 15) para sa usaping ito.',
+            'message_en' => 'An arbitration award (KP Form 15) has been rendered for this dispute.',
+            'tone' => 'progress',
+        ];
+    }
+    if ($status === 'CFA Issued' || $status === 'For CFA') {
+        return [
+            'label' => $translateStatusLabel($status),
+            'label_en' => $status,
+            'message' => $status === 'CFA Issued'
+                ? 'Naglabas na ang tanggapan ng Katibayan Upang Makadulog sa Hukuman (Certificate to File Action / KP Form 20).'
+                : 'Handa na o pinoproseso ang Certificate to File Action (CFA) para sa usaping ito.',
+            'message_en' => $status === 'CFA Issued'
+                ? 'A Certificate to File Action (KP Form 20 Series) has been issued by the Lupong Tagapamayapa.'
+                : 'This dispute is queued for Certificate to File Action (CFA) issuance.',
+            'tone' => 'attention',
+        ];
+    }
+    if ($status === 'Dismissed') {
+        return [
+            'label' => 'Na-dismiss',
+            'label_en' => 'Dismissed',
+            'message' => 'Isinara o na-dismiss ang usaping ito ayon sa mga patakaran ng Katarungang Pambarangay.',
+            'message_en' => 'This concern has been dismissed under Katarungang Pambarangay rules.',
+            'tone' => 'neutral',
         ];
     }
     return match ($decision) {
@@ -211,12 +253,14 @@ $renderConcernRow = static function (array $complaint) use ($statusDetails, $con
     $catTl = (string) (($complaint['tagalog_name'] ?? '') !== '' ? $complaint['tagalog_name'] : ($complaint['category_name'] ?: 'Sumbong sa komunidad'));
     $dateTl = 'Naisumite noong ' . $formatTagalogDate((string) $complaint['created_at']);
     $dateEn = 'Submitted ' . date('M j, Y', strtotime((string) $complaint['created_at']));
+    $showCategoryMeta = strcasecmp(trim((string) $complaint['complaint_title']), trim($catEn)) !== 0
+        && strcasecmp(trim((string) $complaint['complaint_title']), trim($catTl)) !== 0;
     ?>
     <article class="resident-concern-row">
         <div class="resident-concern-main">
             <div class="resident-reference"<?= $refTl !== $refEn ? ' data-en="' . htmlspecialchars($refEn, ENT_QUOTES, 'UTF-8') . '"' : '' ?>><?= htmlspecialchars($refTl, ENT_QUOTES, 'UTF-8') ?></div>
             <h3><?= htmlspecialchars((string) $complaint['complaint_title'], ENT_QUOTES, 'UTF-8') ?></h3>
-            <p><span data-en="<?= htmlspecialchars($catEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catTl, ENT_QUOTES, 'UTF-8') ?></span> · <span data-en="<?= htmlspecialchars($dateEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dateTl, ENT_QUOTES, 'UTF-8') ?></span></p>
+            <p><?php if ($showCategoryMeta): ?><span data-en="<?= htmlspecialchars($catEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catTl, ENT_QUOTES, 'UTF-8') ?></span> · <?php endif; ?><span data-en="<?= htmlspecialchars($dateEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dateTl, ENT_QUOTES, 'UTF-8') ?></span></p>
             <a class="resident-text-link resident-concern-link" href="<?= htmlspecialchars($link['url'], ENT_QUOTES, 'UTF-8') ?>" data-en="<?= htmlspecialchars($link['label_en'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?></a>
         </div>
         <div class="resident-concern-status">
@@ -232,6 +276,7 @@ $renderConcernRow = static function (array $complaint) use ($statusDetails, $con
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../../layouts/connectivity.php'; ?>
     <meta name="theme-color" content="#102b2d">
     <title data-en="My Dashboard | AGAP Resident Portal">Aking Talaan | AGAP Portal ng Residente</title>
     <link rel="icon" type="image/jpeg" href="../../assets/images/tumana_logo.jpg">

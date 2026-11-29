@@ -776,14 +776,14 @@ class KpFormService
             $formData['repudiation_date'] = !empty($settlement['repudiation_date']) ? $settlement['repudiation_date'] : date('Y-m-d');
 
             $formData['repudiation_reason'] = !empty($settlement['repudiation_reason'])
-
                 ? $settlement['repudiation_reason']
+                : '';
 
-                : 'Pagtatwa ng kasunduan batay sa pandaraya, karahasan, o pananakot (vitiated consent under RA 7160 Sec. 418).';
+            $formData['repudiation_grounds'] = !empty($settlement['repudiation_grounds'])
+                ? $settlement['repudiation_grounds']
+                : $formData['repudiation_reason'];
 
-            $formData['repudiation_grounds'] = $formData['repudiation_reason'];
-
-            $formData['grounds'] = $formData['repudiation_reason'];
+            $formData['grounds'] = $formData['repudiation_grounds'];
 
             $formData['official_name'] = !empty($captainName) ? $captainName : ($barangayProfile['captain_name'] ?? Setting::getBarangayProfile($this->conn)['captain_name']);
 
@@ -915,10 +915,38 @@ class KpFormService
         } elseif (str_contains($formCode, '18')) {
 
             $formData['target_party_name'] = $primaryComplainant;
+            if (empty($formData['missed_hearing_date'])) {
+                $mStmt = $this->conn->prepare("
+                    SELECT COALESCE(DATE(h.hearing_date), DATE(sc.created_at))
+                    FROM show_cause_evaluations sc
+                    LEFT JOIN hearings h ON h.hearing_id = sc.hearing_id
+                    WHERE sc.case_id = ? AND sc.party_type = 'Complainant'
+                    ORDER BY sc.evaluation_id DESC LIMIT 1
+                ");
+                $mStmt->execute([$caseId]);
+                $missedDt = $mStmt->fetchColumn();
+                if ($missedDt) {
+                    $formData['missed_hearing_date'] = $missedDt;
+                }
+            }
 
         } elseif (str_contains($formCode, '19')) {
 
             $formData['target_party_name'] = $primaryRespondent;
+            if (empty($formData['missed_hearing_date'])) {
+                $mStmt = $this->conn->prepare("
+                    SELECT COALESCE(DATE(h.hearing_date), DATE(sc.created_at))
+                    FROM show_cause_evaluations sc
+                    LEFT JOIN hearings h ON h.hearing_id = sc.hearing_id
+                    WHERE sc.case_id = ? AND sc.party_type = 'Respondent'
+                    ORDER BY sc.evaluation_id DESC LIMIT 1
+                ");
+                $mStmt->execute([$caseId]);
+                $missedDt = $mStmt->fetchColumn();
+                if ($missedDt) {
+                    $formData['missed_hearing_date'] = $missedDt;
+                }
+            }
 
         } elseif (str_contains($formCode, '7')) {
 

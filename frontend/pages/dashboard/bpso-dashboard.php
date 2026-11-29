@@ -11,8 +11,7 @@ require_once '../../../backend/services/BpsoIntakeService.php';
 
 $db = (new Database())->connect();
 if (!isset($_SESSION['user_id']) || !agapHasRole(['BPSO', 'Administrator', 'Super Administrator'], $db)) {
-    header('Location: ../auth/login.php?error=login_required');
-    exit;
+    agapRedirectUnauthorizedPage($db);
 }
 
 $dashboardData = (new BpsoIntakeService($db))->getDashboardData();
@@ -198,7 +197,7 @@ include '../../layouts/header.php';
         <section class="bpso-panel" aria-labelledby="bpsoOnlineQueueTitle">
             <div class="bpso-panel-head">
                 <div>
-                    <h2 id="bpsoOnlineQueueTitle">Online Submissions Pending BPSO Validation (<?= count($pendingOnline) ?>)</h2>
+                    <h2 id="bpsoOnlineQueueTitle">Online Validation Queue (<?= count($pendingOnline) ?> Pending &amp; Awaiting Clarification)</h2>
                     <p style="margin:2px 0 0; font-size:0.84rem; color:#64748b;">Verify details and confirm the respondent is a Barangay Tumana resident before endorsing to LISO.</p>
                 </div>
             </div>

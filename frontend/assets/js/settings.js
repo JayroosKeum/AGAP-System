@@ -54,8 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isActive && tabId === 'tab-categories') {
                 setTimeout(initLeafletMiniMap, 150);
             }
-            if (isActive && tabId === 'tab-duty-groups') {
-                loadDutyGroups();
+            if (isActive && tabId === 'tab-duty-groups' && typeof window.loadDutyGroups === 'function') {
+                window.loadDutyGroups();
             }
         });
 

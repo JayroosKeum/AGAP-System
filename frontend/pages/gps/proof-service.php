@@ -1,14 +1,14 @@
 <?php
 session_start();
 
+require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     header('Location: ../auth/login.php?error=login_required');
     exit;
 }
-if (!in_array($roleId, [1, 2, 4], true)) {
-    http_response_code(403);
-    exit('Access denied for this role.');
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Summons Server'])) {
+    agapRedirectUnauthorizedPage();
 }
 
 include '../../layouts/header.php';
@@ -30,11 +30,22 @@ try {
         FROM users u
         LEFT JOIN roles r ON r.role_id = u.role_id
         WHERE COALESCE(u.status, 'Active') = 'Active'
-        ORDER BY FIELD(u.role_id, 4, 2, 1), u.first_name ASC
+          AND u.role_id IN (1, 2, 3, 4)
+        ORDER BY FIELD(u.role_id, 4, 2, 1, 3), u.user_id ASC
     ");
-    $servingOfficers = $offStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    $rawOfficers = $offStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    $seenOfficerNames = [];
+    $sessionUid = (int) ($_SESSION['user_id'] ?? 0);
+    foreach ($rawOfficers as $so) {
+        $normName = strtolower(preg_replace('/\s+/', ' ', trim((string) ($so['full_name'] ?? ''))));
+        if ($normName === '') continue;
+        if ((int) $so['user_id'] === $sessionUid || !isset($seenOfficerNames[$normName])) {
+            $seenOfficerNames[$normName] = true;
+            $servingOfficers[] = $so;
+        }
+    }
     foreach ($servingOfficers as $so) {
-        if ((int) $so['user_id'] === (int) ($_SESSION['user_id'] ?? 0) && !empty($so['full_name'])) {
+        if ((int) $so['user_id'] === $sessionUid && !empty($so['full_name'])) {
             $currentOfficerName = $so['full_name'];
             break;
         }
