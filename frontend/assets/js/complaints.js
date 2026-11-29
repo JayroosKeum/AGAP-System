@@ -3748,9 +3748,6 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
         const sessionIndex = Number(s.mediation_attempt || s.session_index || (idx + 1));
         const sessionLabel = getSessionOrdinalLabel(stageType, sessionIndex);
         const sessionLabelJs = JSON.stringify(sessionLabel).replace(/"/g, '&quot;');
-        const targetWorkspace = stageType === 'Conciliation' ? '../cases/pangkat-workspace.php' : '../cases/mediation-workspace.php';
-        const complaintIdParam = new URLSearchParams(window.location.search).get('id') || (window.currentComplaintData ? window.currentComplaintData.complaint_id : '') || (window.complaintData ? window.complaintData.complaint_id : '') || '';
-        const openWorkspaceUrl = `${targetWorkspace}?case_id=${encodeURIComponent(caseId || '')}&complaint_id=${encodeURIComponent(complaintIdParam)}&hearing_id=${encodeURIComponent(s.hearing_id)}`;
         const isCompleted = s.status === 'Completed';
         const hasMinutes = s.minutes_id && s.minutes_status !== 'Not Recorded';
         const isFinalized = s.minutes_status === 'Finalized';
@@ -3842,12 +3839,9 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                             FORM(S)
                         </button>
-                        <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="openHearingSessionWizard(${Number(s.hearing_id)}, '${escapeHtml(stageType)}', ${Number(caseId)})" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px; border-color: #2563eb; color: #1d4ed8; background: #eff6ff; font-weight: 700;" title="${isFinalized ? 'View 3-step session record' : 'Record attendance, sectioned minutes, and outcome in 3-step wizard'}">
-                            ${isFinalized ? '📄 View Session Minutes' : '📝 Record Session (3-Step)'}
+                        <button type="button" class="btn-create" data-readonly-exempt="true" data-hearing-wizard-id="${Number(s.hearing_id)}" onclick="openHearingSessionWizard(${Number(s.hearing_id)}, '${escapeHtml(stageType)}', ${Number(caseId)})" style="font-size: 0.78rem; padding: 5px 14px; display: inline-flex; align-items: center; gap: 5px; background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700;" title="${isFinalized ? 'View the saved 3-step session record' : `Open ${escapeHtml(sessionLabel)} in the 3-step recording modal`}">
+                            ${isFinalized ? '📄 View Session Minutes' : `Open ${escapeHtml(sessionLabel)} &rarr;`}
                         </button>
-                        <a href="${openWorkspaceUrl}" class="btn-create" style="font-size: 0.78rem; padding: 5px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700;" title="Open ${escapeHtml(sessionLabel)} workspace containing session details, summons server logs, and attendance records">
-                            Open ${escapeHtml(sessionLabel)} &rarr;
-                        </a>
                     </div>
                 </div>
 

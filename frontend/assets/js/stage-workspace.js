@@ -2954,15 +2954,9 @@ function renderSessionsList(data, stage) {
 
                         ` : ''}
 
-                        <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="openAttendanceModal(${s.hearing_id})" style="font-size: 0.78rem; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px;">
+                        <button type="button" class="btn-create" data-readonly-exempt="true" data-hearing-wizard-id="${Number(s.hearing_id)}" onclick="openHearingSessionWizard(${Number(s.hearing_id)}, '${escapeHtml(stageWorkspaceState.mode)}', ${Number(stageWorkspaceState.caseId)})" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; background: #2563eb; border-color: #2563eb;">
 
-                            ${stageWorkspaceState.readOnly ? 'View Attendance' : 'Detailed Attendance'}
-
-                        </button>
-
-                        <button type="button" class="btn-secondary" data-readonly-exempt="true" onclick="selectInlineMinutesSession(${s.hearing_id})" style="font-size: 0.78rem; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px; ${hasMinutes ? 'border-color: #86efac; background: #f0fdf4;' : ''}">
-
-                            ${stageWorkspaceState.readOnly ? 'View Minutes' : (hasMinutes ? 'Edit Minutes' : 'Add Minutes')}
+                            ${isFinalized ? 'View Session Minutes' : `Open ${escapeHtml(getStageSessionOrdinalLabel(stageWorkspaceState.mode || stageWorkspaceState.stageType, s.session_index || 1))} →`}
 
                         </button>
 

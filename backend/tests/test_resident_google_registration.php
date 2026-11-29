@@ -69,15 +69,20 @@ try {
     expectRejected(static fn () => $verify($claims, $otherPrivate));
 
     $auth = new AuthController();
+    $mobileBase = random_int(1000000, 9999997);
     $data = [
-        'first_name' => 'Google', 'last_name' => 'Fixture', 'username' => 'google_' . $fixture,
+        'full_name' => 'Google Fixture',
         'password' => 'FixturePassword46', 'password_confirmation' => 'FixturePassword46',
         'terms_agreed' => '1', 'email' => 'override-' . $fixture . '@example.test',
+        'contact_no' => '0917' . str_pad((string) $mobileBase, 7, '0', STR_PAD_LEFT),
+        'address' => 'Block 1 Lot 1, Purok 1, Tumana',
     ];
-    check($auth->registerResident($data)['code'] === 'google_required', 'Registration requires Google proof when configured');
+    $googleData = $data + ['account_mode' => 'google'];
+    check($auth->registerResident($googleData)['code'] === 'google_required', 'Google registration requires signed Google proof');
     check($auth->acceptResidentGoogleIdentity($identity) === 'register', 'Google begins a new resident registration');
-    $account = $auth->registerResident($data);
-    check($account['success'] && $account['google_verified'], 'Google registration succeeds');
+    $account = $auth->registerResident($googleData);
+    check(!empty($account['success']) && !empty($account['google_verified']),
+        'Google registration succeeds: ' . json_encode($account));
     $created[] = $account;
     $lookup = $db->prepare('SELECT u.email, u.google_subject, r.residency_verified FROM users u
         JOIN resident_user_profiles p USING (user_id) JOIN residents r USING (resident_id) WHERE u.user_id = ?');
@@ -90,14 +95,28 @@ try {
     check((int) $_SESSION['user_id'] === (int) $account['user_id'], 'Google signs in to the matching account');
     check($auth->acceptResidentGoogleIdentity(['email' => $email, 'google_subject' => 'different-' . $fixture]) === 'email_in_use',
         'A different subject cannot link by matching email');
-    check($auth->loginResident($data['username'], $data['password']), 'Password sign-in still works');
+
+    $standardData = array_replace($data, [
+        'account_mode' => 'standard',
+        'email' => 'standard-' . $fixture . '@example.test',
+        'contact_no' => '0917' . str_pad((string) ($mobileBase + 1), 7, '0', STR_PAD_LEFT),
+    ]);
+    $standard = $auth->registerResident($standardData);
+    check($standard['success'] && !$standard['google_verified'], 'Password registration remains available when Google is configured');
+    $created[] = $standard;
+    check($auth->loginResident($standardData['email'], $standardData['password']), 'Existing resident signs in with email');
+    check($auth->loginResident($standardData['contact_no'], $standardData['password']), 'Existing resident signs in with mobile number');
 
     putenv('GOOGLE_RESIDENT_CLIENT_ID=disabled');
-    $data['username'] = 'legacy_' . $fixture;
-    $legacy = $auth->registerResident($data);
+    $legacyData = array_replace($data, [
+        'account_mode' => 'standard',
+        'email' => 'legacy-' . $fixture . '@example.test',
+        'contact_no' => '0917' . str_pad((string) ($mobileBase + 2), 7, '0', STR_PAD_LEFT),
+    ]);
+    $legacy = $auth->registerResident($legacyData);
     check($legacy['success'] && !$legacy['google_verified'], 'Registration remains available with a password when Google is unconfigured');
     $created[] = $legacy;
-    check($auth->loginResident($data['username'], $data['password']), 'The password-only account can sign in');
+    check($auth->loginResident($legacyData['email'], $legacyData['password']), 'The password-only account can sign in by email');
 } finally {
     foreach ($created as $account) {
         $db->prepare('DELETE FROM users WHERE user_id = ?')->execute([$account['user_id']]);

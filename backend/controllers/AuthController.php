@@ -54,7 +54,10 @@ class AuthController {
         $email = $googleMode ? (string) $identity['email'] : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
         $address = trim((string) ($data['address'] ?? ''));
-        $password = $googleMode ? bin2hex(random_bytes(32)) : (string) ($data['password'] ?? '');
+        // Google accounts do not expose a local password during registration,
+        // but the stored fallback credential must still satisfy the same
+        // complexity validator as a resident-supplied password.
+        $password = $googleMode ? 'Gg1' . bin2hex(random_bytes(32)) : (string) ($data['password'] ?? '');
         $confirmation = $googleMode ? $password : (string) ($data['password_confirmation'] ?? '');
 
         if (($data['terms_agreed'] ?? '') !== '1') {

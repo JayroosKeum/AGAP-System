@@ -25,6 +25,9 @@
         recordingSecs: 0,
         sttConsentGranted: false,
         isSaving: false,
+        isOpening: false,
+        isTransitioning: false,
+        serviceGateLocked: false,
     };
 
     const NO_SESSION_DEFAULT_TEXT = 'Walang naganap na pag-uusap dahil hindi sumipot ang partido / hindi natuloy ang sesyon.';
@@ -125,15 +128,26 @@
             return;
         }
 
+        if (state.isOpening) return;
+
         const modal = document.getElementById('hearingSessionWizardModal');
         if (!modal) {
             notify('Session recording wizard modal is not available on this page.', 'error');
             return;
         }
 
+        if (modal.classList.contains('is-open') && state.hearingId === hId && state.stageData) return;
+
+        state.isOpening = true;
+        document.querySelectorAll(`[data-hearing-wizard-id="${hId}"]`).forEach((button) => {
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+        });
+
         state.hearingId = hId;
         state.caseId = resolvedCaseId;
         state.currentStep = 1;
+        state.serviceGateLocked = false;
         setBanner('');
 
         modal.classList.add('is-open');
@@ -148,10 +162,10 @@
             const detailsJson = await detailsRes.json();
             const attJson = await attRes.json();
 
-            if (!detailsJson.success || !detailsJson.data) {
+            if (!detailsRes.ok || !detailsJson.success || !detailsJson.data) {
                 throw new Error(detailsJson.message || 'Unable to load stage session details.');
             }
-            if (!attJson.success || !attJson.data) {
+            if (!attRes.ok || !attJson.success || !attJson.data) {
                 throw new Error(attJson.message || 'Unable to load hearing attendance.');
             }
 
@@ -185,18 +199,26 @@
             state.caseReadOnly = Boolean(window.stageWorkspaceState?.readOnly || isCaseClosed);
             state.isFinalized = String(found.minutes_status || '') === 'Finalized';
             state.minutesLocked = Boolean(state.caseReadOnly || state.isFinalized);
+            const gate = state.attendanceData?.service_gate || found.attendance_gate || { allowed: true };
+            state.serviceGateLocked = Boolean(gate.allowed === false && !found.attendance_recorded_at);
 
             populateWizardHeader();
             renderStep1Parties();
             renderStep2Minutes();
             renderStep3Outcome();
-            await hswLoadDocuments();
 
-            const defaultStep = (found.attendance_recorded_at && !state.minutesLocked) ? 2 : 1;
-            hswGoStep(defaultStep, { skipSave: true });
+            const defaultStep = state.isFinalized ? 3 : (found.attendance_recorded_at ? 2 : 1);
+            await hswGoStep(defaultStep, { skipSave: true });
+            await hswLoadDocuments();
         } catch (err) {
             console.error('openHearingSessionWizard error:', err);
             setBanner(esc(err.message || 'Unable to load hearing session wizard.'), 'err');
+        } finally {
+            state.isOpening = false;
+            document.querySelectorAll(`[data-hearing-wizard-id="${hId}"]`).forEach((button) => {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+            });
         }
     }
     window.openHearingSessionWizard = openHearingSessionWizard;
@@ -247,7 +269,7 @@
                     ? p.attendance_status
                     : 'Present';
                 const noteVal = p.justification_reason || p.remarks || p.party_remarks || '';
-                const disabledAttr = state.caseReadOnly ? 'disabled' : '';
+                const disabledAttr = (state.caseReadOnly || state.serviceGateLocked) ? 'disabled' : '';
 
                 const opts = [
                     { val: 'Present', label: 'Present', cls: 'opt-present' },
@@ -328,7 +350,8 @@
         if (state.caseReadOnly) return true;
         const gate = state.attendanceData?.service_gate || state.session?.attendance_gate || { allowed: true };
         if (gate.allowed === false) {
-            return true;
+            setBanner(esc(gate.message || 'Summons service must be verified before attendance can be recorded.'), 'err');
+            return false;
         }
 
         const partyList = collectStep1PartyAttendance();
@@ -790,52 +813,61 @@
     window.hswOnOutcomeChange = hswOnOutcomeChange;
 
     async function hswGoStep(step, opts = {}) {
+        if (state.isTransitioning || state.isSaving) return;
         const target = Math.max(1, Math.min(3, Number(step || 1)));
         setBanner('');
+        state.isTransitioning = true;
 
-        if (!opts.skipSave && state.currentStep === 1 && target > 1 && !state.caseReadOnly) {
+        try {
+            if (!opts.skipSave && state.currentStep === 1 && target > 1 && !state.caseReadOnly) {
+                const nextBtn = document.getElementById('hswBtnNext');
+                if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = 'Saving...'; }
+                const ok = await saveStep1Attendance();
+                if (nextBtn) { nextBtn.textContent = 'Susunod →'; }
+                if (!ok) return;
+            }
+
+            if (!opts.skipSave && state.currentStep === 2 && target > 2 && !state.minutesLocked) {
+                const minutesVal = document.getElementById('hswMinutesText')?.value.trim() || '';
+                const noSess = Boolean(document.getElementById('hswNoSessionHeld')?.checked);
+                if (!minutesVal && !noSess) {
+                    setBanner('Paki-lagay ang Katitikan ng Pag-uusap o i-check ang "No Session Held" bago magpatuloy.', 'err');
+                    document.getElementById('hswMinutesText')?.focus();
+                    return;
+                }
+            }
+
+            state.currentStep = target;
+            [1, 2, 3].forEach((n) => {
+                const panel = document.getElementById(`hswStep${n}Panel`);
+                const navBtn = document.getElementById(`hswNavStep${n}`);
+                const numEl = document.getElementById(`hswNavNum${n}`);
+                if (panel) panel.style.display = (n === target) ? 'block' : 'none';
+                if (navBtn) {
+                    navBtn.classList.toggle('is-active', n === target);
+                    const isDone = (n < target) || (n === 1 && target > 1) || (n === 2 && state.isFinalized && target !== 2);
+                    navBtn.classList.toggle('is-done', n !== target && isDone);
+                    if (numEl) numEl.textContent = (n !== target && isDone) ? '✓' : String(n);
+                }
+            });
+
+            document.getElementById('hswStepCounter').textContent = `Step ${target} of 3`;
+            const sideCounter = document.getElementById('hswSidebarCounter');
+            if (sideCounter) sideCounter.textContent = `${target} / 3`;
+            document.getElementById('hswProgressFill').style.width = `${(target / 3) * 100}%`;
+
+            document.getElementById('hswBtnBack').style.display = target > 1 ? 'inline-flex' : 'none';
             const nextBtn = document.getElementById('hswBtnNext');
-            if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = 'Saving...'; }
-            const ok = await saveStep1Attendance();
-            if (nextBtn) { nextBtn.disabled = false; nextBtn.textContent = 'Susunod →'; }
-            if (!ok) return;
+            nextBtn.style.display = target < 3 ? 'inline-flex' : 'none';
+            nextBtn.disabled = Boolean(target === 1 && state.serviceGateLocked);
+            nextBtn.title = nextBtn.disabled ? 'Verify summons service before continuing.' : '';
+            document.getElementById('hswBtnFinalize').style.display = (target === 3 && !state.caseReadOnly) ? 'inline-flex' : 'none';
+
+            if (target === 3) hswRefreshRecommendation();
+            document.getElementById('hswScrollArea')?.scrollTo({ top: 0, behavior: 'smooth' });
+        } finally {
+            state.isTransitioning = false;
         }
-
-        if (!opts.skipSave && state.currentStep === 2 && target > 2 && !state.minutesLocked) {
-            const minutesVal = document.getElementById('hswMinutesText')?.value.trim() || '';
-            const noSess = Boolean(document.getElementById('hswNoSessionHeld')?.checked);
-            if (!minutesVal && !noSess) {
-                setBanner('Paki-lagay ang Katitikan ng Pag-uusap o i-check ang "No Session Held" bago magpatuloy.', 'err');
-                document.getElementById('hswMinutesText')?.focus();
-                return;
-            }
-        }
-
-        state.currentStep = target;
-        [1, 2, 3].forEach((n) => {
-            const panel = document.getElementById(`hswStep${n}Panel`);
-            const navBtn = document.getElementById(`hswNavStep${n}`);
-            const numEl = document.getElementById(`hswNavNum${n}`);
-            if (panel) panel.style.display = (n === target) ? 'block' : 'none';
-            if (navBtn) {
-                navBtn.classList.toggle('is-active', n === target);
-                const isDone = (n < target) || (n === 1 && target > 1) || (n === 2 && state.isFinalized && target !== 2);
-                navBtn.classList.toggle('is-done', n !== target && isDone);
-                if (numEl) numEl.textContent = (n !== target && isDone) ? '✓' : String(n);
-            }
-        });
-
-        document.getElementById('hswStepCounter').textContent = `Step ${target} of 3`;
-        const sideCounter = document.getElementById('hswSidebarCounter');
-        if (sideCounter) sideCounter.textContent = `${target} / 3`;
-        document.getElementById('hswProgressFill').style.width = `${(target / 3) * 100}%`;
-
-        document.getElementById('hswBtnBack').style.display = target > 1 ? 'inline-flex' : 'none';
-        document.getElementById('hswBtnNext').style.display = target < 3 ? 'inline-flex' : 'none';
-        document.getElementById('hswBtnFinalize').style.display = (target === 3 && !state.caseReadOnly) ? 'inline-flex' : 'none';
-
-        if (target === 3) hswRefreshRecommendation();
-        document.getElementById('hswScrollArea')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
     window.hswGoStep = hswGoStep;
 

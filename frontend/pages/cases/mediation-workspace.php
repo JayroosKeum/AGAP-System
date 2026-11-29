@@ -43,22 +43,6 @@ if (!agapCanAccessCase($db, (int) $caseId, agapSessionUserId(), agapGetRoleName(
     agapRedirectUnauthorizedPage($db);
 }
 
-$initialAttCardTitle = 'Hearing Session Attendance — 1st Mediation';
-try {
-    $reqHId = filter_var($_GET['hearing_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $hOrdStmt = $db->prepare("SELECT hearing_id FROM hearings WHERE case_id = ? AND hearing_type = 'Mediation' AND status NOT IN ('Cancelled', 'Office Cancelled', 'Rescheduled') ORDER BY hearing_date ASC, hearing_id ASC");
-    $hOrdStmt->execute([$caseId]);
-    $hIds = array_map('intval', $hOrdStmt->fetchAll(PDO::FETCH_COLUMN));
-    if (!empty($hIds)) {
-        $pos = $reqHId ? array_search((int)$reqHId, $hIds, true) : 0;
-        $num = ($pos !== false) ? ($pos + 1) : 1;
-        $ordSuffix = match ($num) { 1 => '1st', 2 => '2nd', 3 => '3rd', default => $num . 'th' };
-        $initialAttCardTitle = 'Hearing Session Attendance — ' . $ordSuffix . ' Mediation';
-    }
-} catch (Throwable) {}
-
-
-
 require_once __DIR__ . '/../../../backend/models/Setting.php';
 $sysSettings = Setting::all();
 $rawMedDays = $sysSettings['mediation_day_of_week'] ?? 'Tue';
@@ -441,57 +425,18 @@ window.AGAP_SETTINGS.mediation_venue = <?= json_encode($medVenue) ?>;
                     </div>
                 </div>
 
-                <!-- Session Switcher: 1st Mediation vs 2nd Mediation (Distinct Page Views) -->
-                <div id="wsSessionNavContainer" style="margin-bottom: 20px;"></div>
-
-                <!-- Section 2.5: Hearing Session Attendance Card -->
-
-                <div class="stage-section-card" id="attendanceSection">
-
+                <!-- Single source of truth: cards open the shared 3-step recording modal. -->
+                <div class="stage-section-card" id="wsSessionsSection">
                     <div class="stage-section-header">
-
                         <div>
-
-                            <h3 id="wsAttCardTitle"><?php echo htmlspecialchars($initialAttCardTitle, ENT_QUOTES, 'UTF-8'); ?></h3>
-
-                            <p id="wsAttCardSubtitle">Record presider availability, party appearance verification, and statutory attendance rules</p>
-
+                            <h3>Mediation Hearing Sessions</h3>
+                            <p>Open a session to record attendance, minutes, and the outcome in one 3-step workflow.</p>
                         </div>
-
+                        <span id="wsSessionsCountBadge" class="badge-stage">0 sessions</span>
                     </div>
-
-                    <div id="wsAttCardBody" style="padding: 18px 24px;">
-
-                        <div class="empty-detail-state">Loading attendance records...</div>
-
+                    <div id="wsSessionsListContainer">
+                        <div class="empty-detail-state">Loading mediation sessions...</div>
                     </div>
-
-                </div>
-
-
-
-                <div id="wsDeterminationsOutcome"></div>
-
-<!-- Section 3: Hearing Session Minutes & Proceedings -->
-
-                <div class="stage-section-card" id="minutesSection">
-
-                    <div class="stage-section-header">
-
-                        <div>
-
-                            <h3>Hearing Session Minutes &amp; Proceedings</h3>
-
-                        </div>
-
-                    </div>
-
-                    <div id="wsMinutesSectionContainer">
-
-                        <div class="empty-detail-state">Loading session minutes &amp; proceedings...</div>
-
-                    </div>
-
                 </div>
 
             </div>
