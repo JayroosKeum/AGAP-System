@@ -374,7 +374,7 @@ include '../../layouts/header.php';
 
             <div class="form-group">
                 <label>Username</label>
-                <input id="username" name="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9_.-]{3,100}" required>
+                <input id="username" name="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9_.\-]{3,100}" required>
             </div>
 
             <div class="form-group">
@@ -384,7 +384,7 @@ include '../../layouts/header.php';
 
             <div class="form-group">
                 <label for="contactNo">Contact Number</label>
-                <input id="contactNo" type="tel" name="contact_no" maxlength="20" pattern="[0-9+() .-]{10,20}" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX or +639XXXXXXXXX" aria-describedby="contactNoHelp" required>
+                <input id="contactNo" type="tel" name="contact_no" maxlength="20" pattern="[0-9\+\(\) .\-]{10,20}" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX or +639XXXXXXXXX" aria-describedby="contactNoHelp" required>
                 <small id="contactNoHelp">Required. Enter a valid Philippine mobile or telephone number.</small>
             </div>
 
@@ -408,7 +408,7 @@ include '../../layouts/header.php';
                 </select>
             </div>
 
-            <button class="btn-create btn-pill-dark" style="width:100%; justify-content:center;">Save User</button>
+            <button type="submit" id="saveUserBtn" class="btn-create btn-pill-dark" style="width:100%; justify-content:center;">Save User</button>
         </form>
     </div>
 </div>
@@ -446,28 +446,46 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!form) return;
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (form.dataset.submitting === '1') return;
         var resultBox = document.getElementById('csvImportResult');
         var fileInput = document.getElementById('csvImportFile');
+        var submitBtn = form.querySelector('button[type="submit"]');
+        var origBtnText = submitBtn ? submitBtn.textContent : '';
         if (!fileInput || !fileInput.files.length) return;
         var fd = new FormData();
         fd.append('csv_file', fileInput.files[0]);
+        form.dataset.submitting = '1';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Importing...';
+        }
         resultBox.style.display = 'block';
         resultBox.style.background = '#f1f5f9';
         resultBox.style.color = '#334155';
         resultBox.textContent = 'Importing CSV...';
+        var reloading = false;
         try {
-            var res = await fetch('../../../backend/api/users/import.php', { method: 'POST', body: fd });
+            var res = await fetch('../../../backend/api/users/import.php', { method: 'POST', body: fd, agapTriggerEl: submitBtn });
             var data = await res.json();
             resultBox.style.background = data.success ? '#dcfce7' : '#fee2e2';
             resultBox.style.color = data.success ? '#166534' : '#991b1b';
             resultBox.textContent = data.message + (Array.isArray(data.errors) && data.errors.length ? ' (' + data.errors.slice(0, 3).join('; ') + ')' : '');
             if (data.imported > 0) {
+                reloading = true;
                 setTimeout(function () { window.location.reload(); }, 1200);
             }
         } catch (err) {
             resultBox.style.background = '#fee2e2';
             resultBox.style.color = '#991b1b';
             resultBox.textContent = 'Unable to upload CSV right now.';
+        } finally {
+            if (!reloading) {
+                delete form.dataset.submitting;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = origBtnText;
+                }
+            }
         }
     });
 });

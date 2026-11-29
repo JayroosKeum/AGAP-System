@@ -1804,6 +1804,9 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
         <div class="agap-list-shell">
             <div class="agap-list-card">
+                <div class="paanyaya-back-nav">
+                    <a href="../complaints/complaint-list.php" class="paanyaya-back-link">&larr; Back to Complaints &amp; Paanyaya</a>
+                </div>
                 <!-- Header Section -->
                 <div class="agap-list-header">
                     <div class="agap-list-title-wrap">
@@ -3815,6 +3818,9 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     if (openSchedBtn) openSchedBtn.addEventListener('click', openSchedModal);
+    if (new URLSearchParams(window.location.search).get('new') === '1' && schedModal) {
+        openSchedModal();
+    }
     if (closeSchedBtn) closeSchedBtn.addEventListener('click', closeSchedModal);
     if (wizTopBackBtn) wizTopBackBtn.addEventListener('click', closeSchedModal);
     if (cancelSchedBtn) cancelSchedBtn.addEventListener('click', closeSchedModal);
@@ -4095,9 +4101,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 schedForm.reset();
                 syncSchedPrelimCategory(true);
-                delete schedForm.dataset.submitting;
-                submitSchedBtn.disabled = false;
-                submitSchedBtn.textContent = 'Save & Generate Paanyaya';
                 closeSchedModal();
                 if (typeof window.showSuccessPopup === 'function') {
                     await window.showSuccessPopup('Matagumpay na nai-iskedyul ang Paanyaya para kay ' + inviteeFullName + '!', 'Tagumpay!');
@@ -5140,7 +5143,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            if (attModal) delete attModal.dataset.submitting;
             const attClassReset = document.getElementById('attClassificationMeta');
             if (attSalaysayInput) {
                 attSalaysayInput.value = '';

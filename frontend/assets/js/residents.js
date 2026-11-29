@@ -815,6 +815,7 @@ function autoMatchPurok(mode, fullAddress, quarter, road, lat, lng) {
 async function handleAddSubmit(event) {
     event.preventDefault();
     const form = event.target;
+    if (form.dataset.submitting === '1') return;
     if (!validateResidentFields(form)) return;
 
     const alertBox = document.getElementById('addResidentAlert');
@@ -824,9 +825,12 @@ async function handleAddSubmit(event) {
     }
 
     const submitBtn = form.querySelector('button[type="submit"]');
-    const originalText = submitBtn.textContent;
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving Profile...';
+    const originalText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving Profile...';
+    }
 
     try {
         const formData = new FormData(form);
@@ -865,14 +869,18 @@ async function handleAddSubmit(event) {
             window.agapNotify(err.message, 'error', 'Validation Notice');
         }
     } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
+        delete form.dataset.submitting;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
     }
 }
 
 async function handleEditSubmit(event) {
     event.preventDefault();
     const form = event.target;
+    if (form.dataset.submitting === '1') return;
     if (!validateResidentFields(form)) return;
 
     const alertBox = document.getElementById('editResidentAlert');
@@ -882,9 +890,12 @@ async function handleEditSubmit(event) {
     }
 
     const submitBtn = form.querySelector('button[type="submit"]');
-    const originalText = submitBtn.textContent;
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Updating Profile...';
+    const originalText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Updating Profile...';
+    }
 
     try {
         const formData = new FormData(form);
@@ -921,25 +932,33 @@ async function handleEditSubmit(event) {
             window.agapNotify(err.message, 'error', 'Validation Notice');
         }
     } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
+        delete form.dataset.submitting;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
     }
 }
 
 async function loadResidents() {
     const table = document.getElementById('residentTable');
     if (!table) return;
+    const tracker = window.agapLatestRequest?.('residents:list');
 
     try {
         const res = await fetch('../../../backend/api/residents/list.php?_t=' + Date.now(), {
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: tracker?.signal
         });
+        if (tracker && !tracker.isLatest()) return;
         const data = await res.json();
+        if (tracker && !tracker.isLatest()) return;
         allResidents = Array.isArray(data) ? data : [];
 
         updateKpiMetrics();
         applyFiltersAndRender();
     } catch (err) {
+        if (err?.name === 'AbortError' || (tracker && !tracker.isLatest())) return;
         console.error('Failed to load residents:', err);
         table.innerHTML = `
             <tr>
@@ -1710,16 +1729,25 @@ function closeDeleteModal() {
     if (modal) modal.style.display = 'none';
 }
 
+let residentDeleteInFlight = false;
 async function confirmDeleteResident() {
     const id = document.getElementById('deleteResidentId').value;
-    if (!id) return;
+    if (!id || residentDeleteInFlight) return;
+    residentDeleteInFlight = true;
+    const delBtn = document.querySelector('#deleteResidentModal button.btn-danger, #deleteResidentModal button[onclick*="confirmDeleteResident"]');
+    const origText = delBtn ? delBtn.textContent : '';
+    if (delBtn) {
+        delBtn.disabled = true;
+        delBtn.textContent = 'Deleting...';
+    }
 
     try {
         const res = await fetch(`../../../backend/api/residents/delete.php?id=${id}&format=json`, {
             method: 'POST',
             headers: {
                 'Accept': 'application/json'
-            }
+            },
+            agapTriggerEl: delBtn
         });
         const data = await res.json();
         closeDeleteModal();
@@ -1736,6 +1764,12 @@ async function confirmDeleteResident() {
         closeDeleteModal();
         if (window.agapNotify) {
             window.agapNotify(err.message, 'error', 'Error');
+        }
+    } finally {
+        residentDeleteInFlight = false;
+        if (delBtn) {
+            delBtn.disabled = false;
+            delBtn.textContent = origText;
         }
     }
 }

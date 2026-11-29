@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../services/ResidentNameLookup.php';
+require_once __DIR__ . '/../services/PiiCryptoService.php';
 require_once __DIR__ . '/../services/PDFService.php';
 require_once __DIR__ . '/../services/AuditService.php';
 require_once __DIR__ . '/../services/PaanyayaPreparationService.php';
@@ -565,20 +566,10 @@ class Paanyaya
             LEFT JOIN users u ON u.user_id = p.scheduled_by
             WHERE 1=1
         ";
-        $params = [];
-
-        if ($search !== null && trim($search) !== '') {
-            $sql .= " AND (p.invitee_name LIKE ? OR c.complaint_number LIKE ? OR c.complaint_title LIKE ?)";
-            $term = '%' . trim($search) . '%';
-            $params[] = $term;
-            $params[] = $term;
-            $params[] = $term;
-        }
-
         $sql .= " ORDER BY p.scheduled_date DESC, p.scheduled_time DESC, p.paanyaya_id DESC";
 
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute();
         $records = array_map(
             fn(array $record): array => $this->withCurrentWorkflow($record),
             $stmt->fetchAll(PDO::FETCH_ASSOC)
@@ -651,15 +642,9 @@ class Paanyaya
                       WHERE p.complaint_id = c.complaint_id OR p.escalated_to_complaint_id = c.complaint_id
                   )
             ";
-            $compParams = [];
-            if ($search !== null && trim($search) !== '') {
-                $compSql .= " AND (c.complaint_number LIKE ? OR c.intake_reference LIKE ? OR c.complaint_title LIKE ?)";
-                $term = '%' . trim($search) . '%';
-                $compParams = [$term, $term, $term];
-            }
             $compSql .= " ORDER BY c.complaint_id DESC";
             $compStmt = $this->conn->prepare($compSql);
-            $compStmt->execute($compParams);
+            $compStmt->execute();
             foreach ($compStmt->fetchAll(PDO::FETCH_ASSOC) as $compRow) {
                 $compRow['current_workflow_status'] = $compRow['status'];
                 $compRow['current_workflow_stage'] = 'Stage 0 · Informal Dialogue';
@@ -668,6 +653,28 @@ class Paanyaya
             }
         } catch (Throwable $e) {
             error_log('getAllPaanyayas complaint preparation merge note: ' . $e->getMessage());
+        }
+
+        $records = PiiCryptoService::decryptPayload($records);
+
+        $trimmedSearch = trim((string) ($search ?? ''));
+        if ($trimmedSearch !== '') {
+            $needle = mb_strtolower($trimmedSearch, 'UTF-8');
+            $records = array_values(array_filter($records, static function (array $record) use ($needle): bool {
+                $pid = (int) ($record['paanyaya_id'] ?? 0);
+                $haystack = implode(' ', array_filter([
+                    $pid > 0 ? sprintf('PY-%04d', $pid) : '',
+                    $pid > 0 ? (string) $pid : '',
+                    (string) ($record['complaint_number'] ?? ''),
+                    (string) ($record['complaint_title'] ?? ''),
+                    (string) ($record['complainant_name'] ?? ''),
+                    (string) ($record['invitee_name'] ?? ''),
+                    (string) ($record['category_name'] ?? ''),
+                    (string) ($record['venue'] ?? ''),
+                    (string) ($record['salaysay'] ?? ''),
+                ]));
+                return mb_stripos($haystack, $needle, 0, 'UTF-8') !== false;
+            }));
         }
 
         if ($status === null || $status === '' || $status === 'all') {

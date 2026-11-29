@@ -3,6 +3,7 @@
 session_start();
 
 require_once '../../controllers/ComplaintController.php';
+require_once '../../services/IdempotencyService.php';
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) ||
     (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
@@ -35,7 +36,16 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || (!$isStaffIntakeRole &
 }
 
 $controller = new ComplaintController();
-$result = $controller->store($_POST, $_FILES);
+$idemDb = (new Database())->connect();
+$isPaanyayaHandoff = !empty($_POST['escalated_from_paanyaya_id']) || !empty($_POST['escalate_paanyaya_id']);
+$result = IdempotencyService::run(
+    $idemDb,
+    'complaints_create',
+    (int) $_SESSION['user_id'],
+    $_POST,
+    static fn (): array => $controller->store($_POST, $_FILES),
+    ['lock_payload' => !$isPaanyayaHandoff, 'window_seconds' => 6]
+);
 $result['message'] = trim((string)($result['message'] ?? '')) ?: (
     !empty($result['success'])
         ? 'Complaint saved successfully.'

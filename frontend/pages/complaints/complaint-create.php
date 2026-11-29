@@ -3933,9 +3933,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
             createForm.dataset.submitting = '1';
             const submitBtn = document.getElementById('btnSubmitComplaint');
+            const draftBtn = document.getElementById('btnSaveDraftComplaint');
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.textContent = tr('Sine-save ang Sumbong...', 'Saving Complaint...');
+            }
+            if (draftBtn) {
+                draftBtn.disabled = true;
+            }
+        });
+        window.addEventListener('pageshow', (psEv) => {
+            if (psEv.persisted) {
+                delete createForm.dataset.submitting;
+                const sb = document.getElementById('btnSubmitComplaint');
+                const db = document.getElementById('btnSaveDraftComplaint');
+                if (sb) sb.disabled = false;
+                if (db) db.disabled = false;
             }
         });
     }

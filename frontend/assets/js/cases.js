@@ -36,8 +36,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     docketForm?.addEventListener('submit', (event) => {
+        if (docketForm.dataset.submitting === '1') {
+            event.preventDefault();
+            return;
+        }
         if (!validateComplaintId()) {
             event.preventDefault();
+            return;
+        }
+        docketForm.dataset.submitting = '1';
+        const btn = docketForm.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Docketing...';
         }
     });
 
@@ -78,6 +89,7 @@ function configureEditTeamFields() {
 async function saveCaseEdit(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (form.dataset.submitting === '1') return;
     const status = document.getElementById('editCaseStatus')?.value;
     const quorumSize = document.getElementById('editQuorumSize')?.value || '3';
     const quorumReason = document.getElementById('editQuorumExceptionReason')?.value?.trim() || '';
@@ -112,9 +124,14 @@ async function saveCaseEdit(event) {
     }
 
     const submit = form.querySelector('button[type="submit"]');
-    if (submit) submit.disabled = true;
+    const origText = submit ? submit.textContent : '';
+    form.dataset.submitting = '1';
+    if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Saving...';
+    }
     try {
-        const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), agapTriggerEl: submit });
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) throw new Error(result?.message || 'Unable to update the case.');
         window.agapNotify?.(result.message || 'Case updated successfully.', 'success', 'Case updated');
@@ -126,7 +143,11 @@ async function saveCaseEdit(event) {
     } catch (error) {
         window.agapNotify?.(error.message, 'error', 'Unable to update case');
     } finally {
-        if (submit) submit.disabled = false;
+        delete form.dataset.submitting;
+        if (submit) {
+            submit.disabled = false;
+            submit.textContent = origText;
+        }
     }
 }
 
@@ -167,7 +188,8 @@ function loadComplaintsForDocketing() {
 }
 
 function loadCaseList(table) {
-    fetch('../../../backend/api/cases/list.php')
+    const tracker = window.agapLatestRequest?.('cases:list');
+    fetch('../../../backend/api/cases/list.php', tracker ? { signal: tracker.signal } : {})
         .then((response) => {
             if (!response.ok) {
                 throw new Error('Unable to load cases.');
@@ -175,6 +197,7 @@ function loadCaseList(table) {
             return response.json();
         })
         .then((result) => {
+            if (tracker && !tracker.isLatest()) return;
             const rawCases = Array.isArray(result)
                 ? result
                 : (Array.isArray(result.cases) ? result.cases : []);

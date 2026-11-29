@@ -2,6 +2,7 @@
 session_start();
 
 require_once '../../controllers/ResidentController.php';
+require_once '../../services/IdempotencyService.php';
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) ||
     (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
@@ -30,7 +31,14 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || !in_array((int) $_SESS
 }
 
 $controller = new ResidentController();
-$result = $controller->store($_POST);
+$result = IdempotencyService::run(
+    (new Database())->connect(),
+    'residents_create',
+    (int) $_SESSION['user_id'],
+    $_POST,
+    static fn (): array => $controller->store($_POST),
+    ['lock_payload' => true, 'window_seconds' => 6]
+);
 
 if ($isJson) {
     header('Content-Type: application/json; charset=utf-8');

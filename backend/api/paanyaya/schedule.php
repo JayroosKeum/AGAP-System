@@ -5,6 +5,7 @@ session_start();
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../middleware/rbac.php';
 require_once __DIR__ . '/../../models/Paanyaya.php';
+require_once __DIR__ . '/../../services/IdempotencyService.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -37,7 +38,14 @@ try {
     $paanyayaModel = new Paanyaya();
     $userId = (int) $_SESSION['user_id'];
 
-    $result = $paanyayaModel->schedule($input, $userId);
+    $result = IdempotencyService::run(
+        $db,
+        'paanyaya_schedule',
+        $userId,
+        $input,
+        static fn (): array => $paanyayaModel->schedule($input, $userId),
+        ['lock_payload' => true, 'window_seconds' => 6]
+    );
 
     if (!$result['success']) {
         http_response_code(422);

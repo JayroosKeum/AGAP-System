@@ -299,6 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dispositionSelect) dispositionSelect.value = '';
 
             syncNavTabsWithStatus(targetStatus);
+            syncUrlState(true);
             form.requestSubmit();
         });
     });
@@ -308,11 +309,43 @@ document.addEventListener('DOMContentLoaded', () => {
             const s = tab.dataset.tabStatus ?? '';
             tab.classList.toggle('active', s === statusVal);
         });
+        const paanyayaContextBar = document.getElementById('paanyayaContextBar');
+        if (paanyayaContextBar) {
+            paanyayaContextBar.hidden = (statusVal !== 'Paanyaya');
+        }
+    }
+
+    function syncUrlState(push = false) {
+        if (!complaintView || !window.history) return;
+        const url = new URL(window.location.href);
+        const statusVal = statusSelect?.value ?? '';
+        const qVal = searchInput?.value.trim() ?? '';
+        if (statusVal) {
+            url.searchParams.set('status', statusVal);
+        } else {
+            url.searchParams.delete('status');
+        }
+        url.searchParams.delete('tab');
+        if (qVal) {
+            url.searchParams.set('q', qVal);
+        } else {
+            url.searchParams.delete('q');
+        }
+        const nextUrl = url.pathname + url.search + url.hash;
+        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+        if (nextUrl === currentUrl) return;
+        if (push) {
+            window.history.pushState({ status: statusVal, q: qVal }, '', nextUrl);
+        } else {
+            window.history.replaceState({ status: statusVal, q: qVal }, '', nextUrl);
+        }
     }
 
     // Form submission
     form.addEventListener('submit', event => {
         event.preventDefault();
+        syncNavTabsWithStatus(statusSelect?.value ?? '');
+        syncUrlState(false);
         updateDrawerActiveState();
         updateFilterChips();
 
@@ -328,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeRecordsRequest) activeRecordsRequest.abort();
         const requestController = new AbortController();
         activeRecordsRequest = requestController;
+        const requestSeq = (window.__agapRecordsRequestSeq = (window.__agapRecordsRequestSeq || 0) + 1);
         const recordsTimeout = window.setTimeout(() => requestController.abort(), 15000);
 
         fetch('../../../backend/api/search/records.php?' + new URLSearchParams(new FormData(form)), {
@@ -337,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
             signal: requestController.signal
         })
             .then(async response => {
+                if (requestSeq !== window.__agapRecordsRequestSeq) return null;
                 const raw = await response.text();
                 let data;
                 try {
@@ -348,6 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return data;
             })
             .then(rows => {
+                if (rows === null || requestSeq !== window.__agapRecordsRequestSeq) return;
                 loadedRows = Array.isArray(rows) ? rows : [];
                 sortRows(loadedRows, activeSortKey, activeSortDir);
                 if (complaintView) {
@@ -359,6 +395,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch((error) => {
+                if (error?.name === 'AbortError' || requestSeq !== window.__agapRecordsRequestSeq) {
+                    return;
+                }
                 results.innerHTML = `
                     <tr>
                         <td colspan="${columnCount}" class="table-empty-wrap">
@@ -959,13 +998,29 @@ document.addEventListener('DOMContentLoaded', () => {
         return node.innerHTML;
     }
 
-    // Prefill search from global topbar (?q=...) and load initial dataset
-    const initialQuery = new URLSearchParams(window.location.search).get('q');
-    if (initialQuery && searchInput) {
-        searchInput.value = initialQuery;
-        if (clearInputBtn) clearInputBtn.style.display = 'block';
+    function applyUrlParamsToForm() {
+        const params = new URLSearchParams(window.location.search);
+        const initialQuery = params.get('q') || '';
+        const initialStatus = params.get('status') ?? params.get('tab') ?? '';
+        if (searchInput) {
+            searchInput.value = initialQuery;
+            if (clearInputBtn) clearInputBtn.style.display = initialQuery ? 'block' : 'none';
+        }
+        if (statusSelect) {
+            statusSelect.value = initialStatus;
+        }
+        syncNavTabsWithStatus(initialStatus);
     }
-    if (complaintView) form.requestSubmit();
+
+    // Prefill search & active tab from URL query (?status=...&q=...) and load initial dataset
+    applyUrlParamsToForm();
+    if (complaintView) {
+        form.requestSubmit();
+        window.addEventListener('popstate', () => {
+            applyUrlParamsToForm();
+            form.requestSubmit();
+        });
+    }
 });
 
 

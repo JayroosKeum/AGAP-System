@@ -4,6 +4,7 @@ session_start();
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../controllers/UserController.php';
 require_once __DIR__ . '/../../services/CsrfService.php';
+require_once __DIR__ . '/../../services/IdempotencyService.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (!CsrfService::expectsJson()) {
@@ -19,6 +20,14 @@ if ((int) ($_SESSION['role_id'] ?? 0) !== 1 || !isset($_SESSION['user_id'])) {
     exit;
 }
 
-$result = (new UserController())->create($_POST, (int) $_SESSION['user_id']);
+$actorUserId = (int) $_SESSION['user_id'];
+$result = IdempotencyService::run(
+    (new Database())->connect(),
+    'users_create',
+    $actorUserId,
+    $_POST,
+    static fn (): array => (new UserController())->create($_POST, $actorUserId),
+    ['lock_payload' => true, 'window_seconds' => 6]
+);
 http_response_code($result['success'] ? 201 : 422);
 echo json_encode($result);

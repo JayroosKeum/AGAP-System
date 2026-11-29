@@ -330,25 +330,31 @@ async function toggleResidentVerification(userId, verified, triggerBtn = null) {
         : 'Revert this resident account verification status back to Pending?';
     if (!confirm(actionMsg)) return;
 
-    if (triggerBtn) triggerBtn.disabled = true;
-    try {
-        const resp = await fetch('../../../backend/api/users/resident-verification.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ user_id: userId, verified }),
-        });
-        const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
-        if (!resp.ok || !data.success) {
-            window.agapNotify?.(data.message || 'Unable to update verification.', 'error', 'Resident Verification');
+    const runner = window.agapLockAction
+        ? (fn) => window.agapLockAction(triggerBtn || `user:rv-toggle:${userId}`, fn, verified === 1 ? 'Verifying...' : 'Updating...')
+        : (fn) => fn();
+    await runner(async () => {
+        if (triggerBtn) triggerBtn.disabled = true;
+        try {
+            const resp = await fetch('../../../backend/api/users/resident-verification.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ user_id: userId, verified }),
+                agapTriggerEl: triggerBtn || undefined,
+            });
+            const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+            if (!resp.ok || !data.success) {
+                window.agapNotify?.(data.message || 'Unable to update verification.', 'error', 'Resident Verification');
+                return;
+            }
+            window.agapNotify?.(data.message || 'Verification status updated.', 'success', 'Resident Verification');
+            await loadResidents();
+        } catch (_) {
+            window.agapNotify?.('Connection error while updating verification.', 'error', 'Resident Verification');
+        } finally {
             if (triggerBtn) triggerBtn.disabled = false;
-            return;
         }
-        window.agapNotify?.(data.message || 'Verification status updated.', 'success', 'Resident Verification');
-        await loadResidents();
-    } catch (_) {
-        window.agapNotify?.('Connection error while updating verification.', 'error', 'Resident Verification');
-        if (triggerBtn) triggerBtn.disabled = false;
-    }
+    });
 }
 
 function clearFieldValidationMessage(event) {
@@ -538,8 +544,10 @@ function renderStaffTable() {
 async function loadUsers() {
     const tbody = document.getElementById('userTable');
     if (!tbody) return;
+    const tracker = window.agapLatestRequest?.('users:list');
     try {
-        const data = await request('../../../backend/api/users/list.php');
+        const data = await request('../../../backend/api/users/list.php', tracker ? { signal: tracker.signal } : {});
+        if (tracker && !tracker.isLatest()) return;
         users = Array.isArray(data.users) ? data.users : [];
         staffRoles = Array.isArray(data.roles) ? data.roles : [];
         currentUserId = Number(data.current_user_id || 0);
@@ -553,6 +561,7 @@ async function loadUsers() {
         }
         renderStaffTable();
     } catch (error) {
+        if (error?.name === 'AbortError' || (tracker && !tracker.isLatest())) return;
         tbody.innerHTML = `<tr><td colspan="6" class="table-state-cell is-error">${esc(error.message)}</td></tr>`;
     }
 }
@@ -634,12 +643,16 @@ function renderResidentTable() {
 async function loadResidents() {
     const tbody = document.getElementById('residentVerificationTbody');
     if (!tbody) return;
+    const tracker = window.agapLatestRequest?.('users:residents');
     try {
         const resp = await fetch('../../../backend/api/users/resident-verification.php', {
             headers: { Accept: 'application/json' },
             cache: 'no-store',
+            signal: tracker?.signal
         });
+        if (tracker && !tracker.isLatest()) return;
         const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+        if (tracker && !tracker.isLatest()) return;
         if (!resp.ok || !data.success) {
             tbody.innerHTML = `<tr><td colspan="6" class="table-state-cell is-error">${esc(data.message || 'Unable to load resident accounts.')}</td></tr>`;
             return;
@@ -766,19 +779,25 @@ function setAdministratorRoleOption(allowAdministrator) {
 
 async function resendVerificationEmail(id) {
     if (!confirm('Send a new email-verification link? Existing links will no longer work.')) return;
-    try {
-        const form = new FormData();
-        form.append('user_id', id);
-        const result = await request('../../../backend/api/users/resend-verification.php', { method: 'POST', body: form });
-        window.agapNotify?.(result.message, 'success', 'User Management');
-    } catch (error) {
-        window.agapNotify?.(error.message, 'error', 'User Management');
-    }
+    const runner = window.agapLockAction
+        ? (fn) => window.agapLockAction(`user:resend-verif:${id}`, fn)
+        : (fn) => fn();
+    await runner(async () => {
+        try {
+            const form = new FormData();
+            form.append('user_id', id);
+            const result = await request('../../../backend/api/users/resend-verification.php', { method: 'POST', body: form });
+            window.agapNotify?.(result.message, 'success', 'User Management');
+        } catch (error) {
+            window.agapNotify?.(error.message, 'error', 'User Management');
+        }
+    });
 }
 
 async function saveUser(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (form.dataset.submitting === '1') return;
     showMessage('');
     for (const field of form.querySelectorAll('input:not([type="hidden"]):not([type="password"])')) {
         field.value = field.value.trim();
@@ -802,15 +821,29 @@ async function saveUser(event) {
         }
     }
     if (!form.reportValidity()) return;
+
+    const submitBtn = form.querySelector('button[type="submit"], button:not([type])');
+    const origBtnText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-busy', 'true');
+        submitBtn.textContent = 'Saving...';
+    }
     try {
-        const result = await request(form.action, { method: 'POST', body: new FormData(form) });
+        const result = await request(form.action, { method: 'POST', body: new FormData(form), agapTriggerEl: submitBtn });
         showMessage(result.message, true);
-        window.agapNotify?.(result.message, 'success', 'User Management');
         closeUserModal();
         await loadUsers();
     } catch (error) {
         showMessage(error.message);
-        window.agapNotify?.(error.message, 'error', 'User Management');
+    } finally {
+        delete form.dataset.submitting;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute('aria-busy');
+            submitBtn.textContent = origBtnText;
+        }
     }
 }
 
@@ -836,28 +869,38 @@ async function toggleUserStatus(id, targetStatus) {
 
     if (!confirm(warningText)) return;
 
-    try {
-        const result = await request('../../../backend/api/users/status.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user_id: Number(id), status: targetStatus }),
-        });
-        window.agapNotify?.(result.message || `${actionWord}d user account.`, 'success', 'User Management');
-        await loadUsers();
-    } catch (error) {
-        window.agapNotify?.(error.message, 'error', 'User Management');
-    }
+    const runner = window.agapLockAction
+        ? (fn) => window.agapLockAction(`user:status:${id}`, fn)
+        : (fn) => fn();
+    await runner(async () => {
+        try {
+            const result = await request('../../../backend/api/users/status.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: Number(id), status: targetStatus }),
+            });
+            window.agapNotify?.(result.message || `${actionWord}d user account.`, 'success', 'User Management');
+            await loadUsers();
+        } catch (error) {
+            window.agapNotify?.(error.message, 'error', 'User Management');
+        }
+    });
 }
 
 async function deleteUser(id) {
     if (!confirm('Delete this user account?')) return;
-    try {
-        const form = new FormData();
-        form.append('user_id', id);
-        const result = await request('../../../backend/api/users/delete.php', { method: 'POST', body: form });
-        window.agapNotify?.(result.message, 'success', 'User Management');
-        await loadUsers();
-    } catch (error) {
-        window.agapNotify?.(error.message, 'error', 'User Management');
-    }
+    const runner = window.agapLockAction
+        ? (fn) => window.agapLockAction(`user:delete:${id}`, fn)
+        : (fn) => fn();
+    await runner(async () => {
+        try {
+            const form = new FormData();
+            form.append('user_id', id);
+            const result = await request('../../../backend/api/users/delete.php', { method: 'POST', body: form });
+            window.agapNotify?.(result.message, 'success', 'User Management');
+            await loadUsers();
+        } catch (error) {
+            window.agapNotify?.(error.message, 'error', 'User Management');
+        }
+    });
 }

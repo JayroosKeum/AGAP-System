@@ -701,9 +701,11 @@ window.selectSummonCase = selectSummonCase;
    Task 4 & 5: Expanded Row Details & Horizontal Attempt Stepper
    ========================================================================== */
 
+let expandedRenderSeq = 0;
 async function renderExpandedCaseView(caseId) {
     const container = document.getElementById(`expanded-content-${caseId}`);
     if (!container) return;
+    const mySeq = ++expandedRenderSeq;
 
     try {
         const currentCaseItem = allLoadedSummonCases.find(c => Number(c.case_id) === Number(caseId)) || {};
@@ -713,6 +715,7 @@ async function renderExpandedCaseView(caseId) {
         const targetHearingParam = hearingIdToUse ? `&hearing_id=${encodeURIComponent(hearingIdToUse)}` : '';
         const targetStageParam = (currentCaseItem.hearing_type || currentCaseItem.case_status) ? `&stage=${encodeURIComponent(currentCaseItem.hearing_type || currentCaseItem.case_status)}` : '';
         const result = await gpsApi(`${proofApiUrl}?case_id=${encodeURIComponent(caseId)}&mode=deliveries${targetHearingParam}${targetStageParam}`);
+        if (mySeq !== expandedRenderSeq || String(activeExpandedCaseId) !== String(caseId)) return;
         const data = result.data || {};
 
         if (!data.has_hearings || !Array.isArray(data.hearings) || data.hearings.length === 0) {
@@ -1427,9 +1430,12 @@ function setupSummonCaseSearch() {
     }
 }
 
+let casesLoadSeq = 0;
 async function loadCases(preselectedCaseId = '') {
     const select = document.getElementById('proofCaseId');
+    const mySeq = ++casesLoadSeq;
     const result = await gpsApi(proofApiUrl);
+    if (mySeq !== casesLoadSeq) return;
 
     const rawCases = Array.isArray(result.data) ? result.data : [];
     const seenCaseIds = new Set();

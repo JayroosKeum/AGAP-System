@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../middleware/rbac.php';
 require_once __DIR__ . '/../../models/Paanyaya.php';
 require_once __DIR__ . '/../../services/CsrfService.php';
+require_once __DIR__ . '/../../services/IdempotencyService.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -48,7 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $result = $paanyayaModel->recordAttendanceAndAction($paanyayaId, $userId, $input);
+        $result = IdempotencyService::run(
+            $db,
+            'paanyaya_attendance',
+            $userId,
+            $input,
+            static fn (): array => $paanyayaModel->recordAttendanceAndAction($paanyayaId, $userId, $input),
+            ['entity_id' => $paanyayaId]
+        );
         if (!$result['success']) {
             http_response_code(422);
         }

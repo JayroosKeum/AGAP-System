@@ -69,17 +69,25 @@ include '../../layouts/header.php';
         <div class="agap-list-shell">
             <div class="agap-list-card">
                 <!-- Header -->
+                <?php $canAccessStandalonePaanyaya = in_array($roleId, [1, 2, 3], true) && $roleName !== 'BPSO'; ?>
                 <div class="agap-list-header">
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
-                            <h1>Complaints</h1>
+                            <h1>Complaints &amp; Paanyaya</h1>
                         </div>
-                        <p class="agap-list-subtitle">Record, monitor, and manage community concerns and dispute proceedings.</p>
+                        <p class="agap-list-subtitle">Record, monitor, and manage community concerns, Stage 0 Paanyaya dialogues, and formal dispute proceedings.</p>
                     </div>
-                    <a href="complaint-create.php" class="agap-list-primary-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>File Official Complaint</span>
-                    </a>
+                    <div class="agap-list-header-actions">
+                        <?php if ($canAccessStandalonePaanyaya): ?>
+                            <a href="../paanyaya/index.php" class="agap-list-secondary-btn">
+                                <span>Standalone Paanyaya Log</span>
+                            </a>
+                        <?php endif; ?>
+                        <a href="complaint-create.php" class="agap-list-primary-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>File Official Complaint</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Unified Form wrapping Underlined Tabs + Inline Controls + Collapsible Filter Drawer -->
@@ -229,6 +237,22 @@ include '../../layouts/header.php';
                     <span id="resultSummary" aria-live="polite">Loading complaint records...</span>
                     <div id="activeFilterChips" class="active-filters-chips"></div>
                 </div>
+
+                <?php if ($canAccessStandalonePaanyaya): ?>
+                    <div id="paanyayaContextBar" class="paanyaya-context-bar" hidden>
+                        <div class="paanyaya-context-info">
+                            <span class="paanyaya-context-pill">Stage 0 · Standalone Log</span>
+                            <div class="paanyaya-context-copy">
+                                <strong>Pre-complaint or standalone Paanyaya invitations</strong>
+                                <span>Complaint-linked Paanyaya cases appear below. Use the Standalone Paanyaya Log for pre-complaint invitations not yet filed as a formal complaint.</span>
+                            </div>
+                        </div>
+                        <div class="paanyaya-context-actions">
+                            <a href="../paanyaya/index.php" class="paanyaya-context-btn is-secondary">Open Standalone Paanyaya Log &rarr;</a>
+                            <a href="../paanyaya/index.php?new=1" class="paanyaya-context-btn is-primary">+ Standalone Paanyaya</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
 
                 <!-- 5-Column Modern Complaints Table -->
                 <div class="complaints-table-container agap-list-table-wrap">

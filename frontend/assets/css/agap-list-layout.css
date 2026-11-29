@@ -17,6 +17,9 @@
     border-radius: 16px;
     padding: 24px 28px 26px;
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 /* Header */
@@ -107,21 +110,27 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px 16px;
     border-bottom: 1px solid #e2e8f0;
     margin-bottom: 16px;
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .agap-underline-tabs,
 .agap-list-shell .complaints-nav-tabs {
     display: flex;
     align-items: center;
-    gap: 20px;
+    flex-wrap: wrap;
+    gap: 4px 16px;
     border-bottom: none;
     margin: 0;
     padding: 0;
-    overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+    overflow-x: visible;
     scrollbar-width: none;
 }
 
@@ -791,5 +800,170 @@
     .agap-list-footer {
         flex-direction: column;
         align-items: flex-start;
+    }
+}
+
+/* Merged Complaints & Paanyaya Header Actions + Contextual Standalone Paanyaya Bar */
+.agap-list-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.agap-list-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.agap-list-secondary-btn:hover {
+    background: #f8fbf9;
+    border-color: #1b6553;
+    color: #1b6553;
+}
+
+.paanyaya-context-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    flex-wrap: wrap;
+    background: #f8fbf9;
+    border: 1px solid #cde2d6;
+    border-left: 4px solid #1b6553;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+}
+
+.paanyaya-context-bar[hidden] {
+    display: none !important;
+}
+
+.paanyaya-context-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 360px;
+}
+
+.paanyaya-context-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #eef6f2;
+    color: #1b6553;
+    border: 1px solid #cde2d6;
+    white-space: nowrap;
+}
+
+.paanyaya-context-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.paanyaya-context-copy strong {
+    font-size: 0.86rem;
+    color: #0f172a;
+}
+
+.paanyaya-context-copy span {
+    font-size: 0.8rem;
+    color: #475569;
+    line-height: 1.4;
+}
+
+.paanyaya-context-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.paanyaya-context-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.paanyaya-context-btn.is-secondary {
+    background: #ffffff;
+    color: #1b6553;
+    border: 1px solid #9fc7b5;
+}
+
+.paanyaya-context-btn.is-secondary:hover {
+    background: #eef6f2;
+}
+
+.paanyaya-context-btn.is-primary {
+    background: #1b6553;
+    color: #ffffff;
+    border: 1px solid #165344;
+}
+
+.paanyaya-context-btn.is-primary:hover {
+    background: #155243;
+}
+
+.paanyaya-back-nav {
+    margin-bottom: 10px;
+}
+
+.paanyaya-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #1b6553;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: #eef6f2;
+    border: 1px solid #cde2d6;
+    transition: background-color 0.15s ease;
+}
+
+.paanyaya-back-link:hover {
+    background: #dff0e7;
+}
+
+@media (max-width: 640px) {
+    .agap-list-header-actions {
+        width: 100%;
+    }
+    .agap-list-secondary-btn,
+    .paanyaya-context-actions,
+    .paanyaya-context-btn {
+        width: 100%;
+        justify-content: center;
     }
 }

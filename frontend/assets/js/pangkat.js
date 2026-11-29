@@ -63,19 +63,39 @@ function loadLuponMembers() {
 
 function createPangkat(e) {
     e.preventDefault();
+    const form = e.target;
+    if (form.dataset.submitting === '1') return;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating...';
+    }
     fetch('../../../backend/api/pangkat/create.php', {
         method: 'POST',
-        body: new FormData(e.target)
+        body: new FormData(form),
+        agapTriggerEl: submitBtn
     })
     .then(r => r.json())
     .then(data => {
         if (!data.pangkat_id) {
-            alert('This case already has a Pangkat.');
+            alert(data.message || 'This case already has a Pangkat.');
             return;
         }
         closeModal('createPangkatModal');
-        e.target.reset();
+        form.reset();
         loadPangkats().then(loadCases);
+    })
+    .catch(() => {
+        alert('Unable to create Pangkat right now.');
+    })
+    .finally(() => {
+        delete form.dataset.submitting;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+        }
     });
 }
 
@@ -86,25 +106,47 @@ function manageMembers(id) {
 }
 
 function loadMembers(id) {
-    api('../../../backend/api/pangkat/members.php?pangkat_id=' + id).then(data => {
+    const tracker = window.agapLatestRequest?.('pangkat:members');
+    api('../../../backend/api/pangkat/members.php?pangkat_id=' + id, tracker ? { signal: tracker.signal } : {}).then(data => {
+        if (tracker && !tracker.isLatest()) return;
         document.getElementById('membersList').innerHTML = data.length 
             ? data.map(m => `<p><strong>${esc(m.position)}:</strong> ${esc(m.first_name)} ${esc(m.last_name)}</p>`).join('') 
             : '<p>No members assigned yet.</p>';
-    });
+    }).catch(() => {});
 }
 
 function addMember(e) {
     e.preventDefault();
+    const form = e.target;
+    if (form.dataset.submitting === '1') return;
     const id = document.getElementById('memberPangkatId').value;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Adding...';
+    }
     fetch('../../../backend/api/pangkat/update.php', {
         method: 'POST',
-        body: new FormData(e.target)
+        body: new FormData(form),
+        agapTriggerEl: submitBtn
     })
     .then(r => r.json())
     .then(() => {
-        e.target.reset();
+        form.reset();
         document.getElementById('memberPangkatId').value = id;
         loadMembers(id);
         loadPangkats();
+    })
+    .catch(() => {
+        alert('Unable to add Pangkat member right now.');
+    })
+    .finally(() => {
+        delete form.dataset.submitting;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+        }
     });
 }

@@ -685,10 +685,16 @@ async function loadComplaintDetails() {
     const params = new URLSearchParams(window.location.search);
     const complaintId = params.get('id');
     if (!complaintId) return;
+    const tracker = window.agapLatestRequest?.('complaint:details');
 
     try {
-        const response = await fetch('../../../backend/api/complaints/view.php?id=' + encodeURIComponent(complaintId) + '&_t=' + Date.now(), { cache: 'no-store' });
+        const response = await fetch('../../../backend/api/complaints/view.php?id=' + encodeURIComponent(complaintId) + '&_t=' + Date.now(), {
+            cache: 'no-store',
+            signal: tracker?.signal
+        });
+        if (tracker && !tracker.isLatest()) return;
         const data = await response.json();
+        if (tracker && !tracker.isLatest()) return;
         if (!data) {
             window.location.href = 'complaint-list.php';
             return;
@@ -6550,27 +6556,46 @@ function renderStatusTracker(progress) {
 
 function handleAddParty(e) {
     e.preventDefault();
+    const form = e.target;
+    if (form.dataset.submitting === '1') return;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Adding...';
+    }
     const formData = new FormData();
     formData.append('complaint_id', document.getElementById('partyComplaintId').value);
     formData.append('resident_id', document.getElementById('partyResidentId').value);
     formData.append('party_type', document.getElementById('partyType').value);
 
-    complaintApi('../../../backend/api/complaints/parties.php', { method: 'POST', body: formData })
+    complaintApi('../../../backend/api/complaints/parties.php', { method: 'POST', body: formData, agapTriggerEl: submitBtn })
         .then(() => {
             closeAddPartyModal();
-            document.getElementById('addPartyForm').reset();
+            form.reset();
             if (window.agapNotify) window.agapNotify('Party added successfully.', 'success');
             loadComplaintDetails();
         })
         .catch(error => {
             if (window.agapNotify) window.agapNotify(error.message, 'error');
             else alert(error.message);
+        })
+        .finally(() => {
+            delete form.dataset.submitting;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origText;
+            }
         });
 }
 
 function deleteParty(partyId) {
     if (!confirm('Remove this party from the complaint?')) return;
-    complaintApi('../../../backend/api/complaints/parties.php', {
+    const runner = window.agapLockAction
+        ? (fn) => window.agapLockAction(`party:delete:${partyId}`, fn)
+        : (fn) => fn();
+    runner(() => complaintApi('../../../backend/api/complaints/parties.php', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'party_id=' + encodeURIComponent(partyId)
@@ -6580,27 +6605,43 @@ function deleteParty(partyId) {
     }).catch(error => {
         if (window.agapNotify) window.agapNotify(error.message, 'error');
         else alert(error.message);
-    });
+    }));
 }
 function handleAddAttachment(e) {
     e.preventDefault();
+    const form = e.target;
+    if (form.dataset.submitting === '1') return;
     const file = document.getElementById('attachmentFile').files[0];
     if (!file) return;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : '';
+    form.dataset.submitting = '1';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading...';
+    }
 
     const formData = new FormData();
     formData.append('complaint_id', document.getElementById('attachmentComplaintId').value);
     formData.append('attachment', file);
 
-    complaintApi('../../../backend/api/complaints/attachments.php', { method: 'POST', body: formData })
+    complaintApi('../../../backend/api/complaints/attachments.php', { method: 'POST', body: formData, agapTriggerEl: submitBtn })
         .then(() => {
             closeAddAttachmentModal();
-            document.getElementById('addAttachmentForm').reset();
+            form.reset();
             if (window.agapNotify) window.agapNotify('Attachment uploaded successfully.', 'success');
             loadComplaintDetails();
         })
         .catch(error => {
             if (window.agapNotify) window.agapNotify(error.message, 'error');
             else alert(error.message);
+        })
+        .finally(() => {
+            delete form.dataset.submitting;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origText;
+            }
         });
 }
 function deleteAttachment(attachmentId) {
@@ -7070,10 +7111,20 @@ function closeArchiveComplaintModal() {
     if (modal) modal.style.display = 'none';
 }
 
+let archivingComplaintInFlight = false;
 async function confirmArchiveComplaint() {
+    if (archivingComplaintInFlight) return;
     const input = document.getElementById('archiveComplaintId') || document.getElementById('deleteComplaintId');
     const id = input ? input.value : '';
     if (!id) return;
+    archivingComplaintInFlight = true;
+    const btn = document.querySelector('#archiveComplaintModal button[onclick*="confirmArchiveComplaint"], #deleteComplaintModal button[onclick*="confirmDeleteComplaint"]');
+    const origText = btn ? btn.textContent : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Archiving...';
+    }
+    let reloading = false;
     try {
         const response = await fetch('../../../backend/api/complaints/archive.php', {
             method: 'POST',
@@ -7082,17 +7133,27 @@ async function confirmArchiveComplaint() {
                 'X-CSRF-Token': window.agapCsrfToken || ''
             },
             body: new URLSearchParams({ complaint_id: id }),
-            credentials: 'same-origin'
+            credentials: 'same-origin',
+            agapTriggerEl: btn
         });
         const result = await response.json();
         if (!response.ok || !result.success) {
             throw new Error(result.message || 'Unable to archive complaint.');
         }
+        reloading = true;
         closeArchiveComplaintModal();
         window.agapNotify?.(result.message, 'success');
         window.location.reload();
     } catch (error) {
         window.agapNotify?.(error.message || 'Unable to archive complaint.', 'error');
+    } finally {
+        if (!reloading) {
+            archivingComplaintInFlight = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
     }
 }
 
@@ -11988,6 +12049,7 @@ window.validateArbitrationAwardDateInput = validateArbitrationAwardDateInput;
 
 async function submitArbitrationAward(e) {
     if (e && e.preventDefault) e.preventDefault();
+    if (window.__agapSubmittingArbAward) return;
 
     if (!validateArbitrationAwardDateInput()) {
         return;
@@ -12004,6 +12066,7 @@ async function submitArbitrationAward(e) {
         return;
     }
 
+    window.__agapSubmittingArbAward = true;
     const btn = document.getElementById('btnSubmitArbAward');
     if (btn) {
         btn.disabled = true;
@@ -12052,6 +12115,7 @@ async function submitArbitrationAward(e) {
         console.error('submitArbitrationAward error:', err);
         alert('Network error while saving arbitration award.');
     } finally {
+        window.__agapSubmittingArbAward = false;
         if (btn) {
             btn.disabled = false;
             btn.textContent = 'Confirm & Render Award (KP Form 15)';
