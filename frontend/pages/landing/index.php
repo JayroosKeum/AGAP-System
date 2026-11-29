@@ -101,10 +101,10 @@ declare(strict_types=1);
                 </div>
 
                 <!-- Sign In Link -->
-                <a href="../auth/login.php" class="landing-login">
+                <button type="button" class="landing-login" data-access-open aria-haspopup="dialog" aria-controls="landingAccessDialog">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                    <span data-i18n="nav.sign_in">Staff Sign In</span>
-                </a>
+                    <span data-i18n="access.open">Sign In / Access</span>
+                </button>
             </div>
         </nav>
     </header>
@@ -127,8 +127,7 @@ declare(strict_types=1);
                 </p>
                 <div class="hero-actions">
                     <a href="../resident/register.php" class="landing-cta" data-i18n="hero.cta_create_account">Create Account</a>
-                    <a href="../resident/register.php?mode=quick" class="landing-cta landing-cta-secondary">Quick Grievance Access</a>
-                    <a href="../resident/login.php" class="landing-cta landing-cta-secondary" data-i18n="hero.cta_sign_in">Resident Sign In</a>
+                    <button type="button" class="landing-cta landing-cta-secondary" data-access-open aria-haspopup="dialog" aria-controls="landingAccessDialog" data-i18n="access.open">Sign In / Access</button>
                     <span class="hero-note">
                         <span data-i18n="hero.for_residents">For the residents of Barangay Tumana</span>
                         &middot;
@@ -448,6 +447,22 @@ declare(strict_types=1);
         <span data-i18n="footer.address">Office of the Punong Barangay · Barangay Tumana, Marikina City</span>
         <span data-i18n="footer.rights">© <?= date('Y') ?> Barangay Tumana. All rights reserved.</span>
     </footer>
+
+    <dialog id="landingAccessDialog" class="landing-access-dialog" aria-labelledby="landingAccessTitle">
+        <div class="landing-access-header">
+            <h2 id="landingAccessTitle" data-i18n="access.title">Access AGAP</h2>
+            <button type="button" class="landing-access-close" data-access-close aria-label="Close" data-i18n-aria="access.close">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <div class="landing-access-options">
+            <a href="../resident/login.php" class="landing-access-option" data-i18n="hero.cta_sign_in">Resident Sign In</a>
+            <a href="../resident/register.php?mode=quick" class="landing-access-option" data-i18n="access.quick">Quick Grievance Access</a>
+            <a href="../auth/login.php" class="landing-access-option landing-access-option-primary" data-i18n="nav.sign_in">Staff Sign In</a>
+        </div>
+    </dialog>
+
+    <script src="../../assets/js/landing-access.js?v=<?= filemtime(__DIR__ . '/../../assets/js/landing-access.js') ?>"></script>
 
     <!-- Load isolated I18n manager -->
     <script src="../../assets/js/modules/i18n.js?v=<?= file_exists(__DIR__ . '/../../assets/js/modules/i18n.js') ? filemtime(__DIR__ . '/../../assets/js/modules/i18n.js') : '1' ?>"></script>

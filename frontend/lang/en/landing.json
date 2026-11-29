@@ -1,5 +1,11 @@
 {
   "lang": "en",
+  "access": {
+    "open": "Sign In / Access",
+    "title": "Access AGAP",
+    "quick": "Quick Grievance Access",
+    "close": "Close"
+  },
   "nav": {
     "brand_title": "AGAP",
     "brand_sub": "Barangay Tumana, Marikina City",
