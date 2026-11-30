@@ -63,14 +63,14 @@
         const raw = String(task?.form_type || task?.hearing_type || 'Notice').trim();
         const invNum = Number(task?.invitation_number || 0);
         if (task?.task_kind === 'paanyaya' || /^Paanyaya\s+/i.test(raw)) {
-            if (invNum === 2 || /2/.test(raw)) return '2nd Paanyaya';
-            return '1st Paanyaya';
+            if (invNum === 2 || /2/.test(raw)) return 'Informal · Paanyaya 2';
+            return 'Informal · Paanyaya 1';
         }
-        if (/KP\s*Form\s*8\b/i.test(raw)) return 'KP-8 Notice';
-        if (/KP\s*Form\s*9\b/i.test(raw)) return 'KP-9 Summons';
-        if (/KP\s*Form\s*12\b/i.test(raw)) return 'KP-12 Notice';
-        if (/KP\s*Form\s*19\b/i.test(raw)) return 'KP-19 Notice';
-        return raw;
+        if (/KP\s*Form\s*8\b/i.test(raw)) return 'Formal · KP-8 Notice';
+        if (/KP\s*Form\s*9\b/i.test(raw)) return 'Formal · KP-9 Summons';
+        if (/KP\s*Form\s*12\b/i.test(raw)) return 'Formal · KP-12 Notice';
+        if (/KP\s*Form\s*19\b/i.test(raw)) return 'Formal · KP-19 Notice';
+        return `Formal · ${raw}`;
     };
 
     const getLocalDateIso = (offsetDays = 0) => {
@@ -213,13 +213,17 @@
             const isUrgent = isPending && daysUntil !== null && !isNaN(daysUntil) && daysUntil <= 1;
 
             const noticeBadge = formatNoticeBadge(task);
+            const isPaanyaya = task.task_kind === 'paanyaya';
             const attemptNum = Math.max(1, Number(task.attempt_number || 1));
-            const schedText = `${formatScheduleBadge(task.hearing_date)} (Attempt ${attemptNum})`;
+            const statusText = isPaanyaya
+                ? (isServed ? 'Delivered' : (isUnserved ? 'Not Delivered' : 'Pending Delivery'))
+                : statusLabel;
+            const schedText = formatScheduleBadge(task.hearing_date);
             const addrText = task.house_street || task.address || task.purok || 'Barangay Tumana';
             const hasDraft = Boolean(loadDraft(task));
 
             let docLinkHtml = '';
-            if (task.task_kind === 'paanyaya' && Number(task.paanyaya_attempt_id) > 0) {
+            if (isPaanyaya && Number(task.paanyaya_attempt_id) > 0) {
                 docLinkHtml = `<a class="dispatch-pdf-link" href="../../../backend/api/paanyaya/service.php?attempt_id=${Number(task.paanyaya_attempt_id)}&amp;view=invitation" target="_blank" rel="noopener">View PDF</a>`;
             } else if (task.replacement_document_id) {
                 docLinkHtml = `<a class="dispatch-pdf-link" href="../../../backend/api/documents/kp-form.php?document_id=${Number(task.replacement_document_id)}&amp;pdf=1" target="_blank" rel="noopener">View Notice</a>`;
@@ -230,9 +234,10 @@
                 <div class="dispatch-card-row">
                     <div class="dispatch-card-info">
                         <div class="dispatch-card-badges">
-                            <span class="dispatch-notice-pill">${escapeHtml(noticeBadge)}</span>
+                            <span class="dispatch-notice-pill"${isPaanyaya ? ' style="background:#fffbeb;color:#92400e;border-color:#fde68a;"' : ''}>${escapeHtml(noticeBadge)}</span>
                             <span class="dispatch-ref-code">${escapeHtml(task.case_number || '')}</span>
-                            <span class="dispatch-status-dot ${statusClass}">&bull; ${escapeHtml(statusLabel)}</span>
+                            <span class="dispatch-notice-pill" style="background:#f1f5f9;color:#334155;border-color:#cbd5e1;">Attempt ${attemptNum}</span>
+                            <span class="dispatch-status-dot ${statusClass}">&bull; ${escapeHtml(statusText)}</span>
                             ${isUrgent ? '<span class="dispatch-urgent-badge">Urgent</span>' : ''}
                             ${hasDraft ? '<span class="dispatch-draft-badge">Draft</span>' : ''}
                         </div>

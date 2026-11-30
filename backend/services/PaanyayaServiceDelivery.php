@@ -63,7 +63,7 @@ final class PaanyayaServiceDelivery
     public function assignments(int $serverId): array
     {
         $statement = $this->db->prepare("SELECT a.attempt_id, a.complaint_id, a.invitation_number, a.outcome, a.notes, a.proof_mime,
-                a.appointment_at, c.intake_reference, c.complaint_title, p.verified_parties,
+                a.appointment_at, a.released_at, a.recorded_at, c.intake_reference, c.complaint_title, p.verified_parties,
                 COALESCE(v.venue, IF(a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ", p.venue, NULL)) AS venue,
                 (a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ") AS is_current,
                 (v.document_version IS NOT NULL OR a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ") AS has_pdf
@@ -72,11 +72,179 @@ final class PaanyayaServiceDelivery
             LEFT JOIN paanyaya_invitation_versions v ON v.complaint_id = a.complaint_id
                 AND v.invitation_number = a.invitation_number AND v.document_version = a.document_version
             WHERE a.assigned_to = ?
+              AND c.deleted_at IS NULL
               AND (a.outcome IS NOT NULL OR a.document_version <> " . PaanyayaPreparationService::CURRENT_VERSION . "
-                   OR (c.screening_decision = 'Eligible' AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)')))
-            ORDER BY a.outcome IS NULL AND is_current DESC, a.appointment_at, a.attempt_id DESC");
+                   OR (c.screening_decision = 'Eligible' AND c.status NOT IN ('Settled', 'Dismissed', 'Archived', 'Closed', 'Rejected', 'Resolved')))
+            ORDER BY (a.outcome IS NULL AND is_current) DESC, COALESCE(a.released_at, a.appointment_at) DESC, a.attempt_id DESC");
         $statement->execute([$serverId]);
         return $statement->fetchAll();
+    }
+
+    /**
+     * Return informal Paanyaya service records grouped per complaint (no duplicate case rows),
+     * ordered latest-to-oldest, with all individual attempts (1st Paanyaya, 2nd Paanyaya) nested per complaint.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function groupedAssignmentsForProofPage(?int $serverId = null): array
+    {
+        $where = ['c.deleted_at IS NULL'];
+        $params = [];
+        if ($serverId !== null && $serverId > 0) {
+            $where[] = 'a.assigned_to = ?';
+            $params[] = $serverId;
+        }
+        $where[] = "(a.outcome IS NOT NULL OR a.document_version <> " . PaanyayaPreparationService::CURRENT_VERSION . "
+            OR (c.screening_decision = 'Eligible' AND c.status NOT IN ('Settled', 'Dismissed', 'Archived', 'Closed', 'Rejected', 'Resolved')))";
+
+        $stmt = $this->db->prepare(
+            "SELECT a.attempt_id, a.complaint_id, a.invitation_number, a.outcome, a.notes, a.proof_mime,
+                    a.appointment_at, a.released_at, a.recorded_at, a.assigned_to,
+                    c.intake_reference, c.complaint_number, c.complaint_title, c.status AS complaint_status,
+                    c.created_at AS complaint_created_at,
+                    p.verified_parties,
+                    COALESCE(v.venue, IF(a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ", p.venue, NULL)) AS venue,
+                    (a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ") AS is_current,
+                    (v.document_version IS NOT NULL OR a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . ") AS has_pdf,
+                    TRIM(CONCAT_WS(' ', srv.first_name, NULLIF(srv.last_name, '-'))) AS server_name
+             FROM paanyaya_service_attempts a
+             INNER JOIN complaints c ON c.complaint_id = a.complaint_id
+             INNER JOIN paanyaya_preparations p ON p.complaint_id = a.complaint_id AND p.invitation_number = a.invitation_number
+             LEFT JOIN paanyaya_invitation_versions v ON v.complaint_id = a.complaint_id
+                 AND v.invitation_number = a.invitation_number AND v.document_version = a.document_version
+             LEFT JOIN users srv ON srv.user_id = a.assigned_to
+             WHERE " . implode(' AND ', $where) . "
+             ORDER BY COALESCE(a.released_at, a.appointment_at, c.created_at) DESC, a.attempt_id DESC"
+        );
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$rows) {
+            return [];
+        }
+
+        require_once __DIR__ . '/PiiCryptoService.php';
+        $complaintIds = array_values(array_unique(array_map(static fn (array $r): int => (int) $r['complaint_id'], $rows)));
+        $partyMap = [];
+        if ($complaintIds) {
+            $ph = implode(',', array_fill(0, count($complaintIds), '?'));
+            $pStmt = $this->db->prepare(
+                "SELECT cp.complaint_id, cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix,
+                        r.address, r.purok
+                 FROM complaint_parties cp
+                 INNER JOIN residents r ON r.resident_id = cp.resident_id
+                 WHERE cp.complaint_id IN ({$ph}) AND cp.party_type IN ('Complainant', 'Respondent')
+                 ORDER BY cp.party_id ASC"
+            );
+            $pStmt->execute($complaintIds);
+            $pRows = PiiCryptoService::decryptPayload($pStmt->fetchAll(PDO::FETCH_ASSOC));
+            foreach ($pRows as $pr) {
+                $cid = (int) $pr['complaint_id'];
+                $ln = trim((string) ($pr['last_name'] ?? ''));
+                $name = trim(implode(' ', array_filter([
+                    trim((string) ($pr['first_name'] ?? '')),
+                    trim((string) ($pr['middle_name'] ?? '')),
+                    $ln !== '-' ? $ln : '',
+                    trim((string) ($pr['suffix'] ?? '')),
+                ], static fn (string $v): bool => $v !== '')));
+                if ($name === '') {
+                    continue;
+                }
+                $addr = trim(implode(', ', array_filter([
+                    trim((string) ($pr['address'] ?? '')),
+                    trim((string) ($pr['purok'] ?? '')),
+                ], static fn (string $v): bool => $v !== '')));
+                $key = strcasecmp((string) ($pr['party_type'] ?? ''), 'Respondent') === 0 ? 'Respondent' : 'Complainant';
+                $partyMap[$cid][$key][] = ['name' => $name, 'address' => $addr];
+            }
+        }
+
+        // Compute chronological attempt sequence per (complaint_id, invitation_number) across all attempts for that server/complaint
+        $seqMap = [];
+        $chronoRows = array_reverse($rows);
+        foreach ($chronoRows as $cr) {
+            $k = ((int) $cr['complaint_id']) . ':' . ((int) $cr['invitation_number']);
+            $seqMap[$k] = ($seqMap[$k] ?? 0) + 1;
+            $attemptSeqById[(int) $cr['attempt_id']] = $seqMap[$k];
+        }
+
+        $grouped = [];
+        foreach ($rows as $r) {
+            $cid = (int) $r['complaint_id'];
+            $aid = (int) $r['attempt_id'];
+            $invNum = (int) $r['invitation_number'];
+            $isCurrent = !empty($r['is_current']);
+            $outcome = $r['outcome'] !== null ? (string) $r['outcome'] : null;
+            $isPending = $isCurrent && $outcome === null;
+
+            $decodedVerified = [];
+            if (!empty($r['verified_parties'])) {
+                $parsed = json_decode((string) $r['verified_parties'], true);
+                if (is_array($parsed)) {
+                    $decodedVerified = PiiCryptoService::decryptPayload($parsed);
+                }
+            }
+
+            if (!isset($grouped[$cid])) {
+                $compNames = array_values(array_unique(array_column($partyMap[$cid]['Complainant'] ?? [], 'name')));
+                $respNames = array_values(array_unique(array_column($partyMap[$cid]['Respondent'] ?? [], 'name')));
+                $respDetails = $partyMap[$cid]['Respondent'] ?? [];
+
+                $grouped[$cid] = [
+                    'complaint_id' => $cid,
+                    'intake_reference' => trim((string) ($r['intake_reference'] ?: ($r['complaint_number'] ?: ('CMP-' . $cid)))),
+                    'complaint_title' => (string) ($r['complaint_title'] ?? 'Pre-Mediation Dialogue'),
+                    'complaint_status' => (string) ($r['complaint_status'] ?? ''),
+                    'complainant_names' => $compNames ? implode(', ', $compNames) : 'Complainant',
+                    'respondent_names' => $respNames ? implode(', ', $respNames) : 'Respondent',
+                    'respondent_details' => $respDetails,
+                    'latest_invitation_number' => $invNum,
+                    'latest_appointment_at' => (string) ($r['appointment_at'] ?? ''),
+                    'latest_venue' => (string) ($r['venue'] ?? ''),
+                    'latest_activity_at' => (string) ($r['released_at'] ?: ($r['appointment_at'] ?: ($r['complaint_created_at'] ?? ''))),
+                    'status_bucket' => 'delivered',
+                    'has_pending_attempt' => false,
+                    'attempts' => [],
+                ];
+            }
+
+            $attemptItem = [
+                'attempt_id' => $aid,
+                'invitation_number' => $invNum,
+                'invitation_label' => $invNum === 2 ? '2nd Paanyaya' : '1st Paanyaya',
+                'attempt_sequence' => $attemptSeqById[$aid] ?? 1,
+                'outcome' => $outcome,
+                'is_current' => $isCurrent,
+                'is_pending' => $isPending,
+                'notes' => (string) ($r['notes'] ?? ''),
+                'appointment_at' => (string) ($r['appointment_at'] ?? ''),
+                'released_at' => (string) ($r['released_at'] ?? ''),
+                'recorded_at' => (string) ($r['recorded_at'] ?? ''),
+                'venue' => (string) ($r['venue'] ?? ''),
+                'has_pdf' => !empty($r['has_pdf']),
+                'proof_mime' => (string) ($r['proof_mime'] ?? ''),
+                'server_name' => trim((string) ($r['server_name'] ?? '')) ?: 'Summons Server',
+                'verified_parties' => $decodedVerified,
+            ];
+
+            $grouped[$cid]['attempts'][] = $attemptItem;
+            if ($isPending) {
+                $grouped[$cid]['has_pending_attempt'] = true;
+            }
+        }
+
+        foreach ($grouped as &$group) {
+            $firstOutcome = $group['attempts'][0]['outcome'] ?? null;
+            if ($group['has_pending_attempt']) {
+                $group['status_bucket'] = 'pending';
+            } elseif ($firstOutcome === 'Not Delivered') {
+                $group['status_bucket'] = 'not_delivered';
+            } else {
+                $group['status_bucket'] = 'delivered';
+            }
+        }
+        unset($group);
+
+        return array_values($grouped);
     }
 
     public function dispatchInsideTransaction(

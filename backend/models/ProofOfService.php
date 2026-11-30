@@ -118,13 +118,13 @@ class ProofOfService
                 h.hearing_type,
                 h.status AS hearing_status,
                 (
-                    SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name)) SEPARATOR ', ')
+                    SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, NULLIF(r.middle_name, ''), NULLIF(r.last_name, '-'))) SEPARATOR ', ')
                     FROM complaint_parties cp
                     INNER JOIN residents r ON r.resident_id = cp.resident_id
                     WHERE cp.complaint_id = c.complaint_id AND cp.party_type = 'Complainant'
                 ) AS complainant_names,
                 (
-                    SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name)) SEPARATOR ', ')
+                    SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, NULLIF(r.middle_name, ''), NULLIF(r.last_name, '-'))) SEPARATOR ', ')
                     FROM complaint_parties cp
                     INNER JOIN residents r ON r.resident_id = cp.resident_id
                     WHERE cp.complaint_id = c.complaint_id AND cp.party_type = 'Respondent'
@@ -229,6 +229,12 @@ class ProofOfService
             FROM complaint_parties cp WHERE cp.complaint_id = ?
               AND cp.party_type IN ('Complainant', 'Respondent')");
         foreach ($cases as &$case) {
+            if (!empty($case['complainant_names'])) {
+                $case['complainant_names'] = trim((string) preg_replace('/\s+-(?=,|$)/', '', (string) $case['complainant_names']));
+            }
+            if (!empty($case['respondent_names'])) {
+                $case['respondent_names'] = trim((string) preg_replace('/\s+-(?=,|$)/', '', (string) $case['respondent_names']));
+            }
             $returns->execute([$case['case_id'], $case['hearing_id'], $case['hearing_id'], $case['complaint_id']]);
             $byRole = [];
             foreach ($returns->fetchAll(PDO::FETCH_ASSOC) as $recipient) {

@@ -418,11 +418,16 @@ function applySummonFilterAndRender() {
         list = list.filter(isCaseCfaReady);
     }
 
-    // Apply Notice Type Filter
-    if (noticeType === 'paanyaya') {
-        list = list.filter(item => Boolean(item.is_paanyaya));
-    } else if (noticeType === 'summons') {
-        list = list.filter(item => !item.is_paanyaya);
+    // Exclude informal Paanyaya rows from Formal Summons table and filter strictly by Formal Summons stage
+    list = list.filter(item => !item.is_paanyaya);
+    if (noticeType) {
+        list = list.filter((item) => {
+            const ht = String(item.hearing_type || '').toLowerCase();
+            if (noticeType === 'mediation') return ht.includes('mediation') || ht.includes('initial');
+            if (noticeType === 'conciliation') return ht.includes('conciliation');
+            if (noticeType === 'show_cause') return ht.includes('show cause');
+            return true;
+        });
     }
 
     // Apply Search Query

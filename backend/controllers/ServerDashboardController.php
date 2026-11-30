@@ -127,7 +127,7 @@ class ServerDashboardController
                    COALESCE(h.venue, 'Tanggapan ng Lupon') AS venue,
                    r.resident_id,
                    COALESCE(
-                       NULLIF(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name, r.suffix)), ''),
+                       NULLIF(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, NULLIF(r.last_name, '-'), r.suffix)), ''),
                        NULLIF(TRIM(sd.recipient_name), ''),
                        'Recipient'
                    ) AS full_name,
@@ -142,17 +142,17 @@ class ServerDashboardController
                    ) AS address,
                    r.gender,
                    DATE(COALESCE(h.hearing_date, sd.created_at)) AS target_date,
-                   DATEDIFF(DATE(COALESCE(h.hearing_date, sd.created_at)), CURDATE()) AS days_until_hearing
+                   DATEDIFF(DATE(COALESCE(h.hearing_date, sd.created_at)), CURDATE()) AS days_until_hearing,
+                   COALESCE(sd.created_at, h.hearing_date) AS sort_timestamp
             FROM summon_deliveries sd
             JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN residents r ON r.resident_id = sd.resident_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
             LEFT JOIN hearing_reschedule_notices n ON n.document_id = sd.document_id
             WHERE $whereClause
-            ORDER BY 
-                CASE WHEN sd.delivery_status = 'Pending' THEN 0 ELSE 1 END,
-                COALESCE(h.hearing_date, sd.created_at) ASC,
-                r.purok ASC,
+            ORDER BY
+                CASE WHEN sd.delivery_status IN ('Pending', 'For Service') THEN 0 ELSE 1 END,
+                COALESCE(sd.created_at, h.hearing_date) DESC,
                 sd.delivery_id DESC
             LIMIT 100
         ";
@@ -165,6 +165,7 @@ class ServerDashboardController
             $task['contact_no'] = PiiCryptoService::decryptField($task['contact_no'] ?? null);
             $task['house_street'] = PiiCryptoService::decryptField($task['house_street'] ?? null);
             $task['address'] = PiiCryptoService::decryptField($task['address'] ?? null);
+            $task['full_name'] = trim((string) preg_replace('/\s+-\s*$/', '', (string) ($task['full_name'] ?? ''))) ?: 'Recipient';
             if ($task['address'] === null || trim((string) $task['address']) === '') {
                 $task['address'] = $task['purok'] ?? 'Barangay Tumana';
             }
@@ -174,7 +175,21 @@ class ServerDashboardController
         $totalServedPaanyaya = 0;
         // Include Paanyaya service attempts (Stage 0) in KPIs & tasks (latest operative attempt per complaint & invitation)
         try {
-            $paPending = (int) $this->conn->query("
+            require_once __DIR__ . '/../services/PaanyayaPreparationService.php';
+            $sessionUserId = (int) ($params['user_id'] ?? ($_SESSION['user_id'] ?? 0));
+            $sessionRoleId = (int) ($params['role_id'] ?? ($_SESSION['role_id'] ?? 0));
+            $scopeToServer = ($sessionRoleId === 4 && $sessionUserId > 0);
+            $serverFilterSql = $scopeToServer ? ' AND a.assigned_to = ?' : '';
+            $serverFilterParams = $scopeToServer ? [$sessionUserId] : [];
+
+            $activePaEligibility = "c.deleted_at IS NULL
+                AND c.screening_decision = 'Eligible'
+                AND c.status NOT IN ('Settled', 'Dismissed', 'Archived', 'Closed', 'Rejected', 'Resolved')
+                AND a.document_version = " . PaanyayaPreparationService::CURRENT_VERSION . "
+                AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL)
+                AND NOT EXISTS (SELECT 1 FROM paanyaya_preparations p_newer WHERE p_newer.complaint_id = a.complaint_id AND p_newer.invitation_number > a.invitation_number)";
+
+            $paPendingStmt = $this->conn->prepare("
                 SELECT COUNT(*)
                 FROM paanyaya_service_attempts a
                 INNER JOIN (
@@ -183,13 +198,12 @@ class ServerDashboardController
                     GROUP BY complaint_id, invitation_number
                 ) latest_pa ON latest_pa.latest_attempt_id = a.attempt_id
                 JOIN complaints c ON c.complaint_id = a.complaint_id
+                LEFT JOIN paanyaya_preparations p ON p.complaint_id = a.complaint_id AND p.invitation_number = a.invitation_number
                 WHERE a.outcome IS NULL
-                  AND c.deleted_at IS NULL
-                  AND c.screening_decision = 'Eligible'
-                  AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', 'Pre-Docketed (Paanyaya 2 Authorized)')
-                  AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL)
-                  AND NOT EXISTS (SELECT 1 FROM paanyaya_preparations p_newer WHERE p_newer.complaint_id = a.complaint_id AND p_newer.invitation_number > a.invitation_number)
-            ")->fetchColumn();
+                  AND {$activePaEligibility}{$serverFilterSql}
+            ");
+            $paPendingStmt->execute($serverFilterParams);
+            $paPending = (int) $paPendingStmt->fetchColumn();
             $pendingDelivery += $paPending;
 
             $paServedTodayStmt = $this->conn->prepare("
@@ -200,13 +214,13 @@ class ServerDashboardController
                     FROM paanyaya_service_attempts
                     GROUP BY complaint_id, invitation_number
                 ) latest_pa ON latest_pa.latest_attempt_id = a.attempt_id
-                WHERE a.outcome = 'Delivered' AND DATE(a.recorded_at) = ?
+                WHERE a.outcome = 'Delivered' AND DATE(a.recorded_at) = ?{$serverFilterSql}
             ");
-            $paServedTodayStmt->execute([$today]);
+            $paServedTodayStmt->execute(array_merge([$today], $serverFilterParams));
             $paServedCount = (int) $paServedTodayStmt->fetchColumn();
             $servedToday += $paServedCount;
 
-            $totalServedPaanyaya = (int) $this->conn->query("
+            $totalServedPaStmt = $this->conn->prepare("
                 SELECT COUNT(*)
                 FROM paanyaya_service_attempts a
                 INNER JOIN (
@@ -214,10 +228,12 @@ class ServerDashboardController
                     FROM paanyaya_service_attempts
                     GROUP BY complaint_id, invitation_number
                 ) latest_pa ON latest_pa.latest_attempt_id = a.attempt_id
-                WHERE a.outcome = 'Delivered'
-            ")->fetchColumn();
+                WHERE a.outcome = 'Delivered'{$serverFilterSql}
+            ");
+            $totalServedPaStmt->execute($serverFilterParams);
+            $totalServedPaanyaya = (int) $totalServedPaStmt->fetchColumn();
 
-            $paUnserved = (int) $this->conn->query("
+            $paUnservedStmt = $this->conn->prepare("
                 SELECT COUNT(*)
                 FROM paanyaya_service_attempts a
                 INNER JOIN (
@@ -225,18 +241,24 @@ class ServerDashboardController
                     FROM paanyaya_service_attempts
                     GROUP BY complaint_id, invitation_number
                 ) latest_pa ON latest_pa.latest_attempt_id = a.attempt_id
-                WHERE a.outcome = 'Not Delivered'
-            ")->fetchColumn();
+                WHERE a.outcome = 'Not Delivered'{$serverFilterSql}
+            ");
+            $paUnservedStmt->execute($serverFilterParams);
+            $paUnserved = (int) $paUnservedStmt->fetchColumn();
             $unservedFollowup += $paUnserved;
 
-            $paWhere = ["1=1"];
+            $paWhere = ['1=1'];
             $paParams = [];
+            if ($scopeToServer) {
+                $paWhere[] = 'a.assigned_to = ?';
+                $paParams[] = $sessionUserId;
+            }
             if ($statusFilter === 'served') {
                 $paWhere[] = "a.outcome = 'Delivered'";
             } elseif ($statusFilter === 'unserved') {
                 $paWhere[] = "a.outcome = 'Not Delivered'";
             } elseif ($statusFilter !== 'all') {
-                $paWhere[] = "a.outcome IS NULL AND c.deleted_at IS NULL AND c.screening_decision = 'Eligible' AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', 'Pre-Docketed (Paanyaya 2 Authorized)') AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL) AND NOT EXISTS (SELECT 1 FROM paanyaya_preparations p_newer WHERE p_newer.complaint_id = a.complaint_id AND p_newer.invitation_number > a.invitation_number)";
+                $paWhere[] = "a.outcome IS NULL AND {$activePaEligibility}";
             }
             if ($purokFilter !== 'all' && $purokFilter !== '') {
                 $paWhere[] = "resp.purok = ?";
@@ -278,14 +300,15 @@ class ServerDashboardController
                        a.appointment_at AS hearing_date,
                        COALESCE(p.venue, 'Tanggapan ng Barangay Tumana') AS venue,
                        resp.resident_id,
-                       COALESCE(NULLIF(TRIM(CONCAT_WS(' ', resp.first_name, resp.middle_name, resp.last_name, resp.suffix)), ''), 'Inanyayahan') AS full_name,
+                       COALESCE(NULLIF(TRIM(CONCAT_WS(' ', resp.first_name, resp.middle_name, NULLIF(resp.last_name, '-'), resp.suffix)), ''), 'Inanyayahan') AS full_name,
                        resp.contact_no,
                        COALESCE(NULLIF(TRIM(resp.purok), ''), 'Tumana') AS purok,
                        resp.house_street,
                        COALESCE(NULLIF(TRIM(resp.address), ''), NULLIF(TRIM(resp.purok), ''), 'Barangay Tumana') AS address,
                        resp.gender,
                        DATE(a.appointment_at) AS target_date,
-                       DATEDIFF(DATE(a.appointment_at), CURDATE()) AS days_until_hearing
+                       DATEDIFF(DATE(a.appointment_at), CURDATE()) AS days_until_hearing,
+                       COALESCE(a.released_at, a.appointment_at, c.created_at) AS sort_timestamp
                 FROM paanyaya_service_attempts a
                 INNER JOIN (
                     SELECT MAX(attempt_id) AS latest_attempt_id
@@ -305,13 +328,14 @@ class ServerDashboardController
                     )
                 ) resp ON resp.complaint_id = a.complaint_id
                 WHERE " . implode(' AND ', $paWhere) . "
-                ORDER BY (a.outcome IS NULL) DESC, a.appointment_at ASC, a.attempt_id DESC
-                LIMIT 50
+                ORDER BY COALESCE(a.released_at, a.appointment_at, c.created_at) DESC, a.attempt_id DESC
+                LIMIT 100
             ";
             $paStmt = $this->conn->prepare($paSql);
             $paStmt->execute($paParams);
             $paTasks = PiiCryptoService::decryptPayload($paStmt->fetchAll(PDO::FETCH_ASSOC));
             foreach ($paTasks as &$paTask) {
+                $paTask['full_name'] = trim((string) preg_replace('/\s+-\s*$/', '', (string) ($paTask['full_name'] ?? ''))) ?: 'Inanyayahan';
                 if (empty(trim((string) ($paTask['address'] ?? '')))) {
                     $paTask['address'] = $paTask['purok'] ?? 'Barangay Tumana';
                 }
@@ -323,6 +347,22 @@ class ServerDashboardController
         } catch (Throwable $e) {
             error_log('ServerDashboard Paanyaya query note: ' . $e->getMessage());
         }
+
+        // Sort combined pending/dispatch list strictly from latest to oldest starting at the top
+        usort($tasks, static function (array $left, array $right) use ($statusFilter): int {
+            $leftPending = in_array((string) ($left['delivery_status'] ?? 'Pending'), ['Pending', 'For Service'], true) ? 0 : 1;
+            $rightPending = in_array((string) ($right['delivery_status'] ?? 'Pending'), ['Pending', 'For Service'], true) ? 0 : 1;
+            if ($statusFilter === 'all' && $leftPending !== $rightPending) {
+                return $leftPending <=> $rightPending;
+            }
+            $timeCmp = strcmp((string) ($right['sort_timestamp'] ?? ''), (string) ($left['sort_timestamp'] ?? ''));
+            if ($timeCmp !== 0) {
+                return $timeCmp;
+            }
+            $leftId = max((int) ($left['paanyaya_attempt_id'] ?? 0), (int) ($left['delivery_id'] ?? 0));
+            $rightId = max((int) ($right['paanyaya_attempt_id'] ?? 0), (int) ($right['delivery_id'] ?? 0));
+            return $rightId <=> $leftId;
+        });
 
         $totalServedAll = $totalServedSummons + $totalServedPaanyaya;
         return [

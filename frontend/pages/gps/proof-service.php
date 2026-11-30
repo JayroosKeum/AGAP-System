@@ -58,14 +58,16 @@ try {
 } catch (Throwable $e) {
     $servingOfficers = [];
 }
-if ($roleId === 4) {
-    require_once __DIR__ . '/../../../backend/services/PaanyayaServiceDelivery.php';
-    try {
-        $paanyayaAssignments = (new PaanyayaServiceDelivery($dbProof))->assignments((int) $_SESSION['user_id']);
-    } catch (Throwable $exception) {
-        error_log('Paanyaya service queue: ' . $exception->getMessage());
-        $paanyayaServiceUnavailable = true;
-    }
+require_once __DIR__ . '/../../../backend/services/PaanyayaServiceDelivery.php';
+$paanyayaGroups = [];
+$paanyayaServiceUnavailable = false;
+try {
+    $paanyayaGroups = (new PaanyayaServiceDelivery($dbProof))->groupedAssignmentsForProofPage(
+        $roleId === 4 ? (int) ($_SESSION['user_id'] ?? 0) : null
+    );
+} catch (Throwable $exception) {
+    error_log('Paanyaya service queue: ' . $exception->getMessage());
+    $paanyayaServiceUnavailable = true;
 }
 ?>
 <script>
@@ -93,7 +95,7 @@ window.AGAP_SETTINGS = <?php echo json_encode([
         <?php include '../../layouts/navbar.php'; ?>
 
         <div class="agap-list-shell">
-            <?php if ($roleId === 4): ?>
+            <?php if ($roleId === 4 || $paanyayaGroups): ?>
                 <?php include __DIR__ . '/paanyaya-assignments.php'; ?>
             <?php endif; ?>
             <a id="backLink" href="../complaints/complaint-list.php" class="back-link" hidden style="margin-bottom: 12px; align-items: center; gap: 6px;">
@@ -104,17 +106,17 @@ window.AGAP_SETTINGS = <?php echo json_encode([
                 <span id="backLinkLabel">Back to Complaint</span>
             </a>
 
-            <section class="agap-list-card">
+            <section class="agap-list-card" id="formalSummonsSection" aria-labelledby="formalSummonsHeading">
                 <div class="agap-list-header">
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
-                            <h1>Summons</h1>
-                            <span class="agap-stage-pill"><?php echo $roleId === 2 ? 'Service Monitoring' : 'Service of Notice'; ?></span>
+                            <h1 id="formalSummonsHeading">Formal Summons &amp; Notices</h1>
+                            <span class="agap-stage-pill"><?php echo $roleId === 2 ? 'KP Form 8 &amp; 9 · Service Monitoring' : 'KP Form 8 &amp; 9 · Service of Notice'; ?></span>
                         </div>
                         <p class="agap-list-subtitle">
                             <?php echo $roleId === 2
-                                ? 'Monitor summons and notice delivery progress, inspect Summons Server returns, and issue retry or replacement notices.'
-                                : 'Manage summons and notice delivery, record Officers\' Returns, and review service progress for each case.'; ?>
+                                ? 'Monitor formal docketed summons and hearing notices (Mediation, Conciliation, Show Cause), inspect Summons Server returns, and issue retry notices.'
+                                : 'Manage formal docketed case notices (KP Form 8 &amp; 9 · Mediation, Conciliation, Show Cause), record Officers\' Returns, and review service progress.'; ?>
                         </p>
                     </div>
                 </div>
@@ -173,11 +175,12 @@ window.AGAP_SETTINGS = <?php echo json_encode([
                 <div id="summonFilterDrawerPanel" class="filter-drawer-panel">
                     <div class="agap-drawer-grid">
                         <div class="agap-drawer-field">
-                            <label for="summonNoticeTypeFilter">Notice Type</label>
+                            <label for="summonNoticeTypeFilter">Formal Stage / Notice Type</label>
                             <select id="summonNoticeTypeFilter">
-                                <option value="">All Notices</option>
-                                <option value="summons">Docketed Summons</option>
-                                <option value="paanyaya">Paanyaya Notice</option>
+                                <option value="">All Formal Notices</option>
+                                <option value="mediation">Mediation / Initial Hearing</option>
+                                <option value="conciliation">Conciliation (Pangkat)</option>
+                                <option value="show_cause">Show Cause Order</option>
                             </select>
                         </div>
                         <div class="agap-drawer-field">
