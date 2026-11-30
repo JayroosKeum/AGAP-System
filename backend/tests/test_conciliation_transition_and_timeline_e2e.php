@@ -222,6 +222,18 @@ try {
     $hearings = $stmtH->fetchAll(PDO::FETCH_ASSOC);
     $firstHearing = $hearings[0];
     $firstHearingId = (int)$firstHearing['hearing_id'];
+    // The progression gate requires the first hearing's operative notices to
+    // have a verified Officer's Return before a second mediation is scheduled.
+    // The case-level legacy attempts above intentionally remain Unserved and
+    // keep their attempt-history assertions; they are not hearing-specific.
+    $servedFirstNotices = $db->prepare(
+        "UPDATE summon_deliveries
+         SET delivery_status = 'Served', served_at = NOW(), served_by_user_id = 1,
+             service_method = COALESCE(NULLIF(service_method, ''), 'Personal Service')
+         WHERE hearing_id = ? AND party_type IN ('Complainant', 'Respondent')"
+    );
+    $servedFirstNotices->execute([$firstHearingId]);
+    testAssert($servedFirstNotices->rowCount() > 0, 'First Mediation notice service is verified before scheduling the second session');
     $db->prepare("UPDATE hearings SET status = 'Completed', attendance_recorded_at = NOW() WHERE hearing_id = ?")->execute([$firstHearingId]);
     $insertMinutes = $db->prepare("INSERT INTO hearing_minutes
         (hearing_id, case_id, session_type, session_outcome, status, recorded_by)

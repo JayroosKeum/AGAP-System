@@ -355,8 +355,8 @@ try {
     assertTrue(($ambigRow['assigned_queue'] ?? '') === 'REVIEW_EXCEPTION_QUEUE', 'Ambiguous/no-match narrative is placed in REVIEW_EXCEPTION_QUEUE');
     assertTrue((int) ($ambigRow['privacy_notice_acknowledged'] ?? 1) === 0, 'A3: Walk-in intake without explicit confirmation does not fabricate privacy_notice_acknowledged=1');
 
-    // A legacy invitation snapshot must be resolved before SQL copies it to a
-    // non-encrypted name column; those columns are no longer decoded globally.
+    // A legacy invitation snapshot must be resolved before it is copied, then
+    // encrypted at rest and decoded only for an authorized application read.
     $legacyCreate = $complaintModel->create([
         'category_id' => $catId, 'case_type' => 'Civil', 'complaint_title' => 'Synthetic legacy name snapshot ' . $token,
         'incident_date' => date('Y-m-d', strtotime('-2 days')), 'incident_street' => 'Synthetic test street',
@@ -370,8 +370,16 @@ try {
     $legacyProgress = (new PaanyayaModel($db))->recordAttendanceAndProgression($legacyCid, [
         'complainant_attended' => 'Present', 'respondent_attended' => 'Present', 'agreement_status' => 'no_agreement',
     ], $actors['clerk']['user_id']);
-    $legacyName = $db->query("/* pii:raw */ SELECT invitee_name FROM paanyaya_stages WHERE complaint_id = {$legacyCid} AND stage_type = 'Paanyaya 2'")->fetchColumn();
-    assertTrue(!empty($legacyProgress['success']) && $legacyName === 'Pedro ' . $resModel->getById($respResId)['last_name'], 'A6: Second invitation stores a readable snapshot rather than encrypted name fragments');
+    $legacyStoredName = $db->query("/* pii:raw */ SELECT invitee_name FROM paanyaya_stages WHERE complaint_id = {$legacyCid} AND stage_type = 'Paanyaya 2'")->fetchColumn();
+    $legacyReadableName = $db->query("SELECT invitee_name FROM paanyaya_stages WHERE complaint_id = {$legacyCid} AND stage_type = 'Paanyaya 2'")->fetchColumn();
+    $expectedLegacyName = 'Pedro ' . $resModel->getById($respResId)['last_name'];
+    assertTrue(
+        !empty($legacyProgress['success'])
+        && is_string($legacyStoredName)
+        && str_starts_with($legacyStoredName, 'name:v1:')
+        && $legacyReadableName === $expectedLegacyName,
+        'A6: Second invitation encrypts its snapshot at rest and returns a readable authorized value'
+    );
 
     // Human routing override via HTTP endpoint
     $overrideRes = httpCall($base, $actors['clerk'], 'complaints/override-routing.php', [

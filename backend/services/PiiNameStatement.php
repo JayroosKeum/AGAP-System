@@ -154,15 +154,31 @@ final class PiiNameStatement extends PDOStatement
         if ($this->readableColumns !== null) return $this->readableColumns;
         $this->readableColumns = [];
         if (str_contains($this->queryString, '/* pii:raw */')) return [];
-        $nameSources = ['users' => true, 'residents' => true];
-        preg_match_all('/\b(?:FROM|JOIN)\s+`?(users|residents)`?(?:\s+(?:AS\s+)?`?([a-z_][a-z0-9_]*)`?)?/i', $this->queryString, $sources, PREG_SET_ORDER);
-        foreach ($sources as $source) if (isset($source[2])) $nameSources[strtolower($source[2])] = true;
+        $protectedTables = array_keys(self::PROTECTED_COLUMNS);
+        $protectedTablePattern = implode('|', array_map(static fn (string $table): string => preg_quote($table, '/'), $protectedTables));
+        $protectedSources = [];
+        preg_match_all('/\b(?:FROM|JOIN)\s+`?(' . $protectedTablePattern . ')`?(?:\s+(?:AS\s+)?`?([a-z_][a-z0-9_]*)`?)?/i', $this->queryString, $sources, PREG_SET_ORDER);
+        foreach ($sources as $source) {
+            $table = strtolower($source[1]);
+            $protectedSources[$table] = $table;
+            if (!empty($source[2])) $protectedSources[strtolower($source[2])] = $table;
+        }
         for ($column = 0; $column < $this->columnCount(); $column++) {
             $meta = $this->getColumnMeta($column);
             if ($meta === false) continue;
             $field = strtolower($meta['name']);
-            $directName = isset($nameSources[strtolower($meta['table'] ?? '')])
-                && preg_match('/(?:^|_)(?:first_name|middle_name|last_name|suffix)$/', $field) === 1;
+            $metadataSource = strtolower((string) ($meta['table'] ?? ''));
+            $sourceTable = $protectedSources[$metadataSource] ?? (isset(self::PROTECTED_COLUMNS[$metadataSource]) ? $metadataSource : null);
+            $directKind = $sourceTable === null ? null : (self::PROTECTED_COLUMNS[$sourceTable][$field] ?? null);
+            // MySQL exposes an aliased direct column under its result label
+            // (for example first_name AS substitute_first_name). Retain name
+            // decryption when metadata still identifies users/residents as the
+            // source, while a same-named literal has an empty source table.
+            if ($directKind === null
+                && in_array($sourceTable, ['users', 'residents'], true)
+                && preg_match('/(?:^|_)(?:first_name|middle_name|last_name|suffix)$/', $field) === 1) {
+                $directKind = 'name';
+            }
             $computedName = ($meta['table'] ?? '') === ''
                 && $sources !== []
                 && preg_match('/\b(?:first_name|middle_name|last_name)\b/i', $this->queryString)
@@ -170,10 +186,10 @@ final class PiiNameStatement extends PDOStatement
                     // Existing scalar name queries do not all declare an alias.
                     || (preg_match('/^(?:trim|concat|concat_ws|coalesce)\s*\(/i', $field)
                         && preg_match('/\b(?:first_name|middle_name|last_name)\b/i', $field)));
-            $kind = $directName ? 'name' : ($computedName ? 'caption' : null);
-            if ($kind === null && !in_array($field, PiiCryptoService::NON_PII_SKIP_KEYS, true)) {
-                $kind = 'enc';
-            }
+            // Do not infer encryption from a result label alone. A literal or
+            // computed value may intentionally reuse a protected column name;
+            // only metadata tied to a protected source table may be decrypted.
+            $kind = $directKind ?? ($computedName ? 'caption' : null);
             $this->readableColumns[$column] = $kind;
             // PDO associative rows keep the last column with a duplicate label.
             $this->readableColumns[$meta['name']] = $kind;

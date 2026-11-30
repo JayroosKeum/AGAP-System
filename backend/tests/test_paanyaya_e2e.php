@@ -306,17 +306,20 @@ try {
             check($staffPage['status'] === 200 && substr_count($staffPage['body'], 'Resident replied') === 2,
                 'LISO workspace shows both request and response rounds');
             check(
-                str_contains($staffPage['body'], 'Lupon / LISO Screening (Compact View)')
-                && str_contains($staffPage['body'], 'R.A. 7160 - No Lawyers (Sec. 415)')
-                && str_contains($staffPage['body'], 'Buong Salaysay ng Pangyayari')
+                str_contains($staffPage['body'], 'Pending LISO Screening')
+                && str_contains($staffPage['body'], 'liso-reference-layout')
+                && str_contains($staffPage['body'], 'Narrative')
                 && str_contains($staffPage['body'], 'Hiniling na Lunas (Prayer / Relief)')
-                && str_contains($staffPage['body'], 'Mungkahi ng System')
-                && str_contains($staffPage['body'], 'Gamitin')
-                && str_contains($staffPage['body'], 'Pangunahing Kategorya')
-                && str_contains($staffPage['body'], '+ Pangalawang Kategorya')
-                && str_contains($staffPage['body'], 'Aprubahan at Iproseso sa Paanyaya')
-                && str_contains($staffPage['body'], 'btnResetLisoScreening'),
-                'Lupon member sees the LISO Screening (Compact View) controls and cards'
+                && str_contains($staffPage['body'], 'BPSO Notes')
+                && str_contains($staffPage['body'], 'AI Suggestion (Advisory Only)')
+                && str_contains($staffPage['body'], 'Apply AI Suggestion')
+                && str_contains($staffPage['body'], 'KP Jurisdiction Reference')
+                && str_contains($staffPage['body'], 'Within Barangay / KP Jurisdiction?')
+                && str_contains($staffPage['body'], 'Official KP Category')
+                && str_contains($staffPage['body'], 'Case Type')
+                && str_contains($staffPage['body'], 'LISO Screening Notes')
+                && str_contains($staffPage['body'], 'Approve &amp; Send to Paanyaya Queue'),
+                'Lupon member sees the reference-aligned LISO screening controls and cards'
             );
             check(request($base, $actors['luponhead'], 'complaints/review.php', ['complaint_id' => $id, 'status' => 'Accepted'])['status'] === 422,
                 'Another Lupon member cannot re-screen the assigned online intake');
