@@ -558,7 +558,7 @@ final class BpsoIntakeService
                     "BPSO logged {$ref} ({$title}) under Blotter {$blotterNo} and assigned it to you for KP jurisdiction evaluation.",
                     $actorUserId,
                     'info',
-                    "../complaints/complaint-details.php?id={$complaintId}#intake-screening"
+                    "../complaints/liso-screening.php?id={$complaintId}"
                 );
             } else {
                 $notifier->notifyRoles(
@@ -567,7 +567,7 @@ final class BpsoIntakeService
                     "BPSO validated {$ref} ({$title}) under Blotter {$blotterNo}. Ready for LISO jurisdiction screening.",
                     $actorUserId,
                     'info',
-                    "../complaints/complaint-details.php?id={$complaintId}#intake-screening"
+                    "../complaints/liso-screening.php?id={$complaintId}"
                 );
             }
             if (!empty($complaint['submitted_by'])) {

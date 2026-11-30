@@ -6,7 +6,11 @@ require_once __DIR__ . '/../../../backend/models/HearingMinutes.php';
 require_once __DIR__ . '/../../../backend/models/Paanyaya.php';
 
 $db = (new Database())->connect();
-if (!isset($_SESSION['user_id']) || !in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2, 3, 4], true)) {
+if ((int) ($_SESSION['role_id'] ?? 0) === 3) {
+    header('Location: ../dashboard/lupon-dashboard.php#jurisdictionQueue');
+    exit;
+}
+if (!isset($_SESSION['user_id']) || !in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2, 4], true)) {
     header('Location: ../auth/login.php');
     exit;
 }

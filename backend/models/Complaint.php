@@ -542,7 +542,7 @@ class Complaint
                         "../complaints/complaint-details.php?id=" . (int) $complaintId . "#bpso-validation"
                     );
                 } elseif ($isBpsoToLiso) {
-                    $lisoUrl = "../complaints/complaint-details.php?id=" . (int) $complaintId . "#intake-screening";
+                    $lisoUrl = "../complaints/liso-screening.php?id=" . (int) $complaintId;
                     if ($assignedLisoId !== null) {
                         $notifService->notifyUser(
                             $assignedLisoId,

@@ -8,7 +8,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
 require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $rbacDb = (new Database())->connect();
-if (!agapHasRole(['Administrator', 'Lupon Clerk', 'Lupon Member', 'LISO'], $rbacDb)) {
+if (!agapHasRole(['Administrator', 'Lupon Clerk', 'LISO'], $rbacDb)) {
     agapRedirectUnauthorizedPage($rbacDb);
 }
 

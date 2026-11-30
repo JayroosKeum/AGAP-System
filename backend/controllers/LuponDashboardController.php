@@ -78,30 +78,140 @@ class LuponDashboardController
     private function getPendingScreenings(int $userId): array
     {
         $statement = $this->conn->prepare(
-            "SELECT c.complaint_id, c.intake_reference, c.complaint_title, c.created_at,
-                    c.liso_assigned_at, c.intake_source, cat.category_name,
+            "SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title, c.created_at,
+                    c.liso_assigned_at, c.bpso_reviewed_at, c.intake_source, cat.category_name,
                     (SELECT MAX(ir.responded_at) FROM complaint_information_requests ir
                      WHERE ir.complaint_id = c.complaint_id) AS resident_replied_at,
-                    TRIM(CONCAT_WS(' ', encoder.first_name, encoder.last_name)) AS encoded_by_name,
-                    COALESCE((
-                        SELECT GROUP_CONCAT(DISTINCT TRIM(CONCAT_WS(' ', r.first_name, r.last_name)) SEPARATOR ', ')
-                        FROM complaint_parties cp
-                        INNER JOIN residents r ON r.resident_id = cp.resident_id
-                        WHERE cp.complaint_id = c.complaint_id AND cp.party_type = 'Complainant'
-                    ), '') AS complainant_names
+                    TRIM(CONCAT_WS(' ', encoder.first_name, NULLIF(encoder.last_name, '-'))) AS encoded_by_name
              FROM complaints c
              LEFT JOIN complaint_categories cat ON cat.category_id = c.category_id
              LEFT JOIN users encoder ON encoder.user_id = c.encoded_by
              WHERE (c.liso_assigned_to = ? OR c.liso_assigned_to IS NULL)
+               AND c.deleted_at IS NULL
                AND c.is_draft = 0 AND c.status IN ('Submitted', 'Filed', 'Under Review')
                AND COALESCE(c.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
-               AND c.screening_decision = 'Pending'
+               AND c.screening_decision IN ('Pending', 'Needs Information')
                AND NOT EXISTS (SELECT 1 FROM cases cs WHERE cs.complaint_id = c.complaint_id)
-             ORDER BY resident_replied_at IS NULL, resident_replied_at ASC,
-                      COALESCE(c.liso_assigned_at, c.created_at) ASC, c.complaint_id ASC"
+             ORDER BY COALESCE(c.liso_assigned_at, c.bpso_reviewed_at, c.created_at) DESC, c.complaint_id DESC"
         );
         $statement->execute([$userId]);
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        return $this->attachScreeningParties($statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Retrieve already-screened LISO intakes visible to the user, ordered strictly latest to oldest.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCompletedScreenings(int $userId, int $limit = 200): array
+    {
+        $safeLimit = max(1, min(500, $limit));
+        $isOversight = $this->isOversightRole($userId);
+
+        $visibilityClause = $isOversight
+            ? '1 = 1'
+            : "(
+                c.liso_reviewed_by = ?
+                OR c.liso_assigned_to = ?
+                OR EXISTS (
+                    SELECT 1 FROM cases cs_vis
+                    LEFT JOIN case_assignments ca_vis ON ca_vis.case_id = cs_vis.case_id AND ca_vis.member_id = ?
+                    LEFT JOIN pangkat_groups pg_vis ON pg_vis.case_id = cs_vis.case_id
+                    LEFT JOIN pangkat_members pm_vis ON pm_vis.pangkat_id = pg_vis.pangkat_id AND pm_vis.member_id = ?
+                    LEFT JOIN hearings h_vis ON h_vis.case_id = cs_vis.case_id AND (h_vis.presiding_officer_id = ? OR h_vis.substitute_presider_id = ?)
+                    WHERE cs_vis.complaint_id = c.complaint_id
+                      AND (ca_vis.assignment_id IS NOT NULL OR pm_vis.pangkat_member_id IS NOT NULL OR h_vis.hearing_id IS NOT NULL)
+                )
+            )";
+
+        $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title,
+                       c.status, c.screening_decision, c.case_type, c.category_id, cat.category_name,
+                       c.secondary_category_id, sec_cat.category_name AS secondary_category_name,
+                       c.other_category_specification, c.secondary_other_category_specification,
+                       c.review_notes, c.liso_endorsement_agency, c.liso_counseling_notes,
+                       c.assigned_queue, c.routing_route, c.intake_source,
+                       c.liso_reviewed_at, c.liso_endorsed_at, c.liso_reviewed_by, c.liso_assigned_at,
+                       c.created_at, c.updated_at,
+                       TRIM(CONCAT_WS(' ', rev.first_name, NULLIF(rev.last_name, '-'))) AS liso_reviewer_name,
+                       TRIM(CONCAT_WS(' ', encoder.first_name, NULLIF(encoder.last_name, '-'))) AS encoded_by_name
+                FROM complaints c
+                LEFT JOIN complaint_categories cat ON cat.category_id = c.category_id
+                LEFT JOIN complaint_categories sec_cat ON sec_cat.category_id = c.secondary_category_id
+                LEFT JOIN users rev ON rev.user_id = c.liso_reviewed_by
+                LEFT JOIN users encoder ON encoder.user_id = c.encoded_by
+                WHERE c.deleted_at IS NULL
+                  AND c.is_draft = 0
+                  AND c.screening_decision IN ('Eligible', 'Referred', 'Rejected', 'Duplicate')
+                  AND {$visibilityClause}
+                ORDER BY COALESCE(c.liso_reviewed_at, c.liso_endorsed_at, c.updated_at, c.created_at) DESC, c.complaint_id DESC
+                LIMIT {$safeLimit}";
+
+        $stmt = $this->conn->prepare($sql);
+        $params = $isOversight ? [] : [$userId, $userId, $userId, $userId, $userId, $userId];
+        $stmt->execute($params);
+        return $this->attachScreeningParties($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Attach formatted complainant and respondent names to screening rows without showing single-word '-' placeholders.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function attachScreeningParties(array $rows): array
+    {
+        if (!$rows) {
+            return [];
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map(
+            static fn (array $r): int => (int) ($r['complaint_id'] ?? 0),
+            $rows
+        ))));
+
+        $partyMap = [];
+        if ($ids) {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $pStmt = $this->conn->prepare(
+                "SELECT cp.complaint_id, cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix
+                 FROM complaint_parties cp
+                 INNER JOIN residents r ON r.resident_id = cp.resident_id
+                 WHERE cp.complaint_id IN ({$placeholders})
+                   AND cp.party_type IN ('Complainant', 'Respondent')
+                 ORDER BY cp.party_id ASC"
+            );
+            $pStmt->execute($ids);
+            $partyRows = $pStmt->fetchAll(PDO::FETCH_ASSOC);
+            require_once __DIR__ . '/../services/PiiCryptoService.php';
+            $partyRows = PiiCryptoService::decryptPayload($partyRows);
+
+            foreach ($partyRows as $p) {
+                $cid = (int) ($p['complaint_id'] ?? 0);
+                $ln = trim((string) ($p['last_name'] ?? ''));
+                $name = trim(implode(' ', array_filter([
+                    trim((string) ($p['first_name'] ?? '')),
+                    trim((string) ($p['middle_name'] ?? '')),
+                    $ln !== '-' ? $ln : '',
+                    trim((string) ($p['suffix'] ?? '')),
+                ], static fn (string $v): bool => $v !== '')));
+                if ($name === '') {
+                    continue;
+                }
+                $typeKey = strcasecmp((string) ($p['party_type'] ?? ''), 'Respondent') === 0 ? 'Respondent' : 'Complainant';
+                $partyMap[$cid][$typeKey][] = $name;
+            }
+        }
+
+        foreach ($rows as &$row) {
+            $cid = (int) ($row['complaint_id'] ?? 0);
+            $compList = array_values(array_unique($partyMap[$cid]['Complainant'] ?? []));
+            $respList = array_values(array_unique($partyMap[$cid]['Respondent'] ?? []));
+            $row['complainant_names'] = $compList ? implode(', ', $compList) : '';
+            $row['respondent_names'] = $respList ? implode(', ', $respList) : '';
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /**

@@ -6,7 +6,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
 }
 require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/middleware/rbac.php';
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server'])) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Summons Server'])) {
     agapRedirectUnauthorizedPage();
 }
 require_once '../../../backend/controllers/CaseController.php';

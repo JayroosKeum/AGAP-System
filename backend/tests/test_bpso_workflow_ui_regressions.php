@@ -295,6 +295,7 @@ try {
 
     $dashHtml = uiHttpCall($base, $sessions['bpso'], '/frontend/pages/dashboard/bpso-dashboard.php');
     assertUi($dashHtml['status'] === 200 && !str_contains($dashHtml['body'], 'complaint-list.php'), 'BPSO dashboard and sidebar contain no links to complaint-list.php');
+    assertUi(!str_contains($dashHtml['body'], 'bpsoOnlineQueueTitle') && !str_contains($dashHtml['body'], 'bpso-online-queue'), 'BPSO dashboard no longer renders the validation queue table');
 
     $queueHtml = uiHttpCall($base, $sessions['bpso'], '/frontend/pages/complaints/bpso-validation-queue.php?tab=processed');
     assertUi($queueHtml['status'] === 200, 'Dedicated bpso-validation-queue.php loads with HTTP 200');

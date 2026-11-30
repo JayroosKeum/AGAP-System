@@ -2,12 +2,16 @@
 session_start();
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
-if (!in_array($roleId, [1, 2, 3], true)) {
+if ($roleId === 3) {
+    header('Location: ../dashboard/lupon-dashboard.php#jurisdictionQueue');
+    exit;
+}
+if (!in_array($roleId, [1, 2], true)) {
     header('Location: ' . ($roleId === 4 ? '../dashboard/server-dashboard.php' : '../auth/login.php'));
     exit;
 }
 
-$canIssueCfa = in_array($roleId, [1, 2], true);
+$canIssueCfa = true;
 $preselectedCaseId = filter_var($_GET['case_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
 
 include '../../layouts/header.php';

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AGAP - Lupon Member / Conciliator Dashboard Client Logic
  * Senior-Friendly, High-Contrast UI, Duty Day Calendar & Digital Case Dossier Preview
  */
@@ -104,7 +104,7 @@
             const reference = item.intake_reference || `Intake #${item.complaint_id}`;
             const encodedBy = item.encoded_by_name ? `Encoded by ${item.encoded_by_name}` : `${item.intake_source || 'Walk-in'} intake`;
             const complainant = item.complainant_names ? `Complainant: ${item.complainant_names}` : '';
-            const section = item.resident_replied_at ? 'intake-request-history' : 'intake-screening';
+            const section = item.resident_replied_at ? '#intake-request-history' : '';
             card.innerHTML = `
                 <div>
                     <div class="liso-screening-ref">${escapeHtml(reference)}</div>
@@ -112,7 +112,7 @@
                     <p class="liso-screening-meta">${escapeHtml(item.category_name || 'Community concern')} · ${escapeHtml(encodedBy)}${complainant ? ` · ${escapeHtml(complainant)}` : ''}</p>
                     ${item.resident_replied_at ? '<p class="liso-screening-meta"><strong>Resident replied · Ready for re-screening</strong></p>' : ''}
                 </div>
-                <a class="btn-open-screening" href="../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}#${section}">Open screening</a>
+                <a class="btn-open-screening" href="../complaints/liso-screening.php?id=${encodeURIComponent(item.complaint_id)}${section}">Open screening</a>
             `;
             container.appendChild(card);
         });

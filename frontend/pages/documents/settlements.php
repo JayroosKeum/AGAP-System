@@ -3,12 +3,16 @@ session_start();
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 
-if (!in_array($roleId, [1, 2, 3], true)) {
+if ($roleId === 3) {
+    header('Location: ../dashboard/lupon-dashboard.php#jurisdictionQueue');
+    exit;
+}
+if (!in_array($roleId, [1, 2], true)) {
     header('Location: ' . ($roleId === 4 ? '../dashboard/server-dashboard.php' : '../auth/login.php'));
     exit;
 }
 
-$canManageSettlements = in_array($roleId, [1, 2], true);
+$canManageSettlements = true;
 
 include '../../layouts/header.php';
 ?>
