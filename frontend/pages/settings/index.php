@@ -10,14 +10,15 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $roleId = (int)($_SESSION['role_id'] ?? 0);
+$roleName = (string)($_SESSION['role_name'] ?? '');
 
 if ($userId <= 0) {
     header('Location: ../auth/login.php');
     exit;
 }
 
-$isAdmin = SettingsAccessPolicy::canManageOperational($roleId);
-$canManageSensitiveSettings = SettingsAccessPolicy::canManageSensitive($roleId);
+$isAdmin = SettingsAccessPolicy::canManageOperational($roleId, $roleName);
+$canManageSensitiveSettings = SettingsAccessPolicy::canManageSensitive($roleId, $roleName);
 $isResident = (($_SESSION['role_name'] ?? '') === 'Resident' || $roleId === 5);
 $activeTab = trim((string)($_GET['tab'] ?? ''));
 if (!$activeTab) {

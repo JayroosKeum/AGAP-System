@@ -25,12 +25,13 @@ class SettingsController
     /**
      * Gets all settings and category metadata for the settings workspace.
      */
-    public function getSettings(int $roleId): array
+    public function getSettings(int $roleId, ?string $roleName = null): array
     {
         $allSettings = $this->model->getAllSettings();
         $categories = $this->model->getCategories();
-        $storage = SettingsAccessPolicy::canManageSensitive($roleId) ? $this->model->getStorageBreakdown() : [];
-        $diagnostics = SettingsAccessPolicy::canManageSensitive($roleId) ? $this->model->getDiagnostics() : [];
+        $canManageSensitive = SettingsAccessPolicy::canManageSensitive($roleId, $roleName);
+        $storage = $canManageSensitive ? $this->model->getStorageBreakdown() : [];
+        $diagnostics = $canManageSensitive ? $this->model->getDiagnostics() : [];
 
         // Mask sensitive API keys for display
         $maskedSettings = $allSettings;
@@ -54,7 +55,7 @@ class SettingsController
         // Never return the raw secret through the settings API. Lupon Clerks
         // also receive none of the administrator-only AI/security values.
         unset($maskedSettings['gemini_api_key']);
-        if (!SettingsAccessPolicy::canManageSensitive($roleId)) {
+        if (!$canManageSensitive) {
             foreach (self::ADMIN_ONLY_SETTING_KEYS as $adminOnlyKey) {
                 unset($maskedSettings[$adminOnlyKey]);
             }
@@ -64,8 +65,8 @@ class SettingsController
 
         return [
             'success' => true,
-            'is_admin' => SettingsAccessPolicy::canManageOperational($roleId),
-            'can_manage_sensitive_settings' => SettingsAccessPolicy::canManageSensitive($roleId),
+            'is_admin' => SettingsAccessPolicy::canManageOperational($roleId, $roleName),
+            'can_manage_sensitive_settings' => $canManageSensitive,
             'settings' => $maskedSettings,
             'categories' => $categories,
             'storage' => $storage,
@@ -76,13 +77,13 @@ class SettingsController
     /**
      * Updates multiple system settings.
      */
-    public function updateSettings(array $data, int $actorUserId, int $roleId): array
+    public function updateSettings(array $data, int $actorUserId, int $roleId, ?string $roleName = null): array
     {
-        if (!SettingsAccessPolicy::canManageOperational($roleId)) {
+        if (!SettingsAccessPolicy::canManageOperational($roleId, $roleName)) {
             return ['success' => false, 'message' => 'Unauthorized. Only Administrators and Lupon Clerks can modify system settings.'];
         }
 
-        if (!SettingsAccessPolicy::canManageSensitive($roleId) && array_intersect(array_keys($data), self::ADMIN_ONLY_SETTING_KEYS) !== []) {
+        if (!SettingsAccessPolicy::canManageSensitive($roleId, $roleName) && array_intersect(array_keys($data), self::ADMIN_ONLY_SETTING_KEYS) !== []) {
             return [
                 'success' => false,
                 'code' => 'ADMIN_ONLY_SETTING',
@@ -389,9 +390,9 @@ class SettingsController
     /**
      * Exports database dump and provides download.
      */
-    public function exportBackup(int $actorUserId, int $roleId): void
+    public function exportBackup(int $actorUserId, int $roleId, ?string $roleName = null): void
     {
-        if (!SettingsAccessPolicy::canManageSensitive($roleId)) {
+        if (!SettingsAccessPolicy::canManageSensitive($roleId, $roleName)) {
             http_response_code(403);
             die("Unauthorized to export database backups.");
         }

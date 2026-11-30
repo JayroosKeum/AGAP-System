@@ -11,6 +11,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $roleId = (int)($_SESSION['role_id'] ?? 0);
+$roleName = (string)($_SESSION['role_name'] ?? '');
 
 if ($userId <= 0) {
     http_response_code(401);
@@ -18,10 +19,16 @@ if ($userId <= 0) {
     exit;
 }
 
+if (!SettingsAccessPolicy::canManageOperational($roleId, $roleName)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
+    exit;
+}
+
 $controller = new SettingsController();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    echo json_encode($controller->getSettings($roleId));
+    echo json_encode($controller->getSettings($roleId, $roleName));
     exit;
 }
 
@@ -31,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_array($data)) {
         $data = $_POST;
     }
-    $result = $controller->updateSettings($data, $userId, $roleId);
+    $result = $controller->updateSettings($data, $userId, $roleId, $roleName);
     if (($result['code'] ?? '') === 'ADMIN_ONLY_SETTING') {
         http_response_code(403);
     }

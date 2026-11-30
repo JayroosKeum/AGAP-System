@@ -82,6 +82,19 @@ try {
             && in_array('trg_audit_trails_no_delete', $triggers, true);
         return $hasSuperAdmin && $hasTriggers;
     };
+    $workflowSnapshotsReady = static function () use ($columnType): bool {
+        return strtolower($columnType('paanyayas', 'complainant_name')) === 'varchar(512)'
+            && strtolower($columnType('paanyayas', 'invitee_name')) === 'varchar(512)'
+            && strtolower($columnType('paanyayas', 'complainant_address')) === 'text'
+            && strtolower($columnType('paanyayas', 'complainant_contact_no')) === 'varchar(512)'
+            && strtolower($columnType('paanyayas', 'complainant_email')) === 'varchar(512)'
+            && strtolower($columnType('paanyayas', 'invitee_address')) === 'text'
+            && strtolower($columnType('paanyayas', 'invitee_contact_no')) === 'varchar(512)'
+            && strtolower($columnType('paanyayas', 'invitee_email')) === 'varchar(512)'
+            && strtolower($columnType('paanyaya_stages', 'invitee_name')) === 'varchar(512)'
+            && strtolower($columnType('paanyaya_sessions', 'invitee_name')) === 'varchar(512)'
+            && strtolower($columnType('summon_deliveries', 'recipient_name')) === 'varchar(512)';
+    };
     if (($argv[1] ?? null) !== '--check-only') {
         if (!(int) $db->query("SELECT GET_LOCK(CONCAT('agap-release:', SHA1(DATABASE())), 30)")->fetchColumn()) {
             throw new RuntimeException('Could not acquire the release migration lock.');
@@ -97,6 +110,7 @@ try {
             '20261126_002_closure_hardening.sql' => $columnType('closure_requests', 'failed_verification_attempts') === '' || $columnType('closure_requests', 'locked_until') === '',
             '20261126_003_closure_notice_delivery.sql' => $columnType('closure_requests', 'notice_delivery_status') === '',
             '20261126_004_encrypt_names.sql' => $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)',
+            '20261130_001_encrypt_workflow_snapshots.sql' => !$workflowSnapshotsReady(),
         ];
         $migrationDir = $argv[1] ?? dirname(__DIR__, 2) . '/database/migrations';
         foreach ($migrations as $file => $needed) {
@@ -116,7 +130,8 @@ try {
         }
     }
 
-    if (!$orderFourReady() || !$revisionA1A10Ready() || $columnType('closure_requests', 'notice_delivery_status') === ''
+    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady()
+        || $columnType('closure_requests', 'notice_delivery_status') === ''
         || $columnType('closure_requests', 'notice_delivery_channels') === ''
         || $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)'
         || $columnType('paanyayas', 'parent_paanyaya_id') === ''

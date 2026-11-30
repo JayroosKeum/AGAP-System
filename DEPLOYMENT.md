@@ -6,7 +6,7 @@
 2. Use PHP 8.2+ with the PDO MySQL, cURL, mbstring, fileinfo, OpenSSL, and ZIP extensions enabled.
 3. Set `APP_ENV=production`, disable `display_errors`, and enable server-side error logging.
 4. Configure HTTPS and redirect all HTTP traffic to HTTPS. Mark PHP session cookies `Secure`, `HttpOnly`, and `SameSite=Lax` (or stricter where compatible).
-5. Apply `database/schema.sql` for a new installation. For an existing installation, verify a current backup and use the [database guide](database/README.md) to select migrations for the installed schema. Apply the release migrations through `20261126_004_encrypt_names.sql` before serving the new code. The Azure workflow performs a read-only schema check before deploying the application.
+5. Apply `database/schema.sql` for a new installation. For an existing installation, verify a current backup and use the [database guide](database/README.md) to select migrations for the installed schema. Apply the release migrations through `20261130_001_encrypt_workflow_snapshots.sql` before serving the new code. The Azure workflow performs a read-only schema check before deploying the application.
 6. Give the web-service account write permission only to the necessary `storage/` subdirectories; keep application source read-only.
 
 ## Secrets
@@ -30,7 +30,7 @@ Gemini must have an enabled project with available API quota. For production wor
 
 ## Gemini readiness check
 
-1. In **Settings → External services**, choose a supported Gemini model and run **Test Gemini API** while signed in as an administrator or Lupon Clerk.
+1. In **Settings → External services**, choose a supported Gemini model and run **Test Gemini API** while signed in as an administrator.
 2. Confirm that PHP cURL can make outbound HTTPS requests to `generativelanguage.googleapis.com:443`.
 3. Use a test prompt with no resident or complaint data. The application calls Gemini only from the server; users must explicitly consent before case data is sent to an AI feature.
 

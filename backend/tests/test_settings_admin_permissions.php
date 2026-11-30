@@ -26,8 +26,14 @@ $check = static function (bool $condition, string $message) use (&$passed): void
 $check(SettingsAccessPolicy::canManageOperational(2), 'Lupon Clerk keeps operational settings access');
 $check(!SettingsAccessPolicy::canManageSensitive(2), 'Lupon Clerk is excluded from administrator-only settings');
 $check(SettingsAccessPolicy::canManageSensitive(1), 'Administrator retains AI and security maintenance access');
+$check(SettingsAccessPolicy::canManageOperational(6, 'Super Administrator'), 'Super Administrator retains operational settings access');
+$check(SettingsAccessPolicy::canManageSensitive(6, 'Super Administrator'), 'Super Administrator retains sensitive settings access');
+$check(!SettingsAccessPolicy::canManageOperational(5, 'Resident'), 'Resident is excluded from operational settings access');
+$check(!SettingsAccessPolicy::canManageSensitive(5, 'Resident'), 'Resident is excluded from sensitive settings access');
 
 $controller = new SettingsController($db);
+$superAdminView = $controller->getSettings(6, 'Super Administrator');
+$check(!empty($superAdminView['is_admin']) && !empty($superAdminView['can_manage_sensitive_settings']), 'settings API preserves Super Administrator sensitive-settings access');
 $clerkView = $controller->getSettings(2);
 $clerkSettings = $clerkView['settings'] ?? [];
 $check(empty($clerkView['can_manage_sensitive_settings']), 'settings API marks Clerk as unable to manage sensitive settings');
