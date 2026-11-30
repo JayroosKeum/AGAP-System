@@ -131,7 +131,7 @@ async function saveCaseEdit(event) {
         submit.textContent = 'Saving...';
     }
     try {
-        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), agapTriggerEl: submit });
+        const response = await fetch(form.getAttribute('action') || window.location.href, { method: 'POST', body: new FormData(form), agapTriggerEl: submit });
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) throw new Error(result?.message || 'Unable to update the case.');
         window.agapNotify?.(result.message || 'Case updated successfully.', 'success', 'Case updated');

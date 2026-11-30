@@ -455,10 +455,19 @@ if ($hearingType === 'Conciliation' && $isTuesday) {
     }
 }
 
-$capacityColor = ($totalBooked <= 4) ? 'green' : (($totalBooked <= 7) ? 'amber' : 'red');
-$capacityBadgeText = ($isFullyBooked)
-    ? sprintf('%d of %d daily mediation slots booked — Date Fully Booked', $totalBooked, $maxSlots)
-    : sprintf('%d of %d daily mediation slots booked', $totalBooked, $maxSlots);
+$capacityColor = ($maxSlots <= 0) ? 'slate' : (($totalBooked <= 4) ? 'green' : (($totalBooked <= 7) ? 'amber' : 'red'));
+if ($isNonWorkingDay) {
+    $capacityBadgeText = 'Official Non-Working Holiday — Closed for Scheduling';
+    $capacityFeedback = 'Official non-working holiday — scheduling is closed for this date';
+} elseif ($maxSlots <= 0) {
+    $capacityBadgeText = $isWeekend ? 'Weekend — Closed for Scheduling' : 'Not a Designated Hearing Day';
+    $capacityFeedback = 'No hearing slots configured for this date';
+} else {
+    $capacityBadgeText = ($isFullyBooked)
+        ? sprintf('%d of %d daily %s slots booked — Date Fully Booked', $totalBooked, $maxSlots, strtolower($hearingType))
+        : sprintf('%d of %d daily %s slots booked', $totalBooked, $maxSlots, strtolower($hearingType));
+    $capacityFeedback = sprintf('%d of %d slots available for this date', $availableSlots, $maxSlots);
+}
 
 echo json_encode([
     'success' => true,
@@ -489,7 +498,7 @@ echo json_encode([
     'is_non_working_day' => $isNonWorkingDay,
     'is_outside_window' => $isOutside15DayWindow,
     'deadline_message' => $deadlineMessage,
-    'capacity_feedback' => sprintf('%d of %d slots available for this date', $availableSlots, $maxSlots),
+    'capacity_feedback' => $capacityFeedback,
     'scheduled_mediations' => $scheduledMediations,
     'has_conflict' => $hasConflict,
     'conflict' => $conflictData,

@@ -743,7 +743,10 @@ function openKpFormModal(caseId, formCode, hearingId = null, proceedToOfficerLog
 
         if (heading) heading.textContent = `${formCode} Preview`;
 
-        if (sub) sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${activeCaseId}`;
+        if (sub) {
+            const cNum = String(stageWorkspaceState?.caseNumber || window.__agapComplaintWorkspace?.case?.case_number || '').replace(/^#+/, '');
+            sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${cNum || activeCaseId}`;
+        }
 
         iframe.src = previewUrl;
 

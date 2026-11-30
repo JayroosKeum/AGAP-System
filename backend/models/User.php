@@ -66,10 +66,11 @@ class User {
              WHERE r.role_name = 'Resident'
                AND ((? IS NOT NULL AND u.email_hash = ?)
                  OR (? IS NOT NULL AND u.contact_no_hash = ?)
-                 OR (u.email IS NOT NULL AND u.email <> '' AND LOWER(u.email) = LOWER(?)))
-             ORDER BY u.user_id ASC LIMIT 1"
+                 OR (u.email IS NOT NULL AND u.email <> '' AND LOWER(u.email) = LOWER(?))
+                 OR (u.username IS NOT NULL AND u.username <> '' AND UPPER(u.username) = UPPER(?)))
+             ORDER BY (UPPER(COALESCE(u.username, '')) = UPPER(?)) DESC, u.user_id ASC LIMIT 1"
         );
-        $stmt->execute([$emailHash, $emailHash, $contactHash, $contactHash, $clean]);
+        $stmt->execute([$emailHash, $emailHash, $contactHash, $contactHash, $clean, $clean, $clean]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ? $this->crypto->decryptRow($row, ['email', 'contact_no']) : false;
     }

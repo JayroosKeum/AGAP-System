@@ -271,7 +271,11 @@ include '../../layouts/header.php';
                                     $registered = !empty($item['complainant_profile_verified']);
                                     $incidentPlace = trim((string) ($item['incident_location'] ?? ''));
                                     $incidentPurok = trim((string) ($item['incident_purok'] ?? ''));
-                                    $place = implode(', ', array_filter([$incidentPlace, $incidentPurok !== '' ? 'Purok ' . $incidentPurok : '']));
+                                    $purokLabel = '';
+                                    if ($incidentPurok !== '' && stripos($incidentPlace, $incidentPurok) === false) {
+                                        $purokLabel = stripos($incidentPurok, 'purok') === 0 ? $incidentPurok : ('Purok ' . $incidentPurok);
+                                    }
+                                    $place = implode(', ', array_filter([$incidentPlace, $purokLabel]));
                                 ?>
                                 <tr data-bpso-state="<?= $registered ? 'registered' : 'unverified' ?>" data-bpso-concern="<?= htmlspecialchars(strtolower((string) ($item['concern_type'] ?? 'Unclassified')), ENT_QUOTES, 'UTF-8') ?>" data-bpso-search="<?= htmlspecialchars(mb_strtolower(implode(' ', [$ref, $item['concern_type'] ?? 'Unclassified', $item['complainant_names'], $item['respondent_names'], $item['respondent_addresses'], $place, $item['complaint_title']])), ENT_QUOTES, 'UTF-8') ?>">
                                     <td>

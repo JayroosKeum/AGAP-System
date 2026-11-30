@@ -461,14 +461,15 @@ class PartyModel
         ");
         $stmtCase->execute([$residentId]);
         foreach ($stmtCase->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $cleanCaseNum = ltrim((string) ($row['case_number'] ?? ''), '#');
             $events[] = [
                 'type' => 'case_docketed',
                 'title' => 'Formal Case Docketed',
-                'description' => "Formally elevated & docketed as Case #{$row['case_number']}",
+                'description' => "Formally elevated & docketed as Case #{$cleanCaseNum}",
                 'date' => $row['docket_date'] ? ($row['docket_date'] . ' 00:00:00') : $row['created_at'],
                 'complaint_id' => (int)$row['complaint_id'],
                 'case_id' => (int)$row['case_id'],
-                'case_number' => $row['case_number'],
+                'case_number' => $cleanCaseNum,
                 'status' => $row['case_status'],
                 'badge' => 'Docketed'
             ];

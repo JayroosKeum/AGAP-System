@@ -343,7 +343,7 @@ include '../../layouts/header.php';
                                             <?php foreach ($concurrentList as $c): ?>
                                                 <div style="margin-top: 3px;">
                                                     &bull; <a href="complaint-details.php?id=<?php echo (int) ($c['complaint_id'] ?? 0); ?>" style="color: #92400e; font-weight: 700; text-decoration: underline;">
-                                                        <?php echo htmlspecialchars(!empty($c['case_number']) ? ('Case #' . $c['case_number']) : (!empty($c['complaint_number']) ? ('Complaint #' . $c['complaint_number']) : ('Intake #' . (int) ($c['complaint_id'] ?? 0))), ENT_QUOTES, 'UTF-8'); ?>
+                                                        <?php echo htmlspecialchars(!empty($c['case_number']) ? ('Case #' . ltrim((string) $c['case_number'], '#')) : (!empty($c['complaint_number']) ? ('Complaint #' . ltrim((string) $c['complaint_number'], '#')) : ('Intake #' . (int) ($c['complaint_id'] ?? 0))), ENT_QUOTES, 'UTF-8'); ?>
                                                     </a>
                                                     as <strong><?php echo htmlspecialchars((string) ($c['resident_role'] ?? 'Party'), ENT_QUOTES, 'UTF-8'); ?></strong> (<?php echo htmlspecialchars((string) ($c['case_status'] ?: ($c['complaint_status'] ?? 'Active')), ENT_QUOTES, 'UTF-8'); ?>)
                                                 </div>
@@ -388,9 +388,9 @@ include '../../layouts/header.php';
                                             <h4 class="timeline-event-title"><?php echo htmlspecialchars($event['title']); ?></h4>
                                             <?php
                                                 $evRef = !empty($event['case_number'])
-                                                    ? ('Case #' . $event['case_number'])
+                                                    ? ('Case #' . ltrim((string) $event['case_number'], '#'))
                                                     : (!empty($event['complaint_number'])
-                                                        ? ('Complaint #' . $event['complaint_number'])
+                                                        ? ('Complaint #' . ltrim((string) $event['complaint_number'], '#'))
                                                         : (!empty($event['complaint_id']) ? ('Intake #' . (int) $event['complaint_id']) : ''));
                                                 $isCurrentTimelineComplaint = $complaintId > 0 && (int) ($event['complaint_id'] ?? 0) === $complaintId;
                                             ?>

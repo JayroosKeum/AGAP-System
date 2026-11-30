@@ -129,8 +129,14 @@ final class BpsoIntakeService
                     throw new DomainException('Choose Complaint or Grievance before saving the classification.');
                 }
                 $queue = $concernType === 'Complaint' ? 'BPSO_VALIDATION' : 'BPSO_GRIEVANCE';
-                $this->db->prepare('UPDATE complaints SET concern_type = ?, assigned_queue = ?, bpso_reviewed_by = ?, bpso_reviewed_at = NOW() WHERE complaint_id = ?')
-                    ->execute([$concernType, $queue, $actorUserId, $complaintId]);
+                $hasNotesKey = array_key_exists('private_notes', $payload) || array_key_exists('bpso_private_notes', $payload);
+                if ($hasNotesKey) {
+                    $this->db->prepare('UPDATE complaints SET concern_type = ?, assigned_queue = ?, bpso_private_notes = ?, bpso_reviewed_by = ?, bpso_reviewed_at = NOW() WHERE complaint_id = ?')
+                        ->execute([$concernType, $queue, $privateNotes !== '' ? $privateNotes : null, $actorUserId, $complaintId]);
+                } else {
+                    $this->db->prepare('UPDATE complaints SET concern_type = ?, assigned_queue = ?, bpso_reviewed_by = ?, bpso_reviewed_at = NOW() WHERE complaint_id = ?')
+                        ->execute([$concernType, $queue, $actorUserId, $complaintId]);
+                }
                 $this->audit->logStrict($actorUserId, 'BPSO Classified Concern', 'Complaints', $complaintId, [
                     'after' => ['concern_type' => $concernType, 'assigned_queue' => $queue],
                 ]);

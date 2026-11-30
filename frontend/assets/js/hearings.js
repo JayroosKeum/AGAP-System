@@ -1017,7 +1017,7 @@ async function confirmHearingSchedule() {
     try {
         const data = new FormData(form);
         data.set('schedule_reviewed', '1');
-        const result = await api(form.action, { method: 'POST', body: data });
+        const result = await api(form.getAttribute('action') || window.location.href, { method: 'POST', body: data });
         setMessage(result.message, true);
         closeReviewHearingModal();
         onSuccess();

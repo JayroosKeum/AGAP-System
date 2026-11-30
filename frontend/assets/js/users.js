@@ -831,7 +831,7 @@ async function saveUser(event) {
         submitBtn.textContent = 'Saving...';
     }
     try {
-        const result = await request(form.action, { method: 'POST', body: new FormData(form), agapTriggerEl: submitBtn });
+        const result = await request(form.getAttribute('action') || window.location.href, { method: 'POST', body: new FormData(form), agapTriggerEl: submitBtn });
         showMessage(result.message, true);
         closeUserModal();
         await loadUsers();

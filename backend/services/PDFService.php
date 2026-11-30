@@ -4845,7 +4845,7 @@ class PDFService
             : 'Mahal na G/Gng/Bb:';
         $bodyParagraph1Html = !empty($data['body_paragraph_1'])
             ? nl2br($this->escape(trim((string) $data['body_paragraph_1'])))
-            : ('Kayo po ay malugod na inaanyayahan sa <strong>' . $venue . '</strong>, sa ika <strong>' . $petsa . '</strong> ng <strong>' . $buwan . '</strong>, <strong>' . $taon . '</strong> araw ng <strong>' . $araw . '</strong> sa ganap na <strong>' . $oras . '</strong> upang pagusapan at mabigyang linaw ukol sa inihaing alintana o usapin ' . $niNina . ' <strong>' . $this->escape($compNameStr) . '</strong>. Dahil ayon sa kanila <em>{' . $salaysay . '}</em>. Kung kaya\'t ' . $pronoun . ' ay dumulog sa Barangay upang kayo ay Paanyayahan.');
+            : ('Kayo po ay malugod na inaanyayahan sa <strong>' . $venue . '</strong>, sa ika <strong>' . $petsa . '</strong> ng <strong>' . $buwan . '</strong>, <strong>' . $taon . '</strong> araw ng <strong>' . $araw . '</strong> sa ganap na <strong>' . $oras . '</strong> upang pagusapan at mabigyang linaw ukol sa inihaing alintana o usapin ' . $niNina . ' <strong>' . $this->escape($compNameStr) . '</strong>. Dahil ayon sa kanila <em>' . $salaysay . '</em> Kung kaya\'t ' . $pronoun . ' ay dumulog sa Barangay upang kayo ay Paanyayahan.');
         $bodyParagraph2Text = !empty($data['body_paragraph_2'])
             ? $this->escape(trim((string) $data['body_paragraph_2']))
             : 'Ang inyo pong lingkod ay para lamang mamagitan sa anumang inyong mapag-uusapan.';

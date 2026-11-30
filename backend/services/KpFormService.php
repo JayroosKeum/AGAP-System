@@ -213,65 +213,43 @@ class KpFormService
         // 4. Pangkat Group and Members
 
         $pangkatStmt = $this->conn->prepare("
-
-            SELECT pg.*,
-
-                   (SELECT TRIM(CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name))
-
-                    FROM pangkat_members pm JOIN users u ON u.user_id = pm.member_id
-
-                    WHERE pm.pangkat_id = pg.pangkat_id AND (pm.position = 'Chairman' OR pm.position = 'Chairperson') LIMIT 1) AS chairman_name,
-
-                   (SELECT TRIM(CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name))
-
-                    FROM pangkat_members pm JOIN users u ON u.user_id = pm.member_id
-
-                    WHERE pm.pangkat_id = pg.pangkat_id AND pm.position = 'Secretary' LIMIT 1) AS secretary_name,
-
-                   (SELECT TRIM(CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name))
-
-                    FROM pangkat_members pm JOIN users u ON u.user_id = pm.member_id
-
-                    WHERE pm.pangkat_id = pg.pangkat_id AND pm.position = 'Member' LIMIT 1) AS member_name
-
+            SELECT pg.*
             FROM pangkat_groups pg
-
             WHERE pg.case_id = ?
-
             ORDER BY pg.pangkat_id DESC LIMIT 1
-
         ");
-
         $pangkatStmt->execute([$caseId]);
-
         $pangkat = $pangkatStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-
-
-        // Fetch individual roster members for chosen list
-
+        // Fetch individual roster members for chosen list (decrypting user name fields in PHP)
         $pangkatMembers = [];
-
         if (!empty($pangkat['pangkat_id'])) {
-
+            require_once __DIR__ . '/PiiCryptoService.php';
             $memStmt = $this->conn->prepare("
-
-                SELECT pm.*, TRIM(CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name)) AS full_name
-
+                SELECT pm.*, u.first_name, u.middle_name, u.last_name
                 FROM pangkat_members pm
-
                 INNER JOIN users u ON u.user_id = pm.member_id
-
                 WHERE pm.pangkat_id = ?
-
                 ORDER BY FIELD(pm.position, 'Chairman', 'Chairperson', 'Secretary', 'Member')
-
             ");
-
             $memStmt->execute([(int) $pangkat['pangkat_id']]);
-
             $pangkatMembers = $memStmt->fetchAll(PDO::FETCH_ASSOC);
-
+            foreach ($pangkatMembers as &$pmRow) {
+                $fn = trim((string) (PiiCryptoService::decryptField($pmRow['first_name'] ?? null) ?? ''));
+                $mn = trim((string) (PiiCryptoService::decryptField($pmRow['middle_name'] ?? null) ?? ''));
+                $ln = trim((string) (PiiCryptoService::decryptField($pmRow['last_name'] ?? null) ?? ''));
+                $full = trim(implode(' ', array_filter([$fn, $mn, $ln], static fn ($v) => $v !== '')));
+                $pmRow['full_name'] = $full;
+                $pos = strtolower((string) ($pmRow['position'] ?? ''));
+                if (str_contains($pos, 'chair') && empty($pangkat['chairman_name'])) {
+                    $pangkat['chairman_name'] = $full;
+                } elseif (str_contains($pos, 'sec') && empty($pangkat['secretary_name'])) {
+                    $pangkat['secretary_name'] = $full;
+                } elseif (empty($pangkat['member_name'])) {
+                    $pangkat['member_name'] = $full;
+                }
+            }
+            unset($pmRow);
         }
 
 

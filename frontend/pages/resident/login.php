@@ -20,9 +20,9 @@ $messages = [
     'registered' => 'Your resident account is ready. Sign in to continue.',
     'verification_sent' => 'Check your inbox for the confirmation link. It expires in 24 hours.',
     'verification_pending' => 'Confirm your email before signing in. Check your inbox or request a new link below.',
-    'verification_failed' => 'We could not send the confirmation email. Enter your mobile number or email and password to request a new link.',
+    'verification_failed' => 'We could not send the confirmation email. Enter your Resident ID, mobile number, or email and password to request a new link.',
     'verification_wait' => 'Wait at least one minute between requests for a new link.',
-    'invalid_credentials' => 'The mobile number, email, or password is incorrect. Resident accounts only can sign in here.',
+    'invalid_credentials' => 'The Resident ID, mobile number, email, or password is incorrect. Resident accounts only can sign in here.',
     'google_failed' => 'Google could not verify this sign-in. Try again with your Gmail account.',
     'google_existing' => 'An account already uses this email. Sign in with your existing credentials.',
 ];
@@ -58,7 +58,7 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
             <div class="resident-auth-card">
                 <p class="resident-eyebrow">Resident Portal</p>
                 <h2>Welcome back</h2>
-                <p class="resident-auth-lead">Sign in with your mobile number or email and password, or continue with Google.</p>
+                <p class="resident-auth-lead">Sign in with your Resident ID, mobile number, or email and password, or continue with Google.</p>
 
                 <?php if (isset($messages[$notice])): ?>
                     <?php $isSuccess = in_array($notice, ['email_verified', 'registered', 'verification_sent', 'logged_out'], true); ?>
@@ -67,7 +67,7 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
 
                 <form action="../../../backend/api/auth/resident-login.php" method="post">
                     <div class="resident-field">
-                        <label for="username">Mobile Number or Email <span>*</span></label>
+                        <label for="username">Resident ID, Mobile Number, or Email <span>*</span></label>
                         <input id="username" name="username" type="text" autocomplete="username" required autofocus>
                     </div>
                     <div class="resident-field">

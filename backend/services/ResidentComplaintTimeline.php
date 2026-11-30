@@ -150,13 +150,32 @@ final class ResidentComplaintTimeline
                 $add($hearing['created_at'], $hearing['hearing_type'] . ' appointment scheduled',
                     self::appointmentDetails($hearing['hearing_date'], $hearing['venue']));
             }
+            $settlementSummary = '';
+            $settleStmt = $this->db->prepare('SELECT settlement_date, settlement_status, agreement_details FROM settlements WHERE case_id = ? ORDER BY settlement_id DESC LIMIT 1');
+            $settleStmt->execute([$complaint['case_id']]);
+            if ($sRow = $settleStmt->fetch(PDO::FETCH_ASSOC)) {
+                $parts = [];
+                if (!empty($sRow['settlement_status'])) {
+                    $parts[] = 'Status: ' . $sRow['settlement_status'];
+                }
+                if (!empty($sRow['settlement_date'])) {
+                    $parts[] = 'Executed ' . date('M j, Y', strtotime((string) $sRow['settlement_date']));
+                }
+                $details = trim((string) ($sRow['agreement_details'] ?? ''));
+                if ($details !== '') {
+                    $parts[] = mb_strlen($details) > 180 ? mb_substr($details, 0, 177) . '...' : $details;
+                }
+                $settlementSummary = implode(' · ', $parts);
+            }
+
             $outcomes = $this->db->prepare('SELECT status, updated_at FROM case_history WHERE case_id = ? ORDER BY history_id');
             $outcomes->execute([$complaint['case_id']]);
             $recordedOutcomes = [];
             $lastStatus = null;
             foreach ($outcomes->fetchAll() as $outcome) {
                 if ($outcome['status'] !== $lastStatus && isset(self::OUTCOME_LABELS[$outcome['status']])) {
-                    $add($outcome['updated_at'], self::OUTCOME_LABELS[$outcome['status']]);
+                    $detail = ($outcome['status'] === 'Settled') ? $settlementSummary : '';
+                    $add($outcome['updated_at'], self::OUTCOME_LABELS[$outcome['status']], $detail);
                     $recordedOutcomes[$outcome['status']] = true;
                 }
                 $lastStatus = $outcome['status'];
@@ -166,7 +185,8 @@ final class ResidentComplaintTimeline
             $add($award->fetchColumn() ?: null, 'Arbitration award issued');
             $status = $complaint['case_status'];
             if (isset(self::OUTCOME_LABELS[$status]) && !isset($recordedOutcomes[$status])) {
-                $add($complaint['case_updated_at'], self::OUTCOME_LABELS[$status]);
+                $detail = ($status === 'Settled') ? $settlementSummary : '';
+                $add($complaint['case_updated_at'], self::OUTCOME_LABELS[$status], $detail);
             }
         } elseif (!$paanyayaClosed) {
             $status = $complaint['status'];

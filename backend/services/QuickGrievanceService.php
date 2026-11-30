@@ -92,7 +92,7 @@ final class QuickGrievanceService
                 }
             }
 
-            $categoryId = (int) $this->db->query("SELECT category_id FROM complaint_categories WHERE is_active = 1 ORDER BY (category_name = 'Others') DESC, category_id LIMIT 1")->fetchColumn();
+            $categoryId = (int) $this->db->query("SELECT category_id FROM complaint_categories WHERE is_active = 1 ORDER BY (category_name LIKE 'Others%' OR category_name LIKE 'Iba pa%') DESC, category_id LIMIT 1")->fetchColumn();
             if ($categoryId <= 0) {
                 throw new RuntimeException('No active complaint category is available.');
             }

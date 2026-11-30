@@ -337,7 +337,8 @@
             if (wasSigningOut) window.agapDataSync?.resume?.();
         };
         try {
-            const action = new URL(submitter?.getAttribute('formaction') || form.action || location.href, location.href);
+            const actionAttr = submitter?.getAttribute('formaction') || form.getAttribute('action') || location.href;
+            const action = new URL(actionAttr, location.href);
             const body = new FormData(form);
             if (submitter?.name) body.append(submitter.name, submitter.value);
             const token = window.agapCsrfToken || document.querySelector('meta[name="agap-csrf-token"]')?.content;
@@ -392,9 +393,10 @@
         }
     }
     function shouldGuard(form, submitter) {
-        return String(submitter?.getAttribute('formmethod') || form.method).toUpperCase() === 'POST'
+        const actionAttr = submitter?.getAttribute('formaction') || form.getAttribute('action') || location.href;
+        return String(submitter?.getAttribute('formmethod') || form.getAttribute('method') || 'GET').toUpperCase() === 'POST'
             && (!form.target || form.target === '_self') && (!submitter?.formTarget || submitter.formTarget === '_self')
-            && new URL(submitter?.getAttribute('formaction') || form.action || location.href, location.href).origin === location.origin;
+            && new URL(actionAttr, location.href).origin === location.origin;
     }
     // Block before inline handlers can clear forms or start loading while offline.
     document.addEventListener('submit', (event) => {

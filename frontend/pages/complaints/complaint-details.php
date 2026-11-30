@@ -752,41 +752,58 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 concern_type: concernTypeEl?.value || ''
             };
 
+            const showBpsoInlineError = (msg, targetEl) => {
+                let errBox = document.getElementById('bpsoReviewInlineError');
+                if (!errBox) {
+                    const card = document.getElementById('bpso-validation');
+                    if (card) {
+                        errBox = document.createElement('div');
+                        errBox.id = 'bpsoReviewInlineError';
+                        errBox.setAttribute('role', 'alert');
+                        errBox.style.cssText = 'margin:10px 0;padding:10px 14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.84rem;font-weight:700;';
+                        const body = card.querySelector('.liso-compact-body');
+                        if (body) body.prepend(errBox);
+                    }
+                }
+                if (errBox) {
+                    errBox.textContent = msg;
+                    errBox.style.display = 'block';
+                    errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                window.agapNotify?.(msg, 'warning', 'BPSO Validation');
+                targetEl?.focus?.();
+            };
+            const existingBpsoErr = document.getElementById('bpsoReviewInlineError');
+            if (existingBpsoErr) existingBpsoErr.style.display = 'none';
+
             if (action === 'endorse') {
                 if (payload.concern_type !== 'Complaint') {
-                    window.agapNotify?.('Classify this concern as Complaint before forwarding it to LISO.', 'warning', 'BPSO Classification');
-                    document.querySelector('input[name="bpso_concern_type"][value="Complaint"]')?.focus();
+                    showBpsoInlineError('Classify this concern as Complaint (and save or select Complaint above) before forwarding it to LISO.', document.querySelector('input[name="bpso_concern_type"][value="Complaint"]'));
                     return;
                 }
                 if (!payload.identity_verified) {
-                    window.agapNotify?.('Confirm complainant identity verification first.', 'warning', 'BPSO Validation');
-                    idChk?.focus();
+                    showBpsoInlineError('Confirm complainant identity verification first.', idChk);
                     return;
                 }
                 if (!payload.details_verified) {
-                    window.agapNotify?.('Confirm that the complaint details are sufficient first.', 'warning', 'BPSO Validation');
-                    detChk?.focus();
+                    showBpsoInlineError('Confirm that the complaint details are sufficient first.', detChk);
                     return;
                 }
                 if (!payload.respondent_in_tumana) {
-                    window.agapNotify?.('Confirm that the respondent is a Barangay Tumana resident before endorsing to LISO.', 'warning', 'BPSO Validation');
-                    tumanaChk?.focus();
+                    showBpsoInlineError('Confirm that the respondent is a Barangay Tumana resident before endorsing to LISO.', tumanaChk);
                     return;
                 }
             } else if (action === 'classify' && !payload.concern_type) {
-                window.agapNotify?.('Choose Complaint or Grievance.', 'warning', 'BPSO Classification');
+                showBpsoInlineError('Choose Complaint or Grievance before saving classification.', document.querySelector('input[name="bpso_concern_type"]'));
                 return;
             } else if (action === 'send_notice' && !payload.notice_message) {
-                window.agapNotify?.('Choose or write a notice for the complainant.', 'warning', 'BPSO Notice');
-                noticeCustomEl?.focus();
+                showBpsoInlineError('Choose or write a notice for the complainant.', noticeCustomEl);
                 return;
             } else if (action === 'request_info' && !payload.request_message) {
-                window.agapNotify?.('Enter a clarification message to send to the resident.', 'warning', 'BPSO Validation');
-                clarifyEl?.focus();
+                showBpsoInlineError('Enter a clarification message to send to the resident.', clarifyEl);
                 return;
             } else if (action === 'reject' && !payload.rejection_reason) {
-                window.agapNotify?.('Provide a clear reason explaining what is missing or why the complaint is rejected.', 'warning', 'BPSO Validation');
-                rejectEl?.focus();
+                showBpsoInlineError('Provide a clear reason explaining what is missing or why the complaint is rejected.', rejectEl);
                 return;
             }
 
@@ -814,6 +831,19 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     throw new Error(data.message || 'Unable to save BPSO validation.');
                 }
                 window.agapNotify?.(data.message || 'BPSO validation saved.', 'success', 'BPSO Desk');
+                if (action === 'classify') {
+                    window.__agapBpsoReviewSubmitting = false;
+                    if (btn) {
+                        btn.disabled = false;
+                        if (origText) btn.textContent = origText;
+                    }
+                    const badge = document.getElementById('bpsoClassifySavedNote');
+                    if (badge) {
+                        badge.textContent = `Saved as ${data.concern_type || payload.concern_type}`;
+                        badge.style.display = 'inline-block';
+                    }
+                    return;
+                }
                 window.location.reload();
             } catch (err) {
                 window.__agapBpsoReviewSubmitting = false;
@@ -1299,7 +1329,25 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <div class="bpso-review-meta"><?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></div>
                     </div>
                     <?php
-                        $bpsoPlace = trim(implode(', ', array_filter([$intakeScreeningMeta['incident_street'] ?? '', $intakeScreeningMeta['incident_location'] ?? '', $intakeScreeningMeta['incident_purok'] ?? '']))) ?: 'Not provided';
+                        $bpsoRawPlaceParts = array_filter([
+                            trim((string) ($intakeScreeningMeta['incident_street'] ?? '')),
+                            trim((string) ($intakeScreeningMeta['incident_location'] ?? '')),
+                            trim((string) ($intakeScreeningMeta['incident_purok'] ?? '')),
+                        ], static fn (string $v): bool => $v !== '');
+                        $bpsoPlaceParts = [];
+                        foreach ($bpsoRawPlaceParts as $part) {
+                            $duplicate = false;
+                            foreach ($bpsoPlaceParts as $existing) {
+                                if (strcasecmp($existing, $part) === 0 || stripos($existing, $part) !== false || stripos($part, $existing) !== false) {
+                                    $duplicate = true;
+                                    break;
+                                }
+                            }
+                            if (!$duplicate) {
+                                $bpsoPlaceParts[] = $part;
+                            }
+                        }
+                        $bpsoPlace = $bpsoPlaceParts ? implode(', ', $bpsoPlaceParts) : 'Not provided';
                         $bpsoIncidentDateTime = trim((string) ($intakeScreeningMeta['incident_date'] ?? ''));
                         if (!empty($intakeScreeningMeta['incident_time'])) $bpsoIncidentDateTime .= ' ' . substr((string) $intakeScreeningMeta['incident_time'], 0, 5);
                     ?>
@@ -1333,7 +1381,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 <label><input type="radio" name="bpso_concern_type" value="Complaint" <?= ($intakeScreeningMeta['concern_type'] ?? '') === 'Complaint' ? 'checked' : '' ?>> <strong>Complaint</strong><small style="display:block;color:#64748b;margin:4px 0 0 21px;">Formal KP concern that may qualify for LISO screening.</small></label>
                                 <label><input type="radio" name="bpso_concern_type" value="Grievance" <?= ($intakeScreeningMeta['concern_type'] ?? '') === 'Grievance' ? 'checked' : '' ?>> <strong>Grievance</strong><small style="display:block;color:#64748b;margin:4px 0 0 21px;">General concern retained in the BPSO grievance queue.</small></label>
                             </div>
-                            <div class="bpso-review-actions"><button type="button" id="btnBpsoClassify" class="cd-btn-soft" onclick="submitBpsoReview(<?= $complaintId ?>, 'classify')">Save Concern Classification</button></div>
+                            <div class="bpso-review-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="button" id="btnBpsoClassify" class="cd-btn-soft" onclick="submitBpsoReview(<?= $complaintId ?>, 'classify')">Save Concern Classification</button><span id="bpsoClassifySavedNote" style="display:none;font-size:0.78rem;font-weight:700;color:#0f766e;"></span></div>
                         </div>
 
                         <?php if ($hasResidentAccount): ?>
@@ -1381,6 +1429,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php if (empty($bpsoActiveLisos)): ?>
+                                    <small style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;">No LISO officer is currently clocked in today; forwarding places the record in the LISO queue.</small>
+                                <?php endif; ?>
                             </div>
                         </div>
 
@@ -1542,11 +1593,16 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                             }
                         }
                     }
+                    $sysSugConfidence = (string) ($sysSugPrimary['confidence'] ?? 'Low');
                     $sysSugCatId = (int) ($sysSugPrimary['category_id'] ?? 0);
-                    $sysSugCatName = (string) ($sysSugPrimary['category_name'] ?? 'Walang tiyak na tugma');
+                    $sysSugCatName = $sysSugConfidence === 'Low'
+                        ? 'Walang tiyak na tugma'
+                        : (string) ($sysSugPrimary['category_name'] ?? 'Walang tiyak na tugma');
                     $sysSugCaseType = (string) ($sysSuggestion['case_type'] ?? ($sysSugPrimary['case_type'] ?? 'Civil'));
                     $sysSugTitle = (string) ($sysSuggestion['suggested_title'] ?? '');
-                    $initialSelectedCatId = !$needsLisoClassification && $currentCatId > 0 ? $currentCatId : $sysSugCatId;
+                    $initialSelectedCatId = (!$needsLisoClassification && $currentCatId > 0)
+                        ? $currentCatId
+                        : ($sysSugConfidence !== 'Low' ? $sysSugCatId : 0);
                     $initialCaseType = $currentCaseType;
                     if ($needsLisoClassification && ($sysSugCaseType === 'Civil' || $sysSugCaseType === 'Criminal')) {
                         $initialCaseType = $sysSugCaseType;
@@ -1612,7 +1668,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         </div>
 
                         <!-- Mungkahi ng System -->
-                        <?php if ($sysSugCatId > 0): ?>
+                        <?php if ($sysSugCatId > 0 && $sysSugConfidence !== 'Low'): ?>
                             <div id="lisoSystemSuggestionCard" class="liso-compact-suggestion-card">
                                 <div>
                                     <span class="liso-compact-suggestion-tag">AI Suggestion (Advisory Only)</span>
@@ -1729,6 +1785,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                     <option value="Civil" <?= $initialCaseType === 'Civil' ? 'selected' : '' ?>>Civil</option>
                                     <option value="Criminal" <?= $initialCaseType === 'Criminal' ? 'selected' : '' ?>>Criminal</option>
                                 </select>
+                                <?php if (empty($bpsoActiveLisos)): ?>
+                                    <small style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;">No LISO officer is currently clocked in today; forwarding places the record in the LISO queue.</small>
+                                <?php endif; ?>
                             </div>
                             <div>
                                 <label for="lisoScreenComplaintTitle" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Caption</label>
@@ -1932,8 +1991,32 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     }
                     $p1Inv = $paanyayaInvitations[1] ?? null;
                     $p2Inv = ($maxPaanyayaSetting >= 2) ? ($paanyayaInvitations[2] ?? null) : null;
-                    $p1Label = $p1Inv ? (!empty($p1Inv['prepared_at']) ? 'Inihanda' : 'Not Started') : 'Not Started';
-                    $p2Label = $p2Inv ? (!empty($p2Inv['prepared_at']) ? 'Inihanda' : 'Aktibo') : 'Hindi Kailangan';
+                    $resolvePaanyayaPillLabel = static function (?array $inv, int $invNo, bool $isUnlockedSecond = false) use ($delivery, $minutesModel, $preparationDb, $complaintId): string {
+                        if (!$inv) {
+                            return $invNo === 2 ? ($isUnlockedSecond ? 'Aktibo' : 'Hindi Kailangan') : 'Not Started';
+                        }
+                        $min = $minutesModel->getStageMinutes($complaintId, 'Paanyaya ' . $invNo);
+                        if ($min) {
+                            $minOut = (string) ($min['outcome'] ?? '');
+                            if ($minOut === 'Settled') return 'Naayos';
+                            if ($minOut === 'Dismissed') return 'Hindi Nagpatuloy';
+                            return 'May Katitikan';
+                        }
+                        $att = $delivery->latestAttempt($preparationDb, $complaintId, $invNo);
+                        if ($att) {
+                            $out = (string) ($att['outcome'] ?? '');
+                            if ($out === 'Delivered') return 'Naihatid';
+                            if ($out === 'Failed') return 'Hindi Naihatid';
+                            return 'Nai-dispatch';
+                        }
+                        if (!empty($inv['ready_at'])) return 'Handa I-dispatch';
+                        if (!empty($inv['prepared_at'])) return 'Inihanda';
+                        return $invNo === 2 ? ($isUnlockedSecond ? 'Aktibo' : 'Hindi Kailangan') : 'Not Started';
+                    };
+                    $p1MinRecord = $minutesModel->getStageMinutes($complaintId, 'Paanyaya 1');
+                    $p2Unlocked = ($p1MinRecord && (($p1MinRecord['complainant_choice'] ?? '') === 'Request_Paanyaya_2'));
+                    $p1Label = $resolvePaanyayaPillLabel($p1Inv, 1);
+                    $p2Label = $resolvePaanyayaPillLabel($p2Inv, 2, $p2Unlocked);
                     $defaultSubInv = ($maxPaanyayaSetting >= 2 && ((!empty($_SESSION['paanyaya_preparation_flash']['invitation_number']) && (int)$_SESSION['paanyaya_preparation_flash']['invitation_number'] === 2) || isset($paanyayaInvitations[2]))) ? 2 : 1;
                     ?>
                     <div class="cd-p-subtabs" role="tablist" aria-label="Paanyaya Invitations">
@@ -2180,14 +2263,20 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <h3>Pangkat Conciliation Hearing Sessions</h3>
                         <p>Pangkat ng Tagapagkasundo &bull; Scheduled conciliation sessions, party appearances, and amicable settlement records</p>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <span id="conciliationSessionsCountBadge" style="font-size: 0.78rem; background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 9999px; font-weight: 600;">0 sessions</span>
                         <?php if (!$isLuponReadOnly): ?>
+                        <button type="button" class="btn-secondary" id="btnConstitutePangkatTab" onclick="openEmbeddedReferPangkatModal()" style="font-size: 0.78rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #c7d2fe; color: #3730a3; background: #eef2ff; font-weight: 700;">
+                            Constitute / Assign Pangkat
+                        </button>
                         <button type="button" class="btn-create" id="btnSchedConciliation" onclick="openEmbeddedScheduleModal('Conciliation')" style="font-size: 0.78rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 4px;">
                             + Schedule Conciliation Session
                         </button>
                         <?php endif; ?>
                     </div>
+                </div>
+                <div id="concilPangkatPanelBar" style="margin: 14px 20px 0; padding: 12px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 0.82rem; color: #334155;">
+                    Checking Pangkat ng Tagapagkasundo panel assignment...
                 </div>
                 <div id="conciliationSessionsListContainer" style="padding: 18px 20px;">
                     <div class="empty-detail-state">Loading conciliation hearing sessions...</div>
@@ -3569,7 +3658,18 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <textarea id="editSettleTermsText" name="agreement_details" rows="7" required oninput="syncWorkflowSplitPreview('kp16')" placeholder="Specify obligations, amounts, installment dates, or conditions..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; line-height: 1.5; box-sizing: border-box;"></textarea>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="editSettleObligationType" style="font-weight: 700; font-size: 0.84rem; display: block; margin-bottom: 4px;">
+                            Obligation Type
+                        </label>
+                        <select id="editSettleObligationType" name="obligation_type" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.86rem; box-sizing: border-box;">
+                            <option value="Specific Performance" selected>Action / Conduct (Specific Performance)</option>
+                            <option value="Monetary">Monetary</option>
+                            <option value="Property Return">Property Return</option>
+                            <option value="Hybrid">Hybrid</option>
+                        </select>
+                    </div>
                     <div class="form-group" style="margin-bottom: 0;">
                         <label for="editSettleAmount" style="font-weight: 700; font-size: 0.84rem; display: block; margin-bottom: 4px;">
                             Settlement Amount (PHP) <span style="font-weight: 400; color: #64748b;">Optional</span>
@@ -3586,6 +3686,45 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                             <option value="Both">Both Parties</option>
                         </select>
                     </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
+                    <div style="font-size: 0.78rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 8px;">
+                        KP Form 16 Execution &amp; Attestation Checklist (RA 7160 Sec. 411 / 416)
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 6px; font-size: 0.81rem; color: #334155;">
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleTermsRead" name="terms_read_to_parties" onchange="syncEditSettlementAttestationButton()">
+                            <span>Terms and agreement read aloud to both parties in a language known to them</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleCompSigned" name="complainant_signed" onchange="syncEditSettlementAttestationButton()">
+                            <span><strong>Complainant</strong> signed the Amicable Settlement (KP Form 16)</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleRespSigned" name="respondent_signed" onchange="syncEditSettlementAttestationButton()">
+                            <span><strong>Respondent</strong> signed the Amicable Settlement (KP Form 16)</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettlePbAttested" name="pb_attested" onchange="syncEditSettlementAttestationButton()">
+                            <span><strong>Punong Barangay / Pangkat Chairman</strong> formally attested</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleSealed" name="barangay_sealed">
+                            <span>Barangay official seal affixed</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleOriginalFiled" name="original_in_case_folder">
+                            <span>Original signed KP Form 16 filed in official case folder</span>
+                        </label>
+                        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="editSettleCopiesIssued" name="certified_copies_issued">
+                            <span>Certified copies furnished to Complainant and Respondent</span>
+                        </label>
+                    </div>
+                    <small style="display: block; margin-top: 8px; font-size: 0.74rem; color: #475569;">
+                        Checking both party signatures and Punong Barangay / Chairman attestation transitions KP Form 16 to <strong>Signed and Attested</strong>, closes the case as <strong>Settled</strong>, and starts the 10-working-day finality period.
+                    </small>
                 </div>
 
                 <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e8f0;">

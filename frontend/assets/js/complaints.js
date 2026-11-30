@@ -841,8 +841,9 @@ async function loadComplaintDetails() {
             || data.paanyaya?.status === 'Escalated';
         const isPaanyayaRecord = !hasFormalProgression;
         const formatDocketDisplay = (num, id, dt) => {
-            if (num && String(num).startsWith('P-')) return String(num);
-            if (num && !String(num).startsWith('CMP-')) return String(num);
+            const cleanNum = num ? String(num).trim().replace(/^#+/, '') : '';
+            if (cleanNum && cleanNum.startsWith('P-')) return cleanNum;
+            if (cleanNum && !cleanNum.startsWith('CMP-')) return cleanNum;
             const d = dt ? new Date(dt) : new Date();
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const ss = String(id || 1).padStart(2, '0');
@@ -1386,7 +1387,8 @@ function renderCrossLinkAlertBanner(concurrentDisputes) {
     let html = '';
     if (alerts.length === 1) {
         const a = alerts[0];
-        html = `<span><strong>Active Dispute Notice:</strong> <strong>${escapeHtml(a.resident_name)}</strong> (${escapeHtml(a.current_role)}) is currently an active party in <a href="${escapeHtml(a.view_url)}" style="color: #92400e; font-weight: 700; text-decoration: underline;">Case #${escapeHtml(a.concurrent_display_number)}</a> (${escapeHtml(a.concurrent_status)}).</span>`;
+        const concurrentNum = String(a.concurrent_display_number || '').replace(/^#+/, '');
+        html = `<span><strong>Active Dispute Notice:</strong> <strong>${escapeHtml(a.resident_name)}</strong> (${escapeHtml(a.current_role)}) is currently an active party in <a href="${escapeHtml(a.view_url)}" style="color: #92400e; font-weight: 700; text-decoration: underline;">Case #${escapeHtml(concurrentNum)}</a> (${escapeHtml(a.concurrent_status)}).</span>`;
     } else {
         const uniqueParties = [...new Set(alerts.map(a => a.resident_name).filter(Boolean))];
         const partyNames = uniqueParties.join(', ');
@@ -1912,7 +1914,7 @@ function renderCaseWorkspace(workspace, complaint) {
     }
 
     // 4. Pangkat Conciliation State
-    renderConciliationCard(stages, stageCaseId, complaint);
+    renderConciliationCard(stages, stageCaseId, complaint, workspace);
 
     // 5. Hearings & Deadlines Schedule
     const hearingsContainer = document.getElementById('cwHearingsContainer');
@@ -2438,7 +2440,7 @@ function renderOfficialKpForms(workspace, complaint) {
 
         const isSummonOrKp9 = doc.template_name?.includes('KP Form 9') || doc.template_name?.includes('Summon');
         const caseId = activeComplaint?.case_id || workspace?.case?.case_id || 0;
-        const caseNumber = activeComplaint?.complaint_number || workspace?.case?.case_number || '';
+        const caseNumber = String(workspace?.case?.case_number || activeComplaint?.case_number || activeComplaint?.complaint_number || '').replace(/^#+/, '');
         const docId = Number(doc.document_id);
         const tplNameEscaped = String(doc.template_name || 'KP Form').replace(/'/g, "\\'");
 
@@ -3735,7 +3737,61 @@ function renderMediationCard(stages, caseId, complaint, workspace) {
     loadHearingSessions('Mediation');
 }
 
-function renderConciliationCard(stages, caseId, complaint) {
+function renderConciliationCard(stages, caseId, complaint, workspace = null) {
+    const con = stages?.conciliation || {};
+    const med = stages?.mediation || {};
+    const pangkat = con?.pangkat_assignment || {};
+    const bar = document.getElementById('concilPangkatPanelBar');
+    const constituteBtn = document.getElementById('btnConstitutePangkatTab');
+    const isLocked = Boolean(con.is_locked);
+    const isConstituted = Boolean(pangkat.is_constituted || pangkat.chairman_name);
+    const canRefer = Boolean(med?.documents_and_actions?.can_proceed_to_pangkat);
+    const isReadOnlyOutcome = Boolean(window.__agapCaseOutcomeLocked);
+
+    if (constituteBtn) {
+        if (isReadOnlyOutcome || isConstituted) {
+            constituteBtn.style.display = 'none';
+        } else if (canRefer || !isLocked) {
+            constituteBtn.style.display = 'inline-flex';
+            constituteBtn.textContent = 'Constitute / Assign Pangkat';
+        } else {
+            constituteBtn.style.display = 'none';
+        }
+    }
+
+    if (bar) {
+        if (!caseId) {
+            bar.style.display = 'none';
+        } else if (isConstituted) {
+            const chairName = pangkat.chairperson?.member_name || pangkat.chairman_name || 'Assigned';
+            const secName = pangkat.secretary?.member_name || pangkat.secretary_name || 'Assigned';
+            const memName = pangkat.member?.member_name || pangkat.member_name || 'Assigned';
+            bar.style.display = 'flex';
+            bar.style.cssText = 'margin: 14px 20px 0; padding: 12px 14px; border-radius: 8px; border: 1px solid #bbf7d0; background: #f0fdf4; font-size: 0.82rem; color: #14532d; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;';
+            bar.innerHTML = `
+                <div>
+                    <strong style="display:block; margin-bottom:3px;">Pangkat ng Tagapagkasundo Constituted</strong>
+                    <span>Chairman: <strong>${escapeHtml(chairName)}</strong> &bull; Secretary: <strong>${escapeHtml(secName)}</strong> &bull; Member: <strong>${escapeHtml(memName)}</strong></span>
+                </div>
+                <button type="button" class="btn-secondary" onclick="openTriPanelPangkatModal(${Number(caseId)})" style="font-size:0.76rem; padding:5px 10px;">
+                    Preview KP Form 10 / 11 / 12
+                </button>
+            `;
+        } else if (canRefer || !isLocked) {
+            bar.style.display = 'flex';
+            bar.style.cssText = 'margin: 14px 20px 0; padding: 12px 14px; border-radius: 8px; border: 1px solid #fde68a; background: #fffbeb; font-size: 0.82rem; color: #92400e; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;';
+            bar.innerHTML = `
+                <div>
+                    <strong>Pangkat Panel Pending Constitution (KP Form 10 / 11):</strong>
+                    Assign 3 active Lupon Members (Chairman, Secretary, Member) to formally convene Pangkat Conciliation.
+                </div>
+                ${!isReadOnlyOutcome ? `<button type="button" class="btn-create" onclick="openEmbeddedReferPangkatModal()" style="font-size:0.78rem; padding:5px 12px;">Constitute 3-Member Pangkat &rarr;</button>` : ''}
+            `;
+        } else {
+            bar.style.display = 'none';
+        }
+    }
+
     loadHearingSessions('Conciliation');
 }
 
@@ -4045,7 +4101,9 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                             const toneClass = ['served', 'unserved', 'assigned', 'pending'].includes(sumTone) ? `is-${sumTone}` : 'is-pending';
                             const serverLine = sum.server_name
                                 ? `<div style="font-size: 0.74rem; color: #334155; margin-top: 4px;">Summons Server: <strong>${escapeHtml(sum.server_name)}</strong></div>`
-                                : `<div style="font-size: 0.74rem; color: #64748b; margin-top: 4px;">Summons Server: <strong>Awaiting assignment</strong></div>`;
+                                : (sum.is_prior_notice || sumTone === 'served'
+                                    ? `<div style="font-size: 0.74rem; color: #166534; margin-top: 4px;">Notice Basis: <strong>Served in 1st Mediation (RA 7160)</strong></div>`
+                                    : `<div style="font-size: 0.74rem; color: #64748b; margin-top: 4px;">Summons Server: <strong>Awaiting assignment</strong></div>`);
                             const timeRaw = sum.served_at || sum.attempted_at || null;
                             const timeLine = timeRaw
                                 ? `<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">${sumTone === 'served' ? 'Delivered' : 'Updated'}: <strong>${escapeHtml(formatDateTimeReadable(timeRaw))}</strong></div>`
@@ -4676,6 +4734,9 @@ function renderTimeSlotsPillGrid(gridElId, timeInputId, scheduledItems = [], hea
         if (h >= 0) bookedByHour[h] = s;
     });
 
+    const selectedDayMeta = selectedDate ? (window.currentWsWindowMeta?.daily_slots?.[selectedDate] || window.currentSummonWindowMeta?.daily_slots?.[selectedDate] || null) : null;
+    const isDateClosedHoliday = Boolean(selectedDayMeta && (selectedDayMeta.is_non_working_day || selectedDayMeta.max <= 0));
+
     gridEl.innerHTML = dynamicSlots.map(slot => {
         const slotStart = slot.mins;
         const slotEnd = slotStart + slotDur;
@@ -4694,7 +4755,11 @@ function renderTimeSlotsPillGrid(gridElId, timeInputId, scheduledItems = [], hea
         let statusTag = 'Available';
         let disabledAttr = '';
 
-        if (isRestrictedAfternoon) {
+        if (isDateClosedHoliday) {
+            btnStyle = 'border: 1px dashed #cbd5e1; background: #f8fafc; color: #94a3b8; cursor: not-allowed; opacity: 0.65;';
+            statusTag = selectedDayMeta.is_non_working_day ? 'Holiday' : 'Closed';
+            disabledAttr = 'disabled';
+        } else if (isRestrictedAfternoon) {
             btnStyle = 'border: 1px dashed #cbd5e1; background: #f8fafc; color: #94a3b8; cursor: not-allowed; opacity: 0.65;';
             statusTag = 'Mediation Only';
             disabledAttr = 'disabled';
@@ -4704,7 +4769,7 @@ function renderTimeSlotsPillGrid(gridElId, timeInputId, scheduledItems = [], hea
             disabledAttr = 'disabled';
         }
 
-        if (isSelected && !isRestrictedAfternoon && !bookedItem) {
+        if (isSelected && !isDateClosedHoliday && !isRestrictedAfternoon && !bookedItem) {
             btnStyle = 'border: 2px solid #2563eb; background: #eff6ff; color: #1e40af; font-weight: 700; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); cursor: pointer;';
             statusTag = bookedItem ? 'Selected (Booked)' : '✓ Selected';
         }
@@ -4955,7 +5020,7 @@ async function submitEmbeddedRecordOutcome(e) {
                 if (typeof unlockOutcomesTab === 'function') unlockOutcomesTab(Number(caseId));
                 if (typeof switchCaseTab === 'function') switchCaseTab('tab-arbitration');
                 setTimeout(() => {
-                    openKpFormModal(Number(caseId), 'KP Form 16');
+                    openEditSettlementTermsModal();
                 }, 400);
             } else if (outcomeVal === 'Repudiated') {
                 setTimeout(() => {
@@ -4963,6 +5028,14 @@ async function submitEmbeddedRecordOutcome(e) {
                 }, 400);
             }
         } else {
+            if (outcomeVal === 'Settled' && String(json.message || '').includes('Signed and Punong Barangay-attested')) {
+                closeEmbeddedRecordOutcomeModal();
+                showToast?.('Complete the settlement terms and attestation signatures (KP Form 16) to finalize Settled status.', 'info');
+                if (typeof unlockOutcomesTab === 'function') unlockOutcomesTab(Number(caseId));
+                if (typeof switchCaseTab === 'function') switchCaseTab('tab-arbitration');
+                setTimeout(() => openEditSettlementTermsModal(), 250);
+                return;
+            }
             if (typeof showToast === 'function') {
                 showToast(json.message || 'Unable to record stage outcome.', 'error');
             } else {
@@ -5310,7 +5383,13 @@ function renderWorkspaceVisualDatePicker(windowMeta, selectedDate) {
     if (noticeEl) {
         if (selectedDate && windowMeta.daily_slots && windowMeta.daily_slots[selectedDate]) {
             const selectedDayData = windowMeta.daily_slots[selectedDate];
-            if (selectedDayData.is_fully_booked || selectedDayData.available <= 0) {
+            if (selectedDayData.is_non_working_day) {
+                noticeEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">Official non-working holiday — scheduling is closed for this date.</span>';
+            } else if (selectedDayData.is_weekend && Number(selectedDayData.max || 0) <= 0) {
+                noticeEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">Weekend — scheduling is closed for this date.</span>';
+            } else if (Number(selectedDayData.max || 0) <= 0) {
+                noticeEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">Not a designated hearing day — 0 session slots configured.</span>';
+            } else if (selectedDayData.is_fully_booked || selectedDayData.available <= 0) {
                 noticeEl.innerHTML = `<span style="color: #dc2626; font-weight: 600;">Selected date is fully booked (${selectedDayData.max} of ${selectedDayData.max} configured sessions).</span>`;
             } else {
                 noticeEl.innerHTML = `<span style="color: #1e40af; font-weight: 600;">Date selected (${esc(selectedDate)}): ${selectedDayData.available} slot${selectedDayData.available === 1 ? '' : 's'} remaining.</span>`;
@@ -5435,8 +5514,26 @@ async function checkWorkspaceScheduleConflict() {
         }
 
         const bookedCount = result.total_booked ?? (result.scheduled_mediations ? result.scheduled_mediations.length : 0);
-        const maxSlots = result.max_slots || 8;
+        const maxSlots = Number(result.max_slots ?? 8);
 
+        if (result.is_non_working_day) {
+            if (conflictAlert) {
+                conflictAlert.textContent = 'Official Non-Working Holiday: Scheduling is closed on this date. Please select another working day.';
+                conflictAlert.style.display = 'block';
+            }
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+        }
+        if (maxSlots <= 0) {
+            if (conflictAlert) {
+                conflictAlert.textContent = result.is_weekend
+                    ? 'Weekend Closed: Hearings cannot be scheduled on this weekend date.'
+                    : 'Unavailable Date: No session slots are configured for this date.';
+                conflictAlert.style.display = 'block';
+            }
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+        }
         if (result.is_fully_booked || bookedCount >= maxSlots) {
             if (conflictAlert) {
                 conflictAlert.textContent = `Date Fully Booked: All ${maxSlots} daily mediation slots on this date are occupied. Please select another date.`;
@@ -6293,7 +6390,11 @@ function renderSummonVisualDatePicker(windowMeta, selectedDate) {
         if (selectedDate) {
             const selectedDayData = windowMeta.daily_slots[selectedDate];
             if (selectedDayData) {
-                if (selectedDayData.is_fully_booked) {
+                if (selectedDayData.is_non_working_day) {
+                    noticeEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">Official non-working holiday — scheduling closed.</span>';
+                } else if (Number(selectedDayData.max || 0) <= 0) {
+                    noticeEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">No session slots configured for this date.</span>';
+                } else if (selectedDayData.is_fully_booked) {
                     noticeEl.innerHTML = `<span style="color: #dc2626; font-weight: 600;">Selected date is fully booked (${selectedDayData.max} of ${selectedDayData.max} configured sessions).</span>`;
                 } else {
                     noticeEl.innerHTML = `<span style="color: #15803d; font-weight: 600;">Date selected: ${selectedDayData.available} slots remaining.</span>`;
@@ -8554,7 +8655,8 @@ function openKpDocumentPreviewModal(documentId, templateName, caseNumber, caseId
         heading.textContent = `${tName} Preview`;
     }
     if (sub && caseNumber) {
-        sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${caseNumber}`;
+        const cleanNum = String(caseNumber).replace(/^#+/, '');
+        sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${cleanNum}`;
     }
 
     // Use kp-form.php: checks physical file first; if missing, dynamically renders clean, printable HTML
@@ -8855,8 +8957,9 @@ function renderCaseSummary(data) {
     // Title & Header
     const isPaanyayaCase = data.status === 'Pre-Docketed (Paanyaya)' || (!caseItem.case_id && !data.case_id);
     const formatDocketDisplay = (num, id, dt) => {
-        if (num && String(num).startsWith('P-')) return String(num);
-        if (num && !String(num).startsWith('CMP-')) return String(num);
+        const cleanNum = num ? String(num).trim().replace(/^#+/, '') : '';
+        if (cleanNum && cleanNum.startsWith('P-')) return cleanNum;
+        if (cleanNum && !cleanNum.startsWith('CMP-')) return cleanNum;
         const d = dt ? new Date(dt) : new Date();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
         const ss = String(id || 1).padStart(2, '0');
@@ -11042,7 +11145,10 @@ function openKpFormModal(caseId, formCode, hearingId = null, complaintId = null)
 
     if (heading) heading.textContent = `${formCode} Preview`;
     if (sub) {
-        if (activeCaseId && String(activeCaseId) !== String(activeComplaintId)) {
+        const displayCaseNum = String(ws.case?.case_number || cData.case_number || cData.complaint?.case_number || '').replace(/^#+/, '');
+        if (displayCaseNum) {
+            sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${displayCaseNum}`;
+        } else if (activeCaseId && String(activeCaseId) !== String(activeComplaintId)) {
             sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Case #${activeCaseId}`;
         } else if (cData.complaint_number || cData.complaint?.complaint_number) {
             sub.textContent = `Barangay Tumana Lupong Tagapamayapa · Complaint #${cData.complaint_number || cData.complaint?.complaint_number}`;
@@ -11591,10 +11697,39 @@ async function recoverComplaintCfaPdf(cfaId, btn) {
 }
 window.recoverComplaintCfaPdf = recoverComplaintCfaPdf;
 
-function openEditSettlementTermsModal() {
+function syncEditSettlementAttestationButton() {
+    const btn = document.getElementById('btnSubmitEditSettlement') || document.getElementById('btnSaveSettlementTerms');
+    if (!btn) return;
+    const comp = document.getElementById('editSettleCompSigned')?.checked;
+    const resp = document.getElementById('editSettleRespSigned')?.checked;
+    const pb = document.getElementById('editSettlePbAttested')?.checked;
+    btn.textContent = (comp && resp && pb)
+        ? 'Save Signed & Attested Settlement (KP Form 16)'
+        : 'Save Changes & Refresh Preview';
+}
+window.syncEditSettlementAttestationButton = syncEditSettlementAttestationButton;
+
+function getDraftSettlementTermsFallback(hearingId = null) {
+    const allSessions = [
+        ...(window.embeddedHearingsState?.conciliation_sessions || []),
+        ...(window.embeddedHearingsState?.mediation_sessions || []),
+    ];
+    if (hearingId) {
+        const matched = allSessions.find(s => Number(s.hearing_id) === Number(hearingId));
+        const text = (matched?.agreements_action_items || matched?.settlement_discussion_notes || '').trim();
+        if (text) return text;
+    }
+    const settledFirst = allSessions
+        .slice()
+        .reverse()
+        .find(s => (s.agreements_action_items || s.settlement_discussion_notes || '').trim() !== '');
+    return (settledFirst?.agreements_action_items || settledFirst?.settlement_discussion_notes || '').trim();
+}
+
+function openEditSettlementTermsModal(hearingId = null) {
     const data = window.complaintData || {};
     const ws = window.__agapComplaintWorkspace || data.case_workspace || {};
-    const settlement = ws.settlement || {};
+    const settlement = ws.settlement || data.settlement || {};
     const modal = document.getElementById('modalEditSettlementTerms');
     if (!modal) return;
 
@@ -11612,7 +11747,13 @@ function openEditSettlementTermsModal() {
 
     const termsInput = document.getElementById('editSettleTermsText') || document.getElementById('editSettlementTermsText');
     if (termsInput) {
-        termsInput.value = settlement.agreement_details || settlement.terms_of_settlement || '';
+        const savedTerms = (settlement.agreement_details || settlement.terms_of_settlement || '').trim();
+        termsInput.value = savedTerms || getDraftSettlementTermsFallback(hearingId);
+    }
+
+    const obligationInput = document.getElementById('editSettleObligationType');
+    if (obligationInput && settlement.obligation_type) {
+        obligationInput.value = settlement.obligation_type;
     }
 
     const amountInput = document.getElementById('editSettleAmount');
@@ -11625,6 +11766,19 @@ function openEditSettlementTermsModal() {
         respInput.value = settlement.responsible_party;
     }
 
+    const setChk = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(Number(val));
+    };
+    setChk('editSettleTermsRead', settlement.settlement_id ? settlement.terms_read_to_parties : 1);
+    setChk('editSettleCompSigned', settlement.complainant_signed);
+    setChk('editSettleRespSigned', settlement.respondent_signed);
+    setChk('editSettlePbAttested', settlement.pb_attested);
+    setChk('editSettleSealed', settlement.barangay_sealed);
+    setChk('editSettleOriginalFiled', settlement.original_in_case_folder);
+    setChk('editSettleCopiesIssued', settlement.certified_copies_issued);
+    syncEditSettlementAttestationButton();
+
     const iframe = document.getElementById('liveSplitKp16Iframe');
     if (iframe && caseId) {
         iframe.src = `../../../backend/api/documents/kp-form.php?case_id=${encodeURIComponent(caseId)}&form_code=KP+Form+16&preview=1&bare=1&_t=${Date.now()}`;
@@ -11633,6 +11787,7 @@ function openEditSettlementTermsModal() {
     modal.style.display = 'flex';
 }
 window.openEditSettlementTermsModal = openEditSettlementTermsModal;
+window.openInlineSettlementModal = openEditSettlementTermsModal;
 
 function closeEditSettlementTermsModal() {
     const modal = document.getElementById('modalEditSettlementTerms');
@@ -11655,8 +11810,11 @@ async function handleEditSettlementSubmit(e) {
     const settlementId = document.getElementById('editSettleId')?.value || document.getElementById('editSettlementId')?.value;
     const settlementDate = document.getElementById('editSettleDate')?.value || document.getElementById('editSettlementDate')?.value;
     const terms = (document.getElementById('editSettleTermsText')?.value || document.getElementById('editSettlementTermsText')?.value || '').trim();
+    const obligationType = document.getElementById('editSettleObligationType')?.value || 'Specific Performance';
     const amount = document.getElementById('editSettleAmount')?.value;
     const responsible = document.getElementById('editSettleResponsible')?.value;
+
+    const isChk = (id) => document.getElementById(id)?.checked ? 1 : 0;
 
     if (!terms) {
         alert('Please fill out the settlement terms.');
@@ -11668,8 +11826,17 @@ async function handleEditSettlementSubmit(e) {
         const payload = {
             case_id: Number(caseId),
             settlement_date: settlementDate,
+            obligation_type: obligationType,
+            award_type: 'Amicable Settlement',
             agreement_details: terms,
-            terms_of_settlement: terms
+            terms_of_settlement: terms,
+            terms_read_to_parties: isChk('editSettleTermsRead'),
+            complainant_signed: isChk('editSettleCompSigned'),
+            respondent_signed: isChk('editSettleRespSigned'),
+            pb_attested: isChk('editSettlePbAttested'),
+            barangay_sealed: isChk('editSettleSealed'),
+            original_in_case_folder: isChk('editSettleOriginalFiled'),
+            certified_copies_issued: isChk('editSettleCopiesIssued'),
         };
         if (settlementId) {
             payload.settlement_id = Number(settlementId);
@@ -11689,16 +11856,38 @@ async function handleEditSettlementSubmit(e) {
         const json = await res.json();
         if (json.success) {
             closeEditSettlementTermsModal();
-            const msg = json.message || 'Settlement agreement terms updated successfully!';
+            const isAttested = Boolean(payload.complainant_signed && payload.respondent_signed && payload.pb_attested);
+            const msg = json.message || (isAttested
+                ? 'Signed & Attested Amicable Settlement (KP Form 16) saved! Case closed as Settled.'
+                : 'Settlement agreement terms saved successfully!');
             if (typeof showToast === 'function') {
                 showToast(msg, 'success');
             } else {
                 alert(msg);
             }
 
+            if (window.__agapComplaintWorkspace) {
+                window.__agapComplaintWorkspace.settlement = Object.assign(
+                    {},
+                    window.__agapComplaintWorkspace.settlement || {},
+                    payload,
+                    {
+                        settlement_id: json.settlement_id || settlementId || window.__agapComplaintWorkspace.settlement?.settlement_id,
+                        settlement_status: isAttested ? 'Signed and Attested' : 'Draft',
+                    }
+                );
+            }
+
             const currentComplaintId = data.complaint_id || (new URLSearchParams(window.location.search)).get('id');
             if (currentComplaintId && typeof loadComplaintDetails === 'function') {
                 await loadComplaintDetails(currentComplaintId);
+            }
+
+            if (typeof unlockOutcomesTab === 'function') {
+                unlockOutcomesTab(Number(caseId));
+            }
+            if (isAttested && typeof switchCaseTab === 'function') {
+                switchCaseTab('tab-arbitration');
             }
 
             // Immediately refresh the KP Form 16 preview iframe
@@ -12889,7 +13078,7 @@ function buildDefaultFilipinoBody1(dateStr, timeStr, venueStr, compNameStr, sala
     const niNina = comp.includes('/') || comp.includes(',') ? 'nina' : 'ni';
     const pronoun = comp.includes('/') || comp.includes(',') ? 'sila' : 'siya';
     const v = (venueStr || 'Tanggapan ng Barangay Tumana').trim();
-    return `Kayo po ay malugod na inaanyayahan sa ${v}, sa ika ${dayNum} ng ${monthName}, ${yearNum} araw ng ${dayName} sa ganap na ${timeFormatted} upang pagusapan at mabigyang linaw ukol sa inihaing alintana o usapin ${niNina} ${comp}. Dahil ayon sa kanila {${salaysayClean}} Kung kaya't ${pronoun} ay dumulog sa Barangay upang kayo ay Paanyayahan.`;
+    return `Kayo po ay malugod na inaanyayahan sa ${v}, sa ika ${dayNum} ng ${monthName}, ${yearNum} araw ng ${dayName} sa ganap na ${timeFormatted} upang pagusapan at mabigyang linaw ukol sa inihaing alintana o usapin ${niNina} ${comp}. Dahil ayon sa kanila ${salaysayClean} Kung kaya't ${pronoun} ay dumulog sa Barangay upang kayo ay Paanyayahan.`;
 }
 
 function collectPaanyayaModalPayload(actionName) {

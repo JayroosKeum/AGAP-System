@@ -368,7 +368,8 @@ class ComplaintController
 
             $this->conn->commit();
 
-            $message = "Formal complaint filed and docketed as Case #{$caseNumber}. Ready for Mediation (Stage 1).";
+            $cleanCaseNumber = ltrim((string) $caseNumber, '#');
+            $message = "Formal complaint filed and docketed as Case #{$cleanCaseNumber}. Ready for Mediation (Stage 1).";
             $medDate = trim((string) ($data['mediation_date'] ?? ''));
             $medTime = trim((string) ($data['mediation_time'] ?? ''));
             if ($medDate !== '' && $medTime !== '') {

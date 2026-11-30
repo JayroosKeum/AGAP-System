@@ -992,9 +992,16 @@
             } else if (outcomeVal === 'Settled' && typeof window.openKpFormModal === 'function') {
                 notify('Nai-save ang katitikan! Binubuksan ang KP Form 16.', 'success');
                 window.openKpFormModal(state.caseId, 'KP Form 16', state.hearingId, state.complaintId);
-            } else if (outcomeVal === 'Elevate to Pangkat' && typeof window.openKpFormModal === 'function') {
-                notify('Nai-save ang katitikan! Binubuksan ang KP Form 10.', 'success');
-                window.openKpFormModal(state.caseId, 'KP Form 10', state.hearingId, state.complaintId);
+            } else if (outcomeVal === 'Elevate to Pangkat') {
+                const alreadyReferred = state.stageData?.case?.case_status === 'Conciliation'
+                    || state.stageData?.stages?.conciliation?.pangkat_assignment?.is_constituted;
+                if (!alreadyReferred && typeof window.openEmbeddedReferPangkatModal === 'function') {
+                    notify('Nai-save ang katitikan! Piliin ang 3-member Pangkat ng Tagapagkasundo para sa Conciliation.', 'success', 'Constitute Pangkat');
+                    window.openEmbeddedReferPangkatModal();
+                } else if (typeof window.openKpFormModal === 'function') {
+                    notify('Nai-save ang katitikan! Binubuksan ang KP Form 10.', 'success');
+                    window.openKpFormModal(state.caseId, 'KP Form 10', state.hearingId, state.complaintId);
+                }
             } else if (outcomeVal === 'Pending CFA' && typeof window.openKpFormModal === 'function') {
                 notify('Nai-save ang katitikan! Binubuksan ang KP Form 20 (CFA).', 'success');
                 window.openKpFormModal(state.caseId, 'KP Form 20', state.hearingId, state.complaintId);

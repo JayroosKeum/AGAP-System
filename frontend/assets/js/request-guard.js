@@ -190,8 +190,8 @@
     // Capture phase: always inject fresh CSRF token on same-origin POST forms
     document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || String(form.method || 'GET').toUpperCase() !== 'POST') return;
-        const action = new URL(form.action || window.location.href, window.location.href);
+        if (!(form instanceof HTMLFormElement) || String(form.getAttribute('method') || 'GET').toUpperCase() !== 'POST') return;
+        const action = new URL(form.getAttribute('action') || window.location.href, window.location.href);
         if (action.origin !== window.location.origin) return;
         const activeToken = window.agapCsrfToken || document.querySelector('meta[name="agap-csrf-token"]')?.content || token;
         const existing = form.querySelector('input[name="csrf_token"]');
