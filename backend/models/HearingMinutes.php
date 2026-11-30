@@ -94,6 +94,16 @@ class HearingMinutes
             && ($source['queue_status'] ?? '') !== 'Concluded') {
             return ['success' => false, 'message' => 'Conclude the current hearing before booking its next session.'];
         }
+        if ($targetType === 'Mediation') {
+            require_once __DIR__ . '/../services/SummonDeliveryService.php';
+            $svcCheck = (new SummonDeliveryService($this->conn))->checkServiceStatus($hearingId);
+            if (empty($svcCheck['allowed'])) {
+                return [
+                    'success' => false,
+                    'message' => 'Cannot schedule the next Mediation session until the summons for the current session is marked as delivered (Served). ' . ($svcCheck['message'] ?? '')
+                ];
+            }
+        }
 
         $nextDateTime = $nextDate . ' ' . (strlen($nextTime) === 5 ? $nextTime . ':00' : $nextTime);
         if (strtotime($nextDateTime) === false || strtotime($nextDateTime) <= strtotime((string) $source['hearing_date'])) {

@@ -40,6 +40,9 @@ $requiredPaths = [
     'frontend/assets/js/docket-drag-schedule.js',
     'frontend/assets/js/dashboard.js',
     'frontend/assets/js/clerk-dashboard.js',
+    'frontend/assets/js/admin-dashboard-light.js',
+    'frontend/assets/css/admin-dashboard-light.css',
+    'frontend/layouts/admin-dashboard-overview.php',
     'frontend/assets/images/tumana_logo.jpg',
     'frontend/assets/images/marikina_logo.jpg',
     'database/schema.sql',
@@ -50,6 +53,7 @@ $requiredPaths = [
     'database/migrations/20261126_002_closure_hardening.sql',
     'database/migrations/20261126_003_closure_notice_delivery.sql',
     'database/migrations/20261126_004_encrypt_names.sql',
+    'database/migrations/20261130_001_encrypt_workflow_snapshots.sql',
 ];
 
 $missing = [];

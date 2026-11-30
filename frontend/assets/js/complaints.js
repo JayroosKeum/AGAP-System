@@ -52,7 +52,26 @@ const formatDateReadable = (dateStr) => {
     }
 };
 
+function toggleWorkflowStepper(forceHidden = null) {
+    const wrap = document.getElementById('cdStageStepperWrap');
+    const btn = document.getElementById('cdWorkflowToggleBtn');
+    if (!wrap || !btn) return;
+    const currentlyHidden = wrap.style.display === 'none';
+    const nextHidden = forceHidden !== null ? Boolean(forceHidden) : !currentlyHidden;
+    wrap.style.display = nextHidden ? 'none' : '';
+    btn.setAttribute('aria-expanded', nextHidden ? 'false' : 'true');
+    btn.textContent = nextHidden ? 'Show Workflow' : 'Hide Workflow';
+    try { localStorage.setItem('agap_cd_workflow_hidden', nextHidden ? '1' : '0'); } catch (_) {}
+}
+window.toggleWorkflowStepper = toggleWorkflowStepper;
+
 document.addEventListener('DOMContentLoaded', () => {
+
+    try {
+        if (localStorage.getItem('agap_cd_workflow_hidden') === '1') {
+            toggleWorkflowStepper(true);
+        }
+    } catch (_) {}
 
     // Handle complaint details page
     if (document.getElementById('complaintNumber')) {
@@ -680,6 +699,37 @@ async function uploadDroppedFiles(files) {
     }
 }
 
+function handleComplaintSessionExpired(status) {
+    if (status !== 401 && status !== 419) return false;
+    if (window.__agapSessionRedirecting) return true;
+    window.__agapSessionRedirecting = true;
+    window.agapDataSync?.stop?.();
+    const isResidentPortal = document.documentElement.dataset.residentPortal === '1'
+        || document.querySelector('meta[name="agap-role-name"]')?.content === 'Resident';
+    const loginPath = isResidentPortal ? '../resident/login.php?error=session_expired' : '../auth/login.php?error=session_expired';
+    window.agapNotify?.('Your session has timed out. Please sign in again.', 'warning', 'Session Timed Out');
+    setTimeout(() => { window.location.assign(loginPath); }, 800);
+    return true;
+}
+
+function recoverComplaintDetailLoaders(errorMsg) {
+    const safeMsg = escapeHtml(errorMsg || 'Unable to load case details. Please reload the page.');
+    const headline = document.getElementById('cdPartiesHeadline');
+    if (headline && /loading/i.test(headline.textContent || '')) {
+        headline.textContent = 'Unable to load complaint';
+    }
+    const stepper = document.getElementById('caseProgressStepper');
+    if (stepper && /loading/i.test(stepper.textContent || '')) {
+        stepper.innerHTML = `<div style="padding:10px 14px; color:#b91c1c; font-size:0.84rem;">${safeMsg}</div>`;
+    }
+    ['complaintNarrative', 'partiesListContainer', 'kpFormsListContainer', 'mediationSessionsListContainer', 'conciliationSessionsListContainer'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && /loading/i.test(el.textContent || '')) {
+            el.innerHTML = `<div style="padding:12px 14px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px; color:#991b1b; font-size:0.84rem;">${safeMsg} <button type="button" class="btn-secondary" onclick="loadComplaintDetails()" style="margin-left:8px; font-size:0.78rem; padding:3px 10px;">Retry</button></div>`;
+        }
+    });
+}
+
 async function loadComplaintDetails() {
     // Get complaint ID from URL
     const params = new URLSearchParams(window.location.search);
@@ -693,10 +743,20 @@ async function loadComplaintDetails() {
             signal: tracker?.signal
         });
         if (tracker && !tracker.isLatest()) return;
-        const data = await response.json();
+        if (handleComplaintSessionExpired(response.status)) {
+            recoverComplaintDetailLoaders('Your session has timed out. Redirecting to sign in...');
+            return;
+        }
+        const data = await response.json().catch(() => null);
         if (tracker && !tracker.isLatest()) return;
-        if (!data) {
-            window.location.href = 'complaint-list.php';
+        if (!response.ok || !data || data.success === false) {
+            if (response.status === 404) {
+                window.location.href = 'complaint-list.php';
+                return;
+            }
+            const errMsg = data?.message || 'Unable to load complaint details.';
+            recoverComplaintDetailLoaders(errMsg);
+            window.agapNotify?.(errMsg, 'error', 'Load Error');
             return;
         }
 
@@ -1201,7 +1261,9 @@ async function loadComplaintDetails() {
         // Render Comprehensive Case Summary Dossier
         renderCaseSummary(data);
     } catch (err) {
+        if (window.agapConnectivity?.isCancellation?.(err) || err?.name === 'AbortError') return;
         console.error('Error loading complaint details:', err);
+        recoverComplaintDetailLoaders(err?.message || 'Unable to load case details.');
     }
 
     // Load residents only if party select exists
@@ -2151,6 +2213,17 @@ function renderOfficialKpForms(workspace, complaint) {
                         <span>PDF</span>
                     </a>
                 </div>
+                ${(() => {
+                    const versions = Array.isArray(window.__agapPaanyayaVersions?.[1]) ? window.__agapPaanyayaVersions[1] : [];
+                    if (window.__agapLuponReadOnly && versions.length === 0) return '';
+                    const items = versions.map((version, index) => {
+                        const versionNumber = versions.length - index;
+                        const appointment = version.appointment_at ? formatDateReadable(version.appointment_at) : 'Schedule not recorded';
+                        const url = `../../../backend/api/paanyaya/preparation.php?complaint_id=${encodeURIComponent(complaintId)}&invitation_number=1&version=${encodeURIComponent(version.document_version || '')}`;
+                        return `<div class="kp-version-row"><span><strong>Version ${versionNumber}</strong> · Scheduled: ${escapeHtml(appointment)}${version.venue ? ` · ${escapeHtml(version.venue)}` : ''} · Archived before a later reschedule</span><a class="btn-small-link" href="${url}" target="_blank" rel="noopener">View v${versionNumber}</a></div>`;
+                    }).join('');
+                    return `<details class="kp-version-accordion"><summary>Edit / Reschedule Paanyaya Letter (Keeps Previous Versions)</summary>${versions.length ? `<div class="kp-version-history"><span class="kp-version-heading">Previous Paanyaya Versions (${versions.length})</span>${items}</div>` : '<div class="kp-version-empty">Previous versions will appear here after the invitation is rescheduled.</div>'}</details>`;
+                })()}
             </div>
         `;
     }
@@ -3649,8 +3722,12 @@ async function loadHearingSessions(stageType = 'Mediation') {
 
     try {
         const res = await fetch(`../../../backend/api/stages/details.php?case_id=${encodeURIComponent(caseId)}&_t=${Date.now()}`, { cache: 'no-store' });
-        const json = await res.json();
-        if (!json.success || !json.data) {
+        if (handleComplaintSessionExpired(res.status)) {
+            container.innerHTML = '<div style="padding: 16px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; color: #92400e; font-size: 0.85rem;">Session timed out. Redirecting to sign in...</div>';
+            return;
+        }
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success || !json.data) {
             throw new Error(json.message || 'Unable to load hearing session details.');
         }
 
@@ -4306,6 +4383,18 @@ function openEmbeddedScheduleModal(stageType = 'Mediation', hearingId = null) {
                 const msg = 'Save the 1st Mediation minutes before scheduling the 2nd Mediation session.';
                 if (typeof showToast === 'function') showToast(msg, 'error');
                 else if (window.agapNotify) window.agapNotify(msg, 'warning', 'Minutes Required');
+                else alert(msg);
+                return;
+            }
+            const isSummonsDelivered = Boolean(
+                lastSession.attendance_gate
+                    ? lastSession.attendance_gate.allowed
+                    : (lastSession.proof_of_service_status === 'Served')
+            );
+            if (!isSummonsDelivered) {
+                const msg = lastSession.attendance_gate?.message || 'Cannot schedule the next Mediation session until the summons for the 1st Mediation is marked as delivered (Served).';
+                if (typeof showToast === 'function') showToast(msg, 'error');
+                else if (window.agapNotify) window.agapNotify(msg, 'warning', 'Summons Delivery Required');
                 else alert(msg);
                 return;
             }
@@ -5715,6 +5804,12 @@ window.closeAttendanceModal = closeEmbeddedAttendanceModal;
 
 async function submitEmbeddedAttendance(e, hearingId) {
     if (e && e.preventDefault) e.preventDefault();
+
+    const gateCheck = window._lastEmbeddedAttendanceData?.service_gate;
+    if (gateCheck && gateCheck.allowed === false) {
+        window.agapNotify?.(gateCheck.message || 'Summons must be marked as delivered (Served) before recording attendance.', 'warning', 'Summons Return Required');
+        return;
+    }
 
     const saveBtn = document.getElementById('btnSaveAttendance');
     const cancelAttBtn = document.getElementById('btnCancelAttendance') || document.querySelector('#wsAttendanceModal button[onclick*="close"]');

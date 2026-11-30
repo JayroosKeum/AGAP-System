@@ -29,7 +29,7 @@ class ServerDashboardController
         $activePendingWhere = $baseActiveWhere
             . " AND c.deleted_at IS NULL"
             . " AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')"
-            . " AND (h.hearing_id IS NULL OR h.status NOT IN ('Completed', 'Rescheduled', 'Cancelled', 'Office Cancelled'))";
+            . " AND (h.hearing_id IS NULL OR h.status NOT IN ('Rescheduled', 'Cancelled', 'Office Cancelled'))";
 
         // 1. Dispatch Summary KPIs
         // a. Pending Delivery (All active pending deliveries)
@@ -39,7 +39,7 @@ class ServerDashboardController
             JOIN cases c ON c.case_id = sd.case_id
             LEFT JOIN hearings h ON h.hearing_id = sd.hearing_id
             WHERE $activePendingWhere
-              AND sd.delivery_status = 'Pending'
+              AND sd.delivery_status IN ('Pending', 'For Service')
         ");
         $pendingDelivery = (int) $pendingStmt->fetchColumn();
 
@@ -102,7 +102,7 @@ class ServerDashboardController
             // No status constraint
         } else {
             // Default: Pending deliveries
-            $where = [$activePendingWhere, "(sd.delivery_status = 'Pending')"];
+            $where = [$activePendingWhere, "(sd.delivery_status IN ('Pending', 'For Service'))"];
         }
 
         if ($purokFilter !== 'all' && $purokFilter !== '') {

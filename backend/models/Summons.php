@@ -486,7 +486,8 @@ class Summons
                 ]);
             }
 
-            if ($primaryRespondent) {
+            $respList = !empty($respondents) ? $respondents : ($primaryRespondent ? [$primaryRespondent] : []);
+            if (!empty($respList)) {
                 $respDelivStmt = $this->conn->prepare("
                     INSERT INTO summon_deliveries (hearing_id, case_id, party_type, resident_id, form_type, delivery_status, document_id, recipient_name)
                     VALUES (?, ?, 'Respondent', ?, 'Summon', 'Pending', ?, ?)
@@ -496,13 +497,15 @@ class Summons
                         document_id = COALESCE(VALUES(document_id), document_id),
                         recipient_name = COALESCE(VALUES(recipient_name), recipient_name)
                 ");
-                $respDelivStmt->execute([
-                    $hearingId,
-                    $caseId,
-                    (int) $primaryRespondent['resident_id'],
-                    $documentId,
-                    $primaryRespondent['full_name'] ?? null
-                ]);
+                foreach ($respList as $respRow) {
+                    $respDelivStmt->execute([
+                        $hearingId,
+                        $caseId,
+                        (int) $respRow['resident_id'],
+                        $documentId,
+                        $respRow['full_name'] ?? null
+                    ]);
+                }
             }
 
             // Record in case history
@@ -603,6 +606,34 @@ class Summons
             $document = $this->conn->prepare("INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason) VALUES (?, ?, ?, ?, 'For Service', ?)");
             $document->execute([$row['case_id'], $templateId, $userId, $filePath, 'Re-issued after recorded unjustified non-appearance at hearing #' . $hearingId . '.']);
             $documentId = (int) $this->conn->lastInsertId();
+            $respStmt = $this->conn->prepare("
+                SELECT cp.resident_id, TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name)) AS full_name
+                FROM complaint_parties cp
+                INNER JOIN cases c ON c.complaint_id = cp.complaint_id
+                INNER JOIN residents r ON r.resident_id = cp.resident_id
+                WHERE c.case_id = ? AND cp.party_type = 'Respondent'
+            ");
+            $respStmt->execute([(int) $row['case_id']]);
+            $delivFollowStmt = $this->conn->prepare("
+                INSERT INTO summon_deliveries (
+                    hearing_id, case_id, party_type, resident_id, form_type, attempt_number,
+                    delivery_status, document_id, recipient_name, created_by, remarks
+                ) SELECT ?, ?, 'Respondent', ?, 'Summon', COALESCE(MAX(attempt_number), 0) + 1, 'Pending', ?, ?, ?, ?
+                  FROM summon_deliveries WHERE hearing_id = ? AND party_type = 'Respondent' AND resident_id = ? AND form_type = 'Summon'
+            ");
+            foreach ($respStmt->fetchAll(PDO::FETCH_ASSOC) as $respRow) {
+                $delivFollowStmt->execute([
+                    $hearingId,
+                    (int) $row['case_id'],
+                    (int) $respRow['resident_id'],
+                    $documentId,
+                    $respRow['full_name'] ?? null,
+                    $userId,
+                    "Follow-up summons #{$number} re-issued after unjustified non-appearance.",
+                    $hearingId,
+                    (int) $respRow['resident_id']
+                ]);
+            }
             $resolve = $this->conn->prepare("UPDATE hearing_nonappearances SET resolution = 'Re-summons Issued', resolved_by = ?, resolved_at = NOW() WHERE nonappearance_id = ?");
             $resolve->execute([$userId, $row['nonappearance_id']]);
             $history = $this->conn->prepare('INSERT INTO case_history (case_id, status, remarks, updated_by) VALUES (?, ?, ?, ?)');

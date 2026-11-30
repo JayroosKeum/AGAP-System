@@ -27,7 +27,12 @@ if (!$crypto->isConfigured()) {
     exit(1);
 }
 
-$stats = ['residents' => 0, 'complaint_parties' => 0, 'users' => 0];
+$stats = [
+    'residents' => 0,
+    'complaint_parties' => 0,
+    'users' => 0,
+    'workflow_snapshots' => 0,
+];
 
 // Names are read raw here; normal application statements transparently decode
 // encrypted names and captions only after database access has been authorized.
@@ -137,6 +142,54 @@ foreach ($userRows as $row) {
             (int) $row['user_id'],
         ]);
         $stats['users']++;
+    }
+}
+
+// 4. Denormalized workflow snapshots used by Paanyaya and summons screens.
+$snapshotDefinitions = [
+    'paanyayas' => [
+        'id' => 'paanyaya_id',
+        'fields' => [
+            'complainant_name' => 'name', 'invitee_name' => 'name',
+            'complainant_address' => 'enc', 'complainant_contact_no' => 'enc', 'complainant_email' => 'enc',
+            'invitee_address' => 'enc', 'invitee_contact_no' => 'enc', 'invitee_email' => 'enc',
+        ],
+    ],
+    'paanyaya_stages' => ['id' => 'id', 'fields' => ['invitee_name' => 'name']],
+    'paanyaya_sessions' => ['id' => 'session_id', 'fields' => ['invitee_name' => 'name']],
+    'summon_deliveries' => [
+        'id' => 'delivery_id',
+        'fields' => ['recipient_name' => 'name', 'service_address' => 'enc'],
+    ],
+];
+
+foreach ($snapshotDefinitions as $table => $definition) {
+    $idColumn = $definition['id'];
+    $fields = $definition['fields'];
+    $columns = array_keys($fields);
+    $rows = $db->query('/* pii:raw */ SELECT ' . $idColumn . ', ' . implode(', ', $columns) . ' FROM ' . $table)
+        ->fetchAll(PDO::FETCH_ASSOC);
+    $update = $db->prepare(
+        '/* pii:raw */ UPDATE ' . $table . ' SET '
+        . implode(', ', array_map(static fn (string $field): string => $field . ' = ?', $columns))
+        . ' WHERE ' . $idColumn . ' = ?'
+    );
+    foreach ($rows as $row) {
+        $values = [];
+        $needsUpdate = $rotate;
+        foreach ($fields as $field => $kind) {
+            $stored = $row[$field] ?? null;
+            $plain = $crypto->decrypt($stored);
+            $values[] = $kind === 'name' ? $crypto->encryptName($plain) : $crypto->encrypt($plain);
+            if ($stored !== null && $stored !== '' && !PiiCryptoService::isEncrypted((string) $stored)) {
+                $needsUpdate = true;
+            }
+        }
+        if ($needsUpdate) {
+            $values[] = (int) $row[$idColumn];
+            $update->execute($values);
+            $stats['workflow_snapshots']++;
+        }
     }
 }
 

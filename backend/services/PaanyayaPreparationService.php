@@ -190,9 +190,31 @@ final class PaanyayaPreparationService
             return null;
         }
         if ($version !== null && !hash_equals($document['document_version'], $version)) {
-            throw new DomainException('The invitation was regenerated. Reload the complaint to open the current PDF.');
+            $archived = $this->db->prepare(
+                'SELECT document_pdf FROM paanyaya_invitation_versions
+                 WHERE complaint_id = ? AND invitation_number = ? AND document_version = ? LIMIT 1'
+            );
+            $archived->execute([$id, $invitation, $version]);
+            $archivedPdf = $archived->fetchColumn();
+            if ($archivedPdf === false) {
+                throw new DomainException('The requested invitation version is no longer available.');
+            }
+            return (string) $archivedPdf;
         }
         return $document['document_pdf'];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function versions(int $id, int $invitation = 1): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT invitation_number, document_version, appointment_at, venue
+             FROM paanyaya_invitation_versions
+             WHERE complaint_id = ? AND invitation_number = ?
+             ORDER BY appointment_at DESC, document_version DESC'
+        );
+        $statement->execute([$id, $invitation]);
+        return $statement->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
     private function archiveCurrentDocument(int $id, int $invitation): void

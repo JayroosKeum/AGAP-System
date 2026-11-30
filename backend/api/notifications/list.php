@@ -35,7 +35,9 @@ try {
 
     require_once __DIR__ . '/../../controllers/NotificationController.php';
 
-    $result = (new NotificationController())->inbox((int) $_SESSION['user_id']);
+    $inboxUserId = (int) $_SESSION['user_id'];
+    session_write_close();
+    $result = (new NotificationController())->inbox($inboxUserId);
     http_response_code($result['success'] ? 200 : 500);
     echo json_encode($result);
 } catch (Throwable $e) {

@@ -577,6 +577,36 @@ class Hearing
 
                 if ($activeMediationCount === 1) {
                     $firstMediation = $existingMedHearings[0];
+                    $firstHearingId = (int) $firstMediation['hearing_id'];
+                    $hasPartiesStmt = $this->conn->prepare("
+                        SELECT 1 FROM complaint_parties cp
+                        INNER JOIN cases c ON c.complaint_id = cp.complaint_id
+                        WHERE c.case_id = ? AND cp.party_type IN ('Complainant', 'Respondent')
+                        LIMIT 1
+                    ");
+                    $hasPartiesStmt->execute([(int) $data['case_id']]);
+                    $hasRegisteredParties = (bool) $hasPartiesStmt->fetchColumn();
+
+                    $hasUnservedDelivStmt = $this->conn->prepare("
+                        SELECT 1 FROM summon_deliveries
+                        WHERE hearing_id = ? AND party_type IN ('Complainant', 'Respondent')
+                          AND delivery_status IN ('Pending', 'For Service', 'Unserved', 'Attempted', 'Refused')
+                        LIMIT 1
+                    ");
+                    $hasUnservedDelivStmt->execute([$firstHearingId]);
+                    $hasUnservedDeliv = (bool) $hasUnservedDelivStmt->fetchColumn();
+
+                    if ($hasRegisteredParties || $hasUnservedDeliv) {
+                        require_once __DIR__ . '/../services/SummonDeliveryService.php';
+                        $firstServiceCheck = (new SummonDeliveryService($this->conn))->checkServiceStatus($firstHearingId);
+                        if (empty($firstServiceCheck['allowed'])) {
+                            $this->conn->rollBack();
+                            return [
+                                'success' => false,
+                                'message' => 'Cannot schedule the next Mediation session until the summons for the 1st Mediation is marked as delivered (Served). ' . ($firstServiceCheck['message'] ?? '')
+                            ];
+                        }
+                    }
                     $firstOutcome = strtolower(trim((string) ($firstMediation['session_outcome'] ?? '')));
                     $firstConcluded = in_array($firstMediation['status'] ?? '', ['Completed', 'Attendance Recorded'], true)
                         || ($firstMediation['queue_status'] ?? '') === 'Concluded';
@@ -1793,7 +1823,7 @@ class Hearing
                     hearing_id, case_id, party_type, resident_id, form_type, delivery_status,
                     document_id, recipient_name, served_by_user_id, remarks
                 ) VALUES (
-                    ?, ?, 'Respondent', ?, 'Summon', 'For Service',
+                    ?, ?, 'Respondent', ?, 'Summon', 'Pending',
                     ?, ?, ?, ?
                 )
             ");
@@ -2413,7 +2443,7 @@ class Hearing
                     hearing_id, case_id, party_type, resident_id, form_type, delivery_status,
                     document_id, recipient_name, served_by_user_id, remarks
                 ) VALUES (
-                    ?, ?, 'Respondent', ?, 'Summon', 'For Service',
+                    ?, ?, 'Respondent', ?, 'Summon', 'Pending',
                     ?, ?, ?, ?
                 )
             ");

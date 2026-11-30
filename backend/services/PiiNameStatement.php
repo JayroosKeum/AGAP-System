@@ -6,12 +6,13 @@ require_once __DIR__ . '/PiiCryptoService.php';
 /**
  * Protect names at the shared PDO boundary, including older parameterized writers.
  * Existing SQL captions (CONCAT/GROUP_CONCAT) remain readable to authorized callers.
- * Contact/address encryption stays in the existing model services. Raw ciphertext
- * is available explicitly to migration/verification queries with /* pii:raw * /.
+ * Sensitive contact/address snapshots are protected here as a final write-boundary
+ * safeguard in addition to model-level encryption. Raw ciphertext is available
+ * explicitly to migration/verification queries with /* pii:raw * /.
  */
 final class PiiNameStatement extends PDOStatement
 {
-    private ?array $nameParameters = null;
+    private ?array $protectedParameters = null;
     private ?array $readableColumns = null;
     private int $defaultFetchMode = PDO::FETCH_ASSOC;
     private array $defaultFetchArgs = [];
@@ -34,39 +35,72 @@ final class PiiNameStatement extends PDOStatement
         'transmitting_officer_name', 'updated_by_name', 'uploaded_by_name', 'user_name',
     ];
 
-    private function nameParameters(): array
+    /**
+     * Central write-boundary protection for sensitive columns. Model-level
+     * encryption remains supported; encrypt() is idempotent for ciphertext.
+     */
+    private const PROTECTED_COLUMNS = [
+        'residents' => [
+            'first_name' => 'name', 'middle_name' => 'name', 'last_name' => 'name', 'suffix' => 'name',
+            'contact_no' => 'enc', 'email' => 'enc', 'address' => 'enc', 'house_street' => 'enc',
+        ],
+        'users' => [
+            'first_name' => 'name', 'middle_name' => 'name', 'last_name' => 'name',
+            'email' => 'enc', 'contact_no' => 'enc',
+        ],
+        'complaint_parties' => [
+            'guardian_name' => 'enc', 'guardian_contact' => 'enc', 'guardian_address' => 'enc',
+        ],
+        'paanyayas' => [
+            'complainant_name' => 'name', 'invitee_name' => 'name',
+            'complainant_address' => 'enc', 'complainant_contact_no' => 'enc', 'complainant_email' => 'enc',
+            'invitee_address' => 'enc', 'invitee_contact_no' => 'enc', 'invitee_email' => 'enc',
+        ],
+        'paanyaya_stages' => ['invitee_name' => 'name'],
+        'paanyaya_sessions' => ['invitee_name' => 'name'],
+        'summon_deliveries' => ['recipient_name' => 'name', 'service_address' => 'enc'],
+    ];
+
+    private function protectedParameters(): array
     {
-        if ($this->nameParameters !== null) return $this->nameParameters;
-        $this->nameParameters = [];
+        if ($this->protectedParameters !== null) return $this->protectedParameters;
+        $this->protectedParameters = [];
         $sql = $this->queryString;
         if (str_contains($sql, '/* pii:raw */')) return [];
-        if (preg_match('/\bINSERT\s+INTO\s+`?(?:residents|users)`?\s*\(([^)]+)\)\s*VALUES\s*\(/is', $sql, $match, PREG_OFFSET_CAPTURE)) {
-            $columns = array_map(static fn ($column) => strtolower(trim($column, " \t\r\n`")), explode(',', $match[1][0]));
+        $tablePattern = implode('|', array_map(static fn (string $table): string => preg_quote($table, '/'), array_keys(self::PROTECTED_COLUMNS)));
+        if (preg_match('/\bINSERT\s+INTO\s+`?(' . $tablePattern . ')`?\s*\(([^)]+)\)\s*VALUES\s*\(/is', $sql, $match, PREG_OFFSET_CAPTURE)) {
+            $table = strtolower($match[1][0]);
+            $protectedColumns = self::PROTECTED_COLUMNS[$table] ?? [];
+            $columns = array_map(static fn ($column) => strtolower(trim($column, " \t\r\n`")), explode(',', $match[2][0]));
             $valuesStart = $match[0][1] + strlen($match[0][0]);
             $values = self::valueExpressions(substr($sql, $valuesStart));
             $parameter = 0;
             foreach ($values as $index => $expression) {
-                if (in_array($columns[$index] ?? '', ['first_name', 'middle_name', 'last_name', 'suffix'], true)) {
-                    if (trim($expression) === '?') $this->nameParameters[$parameter] = true;
-                    elseif (preg_match('/^:\w+$/', trim($expression))) $this->nameParameters[trim($expression)] = true;
+                $kind = $protectedColumns[$columns[$index] ?? ''] ?? null;
+                if ($kind !== null) {
+                    if (trim($expression) === '?') $this->protectedParameters[$parameter] = $kind;
+                    elseif (preg_match('/^:\w+$/', trim($expression))) $this->protectedParameters[trim($expression)] = $kind;
                 }
                 $parameter += substr_count($expression, '?');
             }
-        } elseif (preg_match('/\bUPDATE\s+`?(?:residents|users)`?\b/is', $sql)) {
+        } elseif (preg_match('/\bUPDATE\s+`?(' . $tablePattern . ')`?\b/is', $sql, $tableMatch)) {
+            $table = strtolower($tableMatch[1]);
+            $protectedColumns = self::PROTECTED_COLUMNS[$table] ?? [];
             // Only assignments in SET; never encrypt parameters used for WHERE IDs.
             if (preg_match('/\bSET\b/i', $sql, $setMatch, PREG_OFFSET_CAPTURE)) {
                 $setStart = $setMatch[0][1];
                 $where = preg_match('/\bWHERE\b/i', $sql, $whereMatch, PREG_OFFSET_CAPTURE, $setStart + 3) ? $whereMatch[0][1] : false;
                 $set = substr($sql, $setStart, $where === false ? null : $where - $setStart);
-                preg_match_all('/`?(first_name|middle_name|last_name|suffix)`?\s*=\s*(\?|:\w+)/i', $set, $assignments, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+                $columnPattern = implode('|', array_map(static fn (string $column): string => preg_quote($column, '/'), array_keys($protectedColumns)));
+                preg_match_all('/`?(' . $columnPattern . ')`?\s*=\s*(\?|:\w+)/i', $set, $assignments, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
                 foreach ($assignments as $assignment) {
                     $placeholder = $assignment[2][0];
                     $key = $placeholder === '?' ? substr_count(substr($sql, 0, $setStart + $assignment[2][1]), '?') : $placeholder;
-                    $this->nameParameters[$key] = true;
+                    $this->protectedParameters[$key] = $protectedColumns[strtolower($assignment[1][0])] ?? 'enc';
                 }
             }
         }
-        return $this->nameParameters;
+        return $this->protectedParameters;
     }
 
     /** Split one VALUES tuple without splitting commas inside strings/functions. */
@@ -94,10 +128,12 @@ final class PiiNameStatement extends PDOStatement
 
     private function protect(mixed $parameter, mixed $value): mixed
     {
-        $parameters = $this->nameParameters();
+        $parameters = $this->protectedParameters();
         $key = is_int($parameter) ? $parameter : ':' . ltrim((string) $parameter, ':');
-        return isset($parameters[$key]) && $value !== null && $value !== ''
-            ? (new PiiCryptoService())->encryptName((string) $value) : $value;
+        $kind = $parameters[$key] ?? null;
+        if ($kind === null || $value === null || $value === '') return $value;
+        $crypto = new PiiCryptoService();
+        return $kind === 'name' ? $crypto->encryptName((string) $value) : $crypto->encrypt((string) $value);
     }
 
     public function execute(?array $params = null): bool
@@ -155,7 +191,7 @@ final class PiiNameStatement extends PDOStatement
                 ? $crypto->decrypt($value)
                 : preg_replace_callback('/name:v1:[A-Za-z0-9+\/=]+/', static fn ($match) => $crypto->decrypt($match[0]), $value);
         }
-        if (is_string($value) && str_contains($value, 'enc:v1:')) {
+        if (is_string($value) && (str_contains($value, 'enc:v1:') || str_contains($value, 'name:v1:'))) {
             return PiiCryptoService::decryptStringTokens($value);
         }
         return $value;

@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $hearingId = filter_input(INPUT_GET, 'hearing_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: (isset($_GET['hearing_id']) ? (int) $_GET['hearing_id'] : null);
     if ($hearingId) {
         agapRequireHearingAccess($db, (int) $hearingId, 'read', true);
+        session_write_close();
         $result = $hearingAttendance->getHearingAttendance((int) $hearingId);
         if (!$result['success']) {
             http_response_code(404);
@@ -285,7 +286,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!empty($parties)) {
             try {
-                $hearingAttendance->recordAttendance((int) $hearingId, $parties, (int) $_SESSION['user_id']);
+                $attRes = $hearingAttendance->recordAttendance((int) $hearingId, $parties, (int) $_SESSION['user_id'], $allowGateOverride);
+                if (is_array($attRes) && empty($attRes['success'])) {
+                    http_response_code(409);
+                    echo json_encode($attRes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    exit;
+                }
             } catch (Throwable $e) {
                 http_response_code(422);
                 echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

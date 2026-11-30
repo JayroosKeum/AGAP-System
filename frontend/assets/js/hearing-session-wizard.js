@@ -159,8 +159,14 @@
                 fetch(`${apiUrl('stages/details.php')}?case_id=${encodeURIComponent(resolvedCaseId)}&_t=${Date.now()}`, { cache: 'no-store' }),
                 fetch(`${apiUrl('hearings/attendance.php')}?hearing_id=${encodeURIComponent(hId)}&_t=${Date.now()}`, { cache: 'no-store' })
             ]);
-            const detailsJson = await detailsRes.json();
-            const attJson = await attRes.json();
+            if ([401, 419].includes(detailsRes.status) || [401, 419].includes(attRes.status)) {
+                window.agapDataSync?.stop?.();
+                notify('Your session has timed out. Please sign in again.', 'warning', 'Session Timed Out');
+                setTimeout(() => { window.location.assign('../auth/login.php?error=session_expired'); }, 800);
+                throw new Error('Your session has timed out. Please sign in again.');
+            }
+            const detailsJson = await detailsRes.json().catch(() => ({}));
+            const attJson = await attRes.json().catch(() => ({}));
 
             if (!detailsRes.ok || !detailsJson.success || !detailsJson.data) {
                 throw new Error(detailsJson.message || 'Unable to load stage session details.');
@@ -212,6 +218,12 @@
             await hswLoadDocuments();
         } catch (err) {
             console.error('openHearingSessionWizard error:', err);
+            const titleEl = document.getElementById('hswTopbarTitle');
+            if (titleEl && /loading/i.test(titleEl.textContent || '')) titleEl.textContent = 'Unable to Load Session';
+            const partiesEl = document.getElementById('hswPartiesContainer');
+            if (partiesEl && /loading/i.test(partiesEl.textContent || '')) {
+                partiesEl.innerHTML = `<div class="hsw-alert hsw-alert-err">${esc(err.message || 'Unable to load hearing session wizard.')}</div>`;
+            }
             setBanner(esc(err.message || 'Unable to load hearing session wizard.'), 'err');
         } finally {
             state.isOpening = false;

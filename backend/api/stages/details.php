@@ -20,6 +20,8 @@ if (!isset($_SESSION['role_id']) || !in_array((int) $_SESSION['role_id'], [1, 2,
     exit;
 }
 
+session_write_close();
+
 $caseId = filter_var($_GET['case_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $complaintId = filter_var($_GET['complaint_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 

@@ -5850,6 +5850,19 @@ async function openScheduleModal(hearingId = null, targetStageType = null) {
 
 
 
+            const isSummonsDelivered = Boolean(
+                s1.attendance_gate
+                    ? s1.attendance_gate.allowed
+                    : (s1.proof_of_service_status === 'Served')
+            );
+            if (!isSummonsDelivered) {
+                const msg = s1.attendance_gate?.message || 'Cannot schedule 2nd Mediation until the summons for 1st Mediation is marked as delivered (Served).';
+                if (typeof notifyUser === 'function') notifyUser(msg, 'warning');
+                else alert(msg);
+                modal.style.display = 'none';
+                return;
+            }
+
             if (existing.length >= 2) {
 
                 const msg = 'Mediation is limited to a maximum of 2 sessions under Barangay Tumana policy. Refer the unresolved dispute to Pangkat Conciliation.';

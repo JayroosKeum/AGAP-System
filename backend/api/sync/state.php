@@ -26,6 +26,8 @@ if (!in_array((int) $_SESSION['role_id'], [1, 2, 3, 4], true)) {
     exit;
 }
 
+session_write_close();
+
 try {
     $db = (new Database())->connect();
 

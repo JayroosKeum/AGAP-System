@@ -45,6 +45,7 @@ if (!$complaintId) {
 
 $db = (new Database())->connect();
 agapRequireComplaintAccess($db, (int) $complaintId, 'read', true);
+session_write_close();
 
 $progress = (new CaseProgress())->getCaseProgress(
     (int) $complaintId

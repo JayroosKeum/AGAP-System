@@ -1,6 +1,7 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../../../backend/services/SecurityBootstrap.php';
+SecurityBootstrap::startSession();
 
 // A direct workspace URL may be opened after a session expires. Redirect to
 // sign-in instead of rendering a bare denial page. Case detail access itself
@@ -42,6 +43,7 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
 $complaintId = (int)$_GET['id'];
 $preparation = null;
 $paanyayaInvitations = [];
+$paanyayaInvitationVersions = [];
 $preparationFlash = $_SESSION['paanyaya_preparation_flash'] ?? null;
 if (($preparationFlash['complaint_id'] ?? null) === $complaintId) {
     unset($_SESSION['paanyaya_preparation_flash']);
@@ -61,9 +63,11 @@ if (in_array($roleId, [1, 2, 3], true)) {
         $preparation = $preparationService->intake($complaintId);
         if ($preparation) {
             $paanyayaInvitations[1] = $preparation;
+                $paanyayaInvitationVersions[1] = $preparationService->versions($complaintId, 1);
             $secondInvitation = $preparationService->intake($complaintId, 2);
             if ($secondInvitation) {
                 $paanyayaInvitations[2] = $secondInvitation;
+                    $paanyayaInvitationVersions[2] = $preparationService->versions($complaintId, 2);
             }
         }
     } catch (PDOException $exception) {
@@ -234,6 +238,7 @@ window.AGAP_SETTINGS.mediation_default_duration_min = <?= (int) $medDefaultDurat
 window.AGAP_SETTINGS.mediation_max_duration_min = <?= (int) $medMaxDuration ?>;
 window.AGAP_SETTINGS.conciliation_default_duration_min = <?= (int) $concilDefaultDuration ?>;
 window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuration ?>;
+window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 <?php
 
@@ -377,9 +382,10 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
 
         function syncLisoApprovalSubmitState() {
             const chk = document.getElementById('lisoScreenConfirmJurisdictionCheck');
+            const jurisdiction = document.getElementById('lisoScreenJurisdiction');
             const btn = document.getElementById('btnMarkIntakeEligible');
             if (btn && chk) {
-                btn.disabled = !chk.checked;
+                btn.disabled = !chk.checked || jurisdiction?.value !== 'within' || Boolean(window.__agapReviewIntakeSubmitting);
             }
         }
 
@@ -461,6 +467,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
             resetVal(document.getElementById('lisoScreenComplaintTitle'));
             resetVal(document.getElementById('lisoScreeningDecisionNotes'));
             resetVal(document.getElementById('lisoResidentRequest'));
+            resetVal(document.getElementById('lisoScreenJurisdiction'));
 
             const secEl = document.getElementById('lisoScreenSecondaryCategoryId');
             toggleLisoSecondaryCategory(Boolean(secEl && secEl.value));
@@ -538,6 +545,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
             const notesEl = document.getElementById('lisoScreeningDecisionNotes');
             const requestEl = document.getElementById('lisoResidentRequest');
             const confirmJurChk = document.getElementById('lisoScreenConfirmJurisdictionCheck');
+            const jurisdictionEl = document.getElementById('lisoScreenJurisdiction');
             const btnNeedsInfo = document.getElementById('btnIntakeNeedsInfo');
             const btnEligible = document.getElementById('btnMarkIntakeEligible');
             const btnRejected = document.getElementById('btnMarkIntakeRejected');
@@ -572,6 +580,11 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
             }
 
             if (status === 'Accepted') {
+                if (!jurisdictionEl || jurisdictionEl.value !== 'within') {
+                    window.agapNotify?.('Select “Yes — Within Jurisdiction” before sending this complaint to the Paanyaya queue.', 'warning', 'Jurisdiction Required');
+                    jurisdictionEl?.focus();
+                    return;
+                }
                 if (confirmJurChk && !confirmJurChk.checked) {
                     window.agapNotify?.('Lagyan ng check ang kumpirmasyon ("Nabasa at nasuri ko ang salaysay, mga partido, at hurisdiksyon (R.A. 7160).") bago aprubahan.', 'warning', 'Confirmation Required');
                     confirmJurChk.focus();
@@ -601,7 +614,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
             window.__agapReviewIntakeSubmitting = true;
             const activeBtn = status === 'Accepted' ? btnEligible : (status === 'Rejected' ? btnRejected : (status === 'Referred' ? btnReferAgency : btnNeedsInfo));
             const originalLabel = activeBtn ? activeBtn.textContent : '';
-            const allControls = [btnNeedsInfo, btnEligible, btnRejected, btnReferAgency, agencyEl, counselingEl, notesEl, requestEl, catInputEl, catEl, otherEl, secCatInputEl, secCatEl, secOtherEl, caseTypeEl, titleEl, confirmJurChk];
+            const allControls = [btnNeedsInfo, btnEligible, btnRejected, btnReferAgency, agencyEl, counselingEl, notesEl, requestEl, catInputEl, catEl, otherEl, secCatInputEl, secCatEl, secOtherEl, caseTypeEl, titleEl, confirmJurChk, jurisdictionEl];
 
             allControls.forEach((el) => {
                 if (el) {
@@ -897,12 +910,11 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     <nav class="cd-breadcrumb" aria-label="Breadcrumb">
                         <span>Katarungang Pambarangay</span>
                         <span>&rsaquo;</span>
-                        <a href="complaint-list.php">Mga Reklamo</a>
+                        <a href="complaint-list.php">Complaints</a>
                         <span>&rsaquo;</span>
                         <span id="cdBreadcrumbCaseNum" class="cd-breadcrumb-current">Case #—</span>
                     </nav>
                     <span class="cd-office-pill">
-                        <span style="width:6px; height:6px; border-radius:50%; background:#10b981;"></span>
                         Tanggapan ng Lupong Tagapamayapa
                     </span>
                 </div>
@@ -920,15 +932,19 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                         <?php if (!$isLuponReadOnly): ?>
                             <a id="editComplaintBtn" href="complaint-edit.php?id=<?php echo $complaintId; ?>" class="cd-btn-soft">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                                <span>Baguhin</span>
+                                <span>Edit</span>
                             </a>
                             <?php if ($canFormallyDocket): ?>
                                 <button type="button" id="cdPrimaryStageBtn" class="cd-btn-green" onclick="docketEligibleIntake(<?php echo $complaintId; ?>)">
                                     <span>+ Formal Docket</span>
                                 </button>
+                            <?php elseif (!$isUndocketedIntake): ?>
+                                <button type="button" id="cdPrimaryStageBtn" class="cd-btn-soft" onclick="openEmbeddedScheduleModal('Mediation')">
+                                    <span>Schedule Mediation</span>
+                                </button>
                             <?php else: ?>
                                 <button type="button" id="cdPrimaryStageBtn" class="cd-btn-green" onclick="switchCaseTab('tab-paanyaya')">
-                                    <span>+ Pakipag-usap / Paanyaya</span>
+                                    <span>+ Paanyaya</span>
                                 </button>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -967,73 +983,49 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 </div>
             </header>
 
-            <!-- 6-Column Metadata Strip -->
-            <div class="cd-meta-strip">
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Uri ng Alitan</span>
-                    <span id="infoCategory" class="cd-meta-val">—</span>
+            <!-- Collapsible 4-Step Horizontal Workflow Bar -->
+            <div class="cd-workflow-section">
+                <div class="cd-workflow-header">
+                    <span class="cd-workflow-kicker">CASE WORKFLOW PROGRESS</span>
+                    <button type="button" id="cdWorkflowToggleBtn" class="cd-workflow-toggle-btn" onclick="toggleWorkflowStepper()" aria-expanded="true" aria-controls="cdStageStepperWrap">
+                        Hide Workflow
+                    </button>
                 </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Petsa ng Paghain</span>
-                    <span id="infoDateFiled" class="cd-meta-val">—</span>
+                <div id="cdStageStepperWrap">
+                    <div class="cd-stage-stepper" aria-label="Case Progression">
+                        <button type="button" id="cdStep1" class="cd-step-item is-done" onclick="switchCaseTab('tab-overview')">
+                            <span class="cd-step-badge" id="cdStepNum1">✓</span>
+                            <span style="min-width:0;">
+                                <span class="cd-step-title">1. Paghain (Intake)</span>
+                                <span class="cd-step-sub" id="cdStepSub1">Online / LISO Approved</span>
+                            </span>
+                        </button>
+                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
+                        <button type="button" id="cdStep2" class="cd-step-item is-active" onclick="switchCaseTab('tab-paanyaya')">
+                            <span class="cd-step-badge" id="cdStepNum2">2</span>
+                            <span style="min-width:0;">
+                                <span class="cd-step-title">2. Paanyaya sa Magkabilang Panig</span>
+                                <span class="cd-step-sub" id="cdStepSub2">Prep / Delivery</span>
+                            </span>
+                        </button>
+                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
+                        <button type="button" id="cdStep3" class="cd-step-item is-pending" onclick="switchCaseTab('tab-mediation')">
+                            <span class="cd-step-badge" id="cdStepNum3">3</span>
+                            <span style="min-width:0;">
+                                <span class="cd-step-title">3. Pamamagitan (PB Mediation)</span>
+                                <span class="cd-step-sub" id="cdStepSub3">15-Day Period</span>
+                            </span>
+                        </button>
+                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
+                        <button type="button" id="cdStep4" class="cd-step-item is-pending" onclick="switchCaseTab('tab-conciliation')">
+                            <span class="cd-step-badge" id="cdStepNum4">4</span>
+                            <span style="min-width:0;">
+                                <span class="cd-step-title">4. Konsilyasyon / Pangkat</span>
+                                <span class="cd-step-sub" id="cdStepSub4">3-Member Lupon Council</span>
+                            </span>
+                        </button>
+                    </div>
                 </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Paraan ng Paghain</span>
-                    <span id="sophosInfoOrigin" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Petsa ng Pangyayari</span>
-                    <span id="infoIncidentDate" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Lugar ng Alitan</span>
-                    <span id="locationAddressText" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">Susunod na Hakbang</span>
-                    <?php if ($isBpsoUser): ?>
-                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($bpsoStatusVal === 'Endorsed to LISO' ? 'LISO Jurisdiction Screening' : ($bpsoStatusVal === 'Rejected' ? 'Returned to Complainant' : 'BPSO Blotter Validation'), ENT_QUOTES, 'UTF-8'); ?></span>
-                    <?php elseif (in_array($complaintStatusVal, ['Rejected', 'Referred', 'Dismissed', 'Closed'], true) || !$isBpsoEndorsed): ?>
-                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($complaintStatusVal ?: $bpsoStatusVal, ENT_QUOTES, 'UTF-8'); ?></span>
-                    <?php else: ?>
-                        <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <!-- 4-Step Horizontal Stage Stepper -->
-            <div class="cd-stage-stepper" aria-label="Case Progression">
-                <button type="button" id="cdStep1" class="cd-step-item is-done" onclick="switchCaseTab('tab-overview')">
-                    <span class="cd-step-badge" id="cdStepNum1">✓</span>
-                    <span style="min-width:0;">
-                        <span class="cd-step-title">1. Paghain (Intake)</span>
-                        <span class="cd-step-sub" id="cdStepSub1">Online / LISO Inaprubahan</span>
-                    </span>
-                </button>
-                <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                <button type="button" id="cdStep2" class="cd-step-item is-active" onclick="switchCaseTab('tab-paanyaya')">
-                    <span class="cd-step-badge" id="cdStepNum2">2</span>
-                    <span style="min-width:0;">
-                        <span class="cd-step-title">2. Paanyaya sa Magkabilang Panig</span>
-                        <span class="cd-step-sub" id="cdStepSub2">Hatid sa May Sumbong &amp; Ipinagsusumbong</span>
-                    </span>
-                </button>
-                <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                <button type="button" id="cdStep3" class="cd-step-item is-pending" onclick="switchCaseTab('tab-mediation')">
-                    <span class="cd-step-badge" id="cdStepNum3">3</span>
-                    <span style="min-width:0;">
-                        <span class="cd-step-title">3. Pamamagitan (PB Mediation)</span>
-                        <span class="cd-step-sub" id="cdStepSub3">15-Araw na Takdang Panahon</span>
-                    </span>
-                </button>
-                <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                <button type="button" id="cdStep4" class="cd-step-item is-pending" onclick="switchCaseTab('tab-conciliation')">
-                    <span class="cd-step-badge" id="cdStepNum4">4</span>
-                    <span style="min-width:0;">
-                        <span class="cd-step-title">4. Konsilyasyon / Pangkat</span>
-                        <span class="cd-step-sub" id="cdStepSub4">3-Kasapi ng Lupon Council</span>
-                    </span>
-                </button>
             </div>
 
         <!-- Horizontal Tabs Navigation Bar -->
@@ -1059,7 +1051,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
             </button>
             <button type="button" class="case-tab-item <?php echo $activeTab === 'tab-arbitration' ? 'active' : ''; ?>" data-tab="tab-arbitration" id="caseTabItemOutcomes" onclick="switchCaseTab('tab-arbitration')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                <span id="tabOutcomesLabel">Outcomes</span>
+                <span id="tabOutcomesLabel">Outcome</span>
                 <span class="case-tab-count" id="cdOutcomesBadge">PENDING</span>
                 <span class="case-tab-lock-icon" id="tabLockArbitration" style="display: none;" title="Locked stage">🔒</span>
             </button>
@@ -1124,6 +1116,40 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
              TAB PANE 1: CASE FOLDER (Default Active Tab)
              =================================================================== -->
         <div id="tab-overview" class="case-tab-pane <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>">
+
+            <!-- 6-Column Metadata Strip (Overview Tab) -->
+            <div class="cd-meta-strip cd-meta-strip-card">
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">DISPUTE TYPE</span>
+                    <span id="infoCategory" class="cd-meta-val">—</span>
+                </div>
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">DATE FILED</span>
+                    <span id="infoDateFiled" class="cd-meta-val">—</span>
+                </div>
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">FILING CHANNEL</span>
+                    <span id="sophosInfoOrigin" class="cd-meta-val">—</span>
+                </div>
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">INCIDENT DATE</span>
+                    <span id="infoIncidentDate" class="cd-meta-val">—</span>
+                </div>
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">LOCATION</span>
+                    <span id="locationAddressText" class="cd-meta-val">—</span>
+                </div>
+                <div class="cd-meta-cell">
+                    <span class="cd-meta-label">NEXT STEP</span>
+                    <?php if ($isBpsoUser): ?>
+                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($bpsoStatusVal === 'Endorsed to LISO' ? 'LISO Jurisdiction Screening' : ($bpsoStatusVal === 'Rejected' ? 'Returned to Complainant' : 'BPSO Blotter Validation'), ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php elseif (in_array($complaintStatusVal, ['Rejected', 'Referred', 'Dismissed', 'Closed'], true) || !$isBpsoEndorsed): ?>
+                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($complaintStatusVal ?: $bpsoStatusVal, ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php else: ?>
+                        <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
+                    <?php endif; ?>
+                </div>
+            </div>
 
             <!-- Celebratory Statutory Countdown Completion Alert Banner -->
             <div id="statutoryTransmittalAlertBanner" style="display: none; margin-bottom: 16px; background: #ecfdf5; border: 1px solid #6ee7b7; border-left: 5px solid #10b981; border-radius: 8px; padding: 14px 18px; color: #065f46; font-size: 0.9rem; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
@@ -1463,6 +1489,9 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     $scrRefTag = trim((string) ($intakeScreeningMeta['intake_reference'] ?: ($intakeScreeningMeta['complaint_number'] ?: ('CMP-' . $complaintId))));
                     $scrIncidentRaw = trim((string) ($intakeScreeningMeta['incident_date'] ?? ''));
                     $scrIncidentFmt = $scrIncidentRaw !== '' ? date('M j, Y', strtotime($scrIncidentRaw)) : 'Hindi nakatala';
+                    $scrIncidentTimeRaw = trim((string) ($intakeScreeningMeta['incident_time'] ?? ''));
+                    $scrIncidentTimeFmt = $scrIncidentTimeRaw !== '' ? date('g:i A', strtotime($scrIncidentTimeRaw)) : '';
+                    $scrDateTimeFmt = trim($scrIncidentFmt . ($scrIncidentTimeFmt !== '' ? ' · ' . $scrIncidentTimeFmt : ''));
                     $scrLocParts = array_filter([
                         trim((string) ($intakeScreeningMeta['incident_purok'] ?? '')),
                         trim((string) ($intakeScreeningMeta['incident_location'] ?? '')),
@@ -1472,6 +1501,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                     $scrChannel = trim((string) ($intakeScreeningMeta['intake_source'] ?? 'Online')) ?: 'Online';
                     $scrNarrative = trim((string) ($intakeScreeningMeta['narrative'] ?? ''));
                     $scrRelief = trim((string) ($intakeScreeningMeta['requested_resolution'] ?? ''));
+                    $scrBpsoNotes = trim((string) ($intakeScreeningMeta['bpso_private_notes'] ?? ''));
                     $scrDefaultTitle = ($scrCompNames && $scrRespNames && ($currentTitle === '' || strcasecmp($currentTitle, 'Pending Barangay LISO Classification') === 0))
                         ? ($scrCompNames[0] . ' laban kay ' . $scrRespNames[0])
                         : $currentTitle;
@@ -1507,30 +1537,29 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 <section id="intake-screening" class="liso-compact-card" aria-labelledby="intake-screening-title">
                     <header class="liso-compact-header">
                         <div class="liso-compact-title-wrap">
-                            <h2 id="intake-screening-title">Lupon / LISO Screening (Compact View)</h2>
                             <span class="liso-compact-ref-pill"><?= htmlspecialchars($scrRefTag, ENT_QUOTES, 'UTF-8') ?></span>
+                            <h2 id="intake-screening-title"><?= htmlspecialchars($scrCompDisplay . ' vs. ' . $scrRespDisplay, ENT_QUOTES, 'UTF-8') ?></h2>
+                            <p class="liso-reference-party-meta"><?= htmlspecialchars($scrCompAddrDisplay, ENT_QUOTES, 'UTF-8') ?></p>
                         </div>
-                        <button type="button" id="btnResetLisoScreening" class="liso-compact-reset-btn" onclick="resetLisoCompactScreening()" title="Revert screening fields back to initial values">
-                            <span>&#8635;</span>
-                            <span>Reset</span>
-                        </button>
+                        <span class="liso-reference-status">Pending LISO Screening</span>
                     </header>
 
-                    <div class="liso-compact-body">
+                    <div class="liso-compact-body liso-reference-layout">
                         <!-- Metadata Strip -->
                         <div class="liso-compact-meta-bar">
-                            <div class="liso-compact-meta-items">
-                                <span>Pangyayari: <strong><?= htmlspecialchars($scrIncidentFmt, ENT_QUOTES, 'UTF-8') ?></strong></span>
-                                <span>&middot;</span>
-                                <span>Lugar: <strong><?= htmlspecialchars($scrLugarFmt, ENT_QUOTES, 'UTF-8') ?></strong></span>
-                                <span>&middot;</span>
-                                <span>Paghain: <strong><?= htmlspecialchars($scrChannel, ENT_QUOTES, 'UTF-8') ?></strong></span>
+                            <div class="liso-reference-summary-cell">
+                                <span>Respondent</span><strong><?= htmlspecialchars($scrRespDisplay, ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($scrRespAddrDisplay, ENT_QUOTES, 'UTF-8') ?></small>
                             </div>
-                            <span class="liso-compact-jurisdiction-pill">R.A. 7160 - No Lawyers (Sec. 415)</span>
+                            <div class="liso-reference-summary-cell">
+                                <span>Place of Incident</span><strong><?= htmlspecialchars($scrLugarFmt, ENT_QUOTES, 'UTF-8') ?></strong>
+                            </div>
+                            <div class="liso-reference-summary-cell">
+                                <span>Date/Time</span><strong><?= htmlspecialchars($scrDateTimeFmt, ENT_QUOTES, 'UTF-8') ?></strong>
+                            </div>
                         </div>
 
                         <!-- Side-by-Side Parties -->
-                        <div class="liso-compact-parties-grid">
+                        <div class="liso-compact-parties-grid" hidden>
                             <div class="liso-compact-party-card">
                                 <div>
                                     <span class="liso-compact-party-role is-comp"><span class="liso-compact-party-dot"></span>May Sumbong</span>
@@ -1550,7 +1579,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                         <!-- Full Narrative & Relief Requested -->
                         <div class="liso-compact-narrative-box">
                             <div>
-                                <span class="liso-compact-block-label">Buong Salaysay ng Pangyayari</span>
+                                <span class="liso-compact-block-label">Narrative</span>
                                 <p class="liso-compact-block-text"><?= htmlspecialchars($scrNarrative !== '' ? $scrNarrative : 'Walang nakasaad na salaysay.', ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                             <div style="border-top: 1px dashed #cbd5e1; padding-top: 10px;">
@@ -1559,11 +1588,16 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                             </div>
                         </div>
 
+                        <div class="liso-reference-bpso-notes">
+                            <span class="liso-compact-block-label">BPSO Notes</span>
+                            <p class="liso-compact-block-text"><?= htmlspecialchars($scrBpsoNotes !== '' ? $scrBpsoNotes : 'No additional BPSO screening notes were recorded.', ENT_QUOTES, 'UTF-8') ?></p>
+                        </div>
+
                         <!-- Mungkahi ng System -->
                         <?php if ($sysSugCatId > 0): ?>
                             <div id="lisoSystemSuggestionCard" class="liso-compact-suggestion-card">
                                 <div>
-                                    <span class="liso-compact-suggestion-tag">Mungkahi ng System</span>
+                                    <span class="liso-compact-suggestion-tag">AI Suggestion (Advisory Only)</span>
                                     <strong class="liso-compact-suggestion-name"><?= htmlspecialchars($sysSugCatName, ENT_QUOTES, 'UTF-8') ?></strong>
                                 </div>
                                 <button type="button"
@@ -1574,10 +1608,17 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                                         data-suggested-title="<?= htmlspecialchars($sysSugTitle, ENT_QUOTES, 'UTF-8') ?>"
                                         onclick="applyLisoSystemSuggestion()">
                                     <span>&#10003;</span>
-                                    <span>Gamitin</span>
+                                    <span>Apply AI Suggestion</span>
                                 </button>
                             </div>
                         <?php endif; ?>
+
+                        <aside class="liso-reference-guide" aria-label="KP Jurisdiction Reference">
+                            <h3>KP Jurisdiction Reference</h3>
+                            <div><strong>1. Kasong Kriminal:</strong> Slight/Less Serious Physical Injuries, Threats, Coercion, Trespass, Slander, Alarms &amp; Scandals, Small Theft/Estafa, BP 22, Altering Boundaries.</div>
+                            <div><strong>2. Kasong Sibil:</strong> Paglikom ng Utang/Upa, Pagpapaalis/Hangganan, Kontrata, Bayad-Pinsala, Relasyong Pampamilya.</div>
+                            <div><strong>3. Samu't-saring Kaso:</strong> Lokal na Ordinansa, Price Control, Agraryo, Manggagawa.</div>
+                        </aside>
 
                         <!-- Quick Filter / Preset Pills -->
                         <div class="liso-compact-quick-row">
@@ -1588,10 +1629,19 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                             <button type="button" class="liso-quick-tag-btn" onclick='applyLisoQuickTag(this, ["neighborhood nuisance","alarms and scandals"])'>Ingay</button>
                         </div>
 
+                        <div class="liso-reference-jurisdiction-field">
+                            <label for="lisoScreenJurisdiction" class="liso-compact-field-label">Within Barangay / KP Jurisdiction? <span style="color:#dc2626;">*</span></label>
+                            <select id="lisoScreenJurisdiction" class="liso-compact-select" data-initial-value="within" onchange="syncLisoApprovalSubmitState()">
+                                <option value="within" selected>Yes — Within Jurisdiction (Eligible for Paanyaya)</option>
+                                <option value="outside">No — Outside KP Jurisdiction (Use Agency Endorsement)</option>
+                                <option value="review">Needs Further Jurisdiction Review</option>
+                            </select>
+                        </div>
+
                         <!-- Pangunahing Kategorya + Optional Secondary -->
                         <div>
                             <div class="liso-compact-field-label-row">
-                                <label for="lisoScreenCategoryId" class="liso-compact-field-label">Pangunahing Kategorya <span style="color:#dc2626;">*</span></label>
+                                <label for="lisoScreenCategoryId" class="liso-compact-field-label">Official KP Category <span style="color:#dc2626;">*</span></label>
                                 <button type="button" id="btnToggleLisoSecondaryCat" class="liso-compact-add-sec-btn" onclick="toggleLisoSecondaryCategory()">
                                     <?= $currentSecCatId > 0 ? '− Alisin ang Pangalawang Kategorya' : '+ Pangalawang Kategorya' ?>
                                 </button>
@@ -1653,7 +1703,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                         <!-- Klase + Pamagat ng Usapin -->
                         <div class="liso-compact-two-col">
                             <div>
-                                <label for="lisoScreenCaseType" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Klase</label>
+                                <label for="lisoScreenCaseType" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Type <span style="font-weight:500;color:#64748b;">(Auto-detected, editable)</span></label>
                                 <select id="lisoScreenCaseType"
                                         class="liso-compact-select"
                                         data-initial-value="<?= htmlspecialchars($initialCaseType, ENT_QUOTES, 'UTF-8') ?>"
@@ -1663,7 +1713,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                                 </select>
                             </div>
                             <div>
-                                <label for="lisoScreenComplaintTitle" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Pamagat ng Usapin</label>
+                                <label for="lisoScreenComplaintTitle" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Caption</label>
                                 <input type="text"
                                        id="lisoScreenComplaintTitle"
                                        class="liso-compact-input"
@@ -1677,7 +1727,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
 
                         <!-- Tala sa Pagsusuri -->
                         <div>
-                            <label for="lisoScreeningDecisionNotes" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Tala sa Pagsusuri</label>
+                            <label for="lisoScreeningDecisionNotes" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">LISO Screening Notes</label>
                             <textarea id="lisoScreeningDecisionNotes"
                                       class="liso-compact-textarea"
                                       rows="2"
@@ -1690,7 +1740,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                         <!-- Confirmation Checkbox -->
                         <label class="liso-compact-confirm-box" for="lisoScreenConfirmJurisdictionCheck">
                             <input type="checkbox" id="lisoScreenConfirmJurisdictionCheck" onchange="syncLisoApprovalSubmitState()">
-                            <span>Nabasa at nasuri ko ang salaysay, mga partido, at hurisdiksyon (R.A. 7160).</span>
+                            <span>I reviewed the narrative, parties, category, and KP jurisdiction under R.A. 7160.</span>
                         </label>
 
                         <!-- Primary Approval CTA -->
@@ -1699,7 +1749,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                                 class="liso-compact-submit-btn"
                                 disabled
                                 onclick="reviewIntake(<?php echo $complaintId; ?>, 'Accepted')">
-                            <span>&#10003; Aprubahan at Iproseso sa Paanyaya &rarr;</span>
+                            <span>Approve &amp; Send to Paanyaya Queue</span>
                         </button>
 
                         <!-- Secondary LISO Actions (Pre-Filing Counseling & Endorsement / Needs Information / Reject) -->
@@ -1785,8 +1835,8 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 <!-- Left Card: Salaysay ng Pangyayari -->
                 <div class="cd-overview-card">
                     <div class="cd-overview-card-head">
-                        <h3 class="cd-overview-card-kicker">Salaysay ng Pangyayari</h3>
-                        <span class="cd-overview-card-tag">Sinumpaang Pahayag</span>
+                        <h3 class="cd-overview-card-kicker">SALAYSAY NG PANGYAYARI</h3>
+                        <span class="cd-overview-card-tag">Sworn Statement</span>
                     </div>
                     <div id="complaintNarrative" class="cd-overview-narrative">Loading narrative statement...</div>
                     <div id="complaintAdditionalDetailsWrap" style="display:none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
@@ -1798,11 +1848,11 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 <!-- Right Card: Hiniling na Lunas -->
                 <div class="cd-overview-card">
                     <div class="cd-overview-card-head">
-                        <h3 class="cd-overview-card-kicker">Hiniling na Lunas</h3>
-                        <span class="cd-overview-card-tag is-blue">Layunin</span>
+                        <h3 class="cd-overview-card-kicker">HINILING NA LUNAS (RELIEF SOUGHT)</h3>
+                        <span class="cd-overview-card-tag is-blue">Prayer</span>
                     </div>
                     <div id="complaintRequestedResolutionWrap">
-                        <p id="complaintRequestedResolution" class="cd-overview-relief">Walang partikular na kahilingan na nakatala.</p>
+                        <p id="complaintRequestedResolution" class="cd-overview-relief">No specific relief recorded.</p>
                     </div>
                 </div>
             </div>
@@ -1827,7 +1877,7 @@ window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuratio
                 <div class="kp-forms-header">
                     <div>
                         <h3 style="margin: 0;">OFFICIAL KP FORMS</h3>
-                        <span class="card-subtitle" style="font-size: 0.82rem; color: #64748b; margin-top: 2px; display: block;">Issued Katarungang Pambarangay forms and legal notices</span>
+                        <span class="card-subtitle" style="font-size: 0.82rem; color: #64748b; margin-top: 2px; display: block;">Issued notices &amp; templates</span>
                     </div>
                     <span id="heroKpDocCountBadge" class="badge-issued-chip">0 Issued</span>
                 </div>

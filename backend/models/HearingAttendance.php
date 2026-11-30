@@ -264,7 +264,7 @@ class HearingAttendance
     /**
      * Records or updates attendance for parties in a scheduled hearing.
      */
-    public function recordAttendance(int $hearingId, array $records, int $userId): array
+    public function recordAttendance(int $hearingId, array $records, int $userId, bool $allowServiceGateOverride = false): array
     {
         $hearingStmt = $this->conn->prepare(
             "SELECT h.hearing_id, h.case_id, h.hearing_type, h.hearing_date, h.venue, h.status, h.queue_status,
@@ -333,11 +333,13 @@ class HearingAttendance
                     if (!in_array($status, ['Present', 'Absent', 'Late', 'Excused', 'Not Served', 'Pending Verification'], true)) {
                         throw new InvalidArgumentException('Choose a valid attendance status (Present, Absent, Late, Excused, Not Served, or Pending Verification).');
                     }
-                    if ($status === 'Absent') {
+                    if (!$allowServiceGateOverride
+                        && in_array($hearing['hearing_type'] ?? '', ['Initial Hearing', 'Mediation', 'Conciliation'], true)
+                        && in_array($status, ['Present', 'Late', 'Absent'], true)) {
                         $ver = $deliverySvc->verifyRecipientServiceForHearing($hearingId, (int) $residentId, (string) $partyType);
                         if (empty($ver['verified'])) {
                             throw new InvalidArgumentException(
-                                'Cannot record Failure to Appear for this party: '
+                                ($status === 'Absent' ? 'Cannot record Failure to Appear for this party: ' : 'Cannot record attendance for this party: ')
                                 . ($ver['next_action'] ?? 'service for this exact recipient has not been verified on the operative notice.')
                             );
                         }

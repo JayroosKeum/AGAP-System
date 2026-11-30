@@ -27,6 +27,7 @@ if (!$id) {
 }
 
 agapRequireComplaintAccess($db, (int) $id, 'read', true);
+session_write_close();
 
 $complaint = (new ComplaintController())->show((int) $id);
 if ($complaint === false) {

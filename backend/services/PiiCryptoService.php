@@ -94,10 +94,13 @@ final class PiiCryptoService
             return;
         }
         $envFile = dirname(__DIR__, 2) . '/.env';
-        if (!is_file($envFile) || !is_readable($envFile)) {
+        if (!is_file($envFile)) {
             return;
         }
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        // PHP's is_readable() can return a false negative for Laragon files on
+        // Windows even when the current PHP process can read them. Attempt the
+        // read directly and retain fail-closed behavior when it truly fails.
+        $lines = @file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if ($lines === false) {
             return;
         }
