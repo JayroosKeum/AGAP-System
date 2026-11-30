@@ -10,7 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $roleId = (int)($_SESSION['role_id'] ?? 0);
 
-if ($userId <= 0 || !in_array($roleId, [1, 2], true)) {
+if ($userId <= 0 || !SettingsAccessPolicy::canManageSensitive($roleId)) {
     http_response_code(403);
     die("Unauthorized access to database backups.");
 }

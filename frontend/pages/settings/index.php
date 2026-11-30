@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/models/Setting.php';
 require_once __DIR__ . '/../../../backend/services/CsrfService.php';
+require_once __DIR__ . '/../../../backend/services/SettingsAccessPolicy.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -15,7 +16,8 @@ if ($userId <= 0) {
     exit;
 }
 
-$isAdmin = in_array($roleId, [1, 2], true);
+$isAdmin = SettingsAccessPolicy::canManageOperational($roleId);
+$canManageSensitiveSettings = SettingsAccessPolicy::canManageSensitive($roleId);
 $isResident = (($_SESSION['role_name'] ?? '') === 'Resident' || $roleId === 5);
 $activeTab = trim((string)($_GET['tab'] ?? ''));
 if (!$activeTab) {
@@ -27,6 +29,10 @@ if (!str_starts_with($activeTab, 'tab-')) {
 if ($activeTab === 'tab-documents') {
     $activeTab = 'tab-barangay';
 }
+$sensitiveTabs = ['tab-external', 'tab-security'];
+if (!$canManageSensitiveSettings && in_array($activeTab, $sensitiveTabs, true)) {
+    $activeTab = $isAdmin ? 'tab-barangay' : 'tab-profile';
+}
 $allowedPersonalTabs = ['tab-profile', 'tab-password'];
 if (!$isAdmin && !in_array($activeTab, $allowedPersonalTabs, true)) {
     $activeTab = 'tab-profile';
@@ -36,8 +42,8 @@ $settingModel = new Setting();
 $settings = $settingModel->getAllSettings();
 $categories = $settingModel->getCategories();
 $profile = $settingModel->getUserProfile($userId) ?: [];
-$storage = $isAdmin ? $settingModel->getStorageBreakdown() : [];
-$diagnostics = $isAdmin ? $settingModel->getDiagnostics() : [];
+$storage = $canManageSensitiveSettings ? $settingModel->getStorageBreakdown() : [];
+$diagnostics = $canManageSensitiveSettings ? $settingModel->getDiagnostics() : [];
 
 $holidaysJson = $settings['configured_holidays'] ?? '[]';
 $workingDays = json_decode($settings['working_days'] ?? '["Mon","Tue","Wed","Thu","Fri"]', true) ?: ["Mon","Tue","Wed","Thu","Fri"];
@@ -69,15 +75,17 @@ include '../../layouts/header.php';
                 <div>
                     <h1 class="settings-header-title">
                         <span>⚙️</span>
-                        <span><?php echo $isAdmin ? 'System & Operational Settings' : 'Personal Account Settings'; ?></span>
+                        <span><?php echo $canManageSensitiveSettings ? 'System & Operational Settings' : ($isAdmin ? 'Operational Settings' : 'Personal Account Settings'); ?></span>
                     </h1>
                     <p class="settings-header-subtitle">
-                        <?php echo $isAdmin 
+                        <?php echo $canManageSensitiveSettings
                             ? 'Configure Barangay Tumana LGU profile, KP hearing statutory limits, categories, document templates, and system maintenance.'
-                            : 'Manage your personal user profile, security credentials, notifications, and language preferences.'; ?>
+                            : ($isAdmin
+                            ? 'Manage Barangay Tumana operational settings, KP rules, categories, and Lupon duty schedules.'
+                            : 'Manage your personal user profile, security credentials, notifications, and language preferences.'); ?>
                     </p>
                 </div>
-                <?php if ($isAdmin): ?>
+                <?php if ($canManageSensitiveSettings): ?>
                     <div>
                         <a href="../../../backend/api/settings/backup-db.php" class="btn-secondary" title="Export complete database backup">
                             💾 Database Backup (.sql)
@@ -117,24 +125,28 @@ include '../../layouts/header.php';
                                     <span>Categories &amp; Intake</span>
                                 </button>
                             </li>
+                            <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-external' ? 'active' : ''; ?>" data-tab="tab-external">
                                     <span class="nav-icon">🤖</span>
                                     <span>AI &amp; External Services</span>
                                 </button>
                             </li>
+                            <?php endif; ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-duty-groups' ? 'active' : ''; ?>" data-tab="tab-duty-groups">
                                     <span class="nav-icon">👥</span>
                                     <span>Lupon Duty Schedule</span>
                                 </button>
                             </li>
+                            <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-security' ? 'active' : ''; ?>" data-tab="tab-security">
                                     <span class="nav-icon">🔒</span>
                                     <span>Security &amp; Maintenance</span>
                                 </button>
                             </li>
+                            <?php endif; ?>
                         </ul>
                         <div class="settings-nav-divider"></div>
                     <?php endif; ?>
@@ -610,6 +622,7 @@ include '../../layouts/header.php';
                             <!-- ===================================================================
                                  TAB 4: AI & EXTERNAL SERVICES
                                  =================================================================== -->
+                            <?php if ($canManageSensitiveSettings): ?>
                             <div class="settings-tab-pane <?php echo $activeTab === 'tab-external' ? 'active' : ''; ?>" id="tab-external">
                                 <div class="settings-card">
                                     <div class="settings-card-header">
@@ -681,6 +694,7 @@ include '../../layouts/header.php';
                                     </div>
                                 </div>
                             </div>
+                            <?php endif; ?>
 
                             <!-- ===================================================================
                                  TAB: MONDAY–FRIDAY LUPON DUTY SCHEDULE
@@ -756,6 +770,7 @@ include '../../layouts/header.php';
                             <!-- ===================================================================
                                  TAB 5: SECURITY, BACKUPS & MAINTENANCE
                                  =================================================================== -->
+                            <?php if ($canManageSensitiveSettings): ?>
                             <div class="settings-tab-pane <?php echo $activeTab === 'tab-security' ? 'active' : ''; ?>" id="tab-security">
                                 <div class="settings-card">
                                     <div class="settings-card-header">
@@ -885,6 +900,7 @@ include '../../layouts/header.php';
                                     </div>
                                 </div>
                             </div>
+                            <?php endif; ?>
                         <?php endif; ?>
 
                         <!-- ===================================================================

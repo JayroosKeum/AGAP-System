@@ -2,9 +2,17 @@
 
 require_once __DIR__ . '/../models/Setting.php';
 require_once __DIR__ . '/../services/AuditService.php';
+require_once __DIR__ . '/../services/SettingsAccessPolicy.php';
 
 class SettingsController
 {
+    private const ADMIN_ONLY_SETTING_KEYS = [
+        'gemini_api_key', 'gemini_model', 'ai_narrative_refinement_enabled',
+        'ai_ocr_processing_enabled', 'ai_case_summaries_enabled', 'ai_rate_limit_per_minute',
+        'session_inactivity_timeout_min', 'password_expiration_days',
+        'max_failed_login_attempts', 'lockout_duration_min',
+    ];
+
     private Setting $model;
     private AuditService $audit;
 
@@ -21,8 +29,8 @@ class SettingsController
     {
         $allSettings = $this->model->getAllSettings();
         $categories = $this->model->getCategories();
-        $storage = (in_array($roleId, [1, 2], true)) ? $this->model->getStorageBreakdown() : [];
-        $diagnostics = (in_array($roleId, [1, 2], true)) ? $this->model->getDiagnostics() : [];
+        $storage = SettingsAccessPolicy::canManageSensitive($roleId) ? $this->model->getStorageBreakdown() : [];
+        $diagnostics = SettingsAccessPolicy::canManageSensitive($roleId) ? $this->model->getDiagnostics() : [];
 
         // Mask sensitive API keys for display
         $maskedSettings = $allSettings;
@@ -43,11 +51,21 @@ class SettingsController
             }
         }
 
+        // Never return the raw secret through the settings API. Lupon Clerks
+        // also receive none of the administrator-only AI/security values.
+        unset($maskedSettings['gemini_api_key']);
+        if (!SettingsAccessPolicy::canManageSensitive($roleId)) {
+            foreach (self::ADMIN_ONLY_SETTING_KEYS as $adminOnlyKey) {
+                unset($maskedSettings[$adminOnlyKey]);
+            }
+            unset($maskedSettings['gemini_api_key_masked'], $maskedSettings['gemini_api_key_source']);
+        }
         unset($maskedSettings['sms_api_key'], $maskedSettings['sms_provider'], $maskedSettings['sms_sender_name'], $maskedSettings['sms_paanyaya_template'], $maskedSettings['sms_hearing_template']);
 
         return [
             'success' => true,
-            'is_admin' => in_array($roleId, [1, 2], true),
+            'is_admin' => SettingsAccessPolicy::canManageOperational($roleId),
+            'can_manage_sensitive_settings' => SettingsAccessPolicy::canManageSensitive($roleId),
             'settings' => $maskedSettings,
             'categories' => $categories,
             'storage' => $storage,
@@ -60,8 +78,16 @@ class SettingsController
      */
     public function updateSettings(array $data, int $actorUserId, int $roleId): array
     {
-        if (!in_array($roleId, [1, 2], true)) {
+        if (!SettingsAccessPolicy::canManageOperational($roleId)) {
             return ['success' => false, 'message' => 'Unauthorized. Only Administrators and Lupon Clerks can modify system settings.'];
+        }
+
+        if (!SettingsAccessPolicy::canManageSensitive($roleId) && array_intersect(array_keys($data), self::ADMIN_ONLY_SETTING_KEYS) !== []) {
+            return [
+                'success' => false,
+                'code' => 'ADMIN_ONLY_SETTING',
+                'message' => 'AI, external service, security, backup, and maintenance settings are restricted to Administrators.',
+            ];
         }
 
         // Filter and prepare settings array
@@ -365,7 +391,7 @@ class SettingsController
      */
     public function exportBackup(int $actorUserId, int $roleId): void
     {
-        if (!in_array($roleId, [1, 2], true)) {
+        if (!SettingsAccessPolicy::canManageSensitive($roleId)) {
             http_response_code(403);
             die("Unauthorized to export database backups.");
         }

@@ -31,7 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_array($data)) {
         $data = $_POST;
     }
-    echo json_encode($controller->updateSettings($data, $userId, $roleId));
+    $result = $controller->updateSettings($data, $userId, $roleId);
+    if (($result['code'] ?? '') === 'ADMIN_ONLY_SETTING') {
+        http_response_code(403);
+    }
+    echo json_encode($result);
     exit;
 }
 
