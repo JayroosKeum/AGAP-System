@@ -2288,11 +2288,11 @@ class Complaint
             $checkResp = $this->conn->prepare('SELECT resident_id, is_tenant, purok, first_name, last_name FROM residents WHERE resident_id = ?');
             $checkResp->execute([$respId]);
             $respRow = $checkResp->fetch(PDO::FETCH_ASSOC);
-            if (!$respRow && ($respFirst === '' || $respLast === '')) {
+            if (!$respRow && $respFirst === '' && $respLast === '' && empty($data['respondent_name']) && empty($data['respondent_alias'])) {
                 return ['success' => false, 'message' => 'The selected respondent profile was not found in the directory.'];
             }
-        } elseif ($respFirst === '' && empty($data['respondent_name'])) {
-            return ['success' => false, 'message' => 'Please provide the respondent\'s first name and last name.'];
+        } elseif ($respFirst === '' && $respLast === '' && empty($data['respondent_name']) && empty($data['respondent_alias'])) {
+            return ['success' => false, 'message' => 'Please provide the respondent\'s name or alias.'];
         }
 
         // Distinctness check

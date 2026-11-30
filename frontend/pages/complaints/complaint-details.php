@@ -41,7 +41,7 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
         'title' => 'Complaint Not Specified',
         'message' => 'Please select a complaint from the list to view its details.'
     ];
-    header('Location: complaint-list.php');
+    header('Location: ' . ($isBpsoUser ? 'bpso-validation-queue.php' : 'complaint-list.php'));
     exit;
 }
 
@@ -101,25 +101,27 @@ try {
         'SELECT c.liso_assigned_to, c.screening_decision, c.status, c.submitted_by, c.is_draft,
                 c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana, c.bpso_identity_verified,
                 c.bpso_private_notes, c.bpso_rejection_reason, c.bpso_reviewed_at, c.concern_type,
-                c.liso_endorsement_agency, c.liso_counseling_notes, c.liso_endorsed_at,
+                c.liso_endorsement_agency, c.liso_counseling_notes, c.liso_endorsed_at, c.liso_assigned_at,
                 c.filing_fee_status, c.filing_fee_amount, c.filing_fee_or_number, c.filing_fee_paid_at, c.filing_fee_waiver_reason,
                 TRIM(CONCAT_WS(\' \', bpso_u.first_name, bpso_u.last_name)) AS bpso_reviewer_name,
+                TRIM(CONCAT_WS(\' \', liso_u.first_name, liso_u.last_name)) AS liso_assigned_name,
                 c.category_id, c.proposed_category_id, c.secondary_category_id, c.other_category_specification,
                 c.secondary_other_category_specification, c.case_type, c.complaint_title, c.intake_source,
                 c.intake_reference, c.complaint_number, c.created_at, c.incident_date, c.incident_time, c.incident_purok,
-                c.incident_location, c.incident_street, c.requested_resolution, c.review_notes,
+                c.incident_location, c.incident_street, c.incident_landmark, c.requested_resolution, c.additional_details, c.review_notes,
                 c.narrative, cat.category_name, cs.case_id, cs.case_status
          FROM complaints c
          LEFT JOIN complaint_categories cat ON cat.category_id = c.category_id
          LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
          LEFT JOIN users bpso_u ON bpso_u.user_id = c.bpso_reviewed_by
+         LEFT JOIN users liso_u ON liso_u.user_id = c.liso_assigned_to
          WHERE c.complaint_id = ? LIMIT 1'
     );
     $assignmentStatement->execute([$complaintId]);
     $rawMeta = $assignmentStatement->fetch(PDO::FETCH_ASSOC) ?: null;
     $intakeScreeningMeta = $rawMeta ? PiiCryptoService::decryptPayload($rawMeta) : null;
-    if (!empty($intakeScreeningMeta['submitted_by'])
-        && ($roleId !== 3 || (int) $intakeScreeningMeta['liso_assigned_to'] === (int) $_SESSION['user_id'])) {
+    if ((!empty($intakeScreeningMeta['submitted_by']) || $canValidateBpsoIntake)
+        && ($roleId !== 3 || (int) ($intakeScreeningMeta['liso_assigned_to'] ?? 0) === (int) $_SESSION['user_id'])) {
         $informationRequests = (new ComplaintInformationService($preparationDb))->history($complaintId);
     }
 } catch (Throwable $e) {
@@ -157,6 +159,19 @@ if ($roleId === 3 && $intakeScreeningMeta) {
     );
 }
 $hasResidentAccount = !empty($intakeScreeningMeta['submitted_by']);
+$pendingBpsoRequest = null;
+foreach ($informationRequests as $irRow) {
+    if ($irRow['responded_at'] === null) {
+        $pendingBpsoRequest = $irRow;
+        break;
+    }
+}
+$hasPendingBpsoRequest = $pendingBpsoRequest !== null
+    || $bpsoStatusVal === 'Needs Clarification'
+    || $complaintStatusVal === 'Needs Information'
+    || (($intakeScreeningMeta['screening_decision'] ?? '') === 'Needs Information');
+$isBpsoScreeningView = $canValidateBpsoIntake && $isUndocketedIntake && !$isBpsoEndorsed;
+$isBpsoActionOnlyView = $isBpsoUser && !$isBpsoScreeningView;
 $awaitingResidentReply = ($intakeScreeningMeta['screening_decision'] ?? '') === 'Needs Information'
     && $informationRequests && $informationRequests[0]['responded_at'] === null;
 $canFormallyDocket = false;
@@ -179,6 +194,9 @@ if (!str_starts_with($rawTab, 'tab-')) {
 }
 $validTabs = ['tab-overview', 'tab-paanyaya', 'tab-mediation', 'tab-conciliation', 'tab-arbitration'];
 $activeTab = in_array($rawTab, $validTabs, true) ? $rawTab : 'tab-overview';
+if ($isBpsoScreeningView || $isBpsoActionOnlyView) {
+    $activeTab = 'tab-overview';
+}
 $complaintFlash = $_SESSION['complaint_flash'] ?? null;
 unset($_SESSION['complaint_flash']);
 
@@ -281,6 +299,8 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <script>
             window.__agapLuponReadOnly = <?php echo $isLuponReadOnly ? 'true' : 'false'; ?>;
             window.__agapCanScreenClassification = <?php echo $canScreenClassification ? 'true' : 'false'; ?>;
+            window.__agapIsBpsoUser = <?php echo $isBpsoUser ? 'true' : 'false'; ?>;
+            window.__agapHasPendingBpsoRequest = <?php echo $hasPendingBpsoRequest ? 'true' : 'false'; ?>;
         </script>
 
         <?php if ($complaintFlash && !empty($complaintFlash['message'])): ?>
@@ -714,12 +734,54 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             }
         }
 
+        function syncBpsoEndorseButtonState() {
+            const btn = document.getElementById('btnBpsoEndorseLiso');
+            const guardNote = document.getElementById('bpsoEndorseGuardNote');
+            if (!btn) return;
+
+            const hasPending = Boolean(window.__agapHasPendingBpsoRequest);
+            const concernType = document.querySelector('input[name="bpso_concern_type"]:checked')?.value || '';
+            const idChk = document.getElementById('bpsoIdentityVerifiedCheck');
+            const detChk = document.getElementById('bpsoDetailsVerifiedCheck');
+            const tumanaChk = document.getElementById('bpsoRespondentTumanaCheck');
+            const tumanaOk = tumanaChk ? (tumanaChk.type === 'hidden' ? tumanaChk.value === '1' : Boolean(tumanaChk.checked)) : false;
+
+            let blockReason = '';
+            if (hasPending) {
+                blockReason = 'Locked: Awaiting complainant response to an active BPSO notice or clarification request.';
+            } else if (concernType !== 'Complaint') {
+                blockReason = 'Select and save "Complaint" as the Concern Type above before forwarding to LISO.';
+            } else if (!idChk?.checked) {
+                blockReason = 'Confirm complainant account, mobile #, and address review above.';
+            } else if (!detChk?.checked) {
+                blockReason = 'Confirm respondent information, place, date/time, and narrative completeness above.';
+            } else if (!tumanaOk) {
+                blockReason = 'Confirm that the respondent resides in Barangay Tumana before forwarding to LISO.';
+            }
+
+            const shouldDisable = Boolean(blockReason) || Boolean(window.__agapBpsoReviewSubmitting);
+            btn.disabled = shouldDisable;
+            btn.style.opacity = shouldDisable ? '0.55' : '';
+            btn.style.cursor = shouldDisable ? 'not-allowed' : '';
+            if (guardNote) {
+                guardNote.textContent = blockReason;
+                guardNote.style.display = blockReason ? 'block' : 'none';
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const preset = document.getElementById('bpsoNoticePreset');
             const custom = document.getElementById('bpsoNoticeCustom');
             preset?.addEventListener('change', () => {
                 if (custom) custom.hidden = preset.value !== 'custom';
             });
+            document.querySelectorAll('input[name="bpso_concern_type"]').forEach((el) => {
+                el.addEventListener('change', syncBpsoEndorseButtonState);
+            });
+            ['bpsoIdentityVerifiedCheck', 'bpsoDetailsVerifiedCheck', 'bpsoRespondentTumanaCheck'].forEach((id) => {
+                document.getElementById(id)?.addEventListener('change', syncBpsoEndorseButtonState);
+            });
+            syncBpsoEndorseButtonState();
         });
 
         async function submitBpsoReview(complaintId, action) {
@@ -777,6 +839,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             if (existingBpsoErr) existingBpsoErr.style.display = 'none';
 
             if (action === 'endorse') {
+                if (window.__agapHasPendingBpsoRequest) {
+                    showBpsoInlineError('Cannot record in blotter or forward to LISO while a BPSO notice or clarification request to the complainant is still pending response.');
+                    return;
+                }
                 if (payload.concern_type !== 'Complaint') {
                     showBpsoInlineError('Classify this concern as Complaint (and save or select Complaint above) before forwarding it to LISO.', document.querySelector('input[name="bpso_concern_type"][value="Complaint"]'));
                     return;
@@ -796,6 +862,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             } else if (action === 'classify' && !payload.concern_type) {
                 showBpsoInlineError('Choose Complaint or Grievance before saving classification.', document.querySelector('input[name="bpso_concern_type"]'));
                 return;
+            } else if ((action === 'send_notice' || action === 'request_info') && window.__agapHasPendingBpsoRequest) {
+                showBpsoInlineError('A notice or clarification request is already awaiting the complainant\'s response.');
+                return;
             } else if (action === 'send_notice' && !payload.notice_message) {
                 showBpsoInlineError('Choose or write a notice for the complainant.', noticeCustomEl);
                 return;
@@ -808,35 +877,48 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             }
 
             window.__agapBpsoReviewSubmitting = true;
-            const btn = document.getElementById(action === 'endorse' ? 'btnBpsoEndorseLiso'
+            const actionBtnIds = ['btnBpsoEndorseLiso', 'btnBpsoRequestInfo', 'btnBpsoSendNotice', 'btnBpsoClassify', 'btnBpsoReject'];
+            const btnStates = actionBtnIds.map((id) => {
+                const el = document.getElementById(id);
+                return el ? { el, wasDisabled: el.disabled, text: el.textContent } : null;
+            }).filter(Boolean);
+            const activeBtn = document.getElementById(action === 'endorse' ? 'btnBpsoEndorseLiso'
                 : (action === 'request_info' ? 'btnBpsoRequestInfo'
                 : (action === 'send_notice' ? 'btnBpsoSendNotice'
                 : (action === 'classify' ? 'btnBpsoClassify' : 'btnBpsoReject'))));
-            const origText = btn ? btn.textContent : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.textContent = 'Saving...';
+            btnStates.forEach(({ el }) => {
+                el.disabled = true;
+            });
+            if (activeBtn) {
+                activeBtn.textContent = 'Saving...';
             }
             try {
                 const res = await fetch('../../../backend/api/complaints/bpso-review.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-Token': window.agapCsrfToken || ''
                     },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.message || 'Unable to save BPSO validation.');
+                if (res.status === 401 || res.status === 419) {
+                    window.agapNotify?.('Your session has timed out. Please sign in again.', 'warning', 'Session Timed Out');
+                    setTimeout(() => { window.location.assign('../auth/login.php?error=session_expired'); }, 700);
+                    return;
+                }
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data || !data.success) {
+                    throw new Error(data?.message || 'Unable to save BPSO validation.');
                 }
                 window.agapNotify?.(data.message || 'BPSO validation saved.', 'success', 'BPSO Desk');
                 if (action === 'classify') {
                     window.__agapBpsoReviewSubmitting = false;
-                    if (btn) {
-                        btn.disabled = false;
-                        if (origText) btn.textContent = origText;
-                    }
+                    btnStates.forEach(({ el, wasDisabled, text }) => {
+                        el.disabled = wasDisabled;
+                        if (el === activeBtn && text) el.textContent = text;
+                    });
+                    syncBpsoEndorseButtonState();
                     const badge = document.getElementById('bpsoClassifySavedNote');
                     if (badge) {
                         badge.textContent = `Saved as ${data.concern_type || payload.concern_type}`;
@@ -844,14 +926,22 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     }
                     return;
                 }
-                window.location.reload();
+                if (action === 'endorse' || action === 'reject') {
+                    const targetUrl = window.__agapIsBpsoUser
+                        ? `bpso-validation-details.php?id=${encodeURIComponent(complaintId)}`
+                        : `complaint-details.php?id=${encodeURIComponent(complaintId)}&tab=overview`;
+                    window.location.assign(targetUrl);
+                    return;
+                }
+                window.location.assign(`complaint-details.php?id=${encodeURIComponent(complaintId)}&tab=overview#bpso-validation`);
             } catch (err) {
                 window.__agapBpsoReviewSubmitting = false;
-                if (btn) {
-                    btn.disabled = false;
-                    if (origText) btn.textContent = origText;
-                }
-                window.agapNotify?.(err.message || 'Unable to process BPSO validation.', 'error', 'BPSO Desk');
+                btnStates.forEach(({ el, wasDisabled, text }) => {
+                    el.disabled = wasDisabled;
+                    if (el === activeBtn && text) el.textContent = text;
+                });
+                syncBpsoEndorseButtonState();
+                showBpsoInlineError(err.message || 'Unable to process BPSO validation.');
             }
         }
 
@@ -956,14 +1046,18 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             <header class="cd-shell-header">
                 <div class="cd-breadcrumb-row">
                     <nav class="cd-breadcrumb" aria-label="Breadcrumb">
-                        <span>Katarungang Pambarangay</span>
+                        <span><?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO Desk &amp; Blotter' : 'Katarungang Pambarangay' ?></span>
                         <span>&rsaquo;</span>
-                        <a href="complaint-list.php">Complaints</a>
+                        <?php if ($isBpsoUser || $isBpsoScreeningView): ?>
+                            <a href="bpso-validation-queue.php">BPSO Validation Queue</a>
+                        <?php else: ?>
+                            <a href="complaint-list.php">Complaints</a>
+                        <?php endif; ?>
                         <span>&rsaquo;</span>
                         <span id="cdBreadcrumbCaseNum" class="cd-breadcrumb-current">Case #—</span>
                     </nav>
                     <span class="cd-office-pill">
-                        Tanggapan ng Lupong Tagapamayapa
+                        <?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO Desk &amp; Blotter Validation' : 'Tanggapan ng Lupong Tagapamayapa' ?>
                     </span>
                 </div>
 
@@ -973,8 +1067,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <span id="sophosHeroCaseNum" class="sophos-ref-pill">#—</span>
                     <span id="complaintNumber" style="display:none;">Case #—</span>
                 </div>
-                <p class="cd-subtitle">Rekord, pagdinig, at mga pinoproceso sa ilalim ng Katarungang Pambarangay (R.A. 7160).</p>
+                <p class="cd-subtitle"><?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO preliminary blotter intake, complainant verification, and Tumana residency validation.' : 'Rekord, pagdinig, at mga pinoproceso sa ilalim ng Katarungang Pambarangay (R.A. 7160).' ?></p>
 
+                <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                 <div class="cd-action-row">
                     <div class="cd-action-left">
                         <?php if (!$isLuponReadOnly): ?>
@@ -1029,9 +1124,11 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
             </header>
 
             <!-- Collapsible 4-Step Horizontal Workflow Bar -->
+            <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
             <div class="cd-workflow-section">
                 <div class="cd-workflow-header">
                     <span class="cd-workflow-kicker">CASE WORKFLOW PROGRESS</span>
@@ -1075,9 +1172,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
         <!-- Horizontal Tabs Navigation Bar -->
-        <nav class="case-tabs-nav" aria-label="Case Sections" <?php echo ($isLuponReadOnly && $isUndocketedIntake && !$preparation) ? 'style="display: none;"' : ''; ?>>
+        <nav class="case-tabs-nav" aria-label="Case Sections" <?php echo ($isBpsoScreeningView || $isBpsoActionOnlyView || ($isLuponReadOnly && $isUndocketedIntake && !$preparation)) ? 'style="display: none;"' : ''; ?>>
             <button type="button" class="case-tab-item <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>" data-tab="tab-overview" onclick="switchCaseTab('tab-overview')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
                 <span>Overview &amp; Workflow</span>
@@ -1166,6 +1264,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <div id="tab-overview" class="case-tab-pane <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>">
 
             <!-- 6-Column Metadata Strip (Overview Tab) -->
+            <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
             <div class="cd-meta-strip cd-meta-strip-card">
                 <div class="cd-meta-cell">
                     <span class="cd-meta-label">DISPUTE TYPE</span>
@@ -1198,6 +1297,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <?php endif; ?>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- Celebratory Statutory Countdown Completion Alert Banner -->
             <div id="statutoryTransmittalAlertBanner" style="display: none; margin-bottom: 16px; background: #ecfdf5; border: 1px solid #6ee7b7; border-left: 5px solid #10b981; border-radius: 8px; padding: 14px 18px; color: #065f46; font-size: 0.9rem; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
@@ -1219,7 +1319,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 </div>
             </div>
 
-            <?php if ($informationRequests): ?>
+            <?php if ($informationRequests && !$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                 <section id="intake-request-history" class="sophos-card paanyaya-preparation" aria-labelledby="intake-request-history-title">
                     <h2 id="intake-request-history-title">Information request history</h2>
                     <ol class="paanyaya-prep-list">
@@ -1260,30 +1360,67 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 } catch (Throwable) {
                     $bpsoParties = [];
                 }
+                $bpsoFullName = static function (array $p): string {
+                    $ln = trim((string) ($p['last_name'] ?? ''));
+                    return trim(implode(' ', array_filter([
+                        $p['first_name'] ?? '',
+                        $p['middle_name'] ?? '',
+                        $ln !== '-' ? $ln : '',
+                    ])));
+                };
                 $bpsoTumanaHint = false;
                 $bpsoCompVerified = false;
                 $bpsoComplainant = [];
                 $bpsoRespondent = [];
+                $bpsoComplainantNamesList = [];
+                $bpsoRespondentNamesList = [];
+                $bpsoRespondentAddrList = [];
                 foreach ($bpsoParties as $bp) {
+                    $bpName = $bpsoFullName($bp);
                     if (strcasecmp((string) ($bp['party_type'] ?? ''), 'Respondent') === 0) {
                         if (!$bpsoRespondent) $bpsoRespondent = $bp;
+                        if ($bpName !== '') $bpsoRespondentNamesList[] = $bpName;
+                        $rAddr = trim(implode(', ', array_filter([$bp['address'] ?? '', $bp['purok'] ?? ''])));
+                        if ($rAddr !== '') $bpsoRespondentAddrList[] = $rAddr;
                         if (BpsoIntakeService::looksLikeTumanaAddress('Tumana', $bp['purok'] ?? null, $bp['address'] ?? null, (int) ($bp['is_tenant'] ?? 0))) {
                             $bpsoTumanaHint = true;
                         }
-                    } elseif (strcasecmp((string) ($bp['party_type'] ?? ''), 'Complainant') === 0 && !empty($bp['residency_verified'])) {
-                        $bpsoCompVerified = true;
+                    } elseif (strcasecmp((string) ($bp['party_type'] ?? ''), 'Complainant') === 0) {
+                        if (!empty($bp['residency_verified'])) {
+                            $bpsoCompVerified = true;
+                        }
                         if (!$bpsoComplainant) $bpsoComplainant = $bp;
-                    } elseif (strcasecmp((string) ($bp['party_type'] ?? ''), 'Complainant') === 0 && !$bpsoComplainant) {
-                        $bpsoComplainant = $bp;
+                        if ($bpName !== '') $bpsoComplainantNamesList[] = $bpName;
                     }
                 }
-                $bpsoFullName = static fn (array $p): string => trim(implode(' ', array_filter([$p['first_name'] ?? '', $p['middle_name'] ?? '', $p['last_name'] ?? ''])));
-                $bpsoComplainantName = $bpsoFullName($bpsoComplainant) ?: 'Complainant';
-                $bpsoRespondentName = $bpsoFullName($bpsoRespondent) ?: 'Respondent not specified';
+                $bpsoComplainantName = $bpsoComplainantNamesList ? implode(', ', array_unique($bpsoComplainantNamesList)) : 'Complainant';
+                $bpsoRespondentName = $bpsoRespondentNamesList ? implode(', ', array_unique($bpsoRespondentNamesList)) : 'Respondent not specified';
                 $bpsoComplainantAddress = trim(implode(', ', array_filter([$bpsoComplainant['address'] ?? '', $bpsoComplainant['purok'] ?? '']))) ?: 'No address provided';
-                $bpsoRespondentAddress = trim(implode(', ', array_filter([$bpsoRespondent['address'] ?? '', $bpsoRespondent['purok'] ?? '']))) ?: 'No address provided';
+                $bpsoRespondentAddress = $bpsoRespondentAddrList ? implode(' · ', array_unique($bpsoRespondentAddrList)) : 'No address provided';
+                $bpsoRawPlaceParts = array_filter([
+                    trim((string) ($intakeScreeningMeta['incident_street'] ?? '')),
+                    trim((string) ($intakeScreeningMeta['incident_location'] ?? '')),
+                    trim((string) ($intakeScreeningMeta['incident_purok'] ?? '')),
+                ], static fn (string $v): bool => $v !== '');
+                $bpsoPlaceParts = [];
+                foreach ($bpsoRawPlaceParts as $part) {
+                    $duplicate = false;
+                    foreach ($bpsoPlaceParts as $existing) {
+                        if (strcasecmp($existing, $part) === 0 || stripos($existing, $part) !== false || stripos($part, $existing) !== false) {
+                            $duplicate = true;
+                            break;
+                        }
+                    }
+                    if (!$duplicate) {
+                        $bpsoPlaceParts[] = $part;
+                    }
+                }
+                $bpsoPlace = $bpsoPlaceParts ? implode(', ', $bpsoPlaceParts) : 'Not provided';
+                $bpsoIncidentDateTime = trim((string) ($intakeScreeningMeta['incident_date'] ?? ''));
+                if (!empty($intakeScreeningMeta['incident_time'])) $bpsoIncidentDateTime .= ' ' . substr((string) $intakeScreeningMeta['incident_time'], 0, 5);
+
                 $bpsoActiveLisos = [];
-                if ($canValidateBpsoIntake && !$isBpsoEndorsed && $isUndocketedIntake) {
+                if ($isBpsoScreeningView) {
                     try {
                         $bpsoActiveLisos = (new LisoDutyService())->activeMembers();
                     } catch (Throwable) {
@@ -1292,14 +1429,24 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 }
             ?>
 
-            <?php if ($canValidateBpsoIntake && $isUndocketedIntake && !$isBpsoEndorsed): ?>
+            <?php if ($isBpsoScreeningView): ?>
+                <?php
+                    $bpsoTumanaChecked = $bpsoTumanaHint || !empty($intakeScreeningMeta['bpso_respondent_in_tumana']);
+                    $bpsoIdentityChecked = $bpsoCompVerified || !empty($intakeScreeningMeta['bpso_identity_verified']);
+                    $bpsoEndorseInitiallyDisabled = $hasPendingBpsoRequest
+                        || (($intakeScreeningMeta['concern_type'] ?? '') !== 'Complaint')
+                        || !$bpsoIdentityChecked
+                        || !$bpsoTumanaChecked;
+                    $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details'] ?? ''));
+                ?>
                 <style>
-                    .bpso-review-top { align-items:center; display:flex; justify-content:space-between; margin:0 0 14px; }
-                    .bpso-review-back { border:1px solid #cbd5e1; border-radius:8px; color:#334155; font-size:.8rem; font-weight:700; padding:7px 11px; text-decoration:none; }
+                    .bpso-review-top { align-items:center; display:flex; justify-content:space-between; margin:0 0 14px; gap:10px; flex-wrap:wrap; }
+                    .bpso-review-back { border:1px solid #cbd5e1; border-radius:8px; color:#334155; font-size:.8rem; font-weight:700; padding:7px 11px; text-decoration:none; background:#fff; }
+                    .bpso-review-back:hover { background:#f8fafc; }
                     .bpso-review-case { border-bottom:1px solid #e2e8f0; padding-bottom:15px; }
                     .bpso-review-case-line { align-items:center; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
                     .bpso-review-badge { background:#0f172a; border-radius:5px; color:#fff; font-size:.68rem; font-weight:800; padding:4px 7px; }
-                    .bpso-review-status { border:1px solid #2563eb; border-radius:999px; color:#1d4ed8; font-size:.72rem; padding:4px 10px; }
+                    .bpso-review-status { border:1px solid #2563eb; border-radius:999px; color:#1d4ed8; font-size:.72rem; font-weight:700; padding:4px 10px; }
                     .bpso-review-party { color:#0f172a; font-size:1rem; margin:8px 0 3px; }
                     .bpso-review-meta { color:#64748b; font-size:.76rem; }
                     .bpso-review-summary { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 12px; }
@@ -1312,12 +1459,13 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     .bpso-concern-toggle { display:grid; gap:8px; grid-template-columns:1fr 1fr; }
                     .bpso-concern-toggle label { background:#fff; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer; padding:10px; }
                     .bpso-concern-toggle label:has(input:checked) { border-color:#1b6553; box-shadow:0 0 0 2px rgba(27,101,83,.12); }
+                    .bpso-pending-lock-banner { background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; color:#92400e; font-size:0.84rem; margin-bottom:14px; padding:12px 14px; }
                     @media(max-width:900px){.bpso-review-summary{grid-template-columns:1fr 1fr}.bpso-concern-toggle{grid-template-columns:1fr}}
                     @media(max-width:540px){.bpso-review-summary{grid-template-columns:1fr}}
                 </style>
                 <div class="bpso-review-top">
-                    <a class="bpso-review-back" href="../dashboard/bpso-dashboard.php#bpsoOnlineQueueTitle">&larr; Back to BPSO List</a>
-                    <strong style="font-size:.8rem;color:#64748b;">BPSO Review and Screening</strong>
+                    <a class="bpso-review-back" href="bpso-validation-queue.php">&larr; Back to BPSO Validation Queue</a>
+                    <strong style="font-size:.8rem;color:#64748b;">BPSO Review and Blotter Screening</strong>
                 </div>
                 <section id="bpso-validation" class="liso-compact-card" style="margin-bottom:18px;" aria-labelledby="bpso-validation-title">
                     <div class="bpso-review-case">
@@ -1328,46 +1476,61 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <h2 id="bpso-validation-title" class="bpso-review-party"><?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?><?= !empty($intakeScreeningMeta['submitted_by']) ? ' · Registered Resident' : ' · Unverified / Identity Withheld' ?></h2>
                         <div class="bpso-review-meta"><?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></div>
                     </div>
-                    <?php
-                        $bpsoRawPlaceParts = array_filter([
-                            trim((string) ($intakeScreeningMeta['incident_street'] ?? '')),
-                            trim((string) ($intakeScreeningMeta['incident_location'] ?? '')),
-                            trim((string) ($intakeScreeningMeta['incident_purok'] ?? '')),
-                        ], static fn (string $v): bool => $v !== '');
-                        $bpsoPlaceParts = [];
-                        foreach ($bpsoRawPlaceParts as $part) {
-                            $duplicate = false;
-                            foreach ($bpsoPlaceParts as $existing) {
-                                if (strcasecmp($existing, $part) === 0 || stripos($existing, $part) !== false || stripos($part, $existing) !== false) {
-                                    $duplicate = true;
-                                    break;
-                                }
-                            }
-                            if (!$duplicate) {
-                                $bpsoPlaceParts[] = $part;
-                            }
-                        }
-                        $bpsoPlace = $bpsoPlaceParts ? implode(', ', $bpsoPlaceParts) : 'Not provided';
-                        $bpsoIncidentDateTime = trim((string) ($intakeScreeningMeta['incident_date'] ?? ''));
-                        if (!empty($intakeScreeningMeta['incident_time'])) $bpsoIncidentDateTime .= ' ' . substr((string) $intakeScreeningMeta['incident_time'], 0, 5);
-                    ?>
                     <div class="bpso-review-summary">
-                        <div class="bpso-review-summary-card"><span>Respondent Information (Name)</span><strong><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></strong></div>
-                        <div class="bpso-review-summary-card"><span>Respondent Information (Address)</span><strong><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></strong></div>
+                        <div class="bpso-review-summary-card"><span>Respondent Name(s)</span><strong><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></strong></div>
+                        <div class="bpso-review-summary-card"><span>Respondent Address</span><strong><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></strong></div>
                         <div class="bpso-review-summary-card"><span>Place of Incident</span><strong><?= htmlspecialchars($bpsoPlace, ENT_QUOTES, 'UTF-8') ?></strong></div>
                         <div class="bpso-review-summary-card"><span>Date &amp; Time of Incident</span><strong><?= htmlspecialchars($bpsoIncidentDateTime ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?></strong></div>
                     </div>
-                    <div class="bpso-review-narrative"><span>Narrative</span><strong><?= nl2br(htmlspecialchars((string) ($intakeScreeningMeta['narrative'] ?? 'No narrative provided'), ENT_QUOTES, 'UTF-8')) ?></strong></div>
+                    <div class="bpso-review-narrative">
+                        <span>Narrative</span>
+                        <strong><?= nl2br(htmlspecialchars((string) ($intakeScreeningMeta['narrative'] ?? 'No narrative provided'), ENT_QUOTES, 'UTF-8')) ?></strong>
+                        <?php if ($bpsoAdditionalDetails !== ''): ?>
+                            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;color:#334155;">
+                                <strong>Additional Details:</strong> <?= nl2br(htmlspecialchars($bpsoAdditionalDetails, ENT_QUOTES, 'UTF-8')) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                     <div class="liso-compact-body">
                         <div class="liso-compact-meta-bar">
                             <div class="liso-compact-meta-items">
-                                <span>Channel: <strong><?= (($intakeScreeningMeta['intake_source'] ?? 'Online') === 'Online') ? 'Online Grievance Submission' : 'Walk-in Blotter' ?></strong></span>
-                                <span>&middot;</span>
                                 <span>Complainant Tier: <strong><?= $bpsoCompVerified ? 'Verified Resident' : 'Unverified / Pending Verification' ?></strong></span>
                                 <span>&middot;</span>
-                                <span>Respondent Information: <strong><?= $bpsoTumanaHint ? 'Tumana Address Detected' : 'Verify Address' ?></strong></span>
+                                <span>Respondent Residency: <strong><?= $bpsoTumanaHint ? 'Tumana Address Detected' : 'Verify Address' ?></strong></span>
                             </div>
                         </div>
+
+                        <?php if ($hasPendingBpsoRequest): ?>
+                            <div id="bpsoPendingRequestLockBanner" class="bpso-pending-lock-banner" role="status">
+                                <strong>Pending Complainant Response:</strong>
+                                A BPSO notice or clarification request has been sent to the complainant and has not yet been fulfilled.
+                                <strong>Record in Blotter and Forward to LISO</strong> is locked until the complainant replies.
+                                <?php if ($pendingBpsoRequest): ?>
+                                    <div style="margin-top:6px;padding:8px 10px;background:#ffffff;border:1px solid #fde68a;border-radius:6px;color:#78350f;">
+                                        <div style="font-size:0.74rem;color:#92400e;">Sent <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) $pendingBpsoRequest['requested_at'])), ENT_QUOTES, 'UTF-8') ?></div>
+                                        <div><?= nl2br(htmlspecialchars((string) $pendingBpsoRequest['request_message'], ENT_QUOTES, 'UTF-8')) ?></div>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php elseif ($informationRequests): ?>
+                            <details style="margin-bottom:10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+                                <summary style="font-size:0.8rem;font-weight:700;color:#334155;cursor:pointer;">BPSO Notice &amp; Clarification History (<?= count($informationRequests) ?>)</summary>
+                                <div style="display:grid;gap:8px;margin-top:8px;">
+                                    <?php foreach ($informationRequests as $informationRequest): ?>
+                                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;font-size:0.8rem;">
+                                            <div style="color:#64748b;font-size:0.72rem;">Request sent · <?= htmlspecialchars($informationRequest['requested_at'], ENT_QUOTES, 'UTF-8') ?></div>
+                                            <div><?= nl2br(htmlspecialchars($informationRequest['request_message'], ENT_QUOTES, 'UTF-8')) ?></div>
+                                            <?php if ($informationRequest['responded_at']): ?>
+                                                <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;color:#065f46;">
+                                                    <strong>Complainant replied · <?= htmlspecialchars($informationRequest['responded_at'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                                    <div><?= nl2br(htmlspecialchars((string) ($informationRequest['response_message'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></div>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </details>
+                        <?php endif; ?>
 
                         <?php if ($bpsoStatusVal === 'Rejected' && !empty($intakeScreeningMeta['bpso_rejection_reason'])): ?>
                             <div style="padding:10px 12px; border-radius:8px; background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; font-size:0.84rem;">
@@ -1387,14 +1550,16 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <?php if ($hasResidentAccount): ?>
                         <div class="bpso-review-control-card">
                             <label for="bpsoNoticePreset" class="liso-compact-field-label" style="display:block;margin-bottom:6px;">Send Notice to Complainant (Updates Blotter Status)</label>
-                            <select id="bpsoNoticePreset" class="liso-compact-select">
+                            <select id="bpsoNoticePreset" class="liso-compact-select" <?= $hasPendingBpsoRequest ? 'disabled' : '' ?>>
                                 <option value="Please visit the BPSO desk with your Complaint Reference Number to confirm your complaint.">Please visit the BPSO desk with your Complaint Reference Number to confirm your complaint.</option>
                                 <option value="Please update the respondent address and incident details in your Resident Portal.">Please update the respondent address and incident details in your Resident Portal.</option>
                                 <option value="custom">Write a custom notice...</option>
                             </select>
-                            <textarea id="bpsoNoticeCustom" class="liso-compact-textarea" rows="2" maxlength="2000" placeholder="Custom notice to the complainant..." hidden style="margin-top:8px;"></textarea>
-                            <small style="display:block;color:#64748b;margin-top:6px;">The resident sees this message in the Resident Portal, and the blotter status updates automatically.</small>
-                            <div class="bpso-review-actions"><button type="button" id="btnBpsoSendNotice" class="cd-btn-soft" onclick="submitBpsoReview(<?= $complaintId ?>, 'send_notice')">Send Notice &amp; Update Blotter Status</button></div>
+                            <textarea id="bpsoNoticeCustom" class="liso-compact-textarea" rows="2" maxlength="2000" placeholder="Custom notice to the complainant..." hidden style="margin-top:8px;" <?= $hasPendingBpsoRequest ? 'disabled' : '' ?>></textarea>
+                            <small style="display:block;color:#64748b;margin-top:6px;">
+                                <?= $hasPendingBpsoRequest ? 'Waiting for the complainant to reply to the active notice before another notice can be sent.' : 'The resident sees this message in the Resident Portal, and the blotter status updates automatically.' ?>
+                            </small>
+                            <div class="bpso-review-actions"><button type="button" id="btnBpsoSendNotice" class="cd-btn-soft" <?= $hasPendingBpsoRequest ? 'disabled' : '' ?> onclick="submitBpsoReview(<?= $complaintId ?>, 'send_notice')">Send Notice &amp; Update Blotter Status</button></div>
                         </div>
                         <?php endif; ?>
 
@@ -1403,36 +1568,33 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 
                         <div style="display:grid; gap:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.84rem; color:#0f172a; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="bpsoIdentityVerifiedCheck" <?= ($bpsoCompVerified || !empty($intakeScreeningMeta['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <input type="checkbox" id="bpsoIdentityVerifiedCheck" <?= $bpsoIdentityChecked ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
                                 <span>Complainant registered account, mobile #, and address reviewed online</span>
                             </label>
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.84rem; color:#0f172a; cursor:pointer; margin:0;">
                                 <input type="checkbox" id="bpsoDetailsVerifiedCheck" checked style="margin-top:2px; accent-color:#0f766e;">
                                 <span>Respondent information, place, date/time, and narrative are complete</span>
                             </label>
-                            <input type="hidden" id="bpsoRespondentTumanaCheck" value="<?= ($bpsoTumanaHint || !empty($intakeScreeningMeta['bpso_respondent_in_tumana'])) ? '1' : '0' ?>">
+                            <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.84rem; color:#0f172a; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="bpsoRespondentTumanaCheck" <?= $bpsoTumanaChecked ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <span>Respondent resides in Barangay Tumana (KP venue confirmed)</span>
+                            </label>
                         </div>
 
-                        <div class="liso-compact-two-col">
-                            <div>
-                                <label for="bpsoIncidentDateDisplay" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Date &amp; Time of Incident</label>
-                                <input type="text" id="bpsoIncidentDateDisplay" class="liso-compact-input" value="<?= htmlspecialchars($bpsoIncidentDateTime ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?>" readonly>
-                                <input type="hidden" id="bpsoBlotterNoInput" value="<?= htmlspecialchars((string) ($intakeScreeningMeta['bpso_blotter_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                            </div>
-                            <div>
-                                <label for="bpsoAssignLisoId" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Endorse to On-Duty LISO (Optional)</label>
-                                <select id="bpsoAssignLisoId" class="liso-compact-select">
-                                    <option value="">Any Available On-Duty LISO (Queue)</option>
-                                    <?php foreach ($bpsoActiveLisos as $al): ?>
-                                        <option value="<?= (int) $al['user_id'] ?>">
-                                            <?= htmlspecialchars(trim(($al['first_name'] ?? '') . ' ' . ($al['last_name'] ?? '')), ENT_QUOTES, 'UTF-8') ?> (On Duty)
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <?php if (empty($bpsoActiveLisos)): ?>
-                                    <small style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;">No LISO officer is currently clocked in today; forwarding places the record in the LISO queue.</small>
-                                <?php endif; ?>
-                            </div>
+                        <input type="hidden" id="bpsoBlotterNoInput" value="<?= htmlspecialchars((string) ($intakeScreeningMeta['bpso_blotter_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                        <div>
+                            <label for="bpsoAssignLisoId" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Endorse to On-Duty LISO (Optional)</label>
+                            <select id="bpsoAssignLisoId" class="liso-compact-select">
+                                <option value="">Any Available On-Duty LISO (Queue)</option>
+                                <?php foreach ($bpsoActiveLisos as $al): ?>
+                                    <option value="<?= (int) $al['user_id'] ?>">
+                                        <?= htmlspecialchars(trim(($al['first_name'] ?? '') . ' ' . ($al['last_name'] ?? '')), ENT_QUOTES, 'UTF-8') ?> (On Duty)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (empty($bpsoActiveLisos)): ?>
+                                <small style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;">No LISO officer is currently clocked in today; forwarding places the record in the LISO queue.</small>
+                            <?php endif; ?>
                         </div>
 
                         <div>
@@ -1440,9 +1602,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                             <textarea id="bpsoPrivateNotesInput" class="liso-compact-textarea" rows="2" maxlength="2000" placeholder="Internal BPSO remarks (never shown to resident)..."><?= htmlspecialchars((string) ($intakeScreeningMeta['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
                         </div>
 
-                        <button type="button" id="btnBpsoEndorseLiso" class="liso-compact-submit-btn" style="background:#0f766e;" onclick="submitBpsoReview(<?php echo $complaintId; ?>, 'endorse')">
+                        <button type="button" id="btnBpsoEndorseLiso" class="liso-compact-submit-btn" style="background:#0f766e;" <?= $bpsoEndorseInitiallyDisabled ? 'disabled' : '' ?> onclick="submitBpsoReview(<?php echo $complaintId; ?>, 'endorse')">
                             <span>Record in Blotter and Forward to LISO &rarr;</span>
                         </button>
+                        <small id="bpsoEndorseGuardNote" style="display:none;color:#b45309;font-size:0.76rem;font-weight:700;margin-top:4px;"></small>
 
                         <details style="margin-top:2px;">
                             <summary style="font-size:0.78rem; color:#64748b; font-weight:700; cursor:pointer;">Other BPSO Actions (Request Online Clarification / Reject with Walk-in Notice)</summary>
@@ -1450,9 +1613,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 <?php if ($hasResidentAccount): ?>
                                     <div>
                                         <label for="bpsoClarifyMessage" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Clarification Message to Resident Portal</label>
-                                        <textarea id="bpsoClarifyMessage" class="liso-compact-textarea" rows="2" maxlength="2000" placeholder="Ask the complainant for missing details or ID verification..."></textarea>
+                                        <textarea id="bpsoClarifyMessage" class="liso-compact-textarea" rows="2" maxlength="2000" placeholder="Ask the complainant for missing details or ID verification..." <?= $hasPendingBpsoRequest ? 'disabled' : '' ?>></textarea>
                                         <div style="margin-top:6px; text-align:right;">
-                                            <button type="button" id="btnBpsoRequestInfo" class="cd-btn-soft" onclick="submitBpsoReview(<?php echo $complaintId; ?>, 'request_info')">Request Clarification (Online)</button>
+                                            <button type="button" id="btnBpsoRequestInfo" class="cd-btn-soft" <?= $hasPendingBpsoRequest ? 'disabled' : '' ?> onclick="submitBpsoReview(<?php echo $complaintId; ?>, 'request_info')">Request Clarification (Online)</button>
                                         </div>
                                     </div>
                                 <?php endif; ?>
@@ -1470,6 +1633,8 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         </details>
                     </div>
                 </section>
+            <?php elseif ($isBpsoActionOnlyView): ?>
+                <?php include __DIR__ . '/partials/bpso-action-summary.php'; ?>
             <?php elseif ($isBpsoEndorsed && (!empty($intakeScreeningMeta['bpso_blotter_no']) || !empty($intakeScreeningMeta['bpso_reviewed_at']) || !empty($intakeScreeningMeta['bpso_private_notes']))): ?>
                 <div class="sophos-card" style="margin-bottom:16px; border:1px solid #99f6e4; background:#f0fdfa; padding:12px 16px; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                     <div>
@@ -1907,6 +2072,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 </div>
             <?php endif; ?>
 
+            <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
             <!-- Overview & Workflow Clean Layout -->
             <div class="cd-overview-top-grid">
                 <!-- Left Card: Salaysay ng Pangyayari -->
@@ -1962,8 +2128,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <div class="empty-detail-state">Loading issued KP forms...</div>
                 </div>
             </div>
+            <?php endif; ?>
 
         </div>
+        <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
         <!-- ===================================================================
              TAB PANE 1B: PAANYAYA (Stage 0 Pre-Docketing & Dialogue)
              =================================================================== -->
@@ -2532,8 +2700,25 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             </div>
             </div> <!-- close #arbitrationCfaWorkspace -->
         </div> <!-- close #tab-arbitration -->
+        <?php endif; ?>
 
         <!-- Hidden legacy compatibility elements (preserves existing JS selectors) -->
+        <?php if ($isBpsoScreeningView || $isBpsoActionOnlyView): ?>
+        <div hidden style="display:none !important;">
+            <span id="infoCategory">—</span>
+            <span id="infoDateFiled">—</span>
+            <span id="sophosInfoOrigin">—</span>
+            <span id="infoIncidentDate">—</span>
+            <span id="locationAddressText">—</span>
+            <span id="cdNextStepLink">—</span>
+            <div id="complaintNarrative"></div>
+            <div id="complaintAdditionalDetailsWrap"><p id="complaintAdditionalDetails"></p></div>
+            <div id="complaintRequestedResolutionWrap"><p id="complaintRequestedResolution"></p></div>
+            <span id="partiesCount">0</span>
+            <div id="partiesListContainer"></div>
+            <div id="officialKpFormsCardBox"><span id="heroKpDocCountBadge">0 Issued</span><div id="heroKpFormsList"></div></div>
+        </div>
+        <?php endif; ?>
         <div id="caseWorkspaceSection" style="display:none;"></div>
         <div id="complaintInfo" style="display:none;"></div>
         <div id="complaintReviewNotes" style="display:none;"></div>
@@ -2614,6 +2799,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         }
                     }
                 });
+                if (!locked && typeof window.syncBpsoEndorseButtonState === 'function') {
+                    window.syncBpsoEndorseButtonState();
+                }
             }
 
             window.setComplaintLoadingLock = applyHydrationLock;

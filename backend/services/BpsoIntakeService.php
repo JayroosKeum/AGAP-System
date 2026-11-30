@@ -145,6 +145,20 @@ final class BpsoIntakeService
             }
 
             if ($normalizedAction === 'endorse') {
+                $pendingReqStmt = $this->db->prepare(
+                    'SELECT request_id FROM complaint_information_requests WHERE complaint_id = ? AND responded_at IS NULL ORDER BY request_id DESC LIMIT 1'
+                );
+                $pendingReqStmt->execute([$complaintId]);
+                $hasUnfulfilledRequest = (bool) $pendingReqStmt->fetchColumn();
+                if (
+                    $hasUnfulfilledRequest
+                    || ($complaint['bpso_status'] ?? '') === 'Needs Clarification'
+                    || ($complaint['status'] ?? '') === 'Needs Information'
+                    || ($complaint['screening_decision'] ?? '') === 'Needs Information'
+                ) {
+                    throw new DomainException('Cannot record in blotter or forward to LISO while a BPSO notice or clarification request to the complainant is still pending or unfulfilled.');
+                }
+
                 if (str_starts_with((string) ($complaint['intake_reference'] ?? ''), 'QGR-')) {
                     $quickComplete = trim((string) ($complaint['narrative'] ?? '')) !== ''
                         && !empty($complaint['incident_date']) && trim((string) ($complaint['incident_location'] ?? '')) !== ''
@@ -299,12 +313,10 @@ final class BpsoIntakeService
                     || !ValidationService::text($requestMessage, true)) {
                     throw new DomainException('Provide a clear notice for the complainant (up to 2,000 characters).');
                 }
-                if (($complaint['bpso_status'] ?? '') === 'Needs Clarification') {
-                    $pending = $this->db->prepare('SELECT responded_at FROM complaint_information_requests WHERE complaint_id = ? ORDER BY request_id DESC LIMIT 1');
-                    $pending->execute([$complaintId]);
-                    if ($pending->fetchColumn() === null) {
-                        throw new DomainException('Waiting for the resident to reply to the previous clarification request.');
-                    }
+                $pending = $this->db->prepare('SELECT request_id FROM complaint_information_requests WHERE complaint_id = ? AND responded_at IS NULL ORDER BY request_id DESC LIMIT 1');
+                $pending->execute([$complaintId]);
+                if ($pending->fetchColumn()) {
+                    throw new DomainException('Waiting for the resident to reply to the previous clarification request.');
                 }
 
                 $this->db->prepare('INSERT INTO complaint_information_requests (complaint_id, requested_by, request_message) VALUES (?, ?, ?)')
@@ -410,7 +422,12 @@ final class BpsoIntakeService
         }
     }
 
-    public function getDashboardData(): array
+    public function getValidationQueueData(int $pendingLimit = 200, int $processedLimit = 200): array
+    {
+        return $this->getDashboardData($pendingLimit, $processedLimit);
+    }
+
+    public function getDashboardData(int $pendingLimit = 50, int $processedLimit = 30): array
     {
         $summary = [
             'pending_online' => 0,
@@ -439,13 +456,13 @@ final class BpsoIntakeService
         $pendingOnline = $this->fetchQueueRows(
             "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Pending BPSO Review', 'Needs Clarification')",
             'ORDER BY (c.bpso_status = \'Pending BPSO Review\') DESC, c.created_at ASC',
-            50
+            $pendingLimit
         );
 
         $recentProcessed = $this->fetchQueueRows(
             "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Endorsed to LISO', 'Rejected')",
             'ORDER BY COALESCE(c.bpso_reviewed_at, c.created_at) DESC, c.complaint_id DESC',
-            30
+            $processedLimit
         );
 
         return [
@@ -459,12 +476,17 @@ final class BpsoIntakeService
     {
         $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_title, c.intake_source, c.concern_type,
                        c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana,
-                       c.bpso_identity_verified, c.bpso_rejection_reason, c.bpso_reviewed_at,
+                       c.bpso_identity_verified, c.bpso_private_notes, c.bpso_rejection_reason, c.bpso_reviewed_at,
                        c.status, c.screening_decision, c.incident_purok, c.incident_location,
-                       c.created_at, cat.category_name,
-                       (SELECT MAX(ir.responded_at) FROM complaint_information_requests ir WHERE ir.complaint_id = c.complaint_id) AS resident_replied_at
+                       c.incident_date, c.incident_time, c.created_at, cat.category_name,
+                       TRIM(CONCAT_WS(' ', bu.first_name, bu.last_name)) AS bpso_reviewer_name,
+                       TRIM(CONCAT_WS(' ', lu.first_name, lu.last_name)) AS liso_assigned_name,
+                       (SELECT MAX(ir.responded_at) FROM complaint_information_requests ir WHERE ir.complaint_id = c.complaint_id) AS resident_replied_at,
+                       (SELECT COUNT(*) FROM complaint_information_requests ir2 WHERE ir2.complaint_id = c.complaint_id AND ir2.responded_at IS NULL) AS pending_request_count
                 FROM complaints c
                 LEFT JOIN complaint_categories cat ON cat.category_id = c.category_id
+                LEFT JOIN users bu ON bu.user_id = c.bpso_reviewed_by
+                LEFT JOIN users lu ON lu.user_id = c.liso_assigned_to
                 WHERE {$whereClause}
                 {$orderClause}
                 LIMIT {$limit}";
@@ -486,7 +508,12 @@ final class BpsoIntakeService
             $tumanaHint = false;
             $complainantVerified = false;
             foreach ($parties as $p) {
-                $fullName = trim(implode(' ', array_filter([$p['first_name'] ?? '', $p['middle_name'] ?? '', $p['last_name'] ?? ''])));
+                $lastPart = trim((string) ($p['last_name'] ?? ''));
+                $fullName = trim(implode(' ', array_filter([
+                    $p['first_name'] ?? '',
+                    $p['middle_name'] ?? '',
+                    $lastPart !== '-' ? $lastPart : '',
+                ])));
                 if (strcasecmp((string) ($p['party_type'] ?? ''), 'Respondent') === 0) {
                     if ($fullName !== '') {
                         $respondents[] = $fullName;

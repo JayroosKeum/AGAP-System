@@ -189,8 +189,8 @@ include '../../layouts/header.php';
             </div>
             <div class="top-quick-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
                 <a href="../complaints/complaint-create.php" class="btn-top-primary" id="btnBpsoLogWalkIn">+ Log Walk-in Blotter</a>
+                <a href="../complaints/bpso-validation-queue.php" class="btn-top-secondary">Validation Queue</a>
                 <a href="../users/user-list.php?tab=residents" class="btn-top-secondary">Verify Resident Accounts</a>
-                <a href="../complaints/complaint-list.php" class="btn-top-secondary">All Complaints</a>
             </div>
         </div>
 
@@ -300,7 +300,7 @@ include '../../layouts/header.php';
                                         <?php if ($replied): ?><span class="bpso-queue-secondary">Resident replied</span><?php endif; ?>
                                     </td>
                                     <td>
-                                        <a class="bpso-action-btn" href="../complaints/complaint-details.php?id=<?= $cid ?>#bpso-validation">
+                                        <a class="bpso-action-btn" href="../complaints/complaint-details.php?id=<?= $cid ?>&amp;tab=overview#bpso-validation">
                                             Open &rarr;
                                         </a>
                                     </td>
@@ -355,7 +355,7 @@ include '../../layouts/header.php';
                                     </td>
                                     <td><?= htmlspecialchars((string) ($item['status'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                                     <td>
-                                        <a class="bpso-action-btn is-secondary" href="../complaints/complaint-details.php?id=<?= $cid ?>">View</a>
+                                        <a class="bpso-action-btn is-secondary" href="../complaints/bpso-validation-details.php?id=<?= $cid ?>">View</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

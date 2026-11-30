@@ -67,9 +67,10 @@ $tumanaLogoB64 = file_exists($tumanaPath) ? 'data:image/jpeg;base64,' . base64_e
 $renderResidentOptions = function(?int $selectedId = null) use ($residents, $isResidentPortal): string {
     $html = '<option value=""' . ($isResidentPortal ? ' data-en="Select Profile..."' : '') . '>' . ($isResidentPortal ? 'Pumili ng Profile...' : 'Select Profile...') . '</option>';
     foreach ($residents as $res) {
-        $fullName = trim(implode(' ', array_filter([$res['first_name'], $res['middle_name'] ?? '', $res['last_name']])));
-        $displayName = ($res['last_name'] !== '-')
-            ? ($res['last_name'] . ', ' . $res['first_name'] . (!empty($res['middle_name']) ? ' ' . $res['middle_name'] : ''))
+        $lastClean = ($res['last_name'] ?? '') !== '-' ? ($res['last_name'] ?? '') : '';
+        $fullName = trim(implode(' ', array_filter([$res['first_name'], $res['middle_name'] ?? '', $lastClean])));
+        $displayName = ($lastClean !== '')
+            ? ($lastClean . ', ' . $res['first_name'] . (!empty($res['middle_name']) ? ' ' . $res['middle_name'] : ''))
             : $fullName;
         $addrParts = [];
         if (!empty($res['address'])) {
@@ -106,9 +107,10 @@ $renderResidentOptions = function(?int $selectedId = null) use ($residents, $isR
 
 $residentsJsonData = [];
 foreach ($residents as $res) {
-    $fullName = trim(implode(' ', array_filter([$res['first_name'], $res['middle_name'] ?? '', $res['last_name']])));
-    $displayName = ($res['last_name'] !== '-')
-        ? ($res['last_name'] . ', ' . $res['first_name'] . (!empty($res['middle_name']) ? ' ' . $res['middle_name'] : ''))
+    $lastClean = ($res['last_name'] ?? '') !== '-' ? ($res['last_name'] ?? '') : '';
+    $fullName = trim(implode(' ', array_filter([$res['first_name'], $res['middle_name'] ?? '', $lastClean])));
+    $displayName = ($lastClean !== '')
+        ? ($lastClean . ', ' . $res['first_name'] . (!empty($res['middle_name']) ? ' ' . $res['middle_name'] : ''))
         : $fullName;
     $addrParts = [];
     if (!empty($res['address'])) {
@@ -1098,7 +1100,7 @@ include '../../layouts/header.php';
             <!-- Header Bar (Matching Modern Reference UI) -->
             <div class="wizard-header-bar">
                 <div class="wizard-header-left">
-                    <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : 'complaint-list.php' ?>" class="wizard-back-btn" title="<?= $isResidentPortal ? 'Bumalik sa Talaan ng Residente' : 'Back to Complaints' ?>"<?= $rEnAttr('Back to Resident Dashboard', 'data-en-title') ?>>
+                    <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : ($isBpsoPortal ? 'bpso-validation-queue.php' : 'complaint-list.php') ?>" class="wizard-back-btn" title="<?= $isResidentPortal ? 'Bumalik sa Talaan ng Residente' : ($isBpsoPortal ? 'Back to BPSO Validation Queue' : 'Back to Complaints') ?>"<?= $rEnAttr('Back to Resident Dashboard', 'data-en-title') ?>>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                     </a>
                     <div>
@@ -1214,12 +1216,12 @@ include '../../layouts/header.php';
                     ?>
                     <div class="five-field-grid">
                         <div class="five-field-item">
-                            <label for="fiveRespondentName"><?= $rText('1. Pangalan ng Inirereklamo', '1. Respondent Name') ?> <span class="required-mark">*</span></label>
+                            <label for="fiveRespondentName"><?= $rText('1. Pangalan ng Inirereklamo', '1. Respondent Name') ?> <span class="optional-label"<?= $rEnAttr('(Optional if alias provided)') ?>><?= $rOut('(Opsyonal kung may alyas)', '(Optional if alias provided)') ?></span></label>
                             <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="<?= $rOut('hal. Juan Dela Cruz', 'e.g., Juan Dela Cruz') ?>"<?= $rEnAttr('e.g., Juan Dela Cruz', 'data-en-placeholder') ?>>
                         </div>
 
                         <div class="five-field-item">
-                            <label for="fiveRespondentAlias"><?= $rText('Alyas / Palayaw ng Inirereklamo', 'Respondent Alias / Nickname') ?> <span class="optional-label"<?= $rEnAttr('(Optional)') ?>><?= $rOut('(Opsyonal)', '(Optional)') ?></span></label>
+                            <label for="fiveRespondentAlias"><?= $rText('Alyas / Palayaw ng Inirereklamo', 'Respondent Alias / Nickname') ?> <span class="optional-label"<?= $rEnAttr('(Required if name is blank)') ?>><?= $rOut('(Kailangan kung walang pangalan)', '(Required if name is blank)') ?></span></label>
                             <input type="text" id="fiveRespondentAlias" name="respondent_alias" maxlength="100" value="<?= htmlspecialchars((string)($old['respondent_alias'] ?? '')) ?>" placeholder="<?= $rOut('hal. Ka Berto, Boying (kung kilala sa alyas)', 'e.g., Ka Berto, Boying (if known by alias)') ?>"<?= $rEnAttr('e.g., Ka Berto, Boying (if known by alias)', 'data-en-placeholder') ?>>
                         </div>
 
@@ -1298,8 +1300,12 @@ include '../../layouts/header.php';
                     <?php else: ?>
                     <div class="five-field-grid">
                         <div class="five-field-item">
-                            <label for="fiveRespondentName">1. Respondent Name <span class="required-mark">*</span></label>
-                            <input type="text" id="fiveRespondentName" autocomplete="name" required value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="e.g., Juan Dela Cruz">
+                            <label for="fiveRespondentName">1. Respondent Name <span class="optional-label">(Optional if alias provided)</span></label>
+                            <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="e.g., Juan Dela Cruz">
+                        </div>
+                        <div class="five-field-item">
+                            <label for="fiveRespondentAlias">Respondent Alias / Nickname <span class="optional-label">(Required if name is blank)</span></label>
+                            <input type="text" id="fiveRespondentAlias" name="respondent_alias" maxlength="100" value="<?= htmlspecialchars((string)($old['respondent_alias'] ?? '')) ?>" placeholder="e.g., Ka Berto, Boying (if known by alias)">
                         </div>
                         <div class="five-field-item">
                             <label for="fiveRespondentAddress">2. Respondent Address <span class="required-mark">*</span></label>
@@ -2536,7 +2542,7 @@ include '../../layouts/header.php';
                             <!-- Modern Wizard Footer (Matching Reference UI) -->
                             <div class="wizard-card-footer">
                                 <div class="wizard-footer-left" style="display:flex;align-items:center;gap:8px;">
-                                    <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : 'complaint-list.php' ?>" class="btn-wizard-prev" style="text-decoration:none;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
+                                    <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : ($isBpsoPortal ? 'bpso-validation-queue.php' : 'complaint-list.php') ?>" class="btn-wizard-prev" style="text-decoration:none;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
                                     <?php if (!$isResidentPortal): ?>
                                     <button type="submit" form="createComplaintForm" class="btn-wizard-draft" id="btnSaveComplaintDraft">
                                         Save as Draft
@@ -3008,7 +3014,8 @@ document.addEventListener('DOMContentLoaded', () => {
                    '<div style="border-bottom: 1px solid #1e293b; min-height: 4mm; margin-bottom: 5px;">&nbsp;</div>';
         }
         return parties.map(p => {
-            const nameParts = [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean);
+            const cleanLast = (p.last_name && String(p.last_name).trim() !== '-') ? p.last_name : '';
+            const nameParts = [p.first_name, p.middle_name, cleanLast, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean);
             const full = nameParts.join(' ');
             let line = `<strong>${escapeHtml(full || fallback)}</strong>`;
             if (p.is_minor && p.guardian_name) {
@@ -3028,7 +3035,8 @@ document.addEventListener('DOMContentLoaded', () => {
             parties = [{ first_name: defaultFirst, last_name: defaultLast }];
         }
         const names = parties.map(p => {
-            return [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' ');
+            const cleanLast = (p.last_name && String(p.last_name).trim() !== '-') ? p.last_name : '';
+            return [p.first_name, p.middle_name, cleanLast, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' ');
         }).filter(Boolean);
         return names.length > 0 ? names.join(', ') : fallback;
     }
@@ -3039,7 +3047,8 @@ document.addEventListener('DOMContentLoaded', () => {
             parties = [{ first_name: defaultFirst, last_name: defaultLast }];
         }
         const names = parties.map(p => {
-            return [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' ');
+            const cleanLast = (p.last_name && String(p.last_name).trim() !== '-') ? p.last_name : '';
+            return [p.first_name, p.middle_name, cleanLast, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' ');
         }).filter(Boolean);
         return names.length > 0 ? names.join(' / ') : fallback;
     }
@@ -4078,10 +4087,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (!respId && (!respFirst || !respLast)) {
+            const respAlias = document.getElementById('fiveRespondentAlias')?.value?.trim() || '';
+            if (!respId && !respFirst && !respLast && !respAlias) {
                 e.preventDefault();
                 window.setWizardStep?.(3);
-                window.agapNotify?.(tr('Pakilagay ang Unang Pangalan at Apelyido ng inirereklamo.', 'Please provide the respondent\'s First Name and Last Name.'), 'error');
+                window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please provide the respondent\'s Name or Alias.'), 'error');
                 window.openPartyModal('respondent', respondentsList.length > 0 ? 'edit' : 'add', 0);
                 return;
             }
@@ -4345,7 +4355,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cleanName) {
             const parts = cleanName.split(/\s+/).filter(Boolean);
             firstName = parts.length > 1 ? parts.slice(0, -1).join(' ') : (parts[0] || '');
-            lastName = parts.length > 1 ? parts.at(-1) : (parts[0] || '');
+            lastName = parts.length > 1 ? parts.at(-1) : '';
         } else {
             firstName = 'Alyas';
             lastName = cleanAlias;
@@ -5972,8 +5982,9 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         } else {
             listEl.innerHTML = respondentsList.map((r, idx) => {
-                const initials = ((r.first_name?.[0] || '') + (r.last_name?.[0] || '')).toUpperCase() || 'R';
-                const fullName = [r.first_name, r.middle_name, r.last_name, r.suffix].filter(Boolean).join(' ');
+                const cleanLast = (r.last_name && String(r.last_name).trim() !== '-') ? String(r.last_name).trim() : '';
+                const initials = ((r.first_name?.[0] || '') + (cleanLast?.[0] || '')).toUpperCase() || 'R';
+                const fullName = [r.first_name, r.middle_name, cleanLast, r.suffix].filter(Boolean).join(' ');
                 const roleLabel = idx === 0
                     ? tr('Pangunahing Inirereklamo', 'Primary Respondent')
                     : tr(`Karagdagang Inirereklamo #${idx + 1}`, `Additional Respondent #${idx + 1}`);
@@ -8524,7 +8535,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (rawName) {
             const nameParts = rawName.split(/\s+/).filter(Boolean);
             if (canonical.first) canonical.first.value = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : (nameParts[0] || '');
-            if (canonical.last) canonical.last.value = nameParts.length > 1 ? nameParts.at(-1) : (nameParts[0] || '');
+            if (canonical.last) canonical.last.value = nameParts.length > 1 ? nameParts.at(-1) : '';
         } else if (rawAlias) {
             if (canonical.first) canonical.first.value = 'Alyas';
             if (canonical.last) canonical.last.value = rawAlias;
@@ -8935,7 +8946,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('fiveContinue')?.addEventListener('click', () => {
-        const required = [quick.name, quick.address, quick.place, quick.narrative];
+        if (!quick.name?.value.trim() && !quick.alias?.value.trim()) {
+            quick.name?.focus();
+            window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
+            return;
+        }
+        const required = [quick.address, quick.place, quick.narrative];
         const missing = required.find((field) => !field?.value.trim());
         if (missing) {
             missing.focus();

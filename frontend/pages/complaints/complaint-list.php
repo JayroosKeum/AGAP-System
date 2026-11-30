@@ -4,7 +4,11 @@ session_start();
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 $roleName = (string) ($_SESSION['role_name'] ?? '');
-if (!in_array($roleId, [1, 2, 3, 6], true) && !in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO'], true)) {
+if ($roleName === 'BPSO') {
+    header('Location: bpso-validation-queue.php');
+    exit;
+}
+if (!in_array($roleId, [1, 2, 3], true) && !in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'], true)) {
     $redirect = match ($roleId) {
         4 => '../dashboard/server-dashboard.php',
         default => '../auth/login.php',

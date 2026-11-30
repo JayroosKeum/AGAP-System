@@ -244,7 +244,14 @@ class Search
         }
         unset($row);
 
-        return PiiCryptoService::decryptPayload($rows);
+        $rows = PiiCryptoService::decryptPayload($rows);
+        foreach ($rows as &$row) {
+            if (!empty($row['parties'])) {
+                $row['parties'] = preg_replace('/\s+-(?=\s*(?:\||$))/', '', (string) $row['parties']);
+            }
+        }
+        unset($row);
+        return $rows;
     }
 
     public function resolveLifecycle(array $row): array

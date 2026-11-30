@@ -804,7 +804,9 @@ async function loadComplaintDetails() {
         if (!response.ok || !data || data.success === false) {
             if (response.status === 404) {
                 releaseLock = false;
-                window.location.href = 'complaint-list.php?notice=complaint_not_found';
+                window.location.href = window.__agapIsBpsoUser
+                    ? 'bpso-validation-queue.php?notice=complaint_not_found'
+                    : 'complaint-list.php?notice=complaint_not_found';
                 return;
             }
             const errMsg = data?.message || 'Unable to load complaint details.';
@@ -3451,13 +3453,19 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
     if (breadEl) breadEl.textContent = docketNum || '—';
 
     const parties = Array.isArray(data.parties) ? data.parties : [];
+    const formatPartyName = (p) => {
+        if (p.resident_name) return String(p.resident_name).replace(/\s+-$/, '').trim();
+        if (p.full_name) return String(p.full_name).replace(/\s+-$/, '').trim();
+        const ln = (p.last_name && String(p.last_name).trim() !== '-') ? p.last_name : '';
+        return [p.first_name, p.middle_name, ln, p.suffix].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' ');
+    };
     const compNames = parties
         .filter((p) => String(p.party_type || '').toLowerCase() === 'complainant')
-        .map((p) => p.full_name || `${p.first_name || ''} ${p.last_name || ''}`.trim())
+        .map(formatPartyName)
         .filter(Boolean);
     const respNames = parties
         .filter((p) => String(p.party_type || '').toLowerCase() === 'respondent')
-        .map((p) => p.full_name || `${p.first_name || ''} ${p.last_name || ''}`.trim())
+        .map(formatPartyName)
         .filter(Boolean);
 
     const headlineEl = document.getElementById('cdPartiesHeadline');

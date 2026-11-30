@@ -25,7 +25,7 @@ $navSettingsHref = $isResidentNav || !in_array($navRoleId, [1, 2], true)
         </a>
     <?php else: ?>
         <div class="navbar-context"><span class="navbar-eyebrow">Barangay Tumana</span><span class="navbar-title">Katarungang Pambarangay</span></div>
-        <form class="navbar-search" id="globalNavSearchForm" action="../complaints/complaint-list.php" method="get" role="search">
+        <form class="navbar-search" id="globalNavSearchForm" action="<?php echo $roleName === 'BPSO' ? '../complaints/bpso-validation-queue.php' : '../complaints/complaint-list.php'; ?>" method="get" role="search">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
             <input type="search" id="globalNavSearchInput" name="q" placeholder="Search Case #, Complaint, or Party..." aria-label="Search complaints and cases" autocomplete="off">
         </form>

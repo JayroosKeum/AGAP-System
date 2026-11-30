@@ -282,7 +282,9 @@ class ComplaintController
             }
 
             if (empty($result['redirect_url'])) {
-                $result['redirect_url'] = '../../frontend/pages/complaints/complaint-details.php?id=' . $complaintId . '&tab=overview';
+                $result['redirect_url'] = (($_SESSION['role_name'] ?? '') === 'BPSO')
+                    ? '../../frontend/pages/complaints/bpso-validation-details.php?id=' . $complaintId
+                    : '../../frontend/pages/complaints/complaint-details.php?id=' . $complaintId . '&tab=overview';
             }
         }
 

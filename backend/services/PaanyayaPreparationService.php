@@ -158,7 +158,8 @@ final class PaanyayaPreparationService
     public function parties(int $id, bool $lock = false): array
     {
         $statement = $this->db->prepare(
-            "SELECT cp.party_type, TRIM(CONCAT_WS(' ', r.first_name, NULLIF(r.middle_name, ''), r.last_name, NULLIF(r.suffix, ''))) AS full_name,
+            "SELECT cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix,
+                    TRIM(CONCAT_WS(' ', r.first_name, NULLIF(r.middle_name, ''), r.last_name, NULLIF(r.suffix, ''))) AS full_name,
                     COALESCE(NULLIF(TRIM(r.address), ''), NULLIF(TRIM(r.purok), ''), '') AS address
              FROM complaint_parties cp
              JOIN residents r ON r.resident_id = cp.resident_id
@@ -168,7 +169,18 @@ final class PaanyayaPreparationService
         $statement->execute([$id]);
         $parties = $statement->fetchAll(PDO::FETCH_ASSOC);
         require_once __DIR__ . '/PiiCryptoService.php';
-        foreach ($parties as &$party) $party['address'] = PiiCryptoService::decryptField($party['address']);
+        $parties = PiiCryptoService::decryptPayload($parties);
+        foreach ($parties as &$party) {
+            $last = trim((string) ($party['last_name'] ?? ''));
+            $parts = array_filter([
+                trim((string) ($party['first_name'] ?? '')),
+                trim((string) ($party['middle_name'] ?? '')),
+                $last !== '-' ? $last : '',
+                trim((string) ($party['suffix'] ?? '')),
+            ], static fn (string $v): bool => $v !== '');
+            $party['full_name'] = $parts !== [] ? implode(' ', $parts) : trim((string) ($party['full_name'] ?? ''));
+            unset($party['first_name'], $party['middle_name'], $party['last_name'], $party['suffix']);
+        }
         unset($party);
         return $parties;
     }

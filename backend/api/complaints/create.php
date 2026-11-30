@@ -81,6 +81,10 @@ if (!empty($result['complaint_id'])) {
         header('Location: ../../../frontend/pages/resident/dashboard.php');
         exit;
     }
+    if ($roleName === 'BPSO') {
+        header('Location: ../../../frontend/pages/complaints/bpso-validation-details.php?id=' . (int)$result['complaint_id']);
+        exit;
+    }
     if (!empty($result['escalated_from_paanyaya']) || !empty($result['direct_formal_mediation'])) {
         header('Location: ../../../frontend/pages/complaints/complaint-details.php?id=' . (int)$result['complaint_id'] . '&tab=mediation');
         exit;
@@ -89,5 +93,5 @@ if (!empty($result['complaint_id'])) {
     exit;
 }
 
-header('Location: ../../../frontend/pages/complaints/complaint-list.php');
+header('Location: ../../../frontend/pages/complaints/' . ($roleName === 'BPSO' ? 'bpso-validation-queue.php' : 'complaint-list.php'));
 exit;

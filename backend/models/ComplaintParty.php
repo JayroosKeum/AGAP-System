@@ -64,8 +64,21 @@ class ComplaintParty
              ORDER BY FIELD(cp.party_type, 'Complainant', 'Respondent', 'Witness'), r.last_name, r.first_name"
         );
         $stmt->execute([$complaintId]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        return PiiCryptoService::decryptPayload($rows);
+        $rows = PiiCryptoService::decryptPayload($stmt->fetchAll(PDO::FETCH_ASSOC));
+        foreach ($rows as &$row) {
+            $last = trim((string) ($row['last_name'] ?? ''));
+            $parts = array_filter([
+                trim((string) ($row['first_name'] ?? '')),
+                trim((string) ($row['middle_name'] ?? '')),
+                $last !== '-' ? $last : '',
+                trim((string) ($row['resident_suffix'] ?? '')),
+            ], static fn (string $v): bool => $v !== '');
+            if ($parts !== []) {
+                $row['resident_name'] = implode(' ', $parts);
+            }
+        }
+        unset($row);
+        return $rows;
     }
 
     public function getById(int $partyId): array|false

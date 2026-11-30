@@ -56,7 +56,7 @@ $dashboardLink = match (true) {
             <details class="nav-group" open data-nav-group="bpso-desk">
                 <summary>BPSO Desk &amp; Blotter</summary>
                 <div class="nav-group-links">
-                    <a href="../dashboard/bpso-dashboard.php#bpsoOnlineQueueTitle" title="BPSO Validation Queue">
+                    <a href="../complaints/bpso-validation-queue.php"<?php echo $isActive(['bpso-validation-queue.php', 'bpso-validation-details.php', 'complaint-details.php'], 'complaints'); ?> title="BPSO Validation Queue">
                         <span class="nav-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
                         </span>
@@ -67,12 +67,6 @@ $dashboardLink = match (true) {
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         </span>
                         <span class="nav-link-label">Log Walk-in Blotter</span>
-                    </a>
-                    <a href="../complaints/complaint-list.php"<?php echo $isActive(['complaint-list.php', 'complaint-details.php'], 'complaints'); ?> title="Complaints">
-                        <span class="nav-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                        </span>
-                        <span class="nav-link-label">Complaints</span>
                     </a>
                     <a href="../users/user-list.php?tab=residents"<?php echo $isActive(['user-list.php', 'resident-verification.php'], 'users'); ?> title="Resident Verification">
                         <span class="nav-icon" aria-hidden="true">
