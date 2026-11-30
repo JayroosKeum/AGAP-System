@@ -935,10 +935,9 @@ function updateNextSchedule() {
                     Before you can book a Conciliation hearing, you must choose your 3-member Lupon team on Case Team Assignment first.
                     The Administrator is for Mediation only.
                 </span>
-                <a href="../cases/case-list.php?assign_case_id=${encodeURIComponent(caseId)}#caseAssignments"
-                   style="display: inline-block; margin-top: 6px; color: #1e40af; font-weight: 600; text-decoration: underline; font-size: 0.84rem;">
-                    Assign Lupon Team in Case Assignments &rarr;
-                </a>
+                ${Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2
+                    ? `<a href="../complaints/complaint-list.php?status=Ongoing%20Docket" style="display: inline-block; margin-top: 6px; color: #1e40af; font-weight: 600; text-decoration: underline; font-size: 0.84rem;">Open Ongoing Docket &amp; Conciliation &rarr;</a>`
+                    : `<a href="../cases/case-list.php?assign_case_id=${encodeURIComponent(caseId)}#caseAssignments" style="display: inline-block; margin-top: 6px; color: #1e40af; font-weight: 600; text-decoration: underline; font-size: 0.84rem;">Assign Lupon Team in Case Assignments &rarr;</a>`}
             </div>
         `;
         if (submitBtn) {
@@ -1590,9 +1589,10 @@ function renderAttendanceParties(parties) {
                             <span style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em;">Summon Delivery Status:</span>
                             ${getHearingSummonDeliveryBadge(p)}
                         </div>
+                        ${Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) !== 2 ? `
                         <a href="../gps/proof-service.php?case_id=${encodeURIComponent(activeHearingAttendanceData?.case_id || '')}&hearing_id=${encodeURIComponent(activeHearingAttendanceData?.hearing_id || '')}" target="_blank" style="font-size: 0.78rem; font-weight: 600; color: #0284c7; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #f0f9ff; border: 1px solid #bae6fd; padding: 3px 8px; border-radius: 4px;">
                             Record / Retry in Proof of Service &rarr;
-                        </a>
+                        </a>` : `<span style="font-size: 0.78rem; font-weight: 600; color: #64748b;">Handled by Summons Server</span>`}
                     </div>
                     <div style="margin-top: 6px; font-size: 0.8rem; color: ${p.service_confirmed ? '#166534' : '#92400e'};">
                         <strong>Next Action:</strong> ${escapeHtml(nextActionText)}
@@ -2059,7 +2059,8 @@ function evaluateLiveAttendanceSituation() {
             <li>Do not record Failure to Appear or escalate to Show Cause until Officer's Return confirms delivery for that recipient.</li>
         `;
         recommendationTextEl.textContent = 'Log or verify the Officer’s Return in Proof of Service before proceeding with attendance enforcement.';
-        shortcutsEl.innerHTML = caseId ? `<a href="../gps/proof-service.php?case_id=${encodeURIComponent(caseId)}&hearing_id=${encodeURIComponent(hearingId)}" target="_blank" class="btn-att-action btn-att-action-primary">Open Proof of Service &rarr;</a>` : '';
+        const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+        shortcutsEl.innerHTML = (caseId && !isClerkPortal) ? `<a href="../gps/proof-service.php?case_id=${encodeURIComponent(caseId)}&hearing_id=${encodeURIComponent(hearingId)}" target="_blank" class="btn-att-action btn-att-action-primary">Open Proof of Service &rarr;</a>` : '';
         return;
     }
 
@@ -2123,7 +2124,10 @@ function evaluateLiveAttendanceSituation() {
             <li>Parties are not barred from filing in the future, but the current docket is closed.</li>
         `;
         recommendationTextEl.textContent = 'Dismiss complaint without prejudice and archive proceedings. Parties must re-file to pursue claims.';
-        shortcutsEl.innerHTML = caseId ? `<a href="../cases/case-list.php" class="btn-att-action btn-att-action-danger" target="_blank">Open Cases &amp; Assignments &rarr;</a>` : '';
+        const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+        const casesTargetUrl = isClerkPortal ? '../complaints/complaint-list.php?status=Ongoing%20Docket' : '../cases/case-list.php';
+        const casesTargetLabel = isClerkPortal ? 'Open Ongoing Docket' : 'Open Cases &amp; Assignments';
+        shortcutsEl.innerHTML = caseId ? `<a href="${casesTargetUrl}" class="btn-att-action btn-att-action-danger" target="_blank">${casesTargetLabel} &rarr;</a>` : '';
         return;
     }
 
@@ -2140,7 +2144,10 @@ function evaluateLiveAttendanceSituation() {
             <li>Respondent is entitled to a Certificate to Bar Action (KP Form 21) upon authorized human review.</li>
         `;
         recommendationTextEl.textContent = 'Issue KP Form 18 Notice. Following explanation hearing, review dismissal and Certificate to Bar Action.';
-        shortcutsEl.innerHTML = caseId ? `<a href="../cases/case-list.php" class="btn-att-action btn-att-action-danger" target="_blank">Open Cases &amp; Assignments &rarr;</a>` : '';
+        const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+        const casesTargetUrl = isClerkPortal ? '../complaints/complaint-list.php?status=Ongoing%20Docket' : '../cases/case-list.php';
+        const casesTargetLabel = isClerkPortal ? 'Open Ongoing Docket' : 'Open Cases &amp; Assignments';
+        shortcutsEl.innerHTML = caseId ? `<a href="${casesTargetUrl}" class="btn-att-action btn-att-action-danger" target="_blank">${casesTargetLabel} &rarr;</a>` : '';
         return;
     }
 
@@ -2188,9 +2195,12 @@ function evaluateLiveAttendanceSituation() {
                 <li>Punong Barangay / Lupon may certify Respondent to the Municipal Trial Court (MTC) for Indirect Contempt of Court.</li>
             `;
             recommendationTextEl.textContent = 'Review and approve KP Form 22 (Bar Counterclaim) and issue CFA (KP Form 20) to Complainant.';
+            const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+            const casesTargetUrl = isClerkPortal ? '../complaints/complaint-list.php?status=Ongoing%20Docket' : '../cases/case-list.php';
+            const casesTargetLabel = isClerkPortal ? 'Open Ongoing Docket' : 'Open Cases &amp; Assignments';
             shortcutsEl.innerHTML = `
                 ${caseId ? `<a href="../documents/cfa.php?case_id=${encodeURIComponent(caseId)}" class="btn-att-action btn-att-action-danger" target="_blank">Generate Certificate to File Action (CFA) &rarr;</a>` : ''}
-                ${caseId ? `<a href="../cases/case-list.php" class="btn-att-action btn-att-action-secondary" target="_blank">Open Cases &amp; Assignments</a>` : ''}
+                ${caseId ? `<a href="${casesTargetUrl}" class="btn-att-action btn-att-action-secondary" target="_blank">${casesTargetLabel}</a>` : ''}
             `;
         }
         return;
@@ -2208,9 +2218,12 @@ function evaluateLiveAttendanceSituation() {
             <li>The original hearing record is preserved and the dispute remains eligible for amicable conciliation.</li>
         `;
         recommendationTextEl.textContent = 'Reschedule hearing to the next available date. Log justified suspension on mediation clock if needed.';
+        const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+        const casesTargetUrl = isClerkPortal ? '../complaints/complaint-list.php?status=Ongoing%20Docket' : '../cases/case-list.php';
+        const casesTargetLabel = isClerkPortal ? 'Open Ongoing Docket' : 'Open Cases &amp; Assignments';
         shortcutsEl.innerHTML = `
             ${canManageHearings ? `<button type="button" class="btn-att-action btn-att-action-primary" onclick="closeHearingAttendanceModal(); openOfficeCancelModal(${hearingId});">Reschedule / Reset Hearing</button>` : ''}
-            ${caseId ? `<a href="../cases/case-list.php" class="btn-att-action btn-att-action-secondary" target="_blank">Open Cases &amp; Assignments &rarr;</a>` : ''}
+            ${caseId ? `<a href="${casesTargetUrl}" class="btn-att-action btn-att-action-secondary" target="_blank">${casesTargetLabel} &rarr;</a>` : ''}
         `;
         return;
     }
@@ -2226,7 +2239,10 @@ function evaluateLiveAttendanceSituation() {
             <li>Session is authorized to proceed or be briefly adjourned to accommodate dialogue.</li>
         `;
         recommendationTextEl.textContent = 'Continue mediation session. Remind parties of prompt punctuality.';
-        shortcutsEl.innerHTML = caseId ? `<a href="../cases/case-list.php" class="btn-att-action btn-att-action-secondary" target="_blank">Open Cases &amp; Assignments &rarr;</a>` : '';
+        const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+        const casesTargetUrl = isClerkPortal ? '../complaints/complaint-list.php?status=Ongoing%20Docket' : '../cases/case-list.php';
+        const casesTargetLabel = isClerkPortal ? 'Open Ongoing Docket' : 'Open Cases &amp; Assignments';
+        shortcutsEl.innerHTML = caseId ? `<a href="${casesTargetUrl}" class="btn-att-action btn-att-action-secondary" target="_blank">${casesTargetLabel} &rarr;</a>` : '';
         return;
     }
 
@@ -2799,9 +2815,9 @@ async function viewCaseTransferPackage(caseId) {
                     <p style="font-size: 0.82rem; color: #1e3a8a; margin: 0 0 8px; line-height: 1.45;">
                         Mediation before Punong Barangay concluded. Case is ready for 3-member Pangkat Tagapagkasundo constitution.
                     </p>
-                    <a href="../cases/case-list.php?assign_case_id=${encodeURIComponent(c.case_id)}#caseAssignments" class="btn-create" style="display: block; text-align: center; text-decoration: none; font-size: 0.82rem; padding: 6px 10px;">
-                        Constitute Pangkat in Case Assignments &rarr;
-                    </a>
+                    ${Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2
+                        ? `<a href="../complaints/complaint-details.php?id=${encodeURIComponent(c.complaint_id || c.case_id)}&tab=conciliation" class="btn-create" style="display: block; text-align: center; text-decoration: none; font-size: 0.82rem; padding: 6px 10px;">Constitute Pangkat in Case Details &rarr;</a>`
+                        : `<a href="../cases/case-list.php?assign_case_id=${encodeURIComponent(c.case_id)}#caseAssignments" class="btn-create" style="display: block; text-align: center; text-decoration: none; font-size: 0.82rem; padding: 6px 10px;">Constitute Pangkat in Case Assignments &rarr;</a>`}
                 </div>
             </div>
 

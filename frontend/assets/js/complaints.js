@@ -1844,7 +1844,13 @@ function renderCaseWorkspace(workspace, complaint) {
         manageTeamLink.style.display = isMediationStageOnly ? 'none' : '';
     }
     if (manageTeamLink && stageCaseId) {
-        manageTeamLink.href = `../cases/case-list.php?assign_case_id=${encodeURIComponent(stageCaseId)}#caseAssignments`;
+        if (isLuponClerkRole()) {
+            manageTeamLink.href = '#tab-conciliation';
+            manageTeamLink.onclick = (e) => { e.preventDefault(); switchCaseTab('tab-conciliation'); };
+        } else {
+            manageTeamLink.href = `../cases/case-list.php?assign_case_id=${encodeURIComponent(stageCaseId)}#caseAssignments`;
+            manageTeamLink.onclick = null;
+        }
     }
     if (teamContainer && isMediationStageOnly) {
         teamContainer.innerHTML = `
@@ -1855,10 +1861,12 @@ function renderCaseWorkspace(workspace, complaint) {
         `;
     } else if (teamContainer) {
         if (!assignments.length) {
+            const assignHref = isLuponClerkRole() ? '#tab-conciliation' : `../cases/case-list.php?assign_case_id=${encodeURIComponent(stageCaseId || '')}#caseAssignments`;
+            const assignOnClick = isLuponClerkRole() ? 'onclick="switchCaseTab(\'tab-conciliation\'); return false;"' : '';
             teamContainer.innerHTML = `
                 <div class="empty-detail-state" style="text-align: center; padding: 20px; color: #64748b;">
                     <p style="margin: 0 0 10px; font-size: 0.88rem;">No case team has been assigned yet. 3 active Lupon Members are required.</p>
-                    <a href="../cases/case-list.php?assign_case_id=${encodeURIComponent(stageCaseId || '')}#caseAssignments" class="btn-create" style="font-size: 0.82rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                    <a href="${assignHref}" ${assignOnClick} class="btn-create" style="font-size: 0.82rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
                         Assign 3-Member Team &rarr;
                     </a>
                 </div>
@@ -9836,6 +9844,10 @@ window.submitIssuePaanyayaStage = async function(event) {
 
 
 window.openDocOfficerReturn = function(docId, caseId, templateName = '') {
+    if (isLuponClerkRole()) {
+        window.agapNotify?.("Summons delivery and Officer's Return logging are handled exclusively by the Summons Server.", 'warning', 'Summons Server Only');
+        return;
+    }
     const cId = caseId || window.complaintData?.case_id || (new URLSearchParams(window.location.search)).get('case_id');
     const compId = window.complaintData?.complaint_id || (new URLSearchParams(window.location.search)).get('id');
     const tNameLower = String(templateName || '').toLowerCase();
@@ -9858,6 +9870,10 @@ window.openDocOfficerReturn = function(docId, caseId, templateName = '') {
 };
 
 window.openRecordReturnModal = function(stageType = 'Paanyaya 1') {
+    if (isLuponClerkRole()) {
+        window.agapNotify?.("Summons delivery and Officer's Return logging are handled exclusively by the Summons Server.", 'warning', 'Summons Server Only');
+        return;
+    }
     const modal = document.getElementById('recordOfficersReturnModal');
     if (!modal) {
         const params = new URLSearchParams(window.location.search);

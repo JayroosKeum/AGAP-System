@@ -587,12 +587,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const cfaCount = rows.filter(r => r.lifecycle_status === 'CFA').length;
             const closedCount = rows.filter(r => r.lifecycle_status === 'Resolution / Closed').length;
             const paanyayaCount = rows.filter(r => r.lifecycle_status !== 'Resolution / Closed' && (r.lifecycle_status === 'Paanyaya' || (r.lifecycle_status && r.lifecycle_status.includes('Paanyaya')) || (r.status && r.status.includes('Paanyaya')) || (r.complaint_status && (r.complaint_status.includes('Paanyaya') || r.complaint_status === 'Accepted')) || (!r.case_id && String(r.complaint_number || r.case_number || '').startsWith('P-')))).length;
+            const ongoingDocketStatuses = ['Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'CFA Issued'];
+            const ongoingDocketCount = rows.filter(r => Boolean(r.case_id) && ongoingDocketStatuses.includes(String(r.case_status || '')) && r.lifecycle_status !== 'Resolution / Closed').length;
 
             cachedGlobalCounts = {
                 all: allCount,
                 bpso: bpsoCount,
                 review: reviewCount,
                 paanyaya: paanyayaCount,
+                ongoingDocket: ongoingDocketCount,
                 mediation: mediationCount,
                 conciliation: conciliationCount,
                 cfa: cfaCount,
@@ -610,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setEl('tabCountBpso', counts.bpso || 0);
         setEl('tabCountReview', counts.review || 0);
         setEl('tabCountPaanyaya', counts.paanyaya || 0);
+        setEl('tabCountOngoingDocket', counts.ongoingDocket || 0);
         setEl('tabCountMediation', counts.mediation);
         setEl('tabCountConciliation', counts.conciliation);
         setEl('tabCountCfa', counts.cfa);
@@ -945,9 +949,26 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<span class="lifecycle-badge badge-lifecycle-${badgeClass}">${escapeHtml(lbl)}</span>`;
         }).join('');
 
+        const timer = row.mediation_timer;
+        const showTimerBadge = Boolean(
+            timer &&
+            timer.badge_label &&
+            String(row.case_status || '') === 'Mediation' &&
+            row.lifecycle_status !== 'Resolution / Closed'
+        );
+        const timerText = showTimerBadge
+            ? (typeof timer.days_remaining === 'number' && !timer.is_lapsed
+                ? `${timer.badge_label} (${timer.days_remaining}d left)`
+                : String(timer.badge_label))
+            : '';
+        const timerHtml = showTimerBadge
+            ? `<div class="lifecycle-timer-row"><span class="badge-timer ${escapeHtml(timer.badge_class || 'badge-status-default')}" title="15-Day Mediation Period Tracker">${escapeHtml(timerText)}</span></div>`
+            : '';
+
         const statusHtml = `
             <div class="lifecycle-group">
                 ${badgesHtml}
+                ${timerHtml}
             </div>
         `;
 

@@ -480,6 +480,66 @@ async function main() {
     assert(Math.abs(settingsAudit.navTop - settingsAudit.contentTop) < 20, 'Settings columns top-aligned');
     console.log('PASS Phase 6: Settings 2-column grid renders side-by-side at 1366x900');
 
+    // Phase 7: Operations sidebar omits Summons & Service Log for Clerk & direct proof-service.php URL is blocked
+    const sidebarAudit = await evalJs(`(() => {
+        const opsGroup = document.querySelector('#appSidebar details[data-nav-group="operations"]');
+        const opsText = opsGroup ? opsGroup.textContent : '';
+        const proofLinks = document.querySelectorAll('#appSidebar a[href*="proof-service.php"]').length;
+        return {
+            hasOpsGroup: Boolean(opsGroup),
+            hasLtia: /LTIA/i.test(opsText),
+            hasSummonsLog: /Summons\\s*&\\s*Service\\s*Log|Proof\\s*of\\s*service/i.test(opsText),
+            proofLinks
+        };
+    })()`);
+    assert.equal(sidebarAudit.hasOpsGroup, true);
+    assert.equal(sidebarAudit.hasLtia, true);
+    assert.equal(sidebarAudit.hasSummonsLog, false, 'Sidebar Operations omits Summons & Service Log for Lupon Clerk');
+    assert.equal(sidebarAudit.proofLinks, 0, 'Sidebar has zero proof-service.php links for Lupon Clerk');
+
+    await cdp('Page.navigate', { url: `${base}/frontend/pages/gps/proof-service.php` });
+    await until(async () => await evalJs(`/clerk-dashboard\\.php/i.test(location.pathname) && /Access Restricted/i.test(document.body?.innerText || '')`), 'Direct proof-service.php redirects Lupon Clerk with Access Restricted notice');
+    console.log('PASS Phase 7: Sidebar Operations cleanup and direct proof-service.php block verified');
+
+    // Phase 8: Cases & assignments omitted for Clerk; case-list.php redirects to complaint-list.php?status=Ongoing Docket with Mediation timer badge
+    const caseMgmtAudit = await evalJs(`(() => {
+        const cmGroup = document.querySelector('#appSidebar details[data-nav-group="case-management"]');
+        const cmText = cmGroup ? cmGroup.textContent : '';
+        const caseLinks = document.querySelectorAll('#appSidebar a[href*="case-list.php"]').length;
+        return {
+            hasCmGroup: Boolean(cmGroup),
+            hasComplaints: /Complaints\\s*&\\s*Paanyaya/i.test(cmText),
+            hasCasesAndAssignments: /Cases\\s*and\\s*assignments/i.test(cmText),
+            caseLinks
+        };
+    })()`);
+    assert.equal(caseMgmtAudit.hasCmGroup, true);
+    assert.equal(caseMgmtAudit.hasComplaints, true);
+    assert.equal(caseMgmtAudit.hasCasesAndAssignments, false, 'Sidebar Case management omits Cases and assignments for Lupon Clerk');
+    assert.equal(caseMgmtAudit.caseLinks, 0, 'Sidebar has zero case-list.php links for Lupon Clerk');
+
+    await cdp('Page.navigate', { url: `${base}/frontend/pages/cases/case-list.php` });
+    await until(async () => await evalJs(`/complaint-list\\.php/i.test(location.pathname) && document.querySelectorAll('#complaintTable tr .agap-rec-id-text').length === 1`), 'case-list.php redirects Clerk to Ongoing Docket on complaint-list.php');
+    const ongoingAudit = await evalJs(`(() => {
+        const activeTab = document.querySelector('.complaints-nav-tabs .nav-tab-btn.active')?.dataset?.tabStatus || '';
+        const tableText = document.getElementById('complaintTable')?.innerText || '';
+        const timerBadge = document.querySelector('#complaintTable .badge-timer')?.textContent?.trim() || '';
+        const navWrap = document.querySelector('.complaints-nav-tabs');
+        const navOverflow = navWrap ? (navWrap.scrollWidth > navWrap.clientWidth + 4) : false;
+        return {
+            search: location.search,
+            activeTab,
+            tableText,
+            timerBadge,
+            navOverflow
+        };
+    })()`);
+    assert.equal(ongoingAudit.activeTab, 'Ongoing Docket', 'Ongoing Docket tab active after case-list.php redirect');
+    assert(/11-04-2026/.test(ongoingAudit.tableText), 'Ongoing Docket shows active Mediation case');
+    assert.equal(/P-11-05-2026/.test(ongoingAudit.tableText), false, 'Ongoing Docket excludes pre-docket Paanyaya complaints');
+    assert(ongoingAudit.timerBadge.length > 0, 'Complaint list Mediation row shows 15-day Mediation timer badge');
+    console.log('PASS Phase 8: Cases & assignments removed for Clerk; Ongoing Docket tab & Mediation timer badge verified');
+
     assert.equal(pageErrors.length, 0, 'Uncaught JS errors: ' + JSON.stringify(pageErrors));
     assert.equal(serverErrors.length, 0, 'HTTP 5xx errors: ' + JSON.stringify(serverErrors));
     console.log('ALL BROWSER-LEVEL CLERK TESTS PASSED (0 JS errors, 0 HTTP 5xx).');

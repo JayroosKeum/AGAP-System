@@ -7750,9 +7750,10 @@ function renderAttendanceModalForm(data) {
                         <strong style="display: block; font-size: 0.9rem; color: #78350f;">🔒 Attendance Check-In Locked — Summons Return Required</strong>
                         <span>${escapeHtml(serviceGate.message || 'An officer must log an appropriate Summons Return (Served) before party attendance check-in is enabled.')}</span>
                     </div>
+                    ${Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) !== 2 ? `
                     <a href="../gps/proof-service.php?case_id=${encodeURIComponent(stageWorkspaceState.caseId || '')}&hearing_id=${encodeURIComponent(hearingId)}&open_return=1" class="btn-create" style="font-size: 0.78rem; padding: 6px 12px; background: #d97706; border-color: #d97706; color: #fff; text-decoration: none; white-space: nowrap;">
                         📋 Log Summons Return &rarr;
-                    </a>
+                    </a>` : '<span style="font-size: 0.78rem; font-weight: 700; color: #92400e;">Awaiting Summons Server return</span>'}
                 </div>
             ` : (!isSaved ? `
                 <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; font-size: 0.84rem; color: #1e40af; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
@@ -13429,7 +13430,7 @@ function renderShowCauseSection(data, stage) {
                         <div>
                             <strong>Held / Blocked:</strong> ${escapeHtml(reasonText)}
                         </div>
-                        ${statusKey === 'awaiting_service' ? `
+                        ${(statusKey === 'awaiting_service' && Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) !== 2) ? `
                             <a href="${proofLink}" data-readonly-exempt="true" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; text-decoration: none; white-space: nowrap;">
                                 Update Proof of Service &rarr;
                             </a>

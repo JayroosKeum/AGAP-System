@@ -4,7 +4,17 @@ require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
-if (!in_array($roleId, [1, 2], true)) {
+$roleName = agapGetRoleName();
+if ($roleId === 2 || $roleName === 'Lupon Clerk') {
+    $_SESSION['complaint_flash'] = [
+        'type' => 'info',
+        'title' => 'Consolidated Case Management',
+        'message' => 'Docketed cases are managed directly under Complaints & Paanyaya → Ongoing Docket.'
+    ];
+    header('Location: ../complaints/complaint-list.php?status=' . urlencode('Ongoing Docket'), true, 303);
+    exit;
+}
+if (!agapHasRole(['Super Administrator', 'Administrator'])) {
     agapRedirectUnauthorizedPage();
 }
 

@@ -86,6 +86,7 @@ $dashboardLink = match (true) {
 
         <?php if (in_array($roleId, [1, 2], true)): ?>
             <?php
+            $isClerkNav = ($roleId === 2 || $roleName === 'Lupon Clerk');
             $complaintsNavActive = in_array($currentDir, ['complaints', 'paanyaya'], true)
                 ? ' class="is-active" aria-current="page"'
                 : '';
@@ -99,27 +100,27 @@ $dashboardLink = match (true) {
                         </span>
                         <span class="nav-link-label">Complaints &amp; Paanyaya</span>
                     </a>
-                    <a href="../cases/case-list.php"<?php echo $isActive(['case-list.php', 'case-assignment.php'], 'cases'); ?> title="Cases and assignments">
-                        <span class="nav-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg>
-                        </span>
-                        <span class="nav-link-label">Cases and assignments</span>
-                    </a>
+                    <?php if (!$isClerkNav): ?>
+                        <a href="../cases/case-list.php"<?php echo $isActive(['case-list.php', 'case-assignment.php'], 'cases'); ?> title="Cases and assignments">
+                            <span class="nav-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg>
+                            </span>
+                            <span class="nav-link-label">Cases and assignments</span>
+                        </a>
+                    <?php endif; ?>
                 </div>
             </details>
             <details class="nav-group"<?php echo $isGroupActive(['gps', 'reports']) ? ' open' : ''; ?> data-nav-group="operations">
                 <summary>Operations</summary>
                 <div class="nav-group-links">
-                    <?php
-                    $isClerkNav = ($roleId === 2 || $roleName === 'Lupon Clerk');
-                    $serviceNavLabel = $isClerkNav ? 'Summons & Service Log' : 'Proof of service';
-                    ?>
-                    <a href="../gps/proof-service.php"<?php echo $isActive(['proof-service.php'], 'gps'); ?> title="<?php echo htmlspecialchars($serviceNavLabel, ENT_QUOTES, 'UTF-8'); ?>">
-                        <span class="nav-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path><path d="m9 10 2 2 4-4"></path></svg>
-                        </span>
-                        <span class="nav-link-label"><?php echo htmlspecialchars($serviceNavLabel, ENT_QUOTES, 'UTF-8'); ?></span>
-                    </a>
+                    <?php if (!$isClerkNav): ?>
+                        <a href="../gps/proof-service.php"<?php echo $isActive(['proof-service.php'], 'gps'); ?> title="Proof of service">
+                            <span class="nav-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path><path d="m9 10 2 2 4-4"></path></svg>
+                            </span>
+                            <span class="nav-link-label">Proof of service</span>
+                        </a>
+                    <?php endif; ?>
                     <?php if (in_array($roleId, [1, 2], true) || in_array($roleName, ['Administrator', 'Lupon Clerk'], true)): ?>
                         <a href="../reports/report-list.php"<?php echo $isActive(['report-list.php'], 'reports'); ?> title="LTIA &amp; DILG Reports">
                             <span class="nav-icon" aria-hidden="true">

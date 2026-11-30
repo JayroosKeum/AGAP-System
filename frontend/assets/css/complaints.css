@@ -1011,6 +1011,27 @@ button:disabled, button.is-disabled, button[disabled], .btn-create:disabled, .bt
 .badge-disp-cfa { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-weight: 700; }
 .badge-disp-dismissed { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600; }
 
+/* Mediation 15-Day Period Timer Badge inside Complaint List */
+.lifecycle-timer-row {
+    width: 100%;
+    margin-top: 2px;
+}
+.badge-timer {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.badge-timer.badge-status-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.badge-timer.badge-within-period { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.badge-timer.badge-paused { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.badge-timer.badge-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.badge-timer.badge-status-default { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
 /* Dedicated Actions Column */
 .table-actions-group {
     display: inline-flex;

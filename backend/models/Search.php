@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../services/ResidentNameLookup.php';
 require_once __DIR__ . '/../services/PiiCryptoService.php';
+require_once __DIR__ . '/../services/MediationDeadlineService.php';
 require_once __DIR__ . '/../middleware/rbac.php';
 
 class Search
@@ -67,6 +68,8 @@ class Search
                 $where[] = "(c.case_id IS NULL AND co.status IN ('Filed', 'Under Review', 'Needs Information', 'Accepted') AND co.status NOT IN ('Dismissed', 'Rejected', 'Settled'))";
             } elseif ($filterStatus === 'Docketed') {
                 $where[] = "(c.case_id IS NOT NULL OR c.case_status = 'Docketed' OR co.status = 'Docketed')";
+            } elseif ($filterStatus === 'Ongoing Docket') {
+                $where[] = "(c.case_id IS NOT NULL AND COALESCE(c.case_status, '') IN ('Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'CFA Issued') AND COALESCE(co.status, '') NOT IN ('Resolution / Closed', 'Closed', 'Pending Close', 'Settled', 'Dismissed', 'Rejected', 'Archived', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Resolved at Paanyaya / Closed'))";
             } elseif ($filterStatus === 'Mediation') {
                 $where[] = "(EXISTS (SELECT 1 FROM hearings h_m WHERE h_m.case_id = c.case_id AND h_m.hearing_type = 'Mediation') OR c.case_status IN ('Mediation', 'Docketed') OR co.status IN ('Mediation', 'Docketed', 'Accepted', 'Filed'))";
             } elseif ($filterStatus === 'Conciliation') {
@@ -149,7 +152,7 @@ class Search
             $params[':date_to'] = $filters['date_to'];
         }
 
-        $sql = "SELECT c.case_id, c.case_number, COALESCE(c.case_type, co.case_type) AS case_type, c.case_status, co.status, co.status AS complaint_status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, co.resolution_type, COALESCE(c.case_status, co.status) AS raw_record_status, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft,
+        $sql = "SELECT c.case_id, c.case_number, COALESCE(c.case_type, co.case_type) AS case_type, c.case_status, c.mediation_start_date, c.mediation_deadline_date, c.is_paused, c.paused_at, c.pause_reason, c.pause_notes, co.status, co.status AS complaint_status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, co.resolution_type, COALESCE(c.case_status, co.status) AS raw_record_status, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft,
         GROUP_CONCAT(DISTINCT CONCAT(cp.party_type, ': ', TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name))) ORDER BY cp.party_type SEPARATOR ' | ') AS parties,
         MAX(history.repeat_count) AS repeat_party_count,
         (SELECT COALESCE(MAX(ps.attempt_number), 1) FROM paanyaya_sessions ps WHERE ps.complaint_id = co.complaint_id) AS paanyaya_attempt,
@@ -217,11 +220,12 @@ class Search
 
         $orderClause = $sortColumns[$sortBy] ?? "co.incident_date DESC, c.case_id DESC, co.complaint_id DESC";
 
-        $sql .= " GROUP BY c.case_id, c.case_number, c.case_type, co.case_type, c.case_status, co.status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft ORDER BY {$orderClause} LIMIT 250";
+        $sql .= " GROUP BY c.case_id, c.case_number, c.case_type, co.case_type, c.case_status, c.mediation_start_date, c.mediation_deadline_date, c.is_paused, c.paused_at, c.pause_reason, c.pause_notes, co.status, co.bpso_status, co.bpso_blotter_no, co.intake_source, co.intake_reference, c.docket_date, co.complaint_id, co.complaint_number, co.complaint_title, co.incident_date, co.assigned_queue, co.routing_route, co.liso_endorsement_agency, cc.category_name, co.document_status, co.is_draft ORDER BY {$orderClause} LIMIT 250";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $deadlineService = new MediationDeadlineService($this->conn);
         foreach ($rows as &$row) {
             if (empty($row['case_number']) && !empty($row['complaint_number'])) {
                 $row['case_number'] = $row['complaint_number'];
@@ -234,6 +238,9 @@ class Search
             $row['status_labels'] = $lifecycle['status_labels'];
             $row['record_status'] = implode(', ', $lifecycle['status_labels']);
             $row['lifecycle_status'] = $this->resolveStandardStatus($row);
+            $row['mediation_timer'] = (!empty($row['case_id']) && ($row['case_status'] ?? '') === 'Mediation')
+                ? $deadlineService->computeStatus($row)
+                : null;
         }
         unset($row);
 

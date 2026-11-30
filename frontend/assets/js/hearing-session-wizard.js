@@ -258,10 +258,11 @@
         const gateBanner = document.getElementById('hswServiceGateBanner');
         if (gateBanner) {
             if (gate.allowed === false) {
+                const isClerkPortal = Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
                 const proofLink = `../gps/proof-service.php?case_id=${encodeURIComponent(state.caseId)}&hearing_id=${encodeURIComponent(state.hearingId)}&open_return=1`;
                 gateBanner.innerHTML = `
                     <strong>Summons Service Verification Required:</strong> ${esc(gate.message || 'Record summons delivery before checking in parties.')}
-                    <a href="${proofLink}" style="margin-left:8px; font-weight:700; color:#1d4ed8; text-decoration:underline;">Open Proof of Service &rarr;</a>
+                    ${!isClerkPortal ? `<a href="${proofLink}" style="margin-left:8px; font-weight:700; color:#1d4ed8; text-decoration:underline;">Open Proof of Service &rarr;</a>` : '<span style="margin-left:8px; font-weight:600; color:#92400e;">(Awaiting Summons Server return)</span>'}
                 `;
                 gateBanner.style.display = 'block';
             } else {
