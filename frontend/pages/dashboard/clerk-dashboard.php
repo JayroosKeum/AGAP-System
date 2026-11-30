@@ -48,11 +48,11 @@ include '../../layouts/header.php';
                     <button type="submit" style="border:none; background:#1b6553; color:#fff; border-radius:6px; padding:4px 9px; font-size:0.76rem; font-weight:700; cursor:pointer;">Search</button>
                 </form>
                 <a href="../complaints/complaint-create.php" class="btn-top-primary" id="btnClerkNewIntake">+ Walk-in Intake</a>
-                <a href="../users/user-list.php?tab=residents" class="btn-top-secondary">Verify Residents</a>
-                <a href="#clerkPaanyayaPreparation" class="btn-top-secondary">Paanyaya Queue</a>
                 <a href="../reports/report-list.php" class="btn-top-secondary" id="btnClerkPrintRepo">LTIA &amp; Transmittals</a>
             </div>
         </div>
+
+        <section class="dashboard-overview" aria-label="Lupon Clerk Front-Desk Overview">
 
         <section class="liso-availability-card" aria-labelledby="activeLisoTitle">
             <div>
@@ -72,16 +72,20 @@ include '../../layouts/header.php';
                 $queueActionCount++;
             }
         }
+        $pqPerPage = 5;
+        $pqTotal = count($paanyayaQueue);
+        $pqTotalPages = max(1, (int) ceil($pqTotal / $pqPerPage));
+        $pqInitialPage = max(1, min($pqTotalPages, (int) ($_GET['pq_page'] ?? 1)));
         ?>
-        <section class="paanyaya-preparation paanyaya-queue-card" id="clerkPaanyayaPreparation" aria-labelledby="paanyaya-queue-title">
+        <section class="paanyaya-preparation paanyaya-queue-card" id="clerkPaanyayaPreparation" aria-labelledby="paanyaya-queue-title" data-page-size="<?= $pqPerPage ?>" data-initial-page="<?= $pqInitialPage ?>">
             <div class="paanyaya-queue-header">
                 <div class="paanyaya-queue-heading">
                     <p class="liso-availability-eyebrow">Stage 0 &middot; Pre-Docket Workflow</p>
                     <div class="paanyaya-queue-title-row">
                         <h2 id="paanyaya-queue-title">Paanyaya next actions</h2>
-                        <span class="paanyaya-queue-count-pill"><?= count($paanyayaQueue) ?> total</span>
+                        <span class="paanyaya-queue-count-pill"><?= $pqTotal ?> total</span>
                     </div>
-                    <p class="paanyaya-queue-subtitle">Pre-mediation invitations, server deliveries, and dialogue follow-ups requiring tracking.</p>
+                    <p class="paanyaya-queue-subtitle">Pre-mediation invitations, server deliveries, and dialogue follow-ups ordered newest to oldest.</p>
                 </div>
                 <?php if (!$paanyayaQueueUnavailable && $paanyayaQueue): ?>
                     <div class="paanyaya-queue-summary-pills" aria-label="Paanyaya queue summary">
@@ -114,8 +118,8 @@ include '../../layouts/header.php';
                     </div>
                 </div>
             <?php else: ?>
-                <ul class="paanyaya-queue-list">
-                    <?php foreach ($paanyayaQueue as $intake):
+                <ul class="paanyaya-queue-list" id="paanyayaQueueList">
+                    <?php foreach ($paanyayaQueue as $pqIdx => $intake):
                         $actionText = (string) ($intake['next_action'] ?? 'Pending');
                         $isWaiting = !empty($intake['awaiting_server']);
                         $isUrgent = !$isWaiting && (
@@ -134,9 +138,10 @@ include '../../layouts/header.php';
                                 $apptLabel = date('M j, Y · g:i A', $apptTs);
                             }
                         }
+                        $itemPage = (int) floor($pqIdx / $pqPerPage) + 1;
                         $href = '../complaints/complaint-details.php?id=' . (int) $intake['complaint_id'] . '#' . htmlspecialchars((string) $intake['target_section'], ENT_QUOTES, 'UTF-8');
                     ?>
-                        <li class="paanyaya-queue-item <?= $toneClass ?>">
+                        <li class="paanyaya-queue-item <?= $toneClass ?>" data-pq-page="<?= $itemPage ?>"<?= $itemPage !== $pqInitialPage ? ' hidden' : '' ?>>
                             <a href="<?= $href ?>" class="paanyaya-queue-link">
                                 <div class="pq-main">
                                     <div class="pq-meta-row">
@@ -166,10 +171,23 @@ include '../../layouts/header.php';
                         </li>
                     <?php endforeach; ?>
                 </ul>
+                <?php if ($pqTotalPages > 1):
+                    $startItem = (($pqInitialPage - 1) * $pqPerPage) + 1;
+                    $endItem = min($pqTotal, $pqInitialPage * $pqPerPage);
+                ?>
+                    <nav class="paanyaya-queue-pagination" id="paanyayaQueuePagination" aria-label="Paanyaya queue pagination">
+                        <span class="pq-page-info" id="paanyayaQueuePageInfo">Showing <?= $startItem ?>–<?= $endItem ?> of <?= $pqTotal ?></span>
+                        <div class="pq-page-controls" id="paanyayaQueuePageControls">
+                            <button type="button" class="pq-page-btn" id="pqPrevBtn" <?= $pqInitialPage <= 1 ? 'disabled' : '' ?>>&larr; Prev</button>
+                            <?php for ($p = 1; $p <= $pqTotalPages; $p++): ?>
+                                <button type="button" class="pq-page-num<?= $p === $pqInitialPage ? ' is-active' : '' ?>" data-page="<?= $p ?>"<?= $p === $pqInitialPage ? ' aria-current="page"' : '' ?>><?= $p ?></button>
+                            <?php endfor; ?>
+                            <button type="button" class="pq-page-btn" id="pqNextBtn" <?= $pqInitialPage >= $pqTotalPages ? 'disabled' : '' ?>>Next &rarr;</button>
+                        </div>
+                    </nav>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
-
-        <section class="dashboard-overview" aria-label="Lupon Clerk Front-Desk Overview">
 
         <!-- ── Period Filter Tabs Bar ────────────────────────────────────────── -->
         <div class="dashboard-filter-bar" style="margin-bottom: 18px;">
@@ -609,5 +627,104 @@ include '../../layouts/header.php';
 <script src="../../assets/js/docket-drag-schedule.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/docket-drag-schedule.js'); ?>"></script>
 <script src="../../assets/js/clerk-dashboard.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/clerk-dashboard.js'); ?>"></script>
 <script src="../../assets/js/liso-duty.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/liso-duty.js'); ?>"></script>
+<script>
+(() => {
+    const section = document.getElementById('clerkPaanyayaPreparation');
+    const list = document.getElementById('paanyayaQueueList');
+    const controls = document.getElementById('paanyayaQueuePageControls');
+    const infoEl = document.getElementById('paanyayaQueuePageInfo');
+    if (!section || !list || !controls) return;
+
+    const items = Array.from(list.querySelectorAll('.paanyaya-queue-item'));
+    const pageSize = Math.max(1, parseInt(section.dataset.pageSize || '5', 10) || 5);
+    const totalItems = items.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    if (totalPages <= 1) return;
+
+    let currentPage = Math.min(totalPages, Math.max(1, parseInt(section.dataset.initialPage || '1', 10) || 1));
+
+    const buildPageList = (active, max) => {
+        if (max <= 7) {
+            return Array.from({ length: max }, (_, idx) => idx + 1);
+        }
+        const pages = [1];
+        if (active > 3) pages.push('ellipsis');
+        const start = Math.max(2, active - 1);
+        const end = Math.min(max - 1, active + 1);
+        for (let p = start; p <= end; p++) pages.push(p);
+        if (active < max - 2) pages.push('ellipsis');
+        pages.push(max);
+        return pages;
+    };
+
+    const renderPage = (nextPage, syncHistory = false) => {
+        currentPage = Math.min(totalPages, Math.max(1, nextPage));
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = Math.min(totalItems, startIdx + pageSize);
+
+        items.forEach((li, idx) => {
+            li.hidden = !(idx >= startIdx && idx < endIdx);
+        });
+
+        if (infoEl) {
+            infoEl.textContent = `Showing ${startIdx + 1}–${endIdx} of ${totalItems}`;
+        }
+
+        controls.replaceChildren();
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.id = 'pqPrevBtn';
+        prevBtn.className = 'pq-page-btn';
+        prevBtn.textContent = '← Prev';
+        prevBtn.disabled = currentPage <= 1;
+        prevBtn.addEventListener('click', () => renderPage(currentPage - 1, true));
+        controls.appendChild(prevBtn);
+
+        buildPageList(currentPage, totalPages).forEach((entry) => {
+            if (entry === 'ellipsis') {
+                const span = document.createElement('span');
+                span.className = 'pq-page-ellipsis';
+                span.textContent = '…';
+                span.setAttribute('aria-hidden', 'true');
+                controls.appendChild(span);
+                return;
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `pq-page-num${entry === currentPage ? ' is-active' : ''}`;
+            btn.dataset.page = String(entry);
+            btn.textContent = String(entry);
+            if (entry === currentPage) {
+                btn.setAttribute('aria-current', 'page');
+            } else {
+                btn.addEventListener('click', () => renderPage(entry, true));
+            }
+            controls.appendChild(btn);
+        });
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.id = 'pqNextBtn';
+        nextBtn.className = 'pq-page-btn';
+        nextBtn.textContent = 'Next →';
+        nextBtn.disabled = currentPage >= totalPages;
+        nextBtn.addEventListener('click', () => renderPage(currentPage + 1, true));
+        controls.appendChild(nextBtn);
+
+        if (syncHistory && window.history?.replaceState) {
+            const url = new URL(window.location.href);
+            if (currentPage === 1) {
+                url.searchParams.delete('pq_page');
+            } else {
+                url.searchParams.set('pq_page', String(currentPage));
+            }
+            window.history.replaceState({}, '', url.toString());
+        }
+    };
+
+    renderPage(currentPage, false);
+})();
+</script>
 
 <?php include '../../layouts/footer.php'; ?>

@@ -276,6 +276,16 @@ window.AGAP_SETTINGS.conciliation_default_duration_min = <?= (int) $concilDefaul
 window.AGAP_SETTINGS.conciliation_max_duration_min = <?= (int) $concilMaxDuration ?>;
 window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
+<?php if ($roleId === 3): ?>
+<script>
+(function() {
+    var hash = (window.location.hash || '').toLowerCase();
+    if (hash === '#intake-screening' || hash === '#intake-request-history') {
+        window.location.replace(<?php echo json_encode(($isIntakeAlreadyEligible ? 'liso-screening-summary.php?id=' : 'liso-screening.php?id=') . $complaintId); ?>);
+    }
+})();
+</script>
+<?php endif; ?>
 <?php
 
 ?>
@@ -1085,10 +1095,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 <button type="button" id="cdPrimaryStageBtn" class="cd-btn-soft" onclick="openEmbeddedScheduleModal('Mediation')">
                                     <span>Schedule Mediation</span>
                                 </button>
-                            <?php else: ?>
-                                <button type="button" id="cdPrimaryStageBtn" class="cd-btn-green" onclick="switchCaseTab('tab-paanyaya')">
-                                    <span>+ Paanyaya</span>
-                                </button>
                             <?php endif; ?>
                         <?php endif; ?>
                         <?php $showProofServiceAction = !$isBpsoUser && $roleId !== 2 && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
@@ -1117,9 +1123,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 <span id="statusDotIndicator" class="status-dot-indicator"></span>
                                 <span id="statusTrackerButtonLabel">Status: In Progress</span>
                                 <span id="statusToggleArrow" class="dropdown-arrow">▼</span>
-                            </button>
-                            <button type="button" id="openRoutingOverrideBtn" class="cd-btn-soft" onclick="openRoutingOverrideModal()" title="Review or override automated receiving queue">
-                                <span>Queue / Routing</span>
                             </button>
                         <?php endif; ?>
                     </div>
@@ -4116,33 +4119,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 </div>
 
 
-<div id="routingOverrideModal" class="modal" style="display:none;">
-    <div class="modal-content" style="max-width:480px;">
-        <div class="modal-header">
-            <h2>Queue &amp; Routing Override</h2>
-            <button type="button" class="close-btn" onclick="closeRoutingOverrideModal()">&times;</button>
-        </div>
-        <form id="routingOverrideForm" onsubmit="submitRoutingOverride(event)">
-            <div class="form-group" style="margin-bottom:12px;">
-                <label for="overrideQueueSelect" style="font-weight:700;display:block;margin-bottom:4px;">Approved Receiving Queue</label>
-                <select id="overrideQueueSelect" required style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
-                    <?php foreach (ComplaintRoutingService::APPROVED_QUEUES as $qCode => $qLabel): ?>
-                        <option value="<?= htmlspecialchars($qCode, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($qCode . ' — ' . $qLabel, ENT_QUOTES, 'UTF-8') ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="form-group" style="margin-bottom:14px;">
-                <label for="overrideQueueReason" style="font-weight:700;display:block;margin-bottom:4px;">Override Reason</label>
-                <textarea id="overrideQueueReason" rows="3" required placeholder="State why this queue assignment is being updated..." style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
-            </div>
-            <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;">
-                <button type="button" class="btn-secondary" onclick="closeRoutingOverrideModal()">Cancel</button>
-                <button type="submit" class="btn-create" id="btnSubmitRoutingOverride">Save Queue Assignment</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <div id="pendingCloseModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:500px;">
         <div class="modal-header">
@@ -4332,36 +4308,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 window.openRecordReturnModal = function(stage) {
     const cId = <?= (int)($complaintId ?? 0) ?>;
     window.location.href = `../gps/proof-service.php?complaint_id=${encodeURIComponent(cId)}&stage=${encodeURIComponent(stage || 'Paanyaya 1')}&open_return=1`;
-};
-window.openRoutingOverrideModal = function() {
-    const el = document.getElementById('routingOverrideModal');
-    if (el) el.style.display = 'flex';
-};
-window.closeRoutingOverrideModal = function() {
-    const el = document.getElementById('routingOverrideModal');
-    if (el) el.style.display = 'none';
-};
-window.submitRoutingOverride = async function(ev) {
-    ev.preventDefault();
-    const res = await fetch('../../../backend/api/complaints/override-routing.php', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': <?= json_encode(CsrfService::token()) ?>
-        },
-        body: JSON.stringify({
-            complaint_id: <?= (int)($complaintId ?? 0) ?>,
-            assigned_queue: document.getElementById('overrideQueueSelect')?.value || '',
-            reason: document.getElementById('overrideQueueReason')?.value?.trim() || ''
-        })
-    });
-    const data = await res.json();
-    if (data.success) {
-        window.agapNotify?.(data.message || 'Queue updated.', 'success');
-        closeRoutingOverrideModal();
-    } else {
-        window.agapNotify?.(data.message || 'Unable to update queue.', 'error');
-    }
 };
 window.openPendingCloseModal = function() {
     const cData = window.complaintData || {};

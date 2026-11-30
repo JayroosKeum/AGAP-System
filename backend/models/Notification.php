@@ -27,6 +27,15 @@ class Notification
             $actionUrl = null;
         }
 
+        // Normalize legacy #intake-screening links for Lupon Members before persisting
+        if ($actionUrl !== null && preg_match('/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+).*#(?:intake-screening|intake-request-history)/i', $actionUrl, $lisoMatch)) {
+            $roleCheck = $this->conn->prepare('SELECT role_id FROM users WHERE user_id = ? LIMIT 1');
+            $roleCheck->execute([$userId]);
+            if ((int) $roleCheck->fetchColumn() === 3) {
+                $actionUrl = '../complaints/liso-screening.php?id=' . (int) $lisoMatch[1];
+            }
+        }
+
         // Auto-generate action URL if case ID is provided and action URL is empty
         if ($caseId !== null && $caseId > 0 && empty($actionUrl)) {
             $actionUrl = "../cases/case-details.php?id=" . $caseId;
@@ -112,6 +121,75 @@ class Notification
                 $row['action_url'] = "../cases/case-details.php?case_number=" . urlencode($compIdentifier);
                 continue;
             }
+        }
+        unset($row);
+
+        $roleStmt = $this->conn->prepare('SELECT role_id FROM users WHERE user_id = ? LIMIT 1');
+        $roleStmt->execute([$userId]);
+        if ((int) $roleStmt->fetchColumn() === 3) {
+            $rows = $this->normalizeLuponNotificationUrls($rows);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Rewrite screening notification links for Lupon Members away from generic complaint-details.php
+     * directly to liso-screening.php (unscreened) or liso-screening-summary.php (already screened).
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function normalizeLuponNotificationUrls(array $rows): array
+    {
+        $candidateIds = [];
+        foreach ($rows as $row) {
+            $url = (string) ($row['action_url'] ?? '');
+            if ($url !== '' && preg_match('/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)/i', $url, $m)) {
+                $candidateIds[] = (int) $m[1];
+            }
+        }
+        $candidateIds = array_values(array_unique(array_filter($candidateIds, static fn (int $v): bool => $v > 0)));
+        if (!$candidateIds) {
+            return $rows;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($candidateIds), '?'));
+        $stmt = $this->conn->prepare(
+            "SELECT c.complaint_id, c.screening_decision, cs.case_id
+             FROM complaints c
+             LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
+             WHERE c.complaint_id IN ({$placeholders})"
+        );
+        $stmt->execute($candidateIds);
+        $statusMap = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $cmp) {
+            $statusMap[(int) $cmp['complaint_id']] = $cmp;
+        }
+
+        foreach ($rows as &$row) {
+            $url = (string) ($row['action_url'] ?? '');
+            if ($url === '' || !preg_match('/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)(?:[^#]*)(?:#([A-Za-z0-9\-_]+))?/i', $url, $m)) {
+                continue;
+            }
+            $cid = (int) $m[1];
+            $hash = strtolower((string) ($m[2] ?? ''));
+            $isScreeningHash = in_array($hash, ['intake-screening', 'intake-request-history'], true);
+            $haystack = (string) (($row['title'] ?? '') . ' ' . ($row['message'] ?? ''));
+            $isScreeningText = (bool) preg_match('/\b(liso|bpso|endorsed|screening|re-?screen|clarification)\b/i', $haystack);
+
+            if (!$isScreeningHash && (str_contains($url, 'tab=') || !$isScreeningText)) {
+                continue;
+            }
+
+            $meta = $statusMap[$cid] ?? null;
+            $decision = (string) ($meta['screening_decision'] ?? 'Pending');
+            $hasCase = !empty($meta['case_id']);
+            $isScreened = $hasCase || in_array($decision, ['Eligible', 'Referred', 'Rejected', 'Duplicate'], true);
+
+            $row['action_url'] = $isScreened
+                ? ('../complaints/liso-screening-summary.php?id=' . $cid)
+                : ('../complaints/liso-screening.php?id=' . $cid);
         }
         unset($row);
 

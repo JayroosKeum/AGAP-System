@@ -223,7 +223,8 @@ try {
     $dashPage = lisoHttpCall($base, $luponSession, '/frontend/pages/dashboard/lupon-dashboard.php');
     assertLisoTest($dashPage['status'] === 200, 'lupon-dashboard.php loads with HTTP 200 for Lupon Member');
     assertLisoTest(!str_contains($dashPage['body'], 'Minutes &amp; KP Forms') && !str_contains($dashPage['body'], 'Minutes & KP Forms'), 'Sidebar removed Minutes & KP Forms for Lupon Member');
-    assertLisoTest(str_contains($dashPage['body'], 'Pending Screenings') && str_contains($dashPage['body'], 'liso-completed-screenings.php'), 'Sidebar shows Pending Screenings and Completed Screenings links');
+    assertLisoTest(!str_contains($dashPage['body'], 'Pending Screenings') && !str_contains($dashPage['body'], 'lupon-dashboard.php#jurisdictionQueue'), 'Sidebar removed redundant Pending Screenings item (handled on dashboard)');
+    assertLisoTest(str_contains($dashPage['body'], 'liso-completed-screenings.php') && str_contains($dashPage['body'], 'Completed Screenings'), 'Sidebar keeps Completed Screenings link');
 
     $jsSrc = (string) file_get_contents($root . '/frontend/assets/js/lupon-dashboard.js');
     assertLisoTest(str_contains($jsSrc, '../complaints/liso-screening.php?id=') && !str_contains($jsSrc, '../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}'), 'lupon-dashboard.js opens pending intakes in liso-screening.php instead of complaint-details.php');
@@ -251,6 +252,27 @@ try {
     $newPos = array_search($newerId, $pendingIds, true);
     $oldPos = array_search($olderId, $pendingIds, true);
     assertLisoTest($newPos !== false && $oldPos !== false && $newPos < $oldPos, 'Pending screenings are ordered strictly latest to oldest starting at top');
+
+    // 3b. Notification link routing for Lupon Member (legacy stored & newly created)
+    $insNotif = $db->prepare("INSERT INTO notifications (user_id, title, message, severity, action_url) VALUES (?, ?, ?, 'info', ?)");
+    $insNotif->execute([
+        $luponUserId,
+        'BPSO Endorsed Complaint to LISO',
+        "Legacy stored notice {$token}",
+        "../complaints/complaint-details.php?id={$newerId}#intake-screening",
+    ]);
+    $notifBefore = lisoHttpCall($base, $luponSession, '/backend/api/notifications/list.php');
+    assertLisoTest($notifBefore['status'] === 200 && !empty($notifBefore['json']['success']), 'Notifications list API returns HTTP 200 for Lupon Member');
+    $urlsBefore = array_column($notifBefore['json']['data'] ?? [], 'action_url');
+    assertLisoTest(in_array("../complaints/liso-screening.php?id={$newerId}", $urlsBefore, true) && !in_array("../complaints/complaint-details.php?id={$newerId}#intake-screening", $urlsBefore, true), 'Unscreened Lupon screening notification resolves directly to liso-screening.php (never complaint-details.php#intake-screening)');
+
+    $legacyRedirectPre = lisoHttpCall($base, $luponSession, "/frontend/pages/complaints/complaint-details.php?id={$newerId}");
+    assertLisoTest(
+        $legacyRedirectPre['status'] === 200
+        && str_contains($legacyRedirectPre['body'], '#intake-screening')
+        && str_contains($legacyRedirectPre['body'], "liso-screening.php?id={$newerId}"),
+        'Residual #intake-screening hook on complaint-details.php routes unscreened Lupon Member to liso-screening.php'
+    );
 
     // 4. Task-focused LISO Screening view
     $screenPage = lisoHttpCall($base, $luponSession, "/frontend/pages/complaints/liso-screening.php?id={$newerId}");
@@ -335,6 +357,18 @@ try {
         'liso-screening-summary.php shows External Endorsement ruling, agency destination, Criminal classification, and counseling remarks'
     );
 
+    $notifAfter = lisoHttpCall($base, $luponSession, '/backend/api/notifications/list.php');
+    $urlsAfter = array_column($notifAfter['json']['data'] ?? [], 'action_url');
+    assertLisoTest(in_array("../complaints/liso-screening-summary.php?id={$newerId}", $urlsAfter, true) && !in_array("../complaints/complaint-details.php?id={$newerId}#intake-screening", $urlsAfter, true), 'Already-screened Lupon notification resolves directly to liso-screening-summary.php');
+
+    $legacyRedirectPost = lisoHttpCall($base, $luponSession, "/frontend/pages/complaints/complaint-details.php?id={$newerId}");
+    assertLisoTest(
+        $legacyRedirectPost['status'] === 200
+        && str_contains($legacyRedirectPost['body'], '#intake-screening')
+        && str_contains($legacyRedirectPost['body'], "liso-screening-summary.php?id={$newerId}"),
+        'Residual #intake-screening hook on complaint-details.php routes already-screened Lupon Member to liso-screening-summary.php'
+    );
+
     echo "\nALL LUPON LISO SCREENING WORKFLOW TESTS PASSED.\n";
 } finally {
     if (is_resource($process)) {
@@ -348,6 +382,7 @@ try {
     }
     if ($createdUserIds) {
         $ph = implode(',', array_fill(0, count($createdUserIds), '?'));
+        $db->prepare("DELETE FROM notifications WHERE user_id IN ({$ph})")->execute($createdUserIds);
         $db->prepare("DELETE FROM users WHERE user_id IN ({$ph})")->execute($createdUserIds);
     }
     if (is_dir($sessionDir)) {

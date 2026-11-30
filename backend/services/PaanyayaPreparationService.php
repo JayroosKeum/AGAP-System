@@ -101,7 +101,7 @@ final class PaanyayaPreparationService
                     AND NOT EXISTS (SELECT 1 FROM paanyaya_minutes other_minutes
                         WHERE other_minutes.complaint_id = c.complaint_id
                           AND invitation.number = 1 AND other_minutes.stage_type = 'Paanyaya 2'))
-             ORDER BY c.liso_reviewed_at, c.complaint_id, invitation.number"
+             ORDER BY COALESCE(c.liso_reviewed_at, c.created_at) DESC, c.complaint_id DESC, invitation.number DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as &$row) {
@@ -126,7 +126,6 @@ final class PaanyayaPreparationService
             };
         }
         unset($row);
-        usort($rows, static fn (array $left, array $right): int => $left['awaiting_server'] <=> $right['awaiting_server']);
         return $rows;
     }
 

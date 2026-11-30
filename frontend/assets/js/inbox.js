@@ -895,9 +895,24 @@ function formatNotificationTime(dateString) {
  * Resolve target action URL
  */
 function resolveActionUrl(item) {
-    if (item.action_url && !item.action_url.includes('records.php')) return item.action_url;
+    const roleId = document.querySelector('meta[name="agap-role-id"]')?.getAttribute('content') || '';
+    const roleName = document.querySelector('meta[name="agap-role-name"]')?.getAttribute('content') || '';
+    const isLuponMember = (roleId === '3' || roleName === 'Lupon Member');
+
+    let url = (item.action_url && !item.action_url.includes('records.php')) ? item.action_url : '';
+    if (isLuponMember && url) {
+        const match = url.match(/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)(?:[^#]*)(#(?:intake-screening|intake-request-history))?/i);
+        if (match && (match[2] || (!url.includes('tab=') && /\b(liso|bpso|endorsed|screening|re-?screen|clarification)\b/i.test(`${item.title || ''} ${item.message || ''}`)))) {
+            return `../complaints/liso-screening.php?id=${encodeURIComponent(match[1])}`;
+        }
+    }
+    if (url) return url;
     if (item.case_id) return `../cases/case-details.php?id=${encodeURIComponent(item.case_id)}`;
-    if (item.complaint_id) return `../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}`;
+    if (item.complaint_id) {
+        return isLuponMember
+            ? `../complaints/liso-screening.php?id=${encodeURIComponent(item.complaint_id)}`
+            : `../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}`;
+    }
 
     // Fallback: search in message text and redirect directly to case details
     const match = `${item.title} ${item.message}`.match(/(?:Case|case)\s*(?:#|No\.\s*|number\s*)?([0-9A-Za-z\-_]+)/i);
@@ -906,7 +921,9 @@ function resolveActionUrl(item) {
     }
     const compMatch = `${item.title} ${item.message}`.match(/(?:Complaint|P-)\s*(?:#|No\.\s*|number\s*)?([0-9A-Za-z\-_]+)/i);
     if (compMatch && compMatch[1]) {
-        return `../complaints/complaint-details.php?id=${encodeURIComponent(compMatch[1])}`;
+        return isLuponMember
+            ? `../complaints/liso-screening.php?id=${encodeURIComponent(compMatch[1])}`
+            : `../complaints/complaint-details.php?id=${encodeURIComponent(compMatch[1])}`;
     }
     return '';
 }

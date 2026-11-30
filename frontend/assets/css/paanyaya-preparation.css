@@ -387,17 +387,20 @@
     border: 1px solid #d7e7dc;
     border-radius: 14px;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-    padding: 18px 20px;
+    box-sizing: border-box;
+    margin: 0 0 22px;
+    padding: 22px 24px;
+    width: 100%;
 }
 .paanyaya-queue-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px 18px;
+    gap: 14px 20px;
     flex-wrap: wrap;
-    padding-bottom: 14px;
+    padding-bottom: 16px;
     border-bottom: 1px solid #e7eee9;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
 }
 .paanyaya-queue-title-row {
     display: flex;
@@ -645,9 +648,73 @@
     border: 1px solid #fecaca;
     color: #991b1b;
 }
+.paanyaya-queue-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e7eee9;
+}
+.pq-page-info {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #64748b;
+}
+.pq-page-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.pq-page-btn,
+.pq-page-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.pq-page-btn:hover:not(:disabled),
+.pq-page-num:hover:not(.is-active) {
+    background: #f8fbf9;
+    border-color: #9fc7b5;
+    color: #1b6553;
+}
+.pq-page-num.is-active {
+    background: #1b6553;
+    border-color: #1b6553;
+    color: #ffffff;
+    cursor: default;
+}
+.pq-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.pq-page-ellipsis {
+    padding: 0 4px;
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
 @media (max-width: 640px) {
     .paanyaya-queue-card {
-        padding: 14px;
+        padding: 16px;
+    }
+    .paanyaya-queue-pagination {
+        justify-content: center;
     }
     .pq-action-wrap {
         margin-left: 0;

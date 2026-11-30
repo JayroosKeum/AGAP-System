@@ -485,6 +485,21 @@
         }
 
         const isResidentPortal = document.getElementById('navNotificationWrapper')?.dataset.resident === '1';
+        const navRoleId = document.querySelector('meta[name="agap-role-id"]')?.getAttribute('content') || '';
+        const navRoleName = document.querySelector('meta[name="agap-role-name"]')?.getAttribute('content') || '';
+        const isLuponMember = (navRoleId === '3' || navRoleName === 'Lupon Member');
+
+        const normalizeLuponScreeningAction = (rawUrl) => {
+            if (!isLuponMember || !rawUrl) return rawUrl;
+            const match = rawUrl.match(/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)(?:[^#]*)(#(?:intake-screening|intake-request-history))?/i);
+            if (!match) return rawUrl;
+            const hasScreeningHash = Boolean(match[2]);
+            const hasScreeningText = /\b(liso|bpso|endorsed|screening|re-?screen|clarification)\b/i.test(`${item.title || ''} ${item.message || ''}`);
+            if (hasScreeningHash || (hasScreeningText && !rawUrl.includes('tab='))) {
+                return `../complaints/liso-screening.php?id=${encodeURIComponent(match[1])}`;
+            }
+            return rawUrl;
+        };
 
         // Action URL - redirect directly to resident concern view or staff case details
         let actionUrl = item.action_url || '';
@@ -507,7 +522,9 @@
                 actionUrl = `../cases/case-details.php?id=${encodeURIComponent(item.case_id)}`;
             }
             if (!actionUrl && item.complaint_id) {
-                actionUrl = `../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}`;
+                actionUrl = isLuponMember
+                    ? `../complaints/liso-screening.php?id=${encodeURIComponent(item.complaint_id)}`
+                    : `../complaints/complaint-details.php?id=${encodeURIComponent(item.complaint_id)}`;
             }
             if (!actionUrl) {
                 const match = (item.title + ' ' + item.message).match(/(?:Case|case)\s*(?:#|No\.\s*|number\s*)?([0-9A-Za-z\-_]+)/i);
@@ -518,9 +535,12 @@
             if (!actionUrl) {
                 const compMatch = (item.title + ' ' + item.message).match(/(?:Complaint|P-)\s*(?:#|No\.\s*|number\s*)?([0-9A-Za-z\-_]+)/i);
                 if (compMatch && compMatch[1]) {
-                    actionUrl = `../complaints/complaint-details.php?id=${encodeURIComponent(compMatch[1])}`;
+                    actionUrl = isLuponMember
+                        ? `../complaints/liso-screening.php?id=${encodeURIComponent(compMatch[1])}`
+                        : `../complaints/complaint-details.php?id=${encodeURIComponent(compMatch[1])}`;
                 }
             }
+            actionUrl = normalizeLuponScreeningAction(actionUrl);
         }
 
         const el = document.createElement('div');
@@ -531,10 +551,12 @@
 
         let actionsHtml = '';
         if (actionUrl) {
+            const isLisoSummaryTarget = actionUrl.includes('liso-screening-summary.php');
+            const isLisoScreeningTarget = actionUrl.includes('liso-screening.php');
             const isComplaintTarget = actionUrl.includes('complaint-') || actionUrl.includes('paanyaya-');
             const actionLabel = isTlLocale()
-                ? (isResidentPortal ? 'Buksan ang Sumbong' : (isComplaintTarget ? 'Buksan ang Reklamo' : 'Buksan ang Kaso'))
-                : (isResidentPortal ? 'Open Concern' : (isComplaintTarget ? 'Open Complaint' : 'Open Case'));
+                ? (isResidentPortal ? 'Buksan ang Sumbong' : (isLisoSummaryTarget ? 'Tingnan ang Buod' : (isLisoScreeningTarget ? 'Buksan ang Screening' : (isComplaintTarget ? 'Buksan ang Reklamo' : 'Buksan ang Kaso'))))
+                : (isResidentPortal ? 'Open Concern' : (isLisoSummaryTarget ? 'View Summary' : (isLisoScreeningTarget ? 'Open Screening' : (isComplaintTarget ? 'Open Complaint' : 'Open Case'))));
             actionsHtml += `
                 <a href="${escapePopoverAttr(actionUrl)}" class="btn-popover-primary" onclick="handlePopoverActionClick(event, ${item.notification_id}, '${escapePopoverAttr(actionUrl)}')">
                     ${actionLabel}
