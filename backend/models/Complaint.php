@@ -162,6 +162,24 @@ class Complaint
                 $data['incident_street'] = $data['incident_location'];
             }
 
+            $respondentAlias = trim((string) ($data['respondent_alias'] ?? ''));
+            if ($respondentAlias !== '') {
+                if (trim((string) ($data['respondent_first_name'] ?? '')) === '' && trim((string) ($data['respondent_name'] ?? '')) === '') {
+                    $data['respondent_first_name'] = 'Alyas';
+                    $data['respondent_last_name'] = mb_substr($respondentAlias, 0, 100);
+                }
+                $existingAdditional = trim((string) ($data['additional_details'] ?? ''));
+                $aliasLine = 'Alyas ng Inirereklamo / Alias: ' . $respondentAlias;
+                if ($existingAdditional === '') {
+                    $data['additional_details'] = $aliasLine;
+                } elseif (stripos($existingAdditional, $respondentAlias) === false) {
+                    $data['additional_details'] = $existingAdditional . "\n" . $aliasLine;
+                }
+            }
+            if (trim((string) ($data['respondent_address'] ?? '')) === '' && !isset($data['respondent_address_requires_verification'])) {
+                $data['respondent_address_requires_verification'] = 1;
+            }
+
             $actorId = (int) ($_SESSION['user_id'] ?? 0);
             $actorRoleName = (string) ($_SESSION['role_name'] ?? '');
             $isResidentPortal = $actorRoleName === 'Resident';
