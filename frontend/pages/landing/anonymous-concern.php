@@ -40,7 +40,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
             <p style="margin:0 0 10px; color:#78350f; font-size:0.9rem; line-height:1.55; white-space:pre-line;"><?= htmlspecialchars($kpNotice['tagalog'], ENT_QUOTES, 'UTF-8') ?></p>
             <p style="margin:0 0 14px; color:#92400e; font-size:0.86rem; line-height:1.5; white-space:pre-line;"><?= htmlspecialchars($kpNotice['english'], ENT_QUOTES, 'UTF-8') ?></p>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                <a href="../resident/register.php?mode=quick" style="padding:9px 16px; background:#1b6553; color:#fff; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.86rem;">Create Quick Resident Account (RES-TMN)</a>
+                <a href="../resident/register.php" style="padding:9px 16px; background:#1b6553; color:#fff; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.86rem;">Create a Resident Account</a>
                 <a href="../resident/login.php" style="padding:9px 16px; background:#fff; color:#102b2d; border:1px solid #cbd5e1; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.86rem;">Resident Sign In</a>
             </div>
         </section>

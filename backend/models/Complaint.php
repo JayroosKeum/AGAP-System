@@ -828,6 +828,18 @@ class Complaint
                 "SELECT c.submitted_by, c.liso_assigned_to, c.bpso_status, c.status, c.screening_decision, c.is_draft,
                         c.assigned_queue, c.category_id, c.secondary_category_id, c.other_category_specification,
                         c.secondary_other_category_specification, c.case_type, c.complaint_title,
+                        c.intake_reference, c.narrative, c.incident_date, c.incident_location, c.privacy_notice_acknowledged,
+                        (SELECT COUNT(*) FROM resident_user_profiles rup
+                         JOIN residents cr ON cr.resident_id = rup.resident_id
+                         WHERE rup.user_id = c.submitted_by AND cr.residency_verified = 1
+                           AND cr.contact_no IS NOT NULL AND cr.contact_no <> ''
+                           AND cr.address IS NOT NULL AND cr.address <> '') AS verified_complainant_profile,
+                        (SELECT COUNT(*) FROM complaint_parties rp
+                         JOIN residents rr ON rr.resident_id = rp.resident_id
+                         WHERE rp.complaint_id = c.complaint_id AND rp.party_type = 'Respondent'
+                           AND rr.first_name IS NOT NULL AND rr.first_name <> ''
+                           AND rr.last_name IS NOT NULL AND rr.last_name <> ''
+                           AND rr.address IS NOT NULL AND rr.address <> '') AS complete_respondent,
                         cs.case_id, assigned.role_id AS assigned_role, assigned.status AS assigned_status
                  FROM complaints c
                  LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
@@ -845,6 +857,16 @@ class Complaint
             }
             if (($intake['bpso_status'] ?? 'Endorsed to LISO') !== 'Endorsed to LISO') {
                 throw new DomainException('This complaint must be validated and endorsed by BPSO before LISO screening.');
+            }
+            if (str_starts_with((string) ($intake['intake_reference'] ?? ''), 'QGR-')) {
+                $quickComplete = trim((string) ($intake['narrative'] ?? '')) !== ''
+                    && !empty($intake['incident_date']) && trim((string) ($intake['incident_location'] ?? '')) !== ''
+                    && !empty($intake['privacy_notice_acknowledged'])
+                    && (int) ($intake['verified_complainant_profile'] ?? 0) > 0
+                    && (int) ($intake['complete_respondent'] ?? 0) > 0;
+                if (!$quickComplete) {
+                    throw new DomainException('This Quick Grievance is incomplete and cannot advance to Paanyaya. Return it for resident completion.');
+                }
             }
 
             $hasClassificationInput = array_intersect(

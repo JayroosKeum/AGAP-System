@@ -457,7 +457,6 @@ declare(strict_types=1);
         </div>
         <div class="landing-access-options">
             <a href="../resident/login.php" class="landing-access-option" data-i18n="hero.cta_sign_in">Resident Sign In</a>
-            <a href="../resident/register.php?mode=quick" class="landing-access-option" data-i18n="access.quick">Quick Grievance Access</a>
             <a href="../auth/login.php" class="landing-access-option landing-access-option-primary" data-i18n="nav.sign_in">Staff Sign In</a>
         </div>
     </dialog>
