@@ -4,7 +4,7 @@
  * Used in Complaint Details and Mediation Workspace.
  */
 ?>
-<div id="summonsPreviewModal" class="modal" style="display: none; padding: 12px; box-sizing: border-box; align-items: center; justify-content: center; z-index: 9999;">
+<div id="summonsPreviewModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="summonsPreviewModalTitle" tabindex="-1" style="display: none; padding: 12px; box-sizing: border-box; align-items: center; justify-content: center; z-index: 9999;">
     <div class="modal-content summons-modal-content" style="max-width: 1400px; width: 98%; height: calc(100vh - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.08); background: #fff; box-sizing: border-box;">
         
         <!-- Modal Header (Pinned at Top) -->
@@ -15,7 +15,7 @@
                     KP Form No. 8 (Patalastas ng Pagdinig) &amp; KP Form No. 9 (Patawag) · Loading case details…
                 </p>
             </div>
-            <button type="button" class="close-btn" onclick="closeSummonsPreviewModal()" title="Close Preview" style="font-size: 26px; line-height: 1; border: none; background: transparent; cursor: pointer; color: #64748b; padding: 0 4px;">&times;</button>
+            <button type="button" class="close-btn" onclick="closeSummonsPreviewModal()" aria-label="Close Preview" title="Close Preview" style="font-size: 26px; line-height: 1; border: none; background: transparent; cursor: pointer; color: #64748b; padding: 0 4px;">&times;</button>
         </div>
 
         <!-- Success Context Notice (Pinned below Header) -->
@@ -114,9 +114,11 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                     Download PDF
                 </a>
+                <?php if ((int) ($_SESSION['role_id'] ?? 0) !== 2): ?>
                 <button type="button" class="btn-create" id="btnContinueOfficerReturn" onclick="continueToOfficerReturn()" style="font-size: 0.84rem; padding: 7px 16px; display: inline-flex; align-items: center; gap: 6px; background: #0284c7;" title="Proceed to Officer's Return">
                     Continue to Officer’s Return &rarr;
                 </button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -128,9 +130,22 @@
     100% { transform: rotate(360deg); }
 }
 
+.summons-modal-content.is-compact-state {
+    height: auto !important;
+    max-height: calc(100vh - 24px);
+    width: min(680px, 96%) !important;
+}
+
+.summons-modal-content.is-compact-state .summons-preview-body {
+    flex: 0 1 auto !important;
+    padding: 24px 20px !important;
+}
+
 .summons-dual-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
     overflow-x: hidden;
 }
 

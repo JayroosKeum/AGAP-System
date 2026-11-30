@@ -22,6 +22,8 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, character 
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
 })[character]);
 
+const isLuponClerkRole = () => Number(document.querySelector('meta[name="agap-role-id"]')?.content || 0) === 2;
+
 const setText = (id, text) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -76,6 +78,35 @@ document.addEventListener('DOMContentLoaded', () => {
     // Handle complaint details page
     if (document.getElementById('complaintNumber')) {
         loadComplaintDetails();
+        if (window.agapDataSync?.subscribe) {
+            window.agapDataSync.subscribe(() => {
+                if (!window.__agapComplaintHydrated) return;
+                if (document.querySelector('.modal[style*="flex"], .modal[style*="block"]')) return;
+                const activePane = document.querySelector('.case-tab-pane.active');
+                if (activePane?.id === 'tab-mediation') {
+                    loadHearingSessions('Mediation');
+                } else if (activePane?.id === 'tab-conciliation') {
+                    loadHearingSessions('Conciliation');
+                } else if (activePane?.id === 'tab-paanyaya') {
+                    const prepWrap = document.getElementById('paanyaya-preparation');
+                    if (prepWrap && !prepWrap.querySelector('input:focus, select:focus, textarea:focus, input[type="checkbox"]:checked')) {
+                        fetch(window.location.href, { cache: 'no-store' })
+                            .then((res) => (res.ok ? res.text() : null))
+                            .then((html) => {
+                                if (!html) return;
+                                const doc = new DOMParser().parseFromString(html, 'text/html');
+                                const nextPrep = doc.getElementById('paanyaya-preparation');
+                                if (nextPrep && document.getElementById('paanyaya-preparation')) {
+                                    const activeSub = document.querySelector('.cd-p-subtab.is-active')?.id === 'cdPSubTab2' ? 2 : 1;
+                                    document.getElementById('paanyaya-preparation').innerHTML = nextPrep.innerHTML;
+                                    if (typeof switchPaanyayaSubTab === 'function') switchPaanyayaSubTab(activeSub);
+                                }
+                            })
+                            .catch(() => {});
+                    }
+                }
+            });
+        }
     }
 
 window.addEventListener('pageshow', (event) => {
@@ -463,7 +494,7 @@ function activateRequestedCaseTab() {
     if (targetBtn) {
         const access = canAccessTab(targetId);
         const resolvedTab = access.allowed ? targetId : 'tab-overview';
-        switchCaseTab(resolvedTab);
+        switchCaseTab(resolvedTab, { force: true });
         if (hashTab && resolvedTab === 'tab-paanyaya') {
             if (hashTab === 'paanyaya-invitation-1' && typeof switchPaanyayaSubTab === 'function') {
                 switchPaanyayaSubTab(1);
@@ -497,17 +528,27 @@ function initialiseCaseTabs() {
     activateRequestedCaseTab();
 }
 
-function switchCaseTab(tabId) {
+function switchCaseTab(tabId, options = {}) {
+    if (!options?.force && document.getElementById('cdUnifiedShell') && window.__agapComplaintHydrated === false) {
+        return false;
+    }
     if (tabId === 'tab-parties') tabId = 'tab-mediation';
     if (tabId === 'tab-documents') tabId = 'tab-conciliation';
 
     // Sequential stage locking verification
     const access = canAccessTab(tabId);
     if (!access.allowed) {
-        if (window.agapNotify) {
-            window.agapNotify(access.message, 'warning', 'Stage Locked');
-        } else {
-            alert(access.message);
+        const toastKey = `${tabId}:${access.message || ''}`;
+        const now = Date.now();
+        const prev = window.__agapLastLockedToast;
+        const alreadyShownRecently = prev && prev.key === toastKey && (now - prev.ts) < 2500;
+        if (!alreadyShownRecently) {
+            window.__agapLastLockedToast = { key: toastKey, ts: now };
+            if (window.agapNotify) {
+                window.agapNotify(access.message, 'warning', 'Stage Locked');
+            } else {
+                alert(access.message);
+            }
         }
         return false;
     }
@@ -722,7 +763,7 @@ function recoverComplaintDetailLoaders(errorMsg) {
     if (stepper && /loading/i.test(stepper.textContent || '')) {
         stepper.innerHTML = `<div style="padding:10px 14px; color:#b91c1c; font-size:0.84rem;">${safeMsg}</div>`;
     }
-    ['complaintNarrative', 'partiesListContainer', 'kpFormsListContainer', 'mediationSessionsListContainer', 'conciliationSessionsListContainer'].forEach((id) => {
+    ['complaintNarrative', 'partiesListContainer', 'heroKpFormsList', 'mediationSessionsListContainer', 'conciliationSessionsListContainer'].forEach((id) => {
         const el = document.getElementById(id);
         if (el && /loading/i.test(el.textContent || '')) {
             el.innerHTML = `<div style="padding:12px 14px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px; color:#991b1b; font-size:0.84rem;">${safeMsg} <button type="button" class="btn-secondary" onclick="loadComplaintDetails()" style="margin-left:8px; font-size:0.78rem; padding:3px 10px;">Retry</button></div>`;
@@ -734,7 +775,12 @@ async function loadComplaintDetails() {
     // Get complaint ID from URL
     const params = new URLSearchParams(window.location.search);
     const complaintId = params.get('id');
-    if (!complaintId) return;
+    if (!complaintId) {
+        window.setComplaintLoadingLock?.(false);
+        return;
+    }
+    window.setComplaintLoadingLock?.(true);
+    let releaseLock = true;
     const tracker = window.agapLatestRequest?.('complaint:details');
 
     try {
@@ -742,16 +788,23 @@ async function loadComplaintDetails() {
             cache: 'no-store',
             signal: tracker?.signal
         });
-        if (tracker && !tracker.isLatest()) return;
+        if (tracker && !tracker.isLatest()) {
+            releaseLock = false;
+            return;
+        }
         if (handleComplaintSessionExpired(response.status)) {
             recoverComplaintDetailLoaders('Your session has timed out. Redirecting to sign in...');
             return;
         }
         const data = await response.json().catch(() => null);
-        if (tracker && !tracker.isLatest()) return;
+        if (tracker && !tracker.isLatest()) {
+            releaseLock = false;
+            return;
+        }
         if (!response.ok || !data || data.success === false) {
             if (response.status === 404) {
-                window.location.href = 'complaint-list.php';
+                releaseLock = false;
+                window.location.href = 'complaint-list.php?notice=complaint_not_found';
                 return;
             }
             const errMsg = data?.message || 'Unable to load complaint details.';
@@ -1260,10 +1313,23 @@ async function loadComplaintDetails() {
 
         // Render Comprehensive Case Summary Dossier
         renderCaseSummary(data);
+
+        // Ensure active hearing tab sessions finish hydrating before unlocking UI
+        const activePaneId = document.querySelector('.case-tab-pane.active')?.id;
+        if ((activePaneId === 'tab-mediation' || activePaneId === 'tab-conciliation') && (data.case_id || data.case_workspace?.case?.case_id)) {
+            await loadHearingSessions(activePaneId === 'tab-conciliation' ? 'Conciliation' : 'Mediation');
+        }
     } catch (err) {
-        if (window.agapConnectivity?.isCancellation?.(err) || err?.name === 'AbortError') return;
+        if (window.agapConnectivity?.isCancellation?.(err) || err?.name === 'AbortError') {
+            releaseLock = false;
+            return;
+        }
         console.error('Error loading complaint details:', err);
         recoverComplaintDetailLoaders(err?.message || 'Unable to load case details.');
+    } finally {
+        if (releaseLock) {
+            window.setComplaintLoadingLock?.(false);
+        }
     }
 
     // Load residents only if party select exists
@@ -2354,8 +2420,10 @@ function renderOfficialKpForms(workspace, complaint) {
     docs.forEach(doc => {
         const docStatus = doc.service_status || 'Issued';
         let statusBg = '#f1f5f9', statusColor = '#475569';
-        if (docStatus === 'Served') {
+        if (docStatus === 'Served' || String(docStatus).toLowerCase().startsWith('served')) {
             statusBg = '#dcfce7'; statusColor = '#15803d';
+        } else if (docStatus === 'Service Failed' || docStatus === 'Unserved') {
+            statusBg = '#fee2e2'; statusColor = '#b91c1c';
         } else if (docStatus === 'For Service' || docStatus === 'Pending') {
             statusBg = '#fef3c7'; statusColor = '#b45309';
         }
@@ -2404,7 +2472,7 @@ function renderOfficialKpForms(workspace, complaint) {
                     </div>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                    ${(needsOfficerReturn && !window.__agapLuponReadOnly) ? `
+                    ${(needsOfficerReturn && !window.__agapLuponReadOnly && !isLuponClerkRole()) ? `
                         <button type="button" 
                                 class="btn-small-link" 
                                 onclick="openDocOfficerReturn(${docId}, ${caseId}, '${tplNameEscaped}')" 
@@ -2762,9 +2830,10 @@ function renderOfficialKpForms(workspace, complaint) {
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        ${!isLuponClerkRole() ? `
                         <a href="../gps/proof-service.php?case_id=${encodeURIComponent(activeCaseId)}&complaint_id=${encodeURIComponent(complaintId)}&stage=Conciliation&form=KP12" class="btn-small-link" style="color: #2563eb; border-color: #bfdbfe; font-weight: 600;" title="Record Officer's Return for KP Form 12">
                             Record / Return
-                        </a>
+                        </a>` : ''}
                         <button type="button" class="btn-small-link" onclick="openTriPanelPangkatModal(${Number(activeCaseId)})" style="color: #4338ca; border-color: #c7d2fe; font-weight: 600;" title="View in Tri-Panel Side-by-Side Pangkat Preview">
                             Tri-Panel Notices
                         </button>
@@ -3960,16 +4029,41 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                 <!-- Session Sub-Grid -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 0.82rem;">
                     <div>
-                        <span style="color: #64748b; font-size: 0.74rem; display: block; font-weight: 600;">PROOF OF SERVICE</span>
-                        <div style="margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span style="font-size: 0.76rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; ${isServiceConfirmed ? 'background: #dcfce7; color: #15803d;' : 'background: #fef3c7; color: #b45309;'}">
-                                ${isServiceConfirmed ? 'Notice Served' : 'Pending / Unserved'}
-                            </span>
-                            ${!isServiceConfirmed ? `
-                            <a href="../gps/proof-service.php?case_id=${encodeURIComponent(caseId || '')}&hearing_id=${encodeURIComponent(s.hearing_id)}&open_return=1" style="font-size: 0.74rem; color: #0284c7; font-weight: 600; text-decoration: underline;" title="Record attempt to deliver summons">
-                                Record Attempt &rarr;
-                            </a>` : ''}
-                        </div>
+                        <span style="color: #64748b; font-size: 0.74rem; display: block; font-weight: 600;">SUMMONS &amp; DELIVERY STATUS</span>
+                        ${(() => {
+                            const sum = s.summons_summary || {};
+                            const sumLabel = sum.status_label || (isServiceConfirmed ? 'Notice Served' : 'Pending Service');
+                            const sumTone = sum.tone || (isServiceConfirmed ? 'served' : 'pending');
+                            const toneClass = ['served', 'unserved', 'assigned', 'pending'].includes(sumTone) ? `is-${sumTone}` : 'is-pending';
+                            const serverLine = sum.server_name
+                                ? `<div style="font-size: 0.74rem; color: #334155; margin-top: 4px;">Summons Server: <strong>${escapeHtml(sum.server_name)}</strong></div>`
+                                : `<div style="font-size: 0.74rem; color: #64748b; margin-top: 4px;">Summons Server: <strong>Awaiting assignment</strong></div>`;
+                            const timeRaw = sum.served_at || sum.attempted_at || null;
+                            const timeLine = timeRaw
+                                ? `<div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">${sumTone === 'served' ? 'Delivered' : 'Updated'}: <strong>${escapeHtml(formatDateTimeReadable(timeRaw))}</strong></div>`
+                                : '';
+                            const partyLines = Array.isArray(sum.parties) && sum.parties.length
+                                ? sum.parties.map(pt => {
+                                    const ptTone = ['served', 'unserved', 'assigned', 'pending'].includes(pt.tone) ? pt.tone : 'pending';
+                                    const ptColors = ptTone === 'served'
+                                        ? 'color:#15803d;'
+                                        : (ptTone === 'unserved' ? 'color:#991b1b;' : (ptTone === 'assigned' ? 'color:#0369a1;' : 'color:#b45309;'));
+                                    return `<div style="font-size: 0.72rem; color: #475569; margin-top: 2px;">${escapeHtml(pt.party_type)}${pt.form_type ? ` (${escapeHtml(pt.form_type)})` : ''}: <strong style="${ptColors}">${escapeHtml(pt.status_label)}</strong></div>`;
+                                }).join('')
+                                : '';
+                            return `
+                                <div style="margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <span class="cd-summons-status-pill ${toneClass}">${escapeHtml(sumLabel)}</span>
+                                    ${(!isServiceConfirmed && !isLuponClerkRole()) ? `
+                                    <a href="../gps/proof-service.php?case_id=${encodeURIComponent(caseId || '')}&hearing_id=${encodeURIComponent(s.hearing_id)}&open_return=1" style="font-size: 0.74rem; color: #0284c7; font-weight: 600; text-decoration: underline;" title="Record attempt to deliver summons">
+                                        Record Attempt &rarr;
+                                    </a>` : ''}
+                                </div>
+                                ${serverLine}
+                                ${timeLine}
+                                ${partyLines}
+                            `;
+                        })()}
                     </div>
                     <div>
                         <span style="color: #64748b; font-size: 0.74rem; display: block; font-weight: 600;">ATTENDANCE RECORD</span>
@@ -5703,9 +5797,10 @@ async function openEmbeddedAttendanceModal(hearingId) {
                             <strong style="display: block; font-size: 0.9rem; color: #78350f;">🔒 Attendance Check-In Locked — Summons Return Required</strong>
                             <span>${escapeHtml(serviceGate.message || 'An officer must log an appropriate Summons Return (Served) before party attendance check-in is enabled.')}</span>
                         </div>
+                        ${!isLuponClerkRole() ? `
                         <a href="../gps/proof-service.php?case_id=${encodeURIComponent(hearing.case_id || '')}&hearing_id=${encodeURIComponent(hearingId)}&open_return=1" class="btn-create" style="font-size: 0.78rem; padding: 6px 12px; background: #d97706; border-color: #d97706; color: #fff; text-decoration: none; white-space: nowrap;">
                             📋 Log Summons Return &rarr;
-                        </a>
+                        </a>` : `<span style="font-size: 0.78rem; font-weight: 700; color: #92400e;">Awaiting Summons Server return</span>`}
                     </div>
                 ` : ''}
                 ${isSaved ? `

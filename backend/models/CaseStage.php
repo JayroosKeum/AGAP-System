@@ -1387,6 +1387,7 @@ class CaseStage
                 'remarks' => $h['remarks'],
                 'proof_of_service_status' => $proofStatus,
                 'attendance_gate' => $attendanceGate,
+                'summons_summary' => $this->buildSessionSummonsSummary($parties, $attendanceGate),
                 'minutes_id' => $h['minute_id'] ? (int) $h['minute_id'] : null,
                 'minutes_status' => $h['minutes_status'] ?: 'Not Recorded',
                 'session_outcome' => $h['session_outcome'] ?: 'Pending',
@@ -1430,6 +1431,111 @@ class CaseStage
         }
 
         return $sessions;
+    }
+
+    /**
+     * Summarize live Summons Server delivery status and metadata for a hearing card.
+     */
+    private function buildSessionSummonsSummary(array $parties, array $attendanceGate): array
+    {
+        $partyRows = [];
+        $respondentPrimary = null;
+        $unservedPrimary = null;
+        $assignedPrimary = null;
+        $servedPrimary = null;
+
+        foreach ($parties as $party) {
+            $verif = is_array($party['service_verification'] ?? null) ? $party['service_verification'] : [];
+            $rawStatus = (string) ($verif['status'] ?? $party['service_status'] ?? 'Not Served');
+            $serverName = !empty($verif['served_by_name']) ? trim((string) $verif['served_by_name']) : null;
+            $servedAt = $verif['served_at'] ?? null;
+            $attemptedAt = $verif['attempted_at'] ?? null;
+            $serviceMethod = $verif['service_method'] ?? null;
+            $unservedReason = !empty($verif['unserved_reason']) ? trim((string) $verif['unserved_reason']) : null;
+            $verified = !empty($verif['verified']) || !empty($party['service_verified']);
+
+            if ($verified) {
+                $label = match ($rawStatus) {
+                    'Served Personal' => 'Served Personally',
+                    'Served Substituted' => 'Served (Substituted)',
+                    'Served Refused' => 'Served (Refused)',
+                    default => ($serviceMethod === 'Personal Service' ? 'Served Personally' : 'Notice Served'),
+                };
+                $tone = 'served';
+            } elseif ($rawStatus === 'Unserved') {
+                $label = $unservedReason !== null && $unservedReason !== ''
+                    ? 'Unserved — ' . $unservedReason
+                    : 'Unserved';
+                $tone = 'unserved';
+            } elseif ($serverName !== null && $serverName !== '') {
+                $label = 'Assigned to Summons Server';
+                $tone = 'assigned';
+            } else {
+                $label = 'Pending Service';
+                $tone = 'pending';
+            }
+
+            $entry = [
+                'party_type' => (string) ($party['party_type'] ?? 'Party'),
+                'full_name' => (string) ($party['full_name'] ?? ''),
+                'form_type' => $verif['form_type'] ?? null,
+                'status_label' => $label,
+                'delivery_status' => $rawStatus,
+                'tone' => $tone,
+                'server_name' => $serverName,
+                'served_at' => $servedAt,
+                'attempted_at' => $attemptedAt,
+                'service_method' => $serviceMethod,
+                'unserved_reason' => $unservedReason,
+                'attempt_number' => $verif['attempt_number'] ?? null,
+                'proof_file_path' => $verif['proof_file_path'] ?? null,
+            ];
+            $partyRows[] = $entry;
+
+            if (strcasecmp($entry['party_type'], 'Respondent') === 0 && $respondentPrimary === null) {
+                $respondentPrimary = $entry;
+            }
+            if ($tone === 'unserved' && $unservedPrimary === null) {
+                $unservedPrimary = $entry;
+            }
+            if ($tone === 'assigned' && $assignedPrimary === null) {
+                $assignedPrimary = $entry;
+            }
+            if ($tone === 'served' && $servedPrimary === null) {
+                $servedPrimary = $entry;
+            }
+        }
+
+        $allServed = !empty($attendanceGate['allowed']);
+        $lead = $allServed
+            ? ($respondentPrimary ?? $servedPrimary)
+            : ($unservedPrimary ?? $respondentPrimary ?? $assignedPrimary ?? $servedPrimary);
+
+        if ($allServed) {
+            $overallLabel = ($lead && $lead['tone'] === 'served') ? $lead['status_label'] : 'Notice Served';
+            $overallTone = 'served';
+        } elseif ($unservedPrimary !== null) {
+            $overallLabel = $unservedPrimary['status_label'];
+            $overallTone = 'unserved';
+        } elseif ($assignedPrimary !== null) {
+            $overallLabel = 'Assigned to Summons Server';
+            $overallTone = 'assigned';
+        } else {
+            $overallLabel = 'Pending Service';
+            $overallTone = 'pending';
+        }
+
+        return [
+            'status_label' => $overallLabel,
+            'tone' => $overallTone,
+            'server_name' => $lead['server_name'] ?? null,
+            'served_at' => $lead['served_at'] ?? null,
+            'attempted_at' => $lead['attempted_at'] ?? null,
+            'service_method' => $lead['service_method'] ?? null,
+            'unserved_reason' => $lead['unserved_reason'] ?? null,
+            'attempt_number' => $lead['attempt_number'] ?? null,
+            'parties' => $partyRows,
+        ];
     }
 
     /**

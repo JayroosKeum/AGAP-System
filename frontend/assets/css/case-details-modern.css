@@ -3007,11 +3007,20 @@
 
 /* Unified Tabs Bar inside Shell */
 .cd-unified-shell .case-tabs-nav {
-    padding: 0 26px;
+    padding: 0 20px;
     margin-bottom: 0;
-    gap: 22px;
+    gap: 14px;
+    row-gap: 0;
+    flex-wrap: wrap;
+    overflow-x: visible;
     border-top: 1px solid #f1f5f9;
     border-bottom: 1px solid #e2e8f0;
+}
+
+.cd-unified-shell .case-tab-item {
+    padding: 12px 4px 10px;
+    font-size: 0.88rem;
+    gap: 6px;
 }
 
 .cd-unified-shell .case-tab-item.active {
@@ -3713,3 +3722,50 @@
 .kp-form-item-row{flex-wrap:wrap}.kp-version-accordion{flex:0 0 100%;margin-top:10px;border:1px solid #dbe3ef;border-radius:8px;background:#fff}.kp-version-accordion summary{padding:10px 12px;color:#1e293b;font-size:.76rem;font-weight:750;cursor:pointer;list-style-position:inside}.kp-version-history,.kp-version-empty{margin:0 10px 10px;padding:10px;border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc}.kp-version-heading{display:block;margin-bottom:7px;color:#64748b;font-size:.67rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.kp-version-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e2e8f0;color:#475569;font-size:.72rem}.kp-version-row:first-of-type{border-top:0}.kp-version-empty{color:#64748b;font-size:.73rem}
 @media(max-width:900px){.liso-reference-layout{grid-template-columns:1fr}.liso-reference-layout>.liso-compact-suggestion-card,.liso-reference-layout>.liso-reference-guide{grid-column:1;grid-row:auto}.liso-reference-layout>.liso-compact-meta-bar{grid-column:1}.liso-reference-layout>.liso-compact-submit-btn{width:100%;min-width:0}.kp-version-row{align-items:flex-start;flex-direction:column}}
 @media(max-width:620px){.liso-reference-layout>.liso-compact-meta-bar{grid-template-columns:1fr}.liso-compact-header{align-items:flex-start}.liso-reference-status{white-space:normal}.kp-version-accordion{overflow:hidden}}
+
+/* Strict loading-state guard: block all interactive controls until hydration completes */
+.cd-unified-shell.is-hydrating {
+    cursor: progress;
+}
+.cd-unified-shell.is-hydrating button,
+.cd-unified-shell.is-hydrating a,
+.cd-unified-shell.is-hydrating input,
+.cd-unified-shell.is-hydrating select,
+.cd-unified-shell.is-hydrating textarea,
+.cd-unified-shell.is-hydrating summary,
+.cd-unified-shell.is-hydrating [role="button"],
+.cd-unified-shell.is-hydrating [role="tab"] {
+    pointer-events: none !important;
+    opacity: 0.62;
+    cursor: not-allowed !important;
+}
+.cd-summons-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+}
+.cd-summons-status-pill.is-served {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #86efac;
+}
+.cd-summons-status-pill.is-unserved {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+}
+.cd-summons-status-pill.is-assigned {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+}
+.cd-summons-status-pill.is-pending {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #fde68a;
+}

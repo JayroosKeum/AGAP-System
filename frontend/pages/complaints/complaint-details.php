@@ -36,6 +36,11 @@ $canValidateBpsoIntake = in_array($activeRoleName, ['BPSO', 'Administrator', 'Su
 $canAuthorizePastDate = $roleId === 1;
 
 if (!isset($_GET['id']) || empty($_GET['id'])) {
+    $_SESSION['flash'] = [
+        'type' => 'warning',
+        'title' => 'Complaint Not Specified',
+        'message' => 'Please select a complaint from the list to view its details.'
+    ];
     header('Location: complaint-list.php');
     exit;
 }
@@ -54,6 +59,16 @@ if (($preparationFlash['complaint_id'] ?? null) === $complaintId) {
 require_once __DIR__ . '/../../../backend/services/PaanyayaPreparationService.php';
 $preparationDb = (new Database())->connect();
 if (!agapCanAccessComplaint($preparationDb, $complaintId, agapSessionUserId(), agapGetRoleName($preparationDb), 'read')) {
+    $existsStmt = $preparationDb->prepare('SELECT 1 FROM complaints WHERE complaint_id = ? AND deleted_at IS NULL LIMIT 1');
+    $existsStmt->execute([$complaintId]);
+    $exists = (bool) $existsStmt->fetchColumn();
+    $_SESSION['flash'] = [
+        'type' => 'warning',
+        'title' => $exists ? 'Access Restricted' : 'Complaint Not Found',
+        'message' => $exists
+            ? "You do not have permission to view Complaint #{$complaintId}."
+            : "Complaint #{$complaintId} could not be found or is no longer available."
+    ];
     agapRedirectUnauthorizedPage($preparationDb);
 }
 $usesPaanyayaPreparation = PaanyayaPreparationService::requiresPreparation($preparationDb, $complaintId);
@@ -177,7 +192,10 @@ $paanyayaModel = new Paanyaya();
 $servingOfficers = $paanyayaModel->getServingOfficers();
 $eligiblePresiders = $paanyayaModel->getEligiblePresiders();
 $sysSettings = Setting::all();
-$maxPaanyayaSetting = (int) ($sysSettings['paanyaya_max_attempts'] ?? Paanyaya::MAX_ATTEMPTS);
+$maxPaanyayaSetting = max(1, min(2, (int) ($sysSettings['paanyaya_max_attempts'] ?? Paanyaya::MAX_ATTEMPTS)));
+if ($maxPaanyayaSetting < 2) {
+    unset($paanyayaInvitations[2], $paanyayaInvitationVersions[2]);
+}
 
 $rawMedDays = $sysSettings['mediation_day_of_week'] ?? 'Tue';
 $allowedMedDays = [];
@@ -904,7 +922,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         </div>
 
         <!-- Unified Complaint Details Shell -->
-        <div class="cd-unified-shell">
+        <div id="cdUnifiedShell" class="cd-unified-shell is-hydrating" aria-busy="true">
             <header class="cd-shell-header">
                 <div class="cd-breadcrumb-row">
                     <nav class="cd-breadcrumb" aria-label="Breadcrumb">
@@ -948,10 +966,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 </button>
                             <?php endif; ?>
                         <?php endif; ?>
-                        <?php $showProofServiceAction = !$isBpsoUser && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
+                        <?php $showProofServiceAction = !$isBpsoUser && $roleId !== 2 && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
                         <?php if ($showProofServiceAction): ?>
                             <a id="cdProofServiceLink" href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft">
-                                <span><?php echo $roleId === 2 ? 'Summons &amp; Service Log' : 'Proof of Service'; ?></span>
+                                <span>Proof of Service</span>
                             </a>
                         <?php endif; ?>
                         <?php if (!$isLuponReadOnly): ?>
@@ -1894,11 +1912,11 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             <div class="cd-p-stage-head">
                 <div>
                     <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:#0f172a;">Stage 0 &mdash; Paanyaya (Di-Formal na Usapan bago ang Formal Docket)</h2>
-                    <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Paghahatid ng Paanyaya at Paunawa sa Magkabilang Panig na may GPS at Proof of Service.</p>
+                    <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Paghahatid ng Paanyaya at Paunawa sa Magkabilang Panig mula sa Summons Server.</p>
                 </div>
-                <?php if (!$isBpsoUser): ?>
+                <?php if (!$isBpsoUser && $roleId !== 2): ?>
                     <a href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="border-color:#93c5fd; color:#0284c7 !important;">
-                        <span><?php echo $roleId === 2 ? 'Buksan ang Summons &amp; Service Log &#8599;' : 'Buksan ang Buong Proof of Service &#8599;'; ?></span>
+                        <span>Buksan ang Buong Proof of Service &#8599;</span>
                     </a>
                 <?php endif; ?>
             </div>
@@ -1913,23 +1931,28 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         $paanyayaInvitations[1] = null;
                     }
                     $p1Inv = $paanyayaInvitations[1] ?? null;
-                    $p2Inv = $paanyayaInvitations[2] ?? null;
+                    $p2Inv = ($maxPaanyayaSetting >= 2) ? ($paanyayaInvitations[2] ?? null) : null;
                     $p1Label = $p1Inv ? (!empty($p1Inv['prepared_at']) ? 'Inihanda' : 'Not Started') : 'Not Started';
                     $p2Label = $p2Inv ? (!empty($p2Inv['prepared_at']) ? 'Inihanda' : 'Aktibo') : 'Hindi Kailangan';
-                    $defaultSubInv = (!empty($_SESSION['paanyaya_preparation_flash']['invitation_number']) && (int)$_SESSION['paanyaya_preparation_flash']['invitation_number'] === 2) || isset($paanyayaInvitations[2]) ? 2 : 1;
+                    $defaultSubInv = ($maxPaanyayaSetting >= 2 && ((!empty($_SESSION['paanyaya_preparation_flash']['invitation_number']) && (int)$_SESSION['paanyaya_preparation_flash']['invitation_number'] === 2) || isset($paanyayaInvitations[2]))) ? 2 : 1;
                     ?>
                     <div class="cd-p-subtabs" role="tablist" aria-label="Paanyaya Invitations">
                         <button type="button" class="cd-p-subtab <?= $defaultSubInv === 1 ? 'is-active' : '' ?>" id="cdPSubTab1" onclick="switchPaanyayaSubTab(1)">
                             <span>1st Paanyaya (Unang Paanyaya)</span>
                             <span class="cd-p-subtab-pill"><?= htmlspecialchars($p1Label) ?></span>
                         </button>
+                        <?php if ($maxPaanyayaSetting >= 2): ?>
                         <button type="button" class="cd-p-subtab <?= $defaultSubInv === 2 ? 'is-active' : '' ?>" id="cdPSubTab2" onclick="switchPaanyayaSubTab(2)">
                             <span>2nd Paanyaya (Ikalawang Paanyaya)</span>
                             <span class="cd-p-subtab-pill"><?= htmlspecialchars($p2Label) ?></span>
                         </button>
+                        <?php endif; ?>
                     </div>
                     <?php
                     foreach ($paanyayaInvitations as $invitationNumber => $invitationRecord) {
+                        if ((int) $invitationNumber > $maxPaanyayaSetting) {
+                            continue;
+                        }
                         $preparation = $invitationRecord;
                         $preparationFlash = (int) ($intakeFlash['invitation_number'] ?? 1) === $invitationNumber ? $intakeFlash : null;
                         $preparationParties = [];
@@ -1962,7 +1985,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         $isSubPanelActive = ($invitationNumber === $defaultSubInv);
                         include __DIR__ . '/tabs/paanyaya-preparation.php';
                     }
-                    if (!isset($paanyayaInvitations[2])): ?>
+                    if ($maxPaanyayaSetting >= 2 && !isset($paanyayaInvitations[2])): ?>
                         <div id="cdPaanyayaSubPanel2" class="cd-p-panel is-hidden">
                             <div class="cd-p-action-box" style="text-align:center; padding:24px;">
                                 <strong style="display:block; color:#0f172a; margin-bottom:4px;">2nd Paanyaya (Ikalawang Paanyaya)</strong>
@@ -1971,16 +1994,97 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         </div>
                     <?php endif; ?>
                 </div>
-            <?php elseif (!$isLuponReadOnly): ?>
-                <div class="sophos-card" style="padding: 24px;">
-                    <h3 style="margin: 0 0 8px; font-size: 1.05rem; color: #0f172a;">Stage 0 &middot; Paanyaya Workspace</h3>
-                    <p style="margin: 0 0 14px; font-size: 0.9rem; color: #475569;">
-                        This complaint is outside the prepared Paanyaya workflow (it may be awaiting LISO screening or already docketed directly for formal mediation).
-                    </p>
-                    <a href="../paanyaya/stage.php?complaint_id=<?php echo $complaintId; ?>" class="btn-case-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-                        Open Legacy Paanyaya Stage &rarr;
-                    </a>
-                </div>
+            <?php else: ?>
+                <?php
+                $legacyStageAttempts = [];
+                try {
+                    $stageFetch = $preparationDb->prepare(
+                        "SELECT ps.stage_type, ps.status, ps.issued_at, ps.invitee_name, ps.invitation_date, ps.invitation_time, ps.venue,
+                                a.attempt_id, a.outcome, a.released_at, a.recorded_at,
+                                TRIM(CONCAT_WS(' ', srv.first_name, srv.last_name)) AS server_name
+                         FROM paanyaya_stages ps
+                         LEFT JOIN paanyaya_service_attempts a ON a.attempt_id = (
+                             SELECT MAX(latest.attempt_id)
+                             FROM paanyaya_service_attempts latest
+                             WHERE latest.complaint_id = ps.complaint_id
+                               AND latest.invitation_number = IF(ps.stage_type = 'Paanyaya 2', 2, 1)
+                         )
+                         LEFT JOIN users srv ON srv.user_id = a.assigned_to
+                         WHERE ps.complaint_id = ?
+                           AND (ps.issued_at IS NOT NULL OR ps.status <> 'Not Started')
+                         ORDER BY FIELD(ps.stage_type, 'Paanyaya 1', 'Paanyaya 2')
+                         LIMIT " . (int) $maxPaanyayaSetting
+                    );
+                    $stageFetch->execute([$complaintId]);
+                    $legacyStageAttempts = $stageFetch->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                } catch (Throwable $legacyStageErr) {
+                    $legacyStageAttempts = [];
+                }
+                ?>
+                <?php if ($legacyStageAttempts): ?>
+                    <div id="paanyaya-recorded-attempts" style="display: grid; gap: 14px;">
+                        <?php foreach ($legacyStageAttempts as $attemptIdx => $attemptRow):
+                            $attNum = ((string) ($attemptRow['stage_type'] ?? '') === 'Paanyaya 2') ? 2 : ($attemptIdx + 1);
+                            if ($attNum > $maxPaanyayaSetting) {
+                                continue;
+                            }
+                            $attOutcome = $attemptRow['outcome'] ?? null;
+                            $attServer = trim((string) ($attemptRow['server_name'] ?? ''));
+                            $attBadgeText = match (true) {
+                                $attOutcome === 'Delivered' => 'Delivered / Served',
+                                $attOutcome === 'Not Delivered' => 'Unserved / Delivery Failed',
+                                $attServer !== '' => 'Assigned to Summons Server',
+                                ($attemptRow['status'] ?? '') === 'Completed' => 'Completed',
+                                default => 'Pending Service',
+                            };
+                            $attBadgeStyle = match (true) {
+                                $attOutcome === 'Delivered', ($attemptRow['status'] ?? '') === 'Completed' => 'background:#dcfce7; color:#15803d; border:1px solid #86efac;',
+                                $attOutcome === 'Not Delivered' => 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;',
+                                $attServer !== '' => 'background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;',
+                                default => 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;',
+                            };
+                            $attTimestamp = $attemptRow['recorded_at'] ?: ($attemptRow['released_at'] ?: ($attemptRow['issued_at'] ?? null));
+                        ?>
+                            <div class="cd-p-party-card" style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:18px 20px;">
+                                <div class="cd-p-party-top" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                                    <span class="cd-p-party-badge"><?= htmlspecialchars((string) ($attemptRow['stage_type'] ?? ('Paanyaya ' . $attNum)), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span style="font-size:0.74rem; font-weight:700; padding:3px 10px; border-radius:9999px; <?= $attBadgeStyle ?>">
+                                        <?= htmlspecialchars($attBadgeText, ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                </div>
+                                <div style="margin-top:8px; font-size:0.9rem; color:#0f172a; font-weight:700;">
+                                    Invitee: <?= htmlspecialchars((string) ($attemptRow['invitee_name'] ?: 'Respondent'), ENT_QUOTES, 'UTF-8') ?>
+                                </div>
+                                <div class="cd-p-meta-box" style="margin-top:8px;">
+                                    <div>Schedule: <strong><?= !empty($attemptRow['invitation_date']) ? htmlspecialchars(date('M j, Y', strtotime((string) $attemptRow['invitation_date'])) . (!empty($attemptRow['invitation_time']) ? ' · ' . date('g:i A', strtotime((string) $attemptRow['invitation_time'])) : ''), ENT_QUOTES, 'UTF-8') : 'Not recorded' ?></strong></div>
+                                    <div>Venue: <strong><?= htmlspecialchars((string) ($attemptRow['venue'] ?: 'Tanggapan ng Barangay Tumana'), ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                    <div>Summons Server: <strong><?= htmlspecialchars($attServer !== '' ? $attServer : 'Awaiting assignment', ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                    <?php if ($attTimestamp): ?>
+                                        <div>Last Service Update: <strong><?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) $attTimestamp)), ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="sophos-card" style="padding: 24px;">
+                        <h3 style="margin: 0 0 8px; font-size: 1.05rem; color: #0f172a;">
+                            <?= !$isUndocketedIntake ? 'Direct Formal Mediation Docket' : 'Stage 0 &middot; Paanyaya Workspace' ?>
+                        </h3>
+                        <p style="margin: 0<?= !$isUndocketedIntake ? ' 0 14px' : '' ?>; font-size: 0.9rem; color: #475569;">
+                            <?php if (!$isUndocketedIntake): ?>
+                                This complaint bypassed preliminary Paanyaya and was docketed directly for formal Punong Barangay Mediation. Summons delivery statuses are tracked directly inside each Mediation session card.
+                            <?php else: ?>
+                                This complaint is awaiting LISO preliminary screening. Paanyaya preparation will appear here automatically once LISO approves it for preliminary dialogue.
+                            <?php endif; ?>
+                        </p>
+                        <?php if (!$isUndocketedIntake): ?>
+                            <button type="button" class="cd-btn-green" onclick="switchCaseTab('tab-mediation')">
+                                View Mediation Sessions &rarr;
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
         <!-- ===================================================================
@@ -2372,6 +2476,77 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 
         </div> <!-- close .cd-tab-content-area -->
         </div> <!-- close .cd-unified-shell -->
+
+        <script>
+        (function () {
+            window.__agapComplaintHydrated = false;
+            const selector = 'button, a, input, select, textarea, summary, [role="button"], [role="tab"]';
+
+            function applyHydrationLock(locked) {
+                const shell = document.getElementById('cdUnifiedShell');
+                if (!shell) return;
+                window.__agapComplaintHydrated = !locked;
+                shell.classList.toggle('is-hydrating', Boolean(locked));
+                shell.setAttribute('aria-busy', locked ? 'true' : 'false');
+
+                shell.querySelectorAll(selector).forEach((el) => {
+                    if (locked) {
+                        if ('disabled' in el && !el.disabled) {
+                            el.disabled = true;
+                            el.dataset.agapLoadingDisabled = '1';
+                        }
+                        if (!el.hasAttribute('aria-disabled')) {
+                            el.setAttribute('aria-disabled', 'true');
+                            el.dataset.agapLoadingAriaDisabled = '1';
+                        }
+                        if (el.tagName === 'A' || el.getAttribute('role') === 'tab' || el.getAttribute('role') === 'button') {
+                            if (el.hasAttribute('tabindex')) {
+                                el.dataset.agapLoadingPrevTabindex = el.getAttribute('tabindex');
+                            } else {
+                                el.dataset.agapLoadingNoTabindex = '1';
+                            }
+                            el.setAttribute('tabindex', '-1');
+                        }
+                    } else {
+                        if (el.dataset.agapLoadingDisabled === '1') {
+                            el.disabled = false;
+                            delete el.dataset.agapLoadingDisabled;
+                        }
+                        if (el.dataset.agapLoadingAriaDisabled === '1') {
+                            el.removeAttribute('aria-disabled');
+                            delete el.dataset.agapLoadingAriaDisabled;
+                        }
+                        if (el.dataset.agapLoadingPrevTabindex !== undefined) {
+                            el.setAttribute('tabindex', el.dataset.agapLoadingPrevTabindex);
+                            delete el.dataset.agapLoadingPrevTabindex;
+                        } else if (el.dataset.agapLoadingNoTabindex === '1') {
+                            el.removeAttribute('tabindex');
+                            delete el.dataset.agapLoadingNoTabindex;
+                        }
+                    }
+                });
+            }
+
+            window.setComplaintLoadingLock = applyHydrationLock;
+            applyHydrationLock(true);
+
+            const blockWhileHydrating = (event) => {
+                if (window.__agapComplaintHydrated) return;
+                const target = event.target instanceof Element ? event.target : null;
+                if (!target || !target.closest('#cdUnifiedShell')) return;
+                if (event.type === 'keydown' && !['Enter', ' ', 'Spacebar'].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (typeof event.stopImmediatePropagation === 'function') {
+                    event.stopImmediatePropagation();
+                }
+            };
+
+            document.addEventListener('click', blockWhileHydrating, true);
+            document.addEventListener('submit', blockWhileHydrating, true);
+            document.addEventListener('keydown', blockWhileHydrating, true);
+        })();
+        </script>
 
     </div>
 

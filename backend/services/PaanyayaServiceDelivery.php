@@ -299,7 +299,7 @@ final class PaanyayaServiceDelivery
 
     public static function latestAttempt(PDO $db, int $complaintId, int $invitation = 1): ?array
     {
-        $statement = $db->prepare("SELECT a.attempt_id, a.outcome, a.recorded_at, a.document_version, a.assigned_to,
+        $statement = $db->prepare("SELECT a.attempt_id, a.outcome, a.released_at, a.recorded_at, a.notes, a.document_version, a.assigned_to,
                 TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) AS server_name
             FROM paanyaya_service_attempts a
             JOIN paanyaya_preparations p USING (complaint_id, invitation_number)

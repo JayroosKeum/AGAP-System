@@ -37,6 +37,9 @@ async function openSummonsPreviewModal(caseId, documentId = null, hearingId = nu
         return;
     }
 
+    const modalContent = modal.querySelector('.summons-modal-content');
+    window.__agapSummonsPrevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     window.currentSummonsPreview = {
         caseId: caseId ? Number(caseId) : null,
         documentId: documentId ? Number(documentId) : null,
@@ -73,6 +76,7 @@ async function openSummonsPreviewModal(caseId, documentId = null, hearingId = nu
 
     if (loadingEl) loadingEl.style.display = 'flex';
     if (gridEl) gridEl.style.display = 'none';
+    if (modalContent) modalContent.classList.add('is-compact-state');
     if (frameKp8) frameKp8.srcdoc = '';
     if (frameKp9) frameKp9.srcdoc = '';
 
@@ -90,6 +94,12 @@ async function openSummonsPreviewModal(caseId, documentId = null, hearingId = nu
     });
 
     modal.style.display = 'flex';
+    const closeBtn = modal.querySelector('.close-btn');
+    if (closeBtn instanceof HTMLElement) {
+        closeBtn.focus();
+    } else {
+        modal.focus();
+    }
 
     try {
         const params = new URLSearchParams();
@@ -205,11 +215,13 @@ async function openSummonsPreviewModal(caseId, documentId = null, hearingId = nu
         });
 
         if (loadingEl) loadingEl.style.display = 'none';
+        if (modalContent) modalContent.classList.remove('is-compact-state');
         if (gridEl) gridEl.style.display = 'grid';
 
     } catch (err) {
         if (loadingEl) loadingEl.style.display = 'none';
         if (gridEl) gridEl.style.display = 'none';
+        if (modalContent) modalContent.classList.add('is-compact-state');
         if (errorEl) {
             errorEl.style.display = 'block';
             if (errorMsgEl) errorMsgEl.textContent = err.message || 'Unable to load summons preview.';
@@ -227,12 +239,37 @@ function closeSummonsPreviewModal() {
         window.onSummonsPreviewClosed();
     }
     const modal = document.getElementById('summonsPreviewModal');
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+        modal.style.display = 'none';
+        const modalContent = modal.querySelector('.summons-modal-content');
+        if (modalContent) modalContent.classList.remove('is-compact-state');
+    }
     const frameKp8 = document.getElementById('summonsPreviewFrameKp8');
     const frameKp9 = document.getElementById('summonsPreviewFrameKp9');
     if (frameKp8) frameKp8.srcdoc = '';
     if (frameKp9) frameKp9.srcdoc = '';
+    if (window.__agapSummonsPrevFocus && typeof window.__agapSummonsPrevFocus.focus === 'function') {
+        window.__agapSummonsPrevFocus.focus();
+    }
+    window.__agapSummonsPrevFocus = null;
+}
 
+if (!window.__agapSummonsModalListenersBound) {
+    window.__agapSummonsModalListenersBound = true;
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const modal = document.getElementById('summonsPreviewModal');
+        if (modal && modal.style.display !== 'none') {
+            event.preventDefault();
+            closeSummonsPreviewModal();
+        }
+    });
+    document.addEventListener('click', (event) => {
+        const modal = document.getElementById('summonsPreviewModal');
+        if (modal && modal.style.display !== 'none' && event.target === modal) {
+            closeSummonsPreviewModal();
+        }
+    });
 }
 
 function retrySummonsPreview() {

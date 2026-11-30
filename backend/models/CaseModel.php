@@ -515,6 +515,56 @@ class CaseModel
 
         $documents = $this->conn->prepare("SELECT gd.document_id, gd.generated_at, gd.service_status, gd.file_path, dt.template_name FROM generated_documents gd INNER JOIN document_templates dt ON dt.template_id = gd.template_id WHERE gd.case_id = ? ORDER BY gd.generated_at DESC");
         $documents->execute([$id]);
+        $documentsList = $documents->fetchAll(PDO::FETCH_ASSOC);
+
+        // Reconcile KP form service_status with live Summons Server deliveries from hearings
+        $deliveryStatusByDocId = [];
+        $latestDeliveryStatusByParty = [];
+        foreach ($hearingsList as $hItem) {
+            foreach (($hItem['deliveries'] ?? []) as $deliv) {
+                $rawStatus = trim((string) ($deliv['delivery_status'] ?? ''));
+                if ($rawStatus === '' || strcasecmp($rawStatus, 'Pending') === 0) {
+                    continue;
+                }
+                $mappedStatus = (strcasecmp($rawStatus, 'Served') === 0 || stripos($rawStatus, 'Served ') === 0)
+                    ? 'Served'
+                    : (strcasecmp($rawStatus, 'Unserved') === 0 ? 'Service Failed' : $rawStatus);
+                $delivDocId = (int) ($deliv['document_id'] ?? 0);
+                if ($delivDocId > 0) {
+                    $deliveryStatusByDocId[$delivDocId] = $mappedStatus;
+                }
+                $partyType = trim((string) ($deliv['party_type'] ?? ''));
+                if ($partyType !== '') {
+                    $latestDeliveryStatusByParty[$partyType] = $mappedStatus;
+                }
+            }
+        }
+        foreach ($documentsList as &$docRow) {
+            $docRowId = (int) ($docRow['document_id'] ?? 0);
+            if ($docRowId > 0 && isset($deliveryStatusByDocId[$docRowId])) {
+                $docRow['service_status'] = $deliveryStatusByDocId[$docRowId];
+                continue;
+            }
+            $curStatus = trim((string) ($docRow['service_status'] ?? ''));
+            if (in_array($curStatus, ['', 'For Service', 'Pending', 'Issued'], true)) {
+                $tplLower = strtolower((string) ($docRow['template_name'] ?? ''));
+                if (str_contains($tplLower, 'kp form 9') || str_contains($tplLower, 'summon') || str_contains($tplLower, 'patawag') || str_contains($tplLower, 'kp form 12') || str_contains($tplLower, 'pangkat hearing') || str_contains($tplLower, 'conciliation hearing')) {
+                    if (isset($latestDeliveryStatusByParty['Respondent'])) {
+                        $docRow['service_status'] = $latestDeliveryStatusByParty['Respondent'];
+                    }
+                } elseif (str_contains($tplLower, 'kp form 8') || str_contains($tplLower, 'kp form 10') || str_contains($tplLower, 'kp form 11')) {
+                    if (isset($latestDeliveryStatusByParty['Complainant'])) {
+                        $docRow['service_status'] = $latestDeliveryStatusByParty['Complainant'];
+                    }
+                } elseif (str_contains($tplLower, 'kp form 13') || str_contains($tplLower, 'subpoena')) {
+                    if (isset($latestDeliveryStatusByParty['Witness'])) {
+                        $docRow['service_status'] = $latestDeliveryStatusByParty['Witness'];
+                    }
+                }
+            }
+        }
+        unset($docRow);
+
         $proofs = $this->conn->prepare("SELECT ps.proof_id, ps.document_id, ps.served_date, ps.remarks, dt.template_name, TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) AS served_by_name FROM proof_of_service ps LEFT JOIN generated_documents gd ON gd.document_id = ps.document_id LEFT JOIN document_templates dt ON dt.template_id = gd.template_id LEFT JOIN users u ON u.user_id = ps.served_by WHERE ps.case_id = ? ORDER BY ps.served_date DESC");
         $proofs->execute([$id]);
 
@@ -577,7 +627,7 @@ class CaseModel
             'concurrent_disputes' => $concurrentDisputes,
             'assignments' => $assignments->fetchAll(PDO::FETCH_ASSOC),
             'hearings' => $hearingsList,
-            'documents' => $documents->fetchAll(PDO::FETCH_ASSOC),
+            'documents' => $documentsList,
             'proofs' => $proofs->fetchAll(PDO::FETCH_ASSOC),
             'stages' => $stageOverview ? [
                 'mediation' => $stageOverview['mediation'],

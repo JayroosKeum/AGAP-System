@@ -15,6 +15,12 @@ if (!in_array($roleId, [1, 2, 3, 6], true) && !in_array($roleName, ['Super Admin
 
 $complaintFlash = $_SESSION['complaint_flash'] ?? null;
 unset($_SESSION['complaint_flash']);
+if (!$complaintFlash && ($_GET['notice'] ?? '') === 'complaint_not_found') {
+    $complaintFlash = [
+        'type' => 'warning',
+        'message' => 'The requested complaint record could not be found or is unavailable.'
+    ];
+}
 
 require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/services/CsrfService.php';
@@ -60,7 +66,7 @@ include '../../layouts/header.php';
                 document.addEventListener('DOMContentLoaded', function() {
                     window.agapNotify && window.agapNotify(
                         <?php echo json_encode($complaintFlash['message']); ?>,
-                        <?php echo json_encode((($complaintFlash['type'] ?? '') === 'success') ? 'success' : 'error'); ?>
+                        <?php echo json_encode(in_array($complaintFlash['type'] ?? '', ['success', 'warning', 'info'], true) ? $complaintFlash['type'] : 'error'); ?>
                     );
                 });
             </script>

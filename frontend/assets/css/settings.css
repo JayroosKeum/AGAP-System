@@ -37,12 +37,16 @@
 /* Main Layout: Tabs Column & Content Column */
 .settings-layout {
     display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 28px;
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+    gap: 24px;
     align-items: start;
 }
 
-@media (max-width: 992px) {
+.settings-content-column {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
     .settings-layout {
         grid-template-columns: 1fr;
     }

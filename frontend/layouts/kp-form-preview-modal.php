@@ -122,6 +122,7 @@
             <button type="button" class="btn-secondary" onclick="closeTriPanelPangkatModal()" style="font-size: 0.84rem; padding: 7px 14px;">
                 Close
             </button>
+            <?php if ((int) ($_SESSION['role_id'] ?? 0) !== 2): ?>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                 <a href="#" id="btnPangkatOfficersReturnComp" class="btn-secondary" style="font-size: 0.84rem; padding: 7px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-color: #cbd5e1; color: #0369a1;" title="Record Proof of Service for Complainant">
                     📋 Complainant Return
@@ -133,6 +134,7 @@
                     Record Return / Proof of Service (KP Form 12) &rarr;
                 </a>
             </div>
+            <?php endif; ?>
         </div>
 
     </div>
@@ -198,10 +200,12 @@
                 <a href="#" id="btnDownloadKpDocPdf" target="_blank" rel="noopener" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #1e293b; color: #f8fafc; border-color: #475569;" download>
                     Download PDF
                 </a>
+                <?php if ((int) ($_SESSION['role_id'] ?? 0) !== 2): ?>
                 <!-- Proceed to Officer's Log / Proof of Service -->
                 <a href="../gps/proof-service.php" id="btnHeaderProceedOfficerLog" class="btn-create" style="display: none; font-size: 0.8rem; padding: 6px 13px; background: #059669; border-color: #059669; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; align-items: center; gap: 5px;" title="Proceed to Officer's Return / Proof of Service to log delivery attempt">
                     Proceed to Officer's Log &rarr;
                 </a>
+                <?php endif; ?>
                 <button type="button" class="close-btn" onclick="closeKpDocumentPreviewModal()" title="Close Preview" style="font-size: 26px; line-height: 1; border: none; background: transparent; cursor: pointer; color: #94a3b8; padding: 0 4px; margin-left: 4px;">&times;</button>
             </div>
         </div>
@@ -336,9 +340,11 @@
         <div class="modal-actions" style="padding: 10px 20px; border-top: 1px solid #334155; background: #0f172a; margin-top: 0; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: #94a3b8;">
             <span id="kpDocFooterSpecLabel">2-Panel Split-Screen Live Editor (50% Inputs + 50% Legal/A4 Paper Preview) &bull; Real-Time DOM Sync</span>
             <div style="display: flex; gap: 8px; align-items: center;">
+                <?php if ((int) ($_SESSION['role_id'] ?? 0) !== 2): ?>
                 <a href="../gps/proof-service.php" id="btnKpDocProceedOfficerLog" class="btn-create" style="display: none; font-size: 0.8rem; padding: 6px 14px; background: #0284c7; border-color: #0284c7; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; align-items: center; gap: 5px;">
-                    <?php echo ((int) ($_SESSION['role_id'] ?? 0) === 2) ? 'Open Summons &amp; Service Log &rarr;' : 'Proceed to Officer\'s Log / Proof of Service &rarr;'; ?>
+                    Proceed to Officer's Log / Proof of Service &rarr;
                 </a>
+                <?php endif; ?>
                 <button type="button" class="btn-secondary" onclick="closeKpDocumentPreviewModal()" style="font-size: 0.8rem; padding: 5px 14px; background: #334155; color: #f8fafc; border-color: #475569;">
                     Close Editor
                 </button>

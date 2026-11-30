@@ -35,12 +35,20 @@ $deliveryStatusText = match (true) {
     $paanyayaMinutes !== null => 'Naitala ang Katitikan at Pagdinig',
     $serviceOutcome === 'Delivered' => 'Naihatid at Natanggap (Delivered)',
     $serviceOutcome === 'Not Delivered' => 'Hindi Naihatid (Retry Required)',
-    $latestService !== null => 'Na-dispatch sa Summons Server',
+    $latestService !== null => 'Assigned to Summons Server',
     !empty($preparation['ready_at']) => 'Nakumpirma at Handa sa Paghahatid',
     !empty($preparation['prepared_at']) => 'May Draft ng Paanyaya (I-preview at I-print)',
-    default => 'Hindi pa naihanda',
+    default => 'Pending Service',
 };
-$serverDisplayText = $latestService['server_name'] ?? 'Auto-assigned Summons Server';
+$deliveryStatusStyle = match (true) {
+    $paanyayaMinutes !== null, $serviceOutcome === 'Delivered' => 'background:#dcfce7; color:#15803d; border:1px solid #86efac;',
+    $serviceOutcome === 'Not Delivered' => 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;',
+    $latestService !== null, !empty($preparation['ready_at']) => 'background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;',
+    default => 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;',
+};
+$deliveryTimestamp = $latestService['recorded_at'] ?? ($latestService['released_at'] ?? null);
+$serverDisplayText = !empty($latestService['server_name']) ? $latestService['server_name'] : 'Auto-assigned Summons Server';
+$isClerkViewer = ((int) ($_SESSION['role_id'] ?? 0) === 2);
 $latestProofUrl = ($latestService && !empty($latestService['proof_mime']))
     ? $serviceEndpoint . '?view=proof&attempt_id=' . (int) $latestService['attempt_id']
     : null;
@@ -139,12 +147,15 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
                     <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Uri ng Dokumento: <strong>Paunawa ng Pagdinig (KP-8 / Notice)</strong></div>
                 </div>
                 <div class="cd-p-meta-box">
-                    <div>Katayuan: <strong style="color:#0284c7;"><?= $escapePrep($deliveryStatusText) ?></strong></div>
+                    <div>Katayuan: <span style="display:inline-block; font-size:0.74rem; font-weight:700; padding:2px 8px; border-radius:9999px; <?= $deliveryStatusStyle ?>"><?= $escapePrep($deliveryStatusText) ?></span></div>
                     <div>Tagapaghatid: <strong><?= $escapePrep($serverDisplayText) ?></strong></div>
+                    <?php if ($deliveryTimestamp): ?>
+                        <div>Huling Update: <strong><?= $escapePrep(date('M j, Y · g:i A', strtotime((string) $deliveryTimestamp))) ?></strong></div>
+                    <?php endif; ?>
                 </div>
                 <?php if ($latestPdfUrl): ?>
                     <a href="<?= $escapePrep($latestPdfUrl) ?>" target="_blank" rel="noopener" class="cd-btn-soft" style="justify-content:center; font-size:0.78rem;">
-                        Tingnan ang Patunay / Paanyaya ng May Sumbong
+                        <?= ($latestService && !empty($latestService['has_pdf'])) ? 'Tingnan ang Naipadalang Paanyaya (PDF)' : 'Tingnan ang Inihandang Paanyaya (PDF)' ?>
                     </a>
                 <?php endif; ?>
             </div>
@@ -152,8 +163,8 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
             <div class="cd-p-party-card">
                 <div class="cd-p-party-top">
                     <span class="cd-p-party-badge is-resp">Ipinagsusumbong (Respondent)</span>
-                    <span style="font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:9999px; background:#eff6ff; color:#0369a1;">
-                        <?= $serviceOutcome === 'Delivered' ? 'Naihatid' : 'May Taning' ?>
+                    <span style="font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:9999px; <?= $deliveryStatusStyle ?>">
+                        <?= $escapePrep($deliveryStatusText) ?>
                     </span>
                 </div>
                 <div>
@@ -161,17 +172,24 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
                     <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Uri ng Dokumento: <strong>Paanyaya sa Ipinagsusumbong (<?= $invitationNumber === 2 ? '2nd' : '1st' ?> Invitation)</strong></div>
                 </div>
                 <div class="cd-p-meta-box">
-                    <div>Katayuan: <strong style="color:#0284c7;"><?= $escapePrep($deliveryStatusText) ?></strong></div>
+                    <div>Katayuan: <span style="display:inline-block; font-size:0.74rem; font-weight:700; padding:2px 8px; border-radius:9999px; <?= $deliveryStatusStyle ?>"><?= $escapePrep($deliveryStatusText) ?></span></div>
                     <div>Tagapaghatid: <strong><?= $escapePrep($serverDisplayText) ?></strong></div>
+                    <?php if ($deliveryTimestamp): ?>
+                        <div>Huling Update: <strong><?= $escapePrep(date('M j, Y · g:i A', strtotime((string) $deliveryTimestamp))) ?></strong></div>
+                    <?php endif; ?>
                 </div>
                 <?php if ($latestProofUrl): ?>
                     <a href="<?= $escapePrep($latestProofUrl) ?>" target="_blank" rel="noopener" class="cd-btn-soft" style="justify-content:center; font-size:0.78rem;">
                         Tingnan ang Patunay ng Ipinagsusumbong
                     </a>
-                <?php else: ?>
+                <?php elseif (!$isClerkViewer): ?>
                     <a href="../gps/proof-service.php?complaint_id=<?= $complaintId ?>" class="cd-btn-soft" style="justify-content:center; font-size:0.78rem;">
                         Tingnan ang Patunay ng Ipinagsusumbong
                     </a>
+                <?php else: ?>
+                    <span style="display:block; text-align:center; font-size:0.76rem; color:#64748b; padding:6px 10px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;">
+                        Wala pang patunay ng paghahatid mula sa Summons Server
+                    </span>
                 <?php endif; ?>
             </div>
         </div>

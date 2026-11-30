@@ -599,9 +599,11 @@ class SummonDeliveryService
         if ($partyCount <= 1) {
             $delivStmt = $this->conn->prepare("
                 SELECT sd.*, n.document_id AS replacement_document_id,
+                       TRIM(CONCAT_WS(' ', srv_u.first_name, srv_u.middle_name, srv_u.last_name)) AS served_by_name,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.hearing_date')) AS replacement_schedule,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.venue')) AS replacement_venue
                 FROM summon_deliveries sd
+                LEFT JOIN users srv_u ON srv_u.user_id = COALESCE(sd.served_by_user_id, sd.served_by)
                 LEFT JOIN hearing_reschedule_notices n USING (document_id)
                 WHERE sd.hearing_id = ? AND sd.party_type = ?
                   AND (sd.resident_id = ? OR sd.resident_id IS NULL)
@@ -612,9 +614,11 @@ class SummonDeliveryService
         } else {
             $delivStmt = $this->conn->prepare("
                 SELECT sd.*, n.document_id AS replacement_document_id,
+                       TRIM(CONCAT_WS(' ', srv_u.first_name, srv_u.middle_name, srv_u.last_name)) AS served_by_name,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.hearing_date')) AS replacement_schedule,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.venue')) AS replacement_venue
                 FROM summon_deliveries sd
+                LEFT JOIN users srv_u ON srv_u.user_id = COALESCE(sd.served_by_user_id, sd.served_by)
                 LEFT JOIN hearing_reschedule_notices n USING (document_id)
                 WHERE sd.hearing_id = ? AND sd.party_type = ?
                   AND sd.resident_id = ?
@@ -645,6 +649,15 @@ class SummonDeliveryService
             $dId = (int) $latest['delivery_id'];
             $docId = !empty($latest['document_id']) ? (int) $latest['document_id'] : null;
             $attNum = !empty($latest['attempt_number']) ? (int) $latest['attempt_number'] : 1;
+            $meta = [
+                'served_by_name' => !empty($latest['served_by_name']) ? trim((string) $latest['served_by_name']) : null,
+                'served_at' => $latest['served_at'] ?? null,
+                'attempted_at' => $latest['attempted_at'] ?? ($latest['created_at'] ?? null),
+                'service_method' => $latest['service_method'] ?? null,
+                'form_type' => $latest['form_type'] ?? null,
+                'recipient_name' => $latest['recipient_name'] ?? null,
+                'proof_file_path' => $latest['proof_file_path'] ?? null,
+            ];
 
             if (in_array($st, $servedStatuses, true)) {
                 return [
@@ -656,7 +669,7 @@ class SummonDeliveryService
                     'delivery_id' => $dId,
                     'document_id' => $docId,
                     'attempt_number' => $attNum,
-                ];
+                ] + $meta;
             }
 
             if ($st === 'Unserved') {
@@ -673,7 +686,7 @@ class SummonDeliveryService
                     'delivery_id' => $dId,
                     'document_id' => $docId,
                     'attempt_number' => $attNum,
-                ];
+                ] + $meta;
             }
 
             return [
@@ -685,7 +698,7 @@ class SummonDeliveryService
                 'delivery_id' => $dId,
                 'document_id' => $docId,
                 'attempt_number' => $attNum,
-            ];
+            ] + $meta;
         }
 
         // Check direct hearing_party_services only when no replacement notices override this hearing
