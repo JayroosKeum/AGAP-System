@@ -297,7 +297,8 @@ class Report
                 "SELECT h.hearing_id, h.hearing_type, h.hearing_date, h.venue, h.status, h.queue_status,
                         h.actual_start_time, h.actual_end_time, h.attendance_recorded_at, h.presiding_officer_id, h.updated_at,
                         h.complainant_attendance, h.respondent_attendance, h.attendance_notes, h.mediation_attempt, COALESCE(h.queue_order, 0) AS queue_order,
-                        c.case_id, c.case_number, c.case_status, co.complaint_id, co.complaint_title,
+                        c.case_id, c.case_number, c.case_status, co.complaint_id, co.intake_reference, co.complaint_number, co.complaint_title, co.narrative,
+                        cat.category_name,
                         TRIM(CONCAT_WS(' ', po.first_name, po.last_name)) AS presiding_officer_name,
                         COALESCE((
                             SELECT GROUP_CONCAT(DISTINCT TRIM(CONCAT_WS(' ', r.first_name, r.last_name)) SEPARATOR ', ')
@@ -305,6 +306,17 @@ class Report
                             INNER JOIN residents r ON r.resident_id = cp.resident_id
                             WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Complainant'
                         ), '') AS complainant_names,
+                        COALESCE((
+                            SELECT COALESCE(
+                                MAX(CASE WHEN u.username LIKE 'RES-TMN-%' THEN u.username END),
+                                CONCAT('RES-TMN-', LPAD(MIN(r.resident_id), 5, '0'))
+                            )
+                            FROM complaint_parties cp
+                            INNER JOIN residents r ON r.resident_id = cp.resident_id
+                            LEFT JOIN resident_user_profiles rup ON rup.resident_id = r.resident_id
+                            LEFT JOIN users u ON u.user_id = rup.user_id
+                            WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Complainant'
+                        ), '') AS complainant_handle,
                         COALESCE((
                             SELECT GROUP_CONCAT(DISTINCT TRIM(CONCAT_WS(' ', r.first_name, r.last_name)) SEPARATOR ', ')
                             FROM complaint_parties cp
@@ -314,6 +326,7 @@ class Report
                  FROM hearings h
                  INNER JOIN cases c ON c.case_id = h.case_id
                  INNER JOIN complaints co ON co.complaint_id = c.complaint_id
+                 LEFT JOIN complaint_categories cat ON cat.category_id = co.category_id
                  LEFT JOIN users po ON po.user_id = h.presiding_officer_id
                  WHERE DATE(h.hearing_date) = ?
                    AND c.deleted_at IS NULL AND co.deleted_at IS NULL
@@ -402,7 +415,7 @@ class Report
 
             $casesStmt = $this->conn->query(
                 "SELECT c.case_id, c.case_number, c.case_type, c.case_status, c.docket_date,
-                        co.complaint_id, co.complaint_number, co.complaint_title,
+                        co.complaint_id, co.intake_reference, co.complaint_number, co.complaint_title, co.narrative,
                         cat.category_name,
                         COALESCE((
                             SELECT GROUP_CONCAT(DISTINCT TRIM(CONCAT_WS(' ', r.first_name, r.last_name)) SEPARATOR ', ')
@@ -411,11 +424,56 @@ class Report
                             WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Complainant'
                         ), '') AS complainant_names,
                         COALESCE((
+                            SELECT COALESCE(
+                                MAX(CASE WHEN u.username LIKE 'RES-TMN-%' THEN u.username END),
+                                CONCAT('RES-TMN-', LPAD(MIN(r.resident_id), 5, '0'))
+                            )
+                            FROM complaint_parties cp
+                            INNER JOIN residents r ON r.resident_id = cp.resident_id
+                            LEFT JOIN resident_user_profiles rup ON rup.resident_id = r.resident_id
+                            LEFT JOIN users u ON u.user_id = rup.user_id
+                            WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Complainant'
+                        ), '') AS complainant_handle,
+                        COALESCE((
                             SELECT GROUP_CONCAT(DISTINCT TRIM(CONCAT_WS(' ', r.first_name, r.last_name)) SEPARATOR ', ')
                             FROM complaint_parties cp
                             INNER JOIN residents r ON r.resident_id = cp.resident_id
                             WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Respondent'
-                        ), '') AS respondent_names
+                        ), '') AS respondent_names,
+                        (
+                            SELECT h.hearing_date
+                            FROM hearings h
+                            WHERE h.case_id = c.case_id
+                              AND h.status NOT IN ('Cancelled', 'Office Cancelled', 'Rescheduled', 'Completed')
+                              AND COALESCE(h.queue_status, 'Waiting') <> 'Concluded'
+                            ORDER BY h.hearing_date ASC
+                            LIMIT 1
+                        ) AS next_hearing_date,
+                        (
+                            SELECT h.hearing_type
+                            FROM hearings h
+                            WHERE h.case_id = c.case_id
+                              AND h.status NOT IN ('Cancelled', 'Office Cancelled', 'Rescheduled', 'Completed')
+                              AND COALESCE(h.queue_status, 'Waiting') <> 'Concluded'
+                            ORDER BY h.hearing_date ASC
+                            LIMIT 1
+                        ) AS next_hearing_type,
+                        (
+                            SELECT h.status
+                            FROM hearings h
+                            WHERE h.case_id = c.case_id
+                              AND h.status NOT IN ('Cancelled', 'Office Cancelled', 'Rescheduled', 'Completed')
+                              AND COALESCE(h.queue_status, 'Waiting') <> 'Concluded'
+                            ORDER BY h.hearing_date ASC
+                            LIMIT 1
+                        ) AS next_hearing_status,
+                        (
+                            SELECT sd.delivery_status
+                            FROM summon_deliveries sd
+                            WHERE sd.case_id = c.case_id
+                            ORDER BY sd.delivery_id DESC
+                            LIMIT 1
+                        ) AS latest_summons_status
                  FROM cases c
                  INNER JOIN complaints co ON co.complaint_id = c.complaint_id
                  LEFT JOIN complaint_categories cat ON cat.category_id = co.category_id
@@ -522,12 +580,18 @@ class Report
             )->fetchColumn();
 
             $auditStmt = $this->conn->query(
-                "SELECT a.audit_id, a.action, a.module_name, a.audit_date,
-                        COALESCE(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), u.username, 'System') AS user_name,
-                        COALESCE(r.role_name, 'Staff') AS role_name
+                "SELECT a.audit_id, a.action, a.module_name, a.affected_record, a.audit_date,
+                        COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.username, 'System') AS user_name,
+                        COALESCE(r.role_name, 'Staff') AS role_name,
+                        COALESCE(
+                            CASE WHEN a.module_name = 'Complaints' THEN COALESCE(NULLIF(co.intake_reference, ''), co.complaint_number) END,
+                            CASE WHEN a.module_name = 'Cases' THEN cs.case_number END
+                        ) AS target_reference
                  FROM audit_trails a
                  LEFT JOIN users u ON u.user_id = a.user_id
                  LEFT JOIN roles r ON r.role_id = u.role_id
+                 LEFT JOIN complaints co ON a.module_name = 'Complaints' AND co.complaint_id = a.affected_record
+                 LEFT JOIN cases cs ON a.module_name = 'Cases' AND cs.case_id = a.affected_record
                  ORDER BY a.audit_date DESC, a.audit_id DESC
                  LIMIT 10"
             );
@@ -535,6 +599,23 @@ class Report
 
             $totalCasesAll = (int) $this->conn->query('SELECT COUNT(*) FROM cases')->fetchColumn();
             $pendingReviewCount = (int) $this->conn->query("SELECT COUNT(*) FROM complaints WHERE status IN ('Under Review', 'Needs Information')")->fetchColumn();
+            $bpsoPendingCount = (int) $this->conn->query(
+                "SELECT COUNT(*) FROM complaints
+                 WHERE is_draft = 0 AND deleted_at IS NULL
+                   AND bpso_status IN ('Pending BPSO Review', 'Needs Clarification')"
+            )->fetchColumn();
+            $lisoPendingCount = (int) $this->conn->query(
+                "SELECT COUNT(*) FROM complaints c
+                 WHERE c.deleted_at IS NULL AND c.is_draft = 0
+                   AND c.status IN ('Submitted', 'Filed', 'Under Review')
+                   AND COALESCE(c.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
+                   AND c.screening_decision IN ('Pending', 'Needs Information')
+                   AND NOT EXISTS (
+                       SELECT 1 FROM cases cs
+                       WHERE cs.complaint_id = c.complaint_id AND cs.deleted_at IS NULL
+                   )"
+            )->fetchColumn();
+            $auditTotal = (int) $this->conn->query('SELECT COUNT(*) FROM audit_trails')->fetchColumn();
             $clerkExtra = $this->buildClerkDashboardData($totalCasesAll, $settledCasesTotal);
 
             return array_merge([
@@ -543,6 +624,9 @@ class Report
                 'cfa_cases' => $cfaCasesTotal,
                 'archived_cases' => $archivedCasesTotal,
                 'pending_review' => $pendingReviewCount,
+                'bpso_pending' => $bpsoPendingCount,
+                'liso_pending' => $lisoPendingCount,
+                'audit_total' => $auditTotal,
                 'paanyaya_complaints' => $totalPaanyaya,
                 'draft_complaints' => 0,
                 'hearings_today' => (int) $hearingCountToday->fetchColumn(),
