@@ -1611,11 +1611,11 @@ function buildSingleAttemptCardHtml(att, totalAttempts, collapsedCount, latestNu
                 </div>
                 <div style="display: inline-flex; align-items: center; gap: 6px;">
                     ${statusBadge}
-                    ${clerkReadOnly ? '' : `
+                    ${(!clerkReadOnly && !att.is_pending) ? `
                     <button type="button" class="btn-Attempt-inspect-inline" onclick="handleStepperNodeClick(${Number(caseId)}, '${partyType}', ${attNum}, true)" title="Open in Off-Canvas Drawer">
-                        ${att.is_pending ? 'Log Return' : 'Inspect / Edit'} &rarr;
+                        Inspect / Edit &rarr;
                     </button>
-                    `}
+                    ` : ''}
                 </div>
             </div>
             <div class="compact-attempt-grid">

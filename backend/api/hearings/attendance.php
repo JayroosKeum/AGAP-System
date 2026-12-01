@@ -117,12 +117,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (is_string($scheduledDateStr) && $scheduledDateStr !== '') {
         $scheduledTs = strtotime($scheduledDateStr);
         if ($scheduledTs !== false && date('Y-m-d', $scheduledTs) > date('Y-m-d')) {
-            http_response_code(422);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Cannot record attendance or complete a hearing scheduled for a future date (' . date('M j, Y', $scheduledTs) . ').'
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            exit;
+            $allowEarlyAttendance = !empty($inputData['allow_early_attendance'])
+                && in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2], true);
+            $earlyReason = trim((string) ($inputData['early_attendance_reason'] ?? ''));
+            if (!$allowEarlyAttendance) {
+                http_response_code(422);
+                echo json_encode([
+                    'success' => false,
+                    'code' => 'FUTURE_HEARING_DATE',
+                    'message' => 'Cannot record attendance or complete a hearing scheduled for a future date (' . date('M j, Y', $scheduledTs) . '). Reschedule the hearing or confirm early appearance override.'
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+            if ($earlyReason === '') {
+                $earlyReason = 'Parties appeared ahead of scheduled hearing date';
+            }
+            try {
+                require_once __DIR__ . '/../../services/AuditService.php';
+                (new AuditService())->logAction(
+                    (int) ($_SESSION['user_id'] ?? 0),
+                    'HEARING_EARLY_ATTENDANCE_OVERRIDE',
+                    'hearings',
+                    (int) $hearingId,
+                    null,
+                    ['scheduled_date' => date('Y-m-d', $scheduledTs), 'reason' => $earlyReason]
+                );
+            } catch (Throwable $auditErr) {
+                error_log('Hearing early attendance override audit warning: ' . $auditErr->getMessage());
+            }
         }
     }
 

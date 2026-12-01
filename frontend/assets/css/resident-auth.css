@@ -61,8 +61,9 @@
 .resident-field input { background: #fff; border: 1px solid var(--resident-line); border-radius: 7px; color: var(--resident-deep); font: inherit; font-size: 13px; min-height: 44px; outline: 0; padding: 10px 12px; width: 100%; }
 .resident-field input:focus { border-color: #5f9279; box-shadow: 0 0 0 3px rgba(68, 132, 99, .12); }
 .resident-password-wrap { position: relative; }
-.resident-password-wrap input { padding-right: 66px; }
-.resident-password-toggle { background: transparent; border: 0; border-radius: 5px; color: #3b6257; cursor: pointer; font-size: 11px; font-weight: 750; padding: 6px 7px; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; }
+.resident-password-wrap input { padding-right: 52px; font-size: 13px; }
+.resident-password-wrap input::placeholder { font-size: 12px; }
+.resident-password-toggle { background: transparent; border: 0; border-radius: 5px; color: #3b6257; cursor: pointer; font-size: 11px; font-weight: 750; padding: 5px 6px; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: auto; }
 .resident-password-toggle:hover { background: #edf5ef; }
 .resident-submit { background: var(--resident-deep); border: 1px solid var(--resident-deep); border-radius: 7px; color: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 750; margin-top: 3px; min-height: 44px; padding: 11px 15px; transition: background .18s ease, transform .18s ease; width: 100%; }
 .resident-submit:hover { background: #24544c; transform: translateY(-1px); }

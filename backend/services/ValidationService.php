@@ -54,12 +54,13 @@ class ValidationService
         return is_string($value) && mb_strlen($value, 'UTF-8') <= $length;
     }
 
-    public static function name(string $value, int $maxLength = 100, bool $required = true): bool
+    public static function name(string $value, int $maxLength = 100, bool $required = true, bool $allowDigits = false): bool
     {
         $value = trim($value);
         if ($value === '') return !$required;
+        $charClass = $allowDigits ? "\\p{L}\\p{M}0-9" : "\\p{L}\\p{M}";
         return self::maxLength($value, $maxLength)
-            && preg_match("/^[\\p{L}\\p{M}]+(?:[ '-][\\p{L}\\p{M}]+)*$/u", $value) === 1;
+            && preg_match("/^[{$charClass}]+(?:[ '-][{$charClass}]+)*\\.?$/u", $value) === 1;
     }
 
     public static function address(string $value): bool

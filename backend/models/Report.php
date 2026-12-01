@@ -101,7 +101,7 @@ class Report
             }
         }
         unset($row);
-        return $rows;
+        return PiiCryptoService::decryptPayload($rows);
     }
 
     private function enrichPaanyayaRows(array $rows): array
@@ -132,7 +132,7 @@ class Report
             $row['lock_reason'] = $elig['lock_reason'];
         }
         unset($row);
-        return $this->attachPreparedPaanyayaMetadata($rows);
+        return PiiCryptoService::decryptPayload($this->attachPreparedPaanyayaMetadata($rows));
     }
 
     private function attachPreparedPaanyayaMetadata(array $rows): array
@@ -1132,8 +1132,8 @@ class Report
         $dedupedUpdates = [];
         $seen = [];
         foreach ($updates as $u) {
-            $k = $u['ref_label'] . '|' . $u['status_label'];
-            if (isset($seen[$k])) {
+            $k = (string) ($u['ref_label'] ?? '');
+            if ($k === '' || isset($seen[$k])) {
                 continue;
             }
             $seen[$k] = true;

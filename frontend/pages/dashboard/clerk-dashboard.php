@@ -344,7 +344,7 @@ include '../../layouts/header.php';
                             <h3 class="mini-cal-title">Hearing Calendar</h3>
                             <div class="mini-cal-nav">
                                 <button type="button" id="dashCalPrevBtn" class="btn-cal-nav" title="Previous month" aria-label="Previous month">&lsaquo;</button>
-                                <span id="dashCalMonthYear" class="cal-month-label"><?= date('M Y') ?></span>
+                                <span id="dashCalMonthDisplay" class="cal-month-label"><?= date('M Y') ?></span>
                                 <button type="button" id="dashCalNextBtn" class="btn-cal-nav" title="Next month" aria-label="Next month">&rsaquo;</button>
                             </div>
                         </div>

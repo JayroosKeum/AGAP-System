@@ -1091,10 +1091,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                 <button type="button" id="cdPrimaryStageBtn" class="cd-btn-green" onclick="docketEligibleIntake(<?php echo $complaintId; ?>)">
                                     <span>+ Formal Docket</span>
                                 </button>
-                            <?php elseif (!$isUndocketedIntake): ?>
-                                <button type="button" id="cdPrimaryStageBtn" class="cd-btn-soft" onclick="openEmbeddedScheduleModal('Mediation')">
-                                    <span>Schedule Mediation</span>
-                                </button>
                             <?php endif; ?>
                         <?php endif; ?>
                         <?php $showProofServiceAction = !$isBpsoUser && $roleId !== 2 && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
@@ -2141,12 +2137,12 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <div id="tab-paanyaya" class="case-tab-pane <?php echo $activeTab === 'tab-paanyaya' ? 'active' : ''; ?>">
             <div class="cd-p-stage-head">
                 <div>
-                    <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:#0f172a;">Stage 0 &mdash; Paanyaya (Di-Formal na Usapan bago ang Formal Docket)</h2>
-                    <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Paghahatid ng Paanyaya at Paunawa sa Magkabilang Panig mula sa Summons Server.</p>
+                    <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:#0f172a;">Stage 0 &mdash; Paanyaya (Pre-Docketing Informal Dialogue)</h2>
+                    <p style="margin:3px 0 0; font-size:0.8rem; color:#64748b;">Notice delivery and informal conference tracking prior to formal KP docketing.</p>
                 </div>
                 <?php if (!$isBpsoUser && $roleId !== 2): ?>
                     <a href="../gps/proof-service.php?complaint_id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="border-color:#93c5fd; color:#0284c7 !important;">
-                        <span>Buksan ang Buong Proof of Service &#8599;</span>
+                        <span>Open Full Proof of Service &#8599;</span>
                     </a>
                 <?php endif; ?>
             </div>

@@ -780,12 +780,14 @@ class PDFService
         foreach ($respList as $r) { $respLines .= '<div style="border-bottom: 1px solid #111; min-height: 18px; margin-bottom: 5px; font-weight: bold;">' . $this->escape($r) . '</div>'; }
         for ($i = 0; $i < max(0, 3 - count($respList)); $i++) { $respLines .= '<div style="border-bottom: 1px solid #111; min-height: 18px; margin-bottom: 5px;">&nbsp;</div>'; }
 
-        $constTs = !empty($data['constitution_date']) ? strtotime($data['constitution_date']) : (!empty($data['hearing_date']) ? strtotime($data['hearing_date']) : null);
+        $rawConstDate = !empty($data['constitution_date']) ? trim((string) $data['constitution_date']) : trim((string) ($data['hearing_date'] ?? ''));
+        $constTs = $rawConstDate !== '' ? strtotime($rawConstDate) : null;
         if ($constTs) {
             $constDay = date('j', $constTs);
             $constMonth = $this->filipinoMonth((int) date('n', $constTs));
             $constYear = date('Y', $constTs);
-            $constTime = date('g:i A', $constTs);
+            $hasExplicitTime = preg_match('/\b\d{1,2}:\d{2}/', $rawConstDate) === 1 && date('H:i:s', $constTs) !== '00:00:00';
+            $constTime = $hasExplicitTime ? date('g:i A', $constTs) : '_____';
         } else {
             $constDay = '___'; $constMonth = '________'; $constYear = '2026'; $constTime = '_____';
         }
@@ -4213,7 +4215,7 @@ class PDFService
                 <div class="addr-title">ROAD 1 EXTENSION DOÑA PETRA , BARANGAY TUMANA,</div>
                 <div class="addr-title">MARIKINA CITY</div>
                 <div class="tel-title">Tel. No. 02-8457-2818</div>
-                <div class="pb-office-title">TANGGAPAN NG PUNONGBARANGAY</div>
+                <div class="pb-office-title">TANGGAPAN NG PUNONG BARANGAY</div>
                 <div class="ooo">— oOo —</div>
             </td>
             <td class="header-logo-right">
@@ -4942,7 +4944,7 @@ class PDFService
                     <div class="addr-title">ROAD 1 EXTENSION DOÑA PETRA , BARANGAY TUMANA,</div>
                     <div class="addr-title">MARIKINA CITY</div>
                     <div class="tel-title">Tel. No. 02-8457-2818</div>
-                    <div class="pb-office-title">TANGGAPAN NG PUNONGBARANGAY</div>
+                    <div class="pb-office-title">TANGGAPAN NG PUNONG BARANGAY</div>
                     <div class="ooo">— oOo —</div>
                 </td>
                 <td class="header-logo-right">

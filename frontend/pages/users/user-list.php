@@ -111,20 +111,20 @@ include '../../layouts/header.php';
                         </div>
                     </article>
 
-                    <article class="kpi-stat-card is-clickable" data-staff-card-filter="secretary" role="button" tabindex="0">
+                    <article class="kpi-stat-card is-clickable" data-staff-card-filter="bpso" role="button" tabindex="0">
                         <div class="kpi-card-top">
                             <span class="kpi-icon-box" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
                             </span>
                             <svg class="kpi-sparkline" viewBox="0 0 88 28" fill="none" aria-hidden="true">
                                 <path d="M2 15 C14 8, 24 9, 34 18 C45 26, 56 24, 68 14 C75 8, 80 11, 84 10" stroke="#9333ea" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
                                 <circle cx="84" cy="10" r="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
                             </svg>
                         </div>
-                        <div class="kpi-card-label">Barangay Secretary</div>
+                        <div class="kpi-card-label">BPSO Officers</div>
                         <div class="kpi-card-metric-row">
-                            <span class="kpi-card-value" id="staffSecretaryCount">0</span>
-                            <span class="kpi-delta-pill is-indigo" id="staffSecretaryShare">0%</span>
+                            <span class="kpi-card-value" id="staffBpsoCount">0</span>
+                            <span class="kpi-delta-pill is-indigo" id="staffBpsoShare">0%</span>
                         </div>
                     </article>
 
@@ -172,7 +172,7 @@ include '../../layouts/header.php';
                                 <circle cx="84" cy="9" r="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
                             </svg>
                         </div>
-                        <div class="kpi-card-label">Summon Server</div>
+                        <div class="kpi-card-label">Summons Server</div>
                         <div class="kpi-card-metric-row">
                             <span class="kpi-card-value" id="staffServerCount">0</span>
                             <span class="kpi-delta-pill is-indigo" id="staffServerShare">0%</span>
@@ -373,40 +373,44 @@ include '../../layouts/header.php';
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Username</label>
-                <input id="username" name="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9_.\-]{3,100}" required>
+            <div class="grid">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input id="username" name="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9_.\-]{3,100}" required>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="roleId" name="role_id">
+                        <option value="1">Administrator</option>
+                        <option value="2">Lupon Clerk</option>
+                        <option value="3">Lupon Member</option>
+                        <option value="4">Summons Server</option>
+                    </select>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label>Email</label>
-                <input id="email" type="email" name="email" maxlength="150" required>
+            <div class="grid">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input id="email" type="email" name="email" maxlength="150" required>
+                </div>
+                <div class="form-group">
+                    <label for="contactNo">Contact Number</label>
+                    <input id="contactNo" type="tel" name="contact_no" maxlength="20" pattern="[0-9\+\(\) .\-]{10,20}" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX or +639XXXXXXXXX" aria-describedby="contactNoHelp" required>
+                    <small id="contactNoHelp">Required. Philippine mobile or landline.</small>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="contactNo">Contact Number</label>
-                <input id="contactNo" type="tel" name="contact_no" maxlength="20" pattern="[0-9\+\(\) .\-]{10,20}" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX or +639XXXXXXXXX" aria-describedby="contactNoHelp" required>
-                <small id="contactNoHelp">Required. Enter a valid Philippine mobile or telephone number.</small>
-            </div>
-
-            <div class="form-group" id="passwordGroup">
-                <label>Password <small id="passwordHint">(optional; leave blank to send verification email)</small></label>
-                <input id="password" type="password" name="password" minlength="12" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{12,}" title="Use at least 12 characters with uppercase, lowercase, and a number.">
-            </div>
-            <div class="form-group" id="passwordConfirmationGroup">
-                <label for="passwordConfirmation">Confirm Password</label>
-                <input id="passwordConfirmation" type="password" name="password_confirmation" minlength="12" autocomplete="new-password" title="Re-enter the password exactly.">
-                <small>Required only when an initial password is entered.</small>
-            </div>
-
-            <div class="form-group">
-                <label>Role</label>
-                <select id="roleId" name="role_id">
-                    <option value="1">Administrator</option>
-                    <option value="2">Lupon Clerk</option>
-                    <option value="3">Lupon Member</option>
-                    <option value="4">Summons Server</option>
-                </select>
+            <div class="grid">
+                <div class="form-group" id="passwordGroup">
+                    <label>Password <small id="passwordHint" style="display:inline;">(optional; blank sends email)</small></label>
+                    <input id="password" type="password" name="password" minlength="12" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{12,}" title="Use at least 12 characters with uppercase, lowercase, and a number.">
+                </div>
+                <div class="form-group" id="passwordConfirmationGroup">
+                    <label for="passwordConfirmation">Confirm Password</label>
+                    <input id="passwordConfirmation" type="password" name="password_confirmation" minlength="12" autocomplete="new-password" title="Re-enter the password exactly.">
+                    <small>Required only when an initial password is entered.</small>
+                </div>
             </div>
 
             <button type="submit" id="saveUserBtn" class="btn-create btn-pill-dark" style="width:100%; justify-content:center;">Save User</button>

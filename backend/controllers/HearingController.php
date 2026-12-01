@@ -1733,7 +1733,7 @@ class HearingController
             ];
         }
 
-        $hStmt = $db->prepare('SELECT hearing_id, case_id, hearing_date, actual_start_time, duration_minutes, queue_status, status FROM hearings WHERE hearing_id = ?');
+        $hStmt = $db->prepare('SELECT hearing_id, case_id, hearing_date, attendance_recorded_at, actual_start_time, duration_minutes, queue_status, status FROM hearings WHERE hearing_id = ?');
         $hStmt->execute([$hearingId]);
         $hearing = $hStmt->fetch(PDO::FETCH_ASSOC);
         if (!$hearing) {
@@ -1742,7 +1742,7 @@ class HearingController
         if ($hearing['queue_status'] !== 'In_Session' || in_array($hearing['status'], ['Completed', 'Cancelled', 'Office Cancelled'], true)) {
             return ['success' => false, 'message' => 'Only a hearing that is currently in session can be concluded through the docket queue.'];
         }
-        if (!empty($hearing['hearing_date']) && date('Y-m-d', strtotime((string) $hearing['hearing_date'])) > date('Y-m-d')) {
+        if (!empty($hearing['hearing_date']) && date('Y-m-d', strtotime((string) $hearing['hearing_date'])) > date('Y-m-d') && empty($hearing['attendance_recorded_at'])) {
             return ['success' => false, 'message' => 'Cannot conclude a future-dated hearing before its scheduled date.'];
         }
 

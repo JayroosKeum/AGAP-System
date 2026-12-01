@@ -1582,14 +1582,19 @@ function renderParties(parties) {
         }
 
         const addrParts = [];
-        if (party.purok) {
-            const pLower = String(party.purok).toLowerCase();
-            addrParts.push(pLower.startsWith('purok') ? party.purok : `Purok ${party.purok}`);
+        const rawPurok = String(party.purok || '').trim();
+        const rawAddr = String(party.address || '').trim();
+        const pLower = rawPurok.toLowerCase();
+        if (rawPurok && pLower !== 'tumana') {
+            const formattedPurok = (pLower.startsWith('purok') || pLower.includes('resident') || pLower.includes('outside'))
+                ? rawPurok
+                : `Purok ${rawPurok}`;
+            if (!rawAddr || !rawAddr.toLowerCase().includes(rawPurok.toLowerCase())) {
+                addrParts.push(formattedPurok);
+            }
         }
-        if (party.address && (!party.purok || !party.address.toLowerCase().includes(party.purok.toLowerCase()))) {
-            addrParts.push(party.address);
-        } else if (party.address && !addrParts.length) {
-            addrParts.push(party.address);
+        if (rawAddr) {
+            addrParts.push(rawAddr);
         }
         const fullAddress = addrParts.length > 0 ? addrParts.join(', ') : 'No address on file';
 
@@ -2223,8 +2228,9 @@ function renderOfficialKpForms(workspace, complaint) {
     // 0. Paanyaya 1 (Informal Invitation Letter) - Visible during Pre-Docketing phase
     if (hasPaanyayaDoc && complaintId > 0) {
         const pSess = activeComplaint.paanyaya || {};
-        const pDate = pSess.invitation_date ? formatDateReadable(pSess.invitation_date) : (stg1Details.invitation_date ? formatDateReadable(stg1Details.invitation_date) : 'Scheduled');
-        const pTime = pSess.invitation_time || '';
+        const pDateRaw = stg1Details.invitation_date || pSess.invitation_date || '';
+        const pDate = pDateRaw ? formatDateReadable(pDateRaw) : 'Scheduled';
+        const pTime = stg1Details.invitation_time || pSess.invitation_time || '';
         const pRawStatus = pSess.status || activeComplaint.status || 'Active';
         const pStatusLabels = {
             'Impasse_Escalate': 'Escalated to Mediation',
@@ -3471,7 +3477,7 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
     const headlineEl = document.getElementById('cdPartiesHeadline');
     if (headlineEl) {
         if (compNames.length && respNames.length) {
-            headlineEl.textContent = `${compNames.join(', ')} laban kay ${respNames.join(', ')}`;
+            headlineEl.textContent = `${compNames.join(', ')} vs. ${respNames.join(', ')}`;
         } else {
             headlineEl.textContent = data.complaint_title || 'Reklamo / Usapin';
         }
@@ -3757,7 +3763,7 @@ function renderConciliationCard(stages, caseId, complaint, workspace = null) {
     const isReadOnlyOutcome = Boolean(window.__agapCaseOutcomeLocked);
 
     if (constituteBtn) {
-        if (isReadOnlyOutcome || isConstituted) {
+        if (isReadOnlyOutcome || isConstituted || (bar && caseId)) {
             constituteBtn.style.display = 'none';
         } else if (canRefer || !isLocked) {
             constituteBtn.style.display = 'inline-flex';
@@ -4057,6 +4063,11 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                             FORM(S)
                         </button>
+                        ${!isConcluded && !window.__agapLuponReadOnly ? `
+                            <button type="button" class="btn-secondary" onclick="openEmbeddedScheduleModal('${escapeHtml(stageType)}', ${Number(s.hearing_id)})" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #d97706; color: #b45309; background: #fffbeb; font-weight: 600;" title="Reschedule this hearing date, time, or venue">
+                                Reschedule
+                            </button>
+                        ` : ''}
                         <button type="button" class="btn-create" data-readonly-exempt="true" data-hearing-wizard-id="${Number(s.hearing_id)}" onclick="openHearingSessionWizard(${Number(s.hearing_id)}, '${escapeHtml(stageType)}', ${Number(caseId)})" style="font-size: 0.78rem; padding: 5px 14px; display: inline-flex; align-items: center; gap: 5px; background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700;" title="${isFinalized ? 'View the saved 3-step session record' : `Open ${escapeHtml(sessionLabel)} in the 3-step recording modal`}">
                             ${isFinalized ? '📄 View Session Minutes' : `Open ${escapeHtml(sessionLabel)} &rarr;`}
                         </button>
@@ -5553,6 +5564,9 @@ async function checkWorkspaceScheduleConflict() {
 
         const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c] || c)));
 
+        const availConflict = (availability?.valid === false || Boolean(availability?.conflict));
+        const hasAnyConflict = Boolean(result.has_conflict || availConflict);
+
         if (schedulesWrap && slotsCount && slotsList) {
             const list = result.scheduled_mediations || [];
             slotsCount.textContent = list.length;
@@ -5563,14 +5577,15 @@ async function checkWorkspaceScheduleConflict() {
                     return `<div style="padding: 2px 0;">• <strong>${esc(t)}</strong>: ${esc(s.hearing_type || 'Hearing')}${caseNum} - ${esc(s.venue || '')}</div>`;
                 }).join('');
                 schedulesWrap.style.display = 'block';
+            } else if (hasAnyConflict) {
+                schedulesWrap.style.display = 'none';
             } else {
                 slotsList.textContent = 'No other hearings scheduled on this day.';
                 schedulesWrap.style.display = 'block';
             }
         }
 
-        const availConflict = (availability?.valid === false || Boolean(availability?.conflict));
-        if (result.has_conflict || availConflict) {
+        if (hasAnyConflict) {
             if (conflictAlert) {
                 const detailMsg = availConflict
                     ? availability.message

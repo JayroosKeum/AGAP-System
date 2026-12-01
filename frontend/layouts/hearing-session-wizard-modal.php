@@ -600,10 +600,20 @@
 
                             <div class="hsw-party-card" style="margin-bottom: 0;">
                                 <label for="hswPresiderDisplay" class="hsw-field-label" style="font-size: 0.84rem; margin-bottom: 8px;">
-                                    Tagapamagitan / Presider ng Pagdinig
+                                    Hearing Presider (Tagapamagitan)
                                 </label>
                                 <input type="text" id="hswPresiderDisplay" class="hsw-input" readonly style="font-weight: 500; color: #334155;">
                                 <input type="hidden" id="hswActualStartTime" value="">
+                            </div>
+
+                            <div id="hswEarlyDateWrap" class="hsw-alert hsw-alert-warn" style="display: none; margin-top: 12px;">
+                                <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+                                    <input type="checkbox" id="hswAllowEarlyCheckbox" style="margin-top: 3px; width: 16px; height: 16px; accent-color: #b45309; flex-shrink: 0;">
+                                    <span>
+                                        <strong style="display: block; margin-bottom: 2px;">Scheduled Date Is in the Future (<span id="hswEarlyDateLabel"></span>)</strong>
+                                        <span>Parties appeared early / ahead of schedule and Admin or Lupon Clerk authorizes recording this session immediately (logged in audit trail).</span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
@@ -675,30 +685,26 @@
                                     <span>📅</span>
                                     <span id="hswNextScheduleHeadLabel">Next: Set Next Hearing Schedule</span>
                                 </div>
-                                <div class="hsw-sched-sub">
-                                    <span>📅</span>
-                                    <span>Iskedyul ng Susunod na Pagdinig</span>
-                                </div>
                                 <div class="hsw-sched-grid">
                                     <div>
-                                        <label for="hswNextDate" class="hsw-field-label">Petsa <span style="color:#dc2626;">*</span></label>
+                                        <label for="hswNextDate" class="hsw-field-label">Date <span style="color:#dc2626;">*</span></label>
                                         <input type="date" id="hswNextDate" class="hsw-input">
                                     </div>
                                     <div>
-                                        <label for="hswNextTime" class="hsw-field-label">Oras <span style="color:#dc2626;">*</span></label>
+                                        <label for="hswNextTime" class="hsw-field-label">Time <span style="color:#dc2626;">*</span></label>
                                         <select id="hswNextTime" class="hsw-select">
-                                            <option value="08:00">08:00 AM (Umaga)</option>
-                                            <option value="09:00">09:00 AM (Umaga)</option>
-                                            <option value="10:00">10:00 AM (Umaga)</option>
-                                            <option value="11:00">11:00 AM (Umaga)</option>
-                                            <option value="13:00">01:00 PM (Panghapon)</option>
-                                            <option value="14:00" selected>02:00 PM (Panghapon)</option>
-                                            <option value="15:00">03:00 PM (Panghapon)</option>
-                                            <option value="16:00">04:00 PM (Panghapon)</option>
+                                            <option value="08:00">08:00 AM</option>
+                                            <option value="09:00">09:00 AM</option>
+                                            <option value="10:00">10:00 AM</option>
+                                            <option value="11:00">11:00 AM</option>
+                                            <option value="13:00">01:00 PM</option>
+                                            <option value="14:00" selected>02:00 PM</option>
+                                            <option value="15:00">03:00 PM</option>
+                                            <option value="16:00">04:00 PM</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label for="hswNextVenue" class="hsw-field-label">Bulwagan (Venue)</label>
+                                        <label for="hswNextVenue" class="hsw-field-label">Venue</label>
                                         <input type="text" id="hswNextVenue" class="hsw-input" value="Bulwagan ng Lupon">
                                     </div>
                                 </div>
@@ -716,18 +722,18 @@
                     <div class="hsw-footer">
                         <div>
                             <button type="button" id="hswBtnBack" class="hsw-btn-outline" onclick="hswPrevStep()" style="display: none;">
-                                &larr; Bumalik
+                                &larr; Back
                             </button>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <button type="button" class="hsw-btn-outline" onclick="closeHearingSessionWizard()">
-                                Kanselahin
+                                Cancel
                             </button>
                             <button type="button" id="hswBtnNext" class="hsw-btn-blue" onclick="hswNextStep()">
-                                Susunod &rarr;
+                                Next &rarr;
                             </button>
                             <button type="button" id="hswBtnFinalize" class="hsw-btn-blue" onclick="hswSaveMinutes('Finalized')" style="display: none;">
-                                &check; I-save ang Katitikan
+                                &check; Save Minutes
                             </button>
                         </div>
                     </div>

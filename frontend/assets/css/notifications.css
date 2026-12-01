@@ -6,14 +6,16 @@
 /* Toast Container */
 #agapToastContainer {
     position: fixed;
-    bottom: 24px;
+    top: 72px;
     right: 24px;
     z-index: 999999;
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 10px;
     pointer-events: none;
-    max-width: 420px;
+    max-width: 400px;
+    max-height: calc(100vh - 96px);
+    overflow: hidden;
     width: calc(100% - 48px);
 }
 body:has(.officer-return-drawer.is-open, .modal-drawer.is-open, .side-drawer.is-open, .agap-drawer.is-open) #agapToastContainer {

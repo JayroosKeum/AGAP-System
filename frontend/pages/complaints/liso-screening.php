@@ -147,8 +147,9 @@ $scrNarrative = trim((string) ($record['narrative'] ?? ''));
 $scrRelief = trim((string) ($record['requested_resolution'] ?? ''));
 $scrBpsoNotes = trim((string) ($record['bpso_private_notes'] ?? ''));
 $scrChannel = trim((string) ($record['intake_source'] ?? 'Online')) ?: 'Online';
-$scrDefaultTitle = ($currentTitle === '' || strcasecmp($currentTitle, 'Pending Barangay LISO Classification') === 0)
-    ? ($record['complainant_display'] . ' laban kay ' . $record['respondent_display'])
+$isNarrativeExcerptTitle = $currentTitle !== '' && $scrNarrative !== '' && (str_starts_with($scrNarrative, rtrim($currentTitle, ".… ")) || mb_strlen($currentTitle) >= 80 && str_contains($scrNarrative, mb_substr($currentTitle, 0, 50)));
+$scrDefaultTitle = ($currentTitle === '' || $needsLisoClassification || $isNarrativeExcerptTitle || strcasecmp($currentTitle, 'Pending Barangay LISO Classification') === 0)
+    ? ($record['complainant_display'] . ' vs. ' . $record['respondent_display'])
     : $currentTitle;
 
 $scrApprovalNoteTemplate = 'Approved by LISO from ' . strtolower($scrChannel) . ' submission. Within Barangay Tumana KP jurisdiction and qualified for Paanyaya.';
@@ -606,9 +607,14 @@ include '../../layouts/header.php';
             btn.disabled = !chk.checked || jurisdiction?.value !== 'within' || Boolean(window.__agapReviewIntakeSubmitting);
         }
         if (endorseBox) {
-            endorseBox.classList.toggle('is-highlighted', jurisdiction?.value === 'outside');
+            const showEndorse = jurisdiction?.value === 'outside';
+            endorseBox.style.display = showEndorse ? 'grid' : 'none';
+            endorseBox.classList.toggle('is-highlighted', showEndorse);
         }
     }
+    document.addEventListener('DOMContentLoaded', () => {
+        syncLisoApprovalSubmitState();
+    });
 
     function toggleLisoSecondaryCategory(forceState) {
         const row = document.getElementById('lisoSecondaryCatRow');

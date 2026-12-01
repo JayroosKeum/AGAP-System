@@ -50,7 +50,7 @@ include '../../layouts/header.php';
     .bpso-vq-filter[aria-pressed="true"] { background: #1b6553; border-color: #1b6553; color: #ffffff; }
     .bpso-vq-search { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; color: #0f172a; font: inherit; font-size: 0.84rem; min-height: 38px; padding: 8px 12px; width: min(320px, 100%); }
     .bpso-vq-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; }
-    .bpso-vq-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 860px; }
+    .bpso-vq-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     .bpso-vq-table th { background: #f8fafc; color: #64748b; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 11px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
     .bpso-vq-table td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .bpso-vq-table tr:last-child td { border-bottom: 0; }
@@ -188,7 +188,7 @@ include '../../layouts/header.php';
                                                 <?php endif; ?>
                                             </td>
                                             <td>
-                                                <a class="bpso-vq-btn" href="complaint-details.php?id=<?= $cid ?>&amp;tab=overview#bpso-validation">Validate &rarr;</a>
+                                                <a class="bpso-vq-btn" href="bpso-validation-details.php?id=<?= $cid ?>">Validate &rarr;</a>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

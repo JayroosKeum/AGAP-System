@@ -167,20 +167,27 @@ class ProofOfService
                     ),
                     'Pending'
                 ) AS respondent_service_status,
-                (
-                    SELECT COUNT(*)
-                    FROM summon_deliveries sd
-                    WHERE sd.case_id = c.case_id AND sd.party_type = 'Respondent' AND sd.delivery_status = 'Unserved'
+                COALESCE(
+                    (
+                        SELECT COUNT(*)
+                        FROM summon_deliveries sd
+                        WHERE (h.hearing_id IS NOT NULL AND sd.hearing_id = h.hearing_id OR (h.hearing_id IS NULL AND sd.case_id = c.case_id))
+                          AND sd.party_type = 'Respondent' AND sd.delivery_status = 'Unserved'
+                    ),
+                    0
                 ) AS respondent_failed_attempts,
                 (
                     SELECT COUNT(*)
                     FROM summon_deliveries sd
-                    WHERE sd.case_id = c.case_id AND sd.party_type = 'Respondent' AND sd.delivery_status IN ('Served', 'Served Personal', 'Served Substituted', 'Served Refused')
+                    WHERE (h.hearing_id IS NOT NULL AND sd.hearing_id = h.hearing_id OR (h.hearing_id IS NULL AND sd.case_id = c.case_id))
+                      AND sd.party_type = 'Respondent'
+                      AND sd.delivery_status IN ('Served', 'Served Personal', 'Served Substituted', 'Served Refused')
                 ) AS respondent_served_attempts,
                 (
                     SELECT COUNT(*)
                     FROM summon_deliveries sd
-                    WHERE sd.case_id = c.case_id AND sd.party_type = 'Respondent'
+                    WHERE (h.hearing_id IS NOT NULL AND sd.hearing_id = h.hearing_id OR (h.hearing_id IS NULL AND sd.case_id = c.case_id))
+                      AND sd.party_type = 'Respondent'
                 ) AS respondent_total_attempts,
                 (
                     SELECT MAX(sd.served_at)

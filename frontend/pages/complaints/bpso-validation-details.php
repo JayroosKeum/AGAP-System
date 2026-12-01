@@ -181,12 +181,16 @@ include '../../layouts/header.php';
                         <span class="cd-breadcrumb-current"><?= htmlspecialchars($refDisplay, ENT_QUOTES, 'UTF-8') ?></span>
                     </nav>
                     <span class="cd-office-pill">BPSO Desk &amp; Blotter Validation</span>
+                    <div class="agap-lang-switch" role="group" aria-label="Language toggle" style="display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden;background:#fff;margin-left:8px;">
+                        <button type="button" class="agap-lang-btn active" data-set-lang="en" style="border:0;background:transparent;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">EN</button>
+                        <button type="button" class="agap-lang-btn" data-set-lang="tl" style="border:0;background:transparent;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">TL</button>
+                    </div>
                 </div>
 
-                <div class="cd-title-row">
+                <div class="cd-title-row" style="gap: 10px;">
                     <h1 class="cd-parties-headline"><?= htmlspecialchars($headlineDisplay, ENT_QUOTES, 'UTF-8') ?></h1>
                     <span class="case-stage-pill status-mediation"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="sophos-ref-pill"><?= htmlspecialchars($refDisplay, ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="sophos-ref-pill" style="margin-left: 2px;"><?= htmlspecialchars($refDisplay, ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
                 <p class="cd-subtitle">Record of BPSO preliminary validation and blotter action.</p>
 

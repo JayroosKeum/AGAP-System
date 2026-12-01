@@ -128,7 +128,7 @@ $dashboardLink = match (true) {
         <?php endif; ?>
 
         <?php if ($roleId === 3 || $roleName === 'Lupon Member'): ?>
-            <details class="nav-group"<?php echo $isGroupActive(['complaints']) ? ' open' : ''; ?> data-nav-group="lupon-review">
+            <details class="nav-group" open data-nav-group="lupon-review">
                 <summary>LISO Screening</summary>
                 <div class="nav-group-links">
                     <a href="../complaints/liso-completed-screenings.php"<?php echo $isActive(['liso-completed-screenings.php', 'liso-screening-summary.php']); ?> title="Completed LISO Screenings">
@@ -142,7 +142,7 @@ $dashboardLink = match (true) {
         <?php endif; ?>
 
         <?php if ($roleId === 4): ?>
-            <details class="nav-group"<?php echo $isGroupActive(['gps']) ? ' open' : ''; ?> data-nav-group="field-service">
+            <details class="nav-group" open data-nav-group="field-service">
                 <summary>Field service</summary>
                 <div class="nav-group-links">
                     <a href="../gps/proof-service.php"<?php echo $isActive(['proof-service.php'], 'gps'); ?> title="Proof of service">
@@ -181,7 +181,7 @@ $dashboardLink = match (true) {
                 </div>
             </details>
         <?php else: ?>
-            <details class="nav-group"<?php echo $isGroupActive(['settings']) ? ' open' : ''; ?> data-nav-group="personal">
+            <details class="nav-group" open data-nav-group="personal">
                 <summary>Personal</summary>
                 <div class="nav-group-links">
                     <a href="../settings/index.php?tab=profile"<?php echo $isActive(['index.php'], 'settings'); ?> title="Account Settings">

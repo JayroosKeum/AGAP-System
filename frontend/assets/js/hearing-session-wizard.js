@@ -326,6 +326,21 @@
         document.getElementById('hswPresiderDisplay').value = presiderName;
         document.getElementById('hswActualStartTime').value =
             fmtTimeInput(state.session?.actual_start_time) || fmtTimeInput(state.session?.hearing_date) || '';
+
+        const earlyWrap = document.getElementById('hswEarlyDateWrap');
+        const earlyChk = document.getElementById('hswAllowEarlyCheckbox');
+        const earlyLbl = document.getElementById('hswEarlyDateLabel');
+        const rawSched = String(state.session?.hearing_date || att.hearing?.hearing_date || '').trim();
+        const schedDay = rawSched.slice(0, 10);
+        const now = new Date();
+        const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const isFutureDay = /^\d{4}-\d{2}-\d{2}$/.test(schedDay) && schedDay > todayLocal && !state.session?.attendance_recorded_at;
+        if (earlyWrap) earlyWrap.style.display = isFutureDay ? 'block' : 'none';
+        if (earlyChk) {
+            earlyChk.checked = false;
+            earlyChk.disabled = Boolean(state.caseReadOnly || state.serviceGateLocked);
+        }
+        if (earlyLbl) earlyLbl.textContent = schedDay;
     }
 
     function collectStep1PartyAttendance() {
@@ -367,6 +382,10 @@
             return false;
         }
 
+        const earlyChk = document.getElementById('hswAllowEarlyCheckbox');
+        const earlyWrap = document.getElementById('hswEarlyDateWrap');
+        const isEarlyPromptVisible = Boolean(earlyWrap && earlyWrap.style.display !== 'none');
+
         const partyList = collectStep1PartyAttendance();
         const summary = summarizeAttendance(partyList);
         const payload = {
@@ -376,6 +395,10 @@
             respondent_attendance: summary.resp,
             actual_start_time: document.getElementById('hswActualStartTime')?.value || '',
             presider_attendance: 'Present',
+            allow_early_attendance: isEarlyPromptVisible && Boolean(earlyChk?.checked),
+            early_attendance_reason: isEarlyPromptVisible && earlyChk?.checked
+                ? 'Authorized early session appearance recorded from 3-step hearing modal.'
+                : '',
         };
 
         const res = await fetch(apiUrl('hearings/attendance.php'), {
@@ -780,6 +803,13 @@
         const nextVenueInput = document.getElementById('hswNextVenue');
 
         const probe = new Date();
+        const curSchedRaw = String(s.hearing_date || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(curSchedRaw)) {
+            const schedDt = new Date(curSchedRaw.slice(0, 10) + 'T00:00:00');
+            if (!isNaN(schedDt.getTime()) && schedDt > probe) {
+                probe.setTime(schedDt.getTime());
+            }
+        }
         const allowedDays = state.mode === 'Mediation' ? (cfg.mediation_day_numbers || [2]) : [1, 3, 4, 5];
         for (let i = 1; i <= 30; i++) {
             const d = new Date(probe.getFullYear(), probe.getMonth(), probe.getDate() + i);
@@ -787,8 +817,9 @@
                 const y = d.getFullYear();
                 const m = String(d.getMonth() + 1).padStart(2, '0');
                 const day = String(d.getDate()).padStart(2, '0');
-                nextDateInput.min = `${y}-${m}-${day}`;
-                if (!nextDateInput.value) nextDateInput.value = `${y}-${m}-${day}`;
+                const iso = `${y}-${m}-${day}`;
+                nextDateInput.min = iso;
+                if (!nextDateInput.value || nextDateInput.value < iso) nextDateInput.value = iso;
                 break;
             }
         }
@@ -836,7 +867,10 @@
                 const nextBtn = document.getElementById('hswBtnNext');
                 if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = 'Saving...'; }
                 const ok = await saveStep1Attendance();
-                if (nextBtn) { nextBtn.textContent = 'Susunod →'; }
+                if (nextBtn) {
+                    nextBtn.disabled = Boolean(state.currentStep === 1 && state.serviceGateLocked);
+                    nextBtn.textContent = 'Next →';
+                }
                 if (!ok) return;
             }
 
@@ -1019,7 +1053,7 @@
             state.isSaving = false;
             if (finBtn) {
                 finBtn.disabled = false;
-                finBtn.innerHTML = '&check; I-save ang Katitikan';
+                finBtn.innerHTML = '&check; Save Minutes';
             }
         }
     }

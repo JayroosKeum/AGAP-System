@@ -3,7 +3,7 @@ session_start();
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 $dashboard = match ($roleId) {
-    1 => '../dashboard/admin-dashboard.php#dashboardCalendarCard',
+    1 => '../dashboard/admin-dashboard.php#priorityOneTitle',
     2 => '../dashboard/clerk-dashboard.php#clerkAgendaPanel',
     3 => '../dashboard/lupon-dashboard.php#luponDutyHearingsContainer',
     4 => '../dashboard/server-dashboard.php#dispatchTasksContainer',

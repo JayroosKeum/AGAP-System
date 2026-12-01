@@ -135,8 +135,8 @@ class UserController {
         $passwordConfirmation = (string) ($data['password_confirmation'] ?? '');
         $roleId = filter_var($data['role_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        if (!ValidationService::name($firstName)) return ['success' => false, 'message' => 'Please enter a valid first name (up to 100 characters).'];
-        if (!ValidationService::name($lastName)) return ['success' => false, 'message' => 'Please enter a valid last name (up to 100 characters).'];
+        if (!ValidationService::name($firstName, 100, true, true)) return ['success' => false, 'message' => 'Please enter a valid first name (up to 100 characters).'];
+        if (!ValidationService::name($lastName, 100, true, true)) return ['success' => false, 'message' => 'Please enter a valid last name (up to 100 characters).'];
         if (!preg_match('/^[A-Za-z0-9_.-]{3,100}$/', $username)) return ['success' => false, 'message' => 'Username must be 3 to 100 letters, numbers, dots, underscores, or hyphens.'];
         if ($this->user->usernameInUse($username, $exceptUserId)) return ['success' => false, 'message' => 'That username is already in use. Please choose another.'];
         if ($email === '' || mb_strlen($email) > 150 || !ValidationService::email($email)) return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];

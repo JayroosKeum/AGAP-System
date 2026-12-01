@@ -150,12 +150,15 @@ final class ComplaintClassificationService
         $deduped = [];
         $seenKeys = [];
         foreach ($rows as &$row) {
-            $name = (string) ($row['category_name'] ?? '');
-            $normalized = mb_strtolower(trim(preg_replace('/\s+|â€”|—|-/u', ' ', $name) ?? $name));
+            $rawName = (string) ($row['category_name'] ?? '');
+            $name = str_replace(['â€”', 'ÔÇö', "\xC3\xA2\xE2\x82\xAC\xE2\x80\x9D"], '—', $rawName);
+            $name = preg_replace('/\s+/u', ' ', trim($name)) ?? trim($name);
+            $normalized = mb_strtolower(trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $name) ?? $name));
             if (isset($seenKeys[$normalized])) {
                 continue;
             }
             $seenKeys[$normalized] = true;
+            $row['category_name'] = $name;
             $row['category_id'] = (int) $row['category_id'];
             $row['is_other'] = self::isOtherCategoryName($name);
             $row['default_case_type'] = self::resolveCaseTypeForCategoryName(

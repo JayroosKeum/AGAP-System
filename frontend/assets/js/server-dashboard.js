@@ -148,7 +148,7 @@
         const select = document.getElementById('purokRouteSelect');
         if (!select || !puroks || select.dataset.loaded === 'true') return;
 
-        select.innerHTML = '<option value="all">Lahat ng Purok (All Routes)</option>';
+        select.innerHTML = '<option value="all">All Puroks (All Routes)</option>';
         puroks.forEach((p) => {
             const opt = document.createElement('option');
             opt.value = p;

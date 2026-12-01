@@ -2906,17 +2906,39 @@
     cursor: pointer;
 }
 
+/* Light-theme override for 50/50 Split Editor modal headers */
+.modal-content > .modal-header[style*="#0f172a"] {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+.modal-content > .modal-header[style*="#0f172a"] h2,
+.modal-content > .modal-header[style*="#0f172a"] h3 {
+    color: #0f172a !important;
+}
+.modal-content > .modal-header[style*="#0f172a"] p {
+    color: #475569 !important;
+}
+.modal-content > .modal-header[style*="#0f172a"] .close-btn {
+    color: #475569 !important;
+}
+.modal-content > .modal-header[style*="#0f172a"] span[style*="border-radius: 999px"] {
+    background: #e0f2fe !important;
+    border-color: #bae6fd !important;
+    color: #0369a1 !important;
+}
+
 /* 4-Step Horizontal Stage Stepper */
 .cd-stage-stepper {
-    margin: 16px 26px;
-    padding: 10px 14px;
+    margin: 14px 22px;
+    padding: 8px 10px;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     background: #ffffff;
     display: grid;
     grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
 }
 
 .cd-step-item {
@@ -3009,18 +3031,21 @@
 .cd-unified-shell .case-tabs-nav {
     padding: 0 20px;
     margin-bottom: 0;
-    gap: 14px;
+    gap: 12px;
     row-gap: 0;
-    flex-wrap: wrap;
-    overflow-x: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     border-top: 1px solid #f1f5f9;
     border-bottom: 1px solid #e2e8f0;
 }
 
 .cd-unified-shell .case-tab-item {
     padding: 12px 4px 10px;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .cd-unified-shell .case-tab-item.active {

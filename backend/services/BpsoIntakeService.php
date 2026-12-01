@@ -430,7 +430,7 @@ final class BpsoIntakeService
 
         $pendingOnline = $this->fetchQueueRows(
             "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Pending BPSO Review', 'Needs Clarification')",
-            'ORDER BY (c.bpso_status = \'Pending BPSO Review\') DESC, c.created_at ASC',
+            'ORDER BY c.created_at DESC, c.complaint_id DESC',
             $pendingLimit
         );
 

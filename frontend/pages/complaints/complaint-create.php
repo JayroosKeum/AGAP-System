@@ -1176,7 +1176,8 @@ include '../../layouts/header.php';
                     $old['complainant_first_name'] ?? '', $old['complainant_middle_name'] ?? '', $old['complainant_last_name'] ?? ''
                 ]))));
                 $intakeResidentId = (int)($old['complainant_resident_id'] ?? ($intakeProfile['resident_id'] ?? 0));
-                $intakeHandle = $intakeResidentId > 0 ? sprintf('RES-TMN-%05d', $intakeResidentId) : 'Reference assigned after submission';
+                $sessionHandle = trim((string)($_SESSION['username'] ?? ''));
+                $intakeHandle = ($isResidentPortal && $sessionHandle !== '') ? $sessionHandle : ($intakeResidentId > 0 ? sprintf('RES-TMN-%05d', $intakeResidentId) : 'Reference assigned after submission');
                 $intakeContact = trim((string)($old['complainant_contact_no'] ?? ($intakeProfile['contact_no'] ?? '')));
                 $intakeAddress = trim((string)($old['complainant_address'] ?? ($intakeProfile['address'] ?? '')));
                 ?>
@@ -2539,7 +2540,7 @@ include '../../layouts/header.php';
                         </section>
                         </div><!-- /#wizardPanel5 -->
 
-                            <div id="intakeRequirementsSummary" class="alert alert-warning" style="margin: 12px 24px 0; padding: 10px 14px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.84rem;" role="status" aria-live="polite" hidden></div>
+                            <div id="staffIntakeRequirementsSummary" class="alert alert-warning" style="margin: 12px 24px 0; padding: 10px 14px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.84rem;" role="status" aria-live="polite" hidden></div>
 
                             <!-- Modern Wizard Footer (Matching Reference UI) -->
                             <div class="wizard-card-footer">
@@ -2584,7 +2585,14 @@ include '../../layouts/header.php';
                 <input type="hidden" name="jurisdiction_screened" id="jurisdictionScreened" value="1">
 
                 <?php
-                $resCompPurok = trim((string)($old['complainant_purok'] ?? '')) ?: 'Tumana';
+                $resCompAddress = trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City';
+                $resCompPurok = trim((string)($old['complainant_purok'] ?? ''));
+                if ($resCompPurok === '' && preg_match('/\bPurok\s*([0-9]+[A-Za-z]?)\b/i', $resCompAddress, $purokMatch) === 1) {
+                    $resCompPurok = 'Purok ' . strtoupper($purokMatch[1]);
+                }
+                if ($resCompPurok === '') {
+                    $resCompPurok = 'Tumana';
+                }
                 $resCompAddress = trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City';
                 ?>
                 <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?= htmlspecialchars((string)($old['complainant_resident_id'] ?? '')) ?>">
@@ -4192,10 +4200,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return { valid: missing.length === 0, missing, firstEl, step, onBlocked };
     }
 
-    function syncSubmitButtonLock() {
+    let intakeSummaryRevealed = false;
+    function syncSubmitButtonLock(revealSummary = intakeSummaryRevealed) {
         if (!createForm) return;
         const submitBtn = document.getElementById('btnSubmitComplaint');
-        const reqSummary = document.getElementById('intakeRequirementsSummary');
+        const reqSummary = document.getElementById(IS_RESIDENT_PORTAL ? 'intakeRequirementsSummary' : 'staffIntakeRequirementsSummary');
         const isSubmittingNow = createForm.dataset.submitting === '1';
         const res = evaluateComplaintCompleteness(false);
 
@@ -4204,7 +4213,7 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
         }
         if (reqSummary) {
-            if (!res.valid && !isSubmittingNow) {
+            if (revealSummary && !res.valid && !isSubmittingNow) {
                 const preview = res.missing.slice(0, 4).join(', ') + (res.missing.length > 4 ? ` (+${res.missing.length - 4} more)` : '');
                 reqSummary.textContent = tr(
                     `Kumpletuhin muna bago isumite: ${preview}`,
@@ -4219,9 +4228,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.agapSyncComplaintSubmitLock = syncSubmitButtonLock;
 
     if (createForm) {
-        createForm.addEventListener('input', () => { updateIntakeReview(); syncSubmitButtonLock(); });
-        createForm.addEventListener('change', () => { updateIntakeReview(); syncSubmitButtonLock(); });
-        window.setTimeout(syncSubmitButtonLock, 120);
+        createForm.addEventListener('input', () => { intakeSummaryRevealed = true; updateIntakeReview(); syncSubmitButtonLock(true); });
+        createForm.addEventListener('change', () => { intakeSummaryRevealed = true; updateIntakeReview(); syncSubmitButtonLock(true); });
+        window.setTimeout(() => syncSubmitButtonLock(false), 120);
         createForm.addEventListener('submit', (e) => {
             if (createForm.dataset.submitting === '1') {
                 e.preventDefault();
@@ -4233,7 +4242,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!checkRes.valid) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                syncSubmitButtonLock();
+                intakeSummaryRevealed = true;
+                syncSubmitButtonLock(true);
                 if (!IS_RESIDENT_PORTAL && checkRes.step) {
                     const adv = document.getElementById('intakeAdvancedDetails');
                     if (adv) adv.open = true;
@@ -4507,7 +4517,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     db.removeAttribute('aria-busy');
                     db.disabled = false;
                 }
-                syncSubmitButtonLock();
+                intakeSummaryRevealed = true;
+                syncSubmitButtonLock(true);
             }
         });
     }
@@ -8801,9 +8812,19 @@ document.addEventListener('DOMContentLoaded', () => {
             if (canonical.last) canonical.last.value = '';
         }
         window.upsertFiveFieldRespondent?.(rawName, quick.address?.value || '', rawAlias);
-        if (canonical.title && !canonical.title.value.trim() && quick.narrative?.value.trim()) {
-            canonical.title.value = quick.narrative.value.trim().replace(/\s+/g, ' ').slice(0, 120);
-            canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+        if (canonical.title && (!canonical.title.value.trim() || canonical.title.dataset.autoGenerated === '1')) {
+            const respTarget = rawName || (rawAlias ? `Alyas ${rawAlias}` : '');
+            if (IS_RESIDENT_PORTAL) {
+                if (respTarget || quick.narrative?.value.trim()) {
+                    canonical.title.value = respTarget ? `Complaint vs. ${respTarget}` : 'Online Community Concern';
+                    canonical.title.dataset.autoGenerated = '1';
+                    canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+                }
+            } else if (quick.narrative?.value.trim()) {
+                canonical.title.value = quick.narrative.value.trim().replace(/\s+/g, ' ').slice(0, 120);
+                canonical.title.dataset.autoGenerated = '1';
+                canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+            }
         }
         if (status && !IS_RESIDENT_PORTAL) status.textContent = 'Five essential details synced';
     };

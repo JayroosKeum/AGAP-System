@@ -41,7 +41,7 @@ include '../../layouts/header.php';
     .liso-cs-filter[aria-pressed="true"] { background: #1b6553; border-color: #1b6553; color: #ffffff; }
     .liso-cs-search { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; color: #0f172a; font: inherit; font-size: 0.84rem; min-height: 38px; padding: 8px 12px; width: min(340px, 100%); }
     .liso-cs-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; }
-    .liso-cs-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 920px; }
+    .liso-cs-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     .liso-cs-table th { background: #f8fafc; color: #64748b; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 11px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
     .liso-cs-table td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .liso-cs-table tr:last-child td { border-bottom: 0; }

@@ -1859,19 +1859,62 @@
     margin-bottom: 6px;
 }
 
-.mini-cal-days-grid {
+.mini-cal-days-grid,
+.mini-cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 3px;
 }
 
-.mini-cal-days-grid .dash-cal-day {
+.mini-cal-days-grid .dash-cal-day,
+.mini-cal-grid .mini-cal-day {
     aspect-ratio: 1;
     min-height: 32px;
     border-radius: 6px;
     font-size: 0.76rem;
     font-weight: 600;
     padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #f1f5f9;
+    background: #ffffff;
+    color: #0f172a;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.mini-cal-grid .mini-cal-day.empty {
+    border-color: transparent;
+    background: transparent;
+    cursor: default;
+}
+
+.mini-cal-grid .mini-cal-day:not(.empty):hover {
+    background: #f0fdf4;
+    border-color: #86efac;
+    color: #15803d;
+}
+
+.mini-cal-grid .mini-cal-day.today {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    font-weight: 800;
+}
+
+.mini-cal-grid .mini-cal-day.has-hearings {
+    background: #f0fdf4;
+    border-color: #86efac;
+    color: #15803d;
+    font-weight: 800;
+}
+
+.mini-cal-grid .mini-cal-day.is-selected {
+    background: #09090b !important;
+    border-color: #09090b !important;
+    color: #ffffff !important;
+    font-weight: 800;
 }
 
 .mini-cal-footer {

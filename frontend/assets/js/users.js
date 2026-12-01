@@ -395,6 +395,8 @@ function matchesStaffCardCategory(user, category) {
     const isActive = (user.status || 'Active') === 'Active';
 
     switch (category) {
+        case 'bpso':
+            return /\bbpso\b/i.test(roleName);
         case 'secretary':
             return /secretary/i.test(roleName);
         case 'clerk':
@@ -442,7 +444,7 @@ function setStaffCardFilter(category) {
 function updateStaffKpis() {
     const total = users.length;
     let active = 0;
-    let secretary = 0;
+    let bpso = 0;
     let clerk = 0;
     let member = 0;
     let server = 0;
@@ -454,7 +456,7 @@ function updateStaffKpis() {
         if (isActive) active += 1;
         if (!isActive && !isPending) disabled += 1;
 
-        if (matchesStaffCardCategory(user, 'secretary')) secretary += 1;
+        if (matchesStaffCardCategory(user, 'bpso')) bpso += 1;
         if (matchesStaffCardCategory(user, 'clerk')) clerk += 1;
         if (matchesStaffCardCategory(user, 'member')) member += 1;
         if (matchesStaffCardCategory(user, 'server')) server += 1;
@@ -467,8 +469,8 @@ function updateStaffKpis() {
 
     setTxt('staffTotalCount', total);
     setTxt('staffActiveTotalPill', `${active} active`);
-    setTxt('staffSecretaryCount', secretary);
-    setTxt('staffSecretaryShare', pctText(secretary, total));
+    setTxt('staffBpsoCount', bpso);
+    setTxt('staffBpsoShare', pctText(bpso, total));
     setTxt('staffClerkCount', clerk);
     setTxt('staffClerkShare', pctText(clerk, total));
     setTxt('staffMemberCount', member);
@@ -502,7 +504,7 @@ function renderStaffTable() {
         if (!search) return true;
         const hay = `${user.first_name || ''} ${user.last_name || ''} ${user.username || ''} ${user.email || ''} ${user.contact_no || ''} ${user.role_name || ''}`.toLowerCase();
         return hay.includes(search);
-    });
+    }).sort((a, b) => Number(b.user_id || 0) - Number(a.user_id || 0));
 
     const shownMeta = document.getElementById('staffShownMeta');
     if (shownMeta) {
@@ -685,7 +687,8 @@ async function loadResidents() {
         }
 
         renderResidentTable();
-    } catch (_) {
+    } catch (error) {
+        if (error?.name === 'AbortError' || (tracker && !tracker.isLatest())) return;
         tbody.innerHTML = '<tr><td colspan="6" class="table-state-cell is-error">Connection error while loading resident accounts.</td></tr>';
     }
 }
@@ -803,8 +806,8 @@ async function saveUser(event) {
         field.value = field.value.trim();
         field.setCustomValidity('');
         if (['first_name', 'last_name'].includes(field.name)
-            && !/^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u.test(field.value)) {
-            field.setCustomValidity('Please enter a valid name using letters, spaces, hyphens, or apostrophes.');
+            && !/^[\p{L}\p{M}0-9]+(?:[ '-][\p{L}\p{M}0-9]+)*\.?$/u.test(field.value)) {
+            field.setCustomValidity('Please enter a valid name using letters, numbers, spaces, hyphens, or apostrophes.');
         }
         if (field.name === 'contact_no' && !validPhilippinePhone(field.value)) {
             field.setCustomValidity('Enter a valid Philippine mobile or telephone number, such as 09171234567 or +639171234567.');

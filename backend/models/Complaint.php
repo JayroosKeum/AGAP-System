@@ -1848,7 +1848,12 @@ class Complaint
             $isTenant = 2;
         }
 
-        $residencyVerified = isset($data[$prefix . '_residency_verified']) ? (!empty($data[$prefix . '_residency_verified']) ? 1 : 0) : 1;
+        $isResidentSubmission = (($_SESSION['role_name'] ?? '') === 'Resident')
+            || (!empty($data['filing_method']) && $data['filing_method'] === 'digital');
+        $defaultResidencyVerified = ($prefix === 'respondent' && $isResidentSubmission) ? 0 : 1;
+        $residencyVerified = isset($data[$prefix . '_residency_verified'])
+            ? (!empty($data[$prefix . '_residency_verified']) ? 1 : 0)
+            : $defaultResidencyVerified;
 
         // Check if an existing profile matches this name
         $existingId = ResidentNameLookup::find($this->conn, $firstName, $lastName) ?? 0;

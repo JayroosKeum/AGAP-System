@@ -186,9 +186,11 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
                     <a href="../gps/proof-service.php?complaint_id=<?= $complaintId ?>" class="cd-btn-soft" style="justify-content:center; font-size:0.78rem;">
                         Tingnan ang Patunay ng Ipinagsusumbong
                     </a>
-                <?php else: ?>
-                    <span style="display:block; text-align:center; font-size:0.76rem; color:#64748b; padding:6px 10px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;">
-                        Wala pang patunay ng paghahatid mula sa Summons Server
+                <?php else:
+                    $isMarkedDelivered = str_contains(strtolower($deliveryStatusText), 'delivered') || str_contains(strtolower($deliveryStatusText), 'naihatid');
+                ?>
+                    <span style="display:block; text-align:center; font-size:0.76rem; color:<?= $isMarkedDelivered ? '#15803d' : '#64748b' ?>; padding:6px 10px; background:<?= $isMarkedDelivered ? '#f0fdf4' : '#f8fafc' ?>; border:1px dashed <?= $isMarkedDelivered ? '#86efac' : '#cbd5e1' ?>; border-radius:8px;">
+                        <?= $isMarkedDelivered ? 'Delivered — no photo proof uploaded by Summons Server' : 'Wala pang patunay ng paghahatid mula sa Summons Server' ?>
                     </span>
                 <?php endif; ?>
             </div>
@@ -234,10 +236,10 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
         <!-- Action / Dialogue Box -->
         <div class="cd-p-action-box">
             <h3 style="margin:0 0 6px; font-size:0.94rem; font-weight:800; color:#0f172a;">
-                Tala at Kinahinatnan ng <?= $invitationNumber === 2 ? 'Ikalawang' : 'Unang' ?> Paanyaya
+                <?= $invitationNumber === 2 ? '2nd' : '1st' ?> Paanyaya Dialogue Minutes &amp; Outcome
             </h3>
             <p style="margin:0 0 12px; font-size:0.8rem; color:#64748b;">
-                Itala ang naging takbo ng pag-uusap ng mga partido. Kung hindi sumipot o kailangan ng follow-up, magtakda ng ikalawang Paanyaya bago pormal na mag-docket sa pamamagitan.
+                Record the summary of the informal dialogue. If a party is absent or follow-up is needed, schedule a 2nd Paanyaya before formal KP docketing.
             </p>
 
             <?php if ($canManagePaanyayaPrep && $preparation['eligible'] && !$preparation['ready_at']): ?>

@@ -33,18 +33,24 @@ if (!$hearingId) {
 
 $userId = (int) $_SESSION['user_id'];
 $db = (new Database())->connect();
-$hDateStmt = $db->prepare('SELECT hearing_date FROM hearings WHERE hearing_id = ? LIMIT 1');
+$hDateStmt = $db->prepare('SELECT hearing_date, attendance_recorded_at FROM hearings WHERE hearing_id = ? LIMIT 1');
 $hDateStmt->execute([$hearingId]);
-$scheduledDateStr = $hDateStmt->fetchColumn();
-if (is_string($scheduledDateStr) && $scheduledDateStr !== '') {
+$hDateRow = $hDateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+$scheduledDateStr = (string) ($hDateRow['hearing_date'] ?? '');
+if ($scheduledDateStr !== '') {
     $scheduledTs = strtotime($scheduledDateStr);
     if ($scheduledTs !== false && date('Y-m-d', $scheduledTs) > date('Y-m-d')) {
-        http_response_code(422);
-        echo json_encode([
-            'success' => false,
-            'message' => 'Cannot finalize minutes for a future-dated hearing (' . date('M j, Y', $scheduledTs) . ').'
-        ]);
-        exit;
+        $roleId = (int) ($_SESSION['role_id'] ?? 0);
+        $hasEarlyAuth = in_array($roleId, [1, 2], true)
+            && (!empty($hDateRow['attendance_recorded_at']) || !empty($input['allow_early_attendance']));
+        if (!$hasEarlyAuth) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Cannot finalize minutes for a future-dated hearing (' . date('M j, Y', $scheduledTs) . ').'
+            ]);
+            exit;
+        }
     }
 }
 

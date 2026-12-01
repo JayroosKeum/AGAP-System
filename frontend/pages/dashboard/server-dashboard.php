@@ -96,30 +96,30 @@ include '../../layouts/header.php';
                 <div class="server-dispatch-panel">
                     <div class="server-status-tabs" role="tablist" aria-label="Status Filter">
                         <button type="button" class="btn-status-filter active" data-status="pending" role="tab" aria-selected="true">
-                            Nakatakda (<span id="tabCountPending">0</span>)
+                            Scheduled (<span id="tabCountPending">0</span>)
                         </button>
                         <button type="button" class="btn-status-filter" data-status="served" role="tab" aria-selected="false">
-                            Naihatid (<span id="tabCountServed">0</span>)
+                            Served (<span id="tabCountServed">0</span>)
                         </button>
                         <button type="button" class="btn-status-filter" data-status="unserved" role="tab" aria-selected="false">
-                            Hindi Naihatid (<span id="tabCountUnserved">0</span>)
+                            Unserved (<span id="tabCountUnserved">0</span>)
                         </button>
                         <button type="button" class="btn-status-filter" data-status="all" role="tab" aria-selected="false">
-                            Lahat
+                            All
                         </button>
                     </div>
 
                     <div class="server-filter-bar">
                         <div class="server-filter-col">
                             <select id="purokRouteSelect" class="dispatch-control" aria-label="Purok Route Filter">
-                                <option value="all">Lahat ng Purok (All Routes)</option>
+                                <option value="all">All Puroks (All Routes)</option>
                             </select>
                         </div>
                         <div class="server-filter-col">
                             <input type="search"
                                    id="dispatchSearchInput"
                                    class="dispatch-control"
-                                   placeholder="Hanapin ang pangalan o kaso..."
+                                   placeholder="Search party name or case #..."
                                    aria-label="Search dispatch items by name or case reference">
                         </div>
                     </div>

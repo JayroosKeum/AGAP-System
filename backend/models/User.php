@@ -471,9 +471,12 @@ class User {
             ]);
             $userId = (int) $this->db->lastInsertId();
 
+            $addressClean = trim((string) ($data['address'] ?? '')) ?: null;
+            $extractedPurok = self::extractPurokFromAddress($addressClean);
+
             $resident = $this->db->prepare(
-                "INSERT INTO residents (first_name, last_name, contact_no, contact_no_hash, contact_last4_hash, email, email_hash, address, barangay, city_municipality, residency_verified)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Tumana', 'Marikina City', 0)"
+                "INSERT INTO residents (first_name, last_name, contact_no, contact_no_hash, contact_last4_hash, email, email_hash, purok, address, barangay, city_municipality, residency_verified)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Tumana', 'Marikina City', 0)"
             );
             $resident->execute([
                 $data['first_name'],
@@ -483,7 +486,8 @@ class User {
                 $this->crypto->contactLast4BlindIndex($contactRaw),
                 $this->crypto->encrypt($emailRaw),
                 $this->crypto->emailBlindIndex($emailRaw),
-                trim((string) ($data['address'] ?? '')) ?: null,
+                $extractedPurok,
+                $addressClean,
             ]);
             $residentId = (int) $this->db->lastInsertId();
 
@@ -529,6 +533,24 @@ class User {
         $stmt = $this->db->prepare($sql . ' LIMIT 1');
         $stmt->execute($values);
         return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Extracts a normalized "Purok X" label from a resident street address when present.
+     */
+    public static function extractPurokFromAddress(?string $address): ?string
+    {
+        $addr = trim((string) $address);
+        if ($addr === '') {
+            return null;
+        }
+        if (preg_match('/\bPurok\s*([0-9]+[A-Za-z]?)\b/i', $addr, $m) === 1) {
+            return 'Purok ' . strtoupper($m[1]);
+        }
+        if (preg_match('/\b(Non-Resident|Outside\s+Tumana)\b/i', $addr) === 1) {
+            return 'Outside Tumana';
+        }
+        return null;
     }
 
     /**

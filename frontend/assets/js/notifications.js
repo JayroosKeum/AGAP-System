@@ -215,8 +215,20 @@
         const toastTitle = title || titlesMap[toastType];
         const toastIcon = defaultIcons[toastType];
 
-        let actionHtml = '';
         const msgStr = String(message || '');
+        const dedupeKey = `${toastType}|${toastTitle}|${msgStr}`.toLowerCase();
+        if (container) {
+            const existingDuplicate = Array.from(container.querySelectorAll('.agap-toast')).find((el) => el.dataset.dedupeKey === dedupeKey);
+            if (existingDuplicate) {
+                return;
+            }
+            const activeToasts = container.querySelectorAll('.agap-toast');
+            if (activeToasts.length >= 3) {
+                activeToasts[0].remove();
+            }
+        }
+
+        let actionHtml = '';
         if (msgStr.includes('Gemini API key is not configured')) {
             const loc = window.location.pathname;
             const idx = loc.indexOf('/frontend/');
@@ -234,6 +246,7 @@
 
         const toast = document.createElement('div');
         toast.className = `agap-toast toast-${toastType}`;
+        toast.dataset.dedupeKey = dedupeKey;
         toast.setAttribute('role', 'alert');
         toast.setAttribute('aria-live', 'polite');
         toast.innerHTML = `

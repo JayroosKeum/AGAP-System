@@ -193,10 +193,13 @@
             }
         }
 
+        const allowNameDigits = Boolean(form && (form.id === 'userForm' || form.dataset?.allowNameDigits === '1'));
         const isNameField = validateHint === 'name'
             || (/^(?:complainant_|respondent_|guardian_)?(?:first_name|middle_name|last_name)$/i.test(name) && !formAllowsEntityNames(form))
             || /^(?:captain_name|barangay_secretary_name|lupon_secretary_name|legal_officer_name)$/i.test(name);
-        if (isNameField && !isValidName(trimmed)) {
+        if (isNameField && !(allowNameDigits
+            ? (/^(?=.{1,150}$)[\p{L}\p{M}0-9.]+(?:[ '-][\p{L}\p{M}0-9.]+)*$/u.test(trimmed) && /\p{L}/u.test(trimmed))
+            : isValidName(trimmed))) {
             return msgTxt('Maglagay ng wastong pangalan gamit lamang ang mga letra, espasyo, gitling, kudlit, o tuldok.', 'Enter a valid name using letters, spaces, hyphens, apostrophes, or periods only.');
         }
 

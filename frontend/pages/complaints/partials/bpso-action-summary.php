@@ -92,9 +92,11 @@ $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
                 <span style="display:block;font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;">Action Done by BPSO</span>
-                <strong style="font-size:1rem;color:#0f172a;"><?= htmlspecialchars($bpsoActionLabel, ENT_QUOTES, 'UTF-8') ?></strong>
+                <strong style="font-size:1rem;color:#0f172a;"><?= htmlspecialchars($bpsoStatusVal === 'Pending BPSO Review' ? 'Awaiting BPSO Screening & Blotter Entry' : $bpsoActionLabel, ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
-            <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
+            <?php if ($bpsoStatusVal !== 'Pending BPSO Review'): ?>
+                <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
+            <?php endif; ?>
         </div>
 
         <div class="bpso-action-summary-grid">
