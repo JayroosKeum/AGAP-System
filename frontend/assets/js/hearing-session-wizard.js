@@ -586,18 +586,47 @@
                         headers: { 'X-CSRF-Token': csrfToken() },
                         body: fd,
                     });
-                    const json = await res.json();
-                    if (json.success && json.text) {
-                        appendToMinutes(json.text.trim());
+                    const rawBody = await res.text();
+                    let json = null;
+                    try {
+                        json = rawBody ? JSON.parse(rawBody) : null;
+                    } catch (_) {
+                        json = null;
+                    }
+                    const transcriptText = String(json?.text || '').trim();
+                    let hasNonLatin = false;
+                    try {
+                        hasNonLatin = new RegExp('(?!\\p{Script=Latin})\\p{L}', 'u').test(transcriptText);
+                    } catch (_) {
+                        hasNonLatin = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F]/.test(transcriptText);
+                    }
+                    const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(transcriptText);
+
+                    if (res.ok && json?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
+                        appendToMinutes(transcriptText);
                         if (statusEl) statusEl.style.display = 'none';
-                    } else if (statusEl) {
-                        statusEl.className = 'hsw-alert hsw-alert-err';
-                        statusEl.textContent = json.message || 'Unable to transcribe audio.';
+                    } else {
+                        const isRejectionWarning = (!json?.success
+                            && (json?.code === 'UNSUPPORTED_LANGUAGE' || json?.code === 'UNINTELLIGIBLE_SPEECH'))
+                            || hasNonLatin
+                            || hasUnintelligibleTag;
+                        const msg = hasNonLatin
+                            ? 'Warning: Only Tagalog or English speech is accepted. The detected output was blocked and not inserted.'
+                            : hasUnintelligibleTag
+                                ? 'Warning: Speech was unclear or illegible. Speak clearly in Tagalog or English and try again; nothing was inserted.'
+                                : (json?.message || 'Unable to transcribe audio.');
+                        if (statusEl) {
+                            statusEl.className = isRejectionWarning ? 'hsw-alert hsw-alert-warn' : 'hsw-alert hsw-alert-err';
+                            statusEl.textContent = msg;
+                            statusEl.style.display = 'block';
+                        }
+                        notify(msg, isRejectionWarning ? 'warning' : 'error');
                     }
                 } catch (_) {
                     if (statusEl) {
                         statusEl.className = 'hsw-alert hsw-alert-err';
                         statusEl.textContent = 'Audio transcription failed.';
+                        statusEl.style.display = 'block';
                     }
                 } finally {
                     if (lbl) lbl.textContent = '🎤 Speech-to-Text';

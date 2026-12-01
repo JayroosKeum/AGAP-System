@@ -33,9 +33,11 @@
     let audioUrl = null;
     let request = null;
 
-    function show(next, message = '') {
+    function show(next, message = '', tone = 'info') {
         state = next;
         status.textContent = message;
+        status.style.color = tone === 'warning' ? '#b45309' : (tone === 'error' ? '#b91c1c' : '');
+        status.style.fontWeight = tone === 'warning' || tone === 'error' ? '600' : '';
         start.hidden = next !== 'idle';
         stop.hidden = next !== 'recording';
         clock.hidden = next !== 'recording';
@@ -292,14 +294,34 @@
                 throw new Error(txt(`Nabigo ang transkripsyon (HTTP ${response.status}). Pakisubukan muli o i-type ang salaysay.`, `Transcription failed (HTTP ${response.status}). Please try again or type the narrative.`));
             }
             if (!response.ok || !result.success || typeof result.text !== 'string' || !result.text.trim()) {
-                throw new Error(result.message || txt(`Hindi ma-transcribe ang rekord na ito (HTTP ${response.status}). Pakisubukan muli.`, `Unable to transcribe this recording (HTTP ${response.status}). Please try again.`));
+                const isWarn = result.code === 'UNSUPPORTED_LANGUAGE' || result.code === 'UNINTELLIGIBLE_SPEECH';
+                const err = new Error(result.message || txt(`Hindi ma-transcribe ang rekord na ito (HTTP ${response.status}). Pakisubukan muli.`, `Unable to transcribe this recording (HTTP ${response.status}). Please try again.`));
+                err.tone = isWarn ? 'warning' : 'error';
+                throw err;
             }
-            transcript.value = result.text.trim();
+            const cleanText = result.text.trim();
+            let hasNonLatin = false;
+            try {
+                hasNonLatin = new RegExp('(?!\\p{Script=Latin})\\p{L}', 'u').test(cleanText);
+            } catch (_) {
+                hasNonLatin = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F]/.test(cleanText);
+            }
+            if (hasNonLatin || /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(cleanText)) {
+                const err = new Error(hasNonLatin
+                    ? txt('Babala: Tagalog o English lang ang tinatanggap sa Speech-to-Text. Hindi isinama ang rekord.', 'Warning: Only Tagalog or English speech is accepted. This recording was rejected.')
+                    : txt('Babala: Hindi malinaw o hindi mabasa ang sinabi sa rekord. Magsalita nang malinaw sa Tagalog o English at subukan muli.', 'Warning: Speech was unclear or illegible. Speak clearly in Tagalog or English and try again.'));
+                err.tone = 'warning';
+                throw err;
+            }
+            transcript.value = cleanText;
             show('transcript', txt('Handa na ang transcript para suriin.', 'Transcript ready for review.'));
             if (panel.open) transcript.focus();
         } catch (error) {
             if (request !== controller) return;
-            show('review', error.message || txt('Hindi ma-transcribe ang rekord na ito. Pakisubukan muli.', 'Unable to transcribe this recording. Please try again.'));
+            const msg = error.message || txt('Hindi ma-transcribe ang rekord na ito. Pakisubukan muli.', 'Unable to transcribe this recording. Please try again.');
+            const tone = error.tone === 'warning' ? 'warning' : 'error';
+            show('review', msg, tone);
+            if (tone === 'warning') window.agapNotify?.(msg, 'warning', 'Speech-to-Text');
             if (panel.open) send.focus();
         } finally {
             if (request === controller) request = null;

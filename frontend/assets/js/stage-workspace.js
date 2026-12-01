@@ -8786,11 +8786,39 @@ async function sendStageAudioToGemini(audioBlob) {
 
 
 
-        const result = await response.json();
+        const rawBody = await response.text();
 
-        if (result.success && result.text) {
+        let result = null;
 
-            appendGeminiTextToMinutes(result.text, 'Voice Transcription');
+        try {
+
+            result = rawBody ? JSON.parse(rawBody) : null;
+
+        } catch (_) {
+
+            result = null;
+
+        }
+
+        const transcriptText = String(result?.text || '').trim();
+
+        let hasNonLatin = false;
+
+        try {
+
+            hasNonLatin = new RegExp('(?!\\p{Script=Latin})\\p{L}', 'u').test(transcriptText);
+
+        } catch (_) {
+
+            hasNonLatin = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F]/.test(transcriptText);
+
+        }
+
+        const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(transcriptText);
+
+        if (response.ok && result?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
+
+            appendGeminiTextToMinutes(transcriptText, 'Voice Transcription');
 
             if (statusBanner) {
 
@@ -8804,13 +8832,27 @@ async function sendStageAudioToGemini(audioBlob) {
 
         } else {
 
+            const isWarn = result?.code === 'UNSUPPORTED_LANGUAGE' || result?.code === 'UNINTELLIGIBLE_SPEECH' || hasNonLatin || hasUnintelligibleTag;
+
+            const msg = hasNonLatin
+
+                ? 'Warning: Only Tagalog or English speech is accepted. The detected output was blocked and not inserted.'
+
+                : hasUnintelligibleTag
+
+                    ? 'Warning: Speech was unclear or illegible. Speak clearly in Tagalog or English and try again; nothing was inserted.'
+
+                    : (result?.message || 'Failed to process audio.');
+
             if (statusBanner) {
 
                 statusBanner.style.display = 'block';
 
-                statusBanner.innerHTML = `<span style="color:#b91c1c;">Transcription error: ${escapeHtml(result.message || 'Failed to process audio.')}</span>`;
+                statusBanner.innerHTML = `<span style="color:${isWarn ? '#b45309' : '#b91c1c'}; font-weight:600;">${escapeHtml(msg)}</span>`;
 
             }
+
+            window.agapNotify?.(msg, isWarn ? 'warning' : 'error', 'Speech-to-Text');
 
         }
 

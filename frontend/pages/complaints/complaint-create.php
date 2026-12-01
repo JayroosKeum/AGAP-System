@@ -8602,23 +8602,45 @@ document.addEventListener('DOMContentLoaded', () => {
                         method: 'POST',
                         body: fd
                     });
-                    const res = await resp.json();
-                    const text = (res.text || res.transcript || '').trim();
-                    if (res.success && text) {
+                    const rawBody = await resp.text();
+                    let res = null;
+                    try {
+                        res = rawBody ? JSON.parse(rawBody) : null;
+                    } catch (_) {
+                        res = null;
+                    }
+                    const text = String(res?.text || res?.transcript || '').trim();
+                    let hasNonLatin = false;
+                    try {
+                        hasNonLatin = new RegExp('(?!\\p{Script=Latin})\\p{L}', 'u').test(text);
+                    } catch (_) {
+                        hasNonLatin = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F]/.test(text);
+                    }
+                    const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(text);
+
+                    if (resp.ok && res?.success && text && !hasNonLatin && !hasUnintelligibleTag) {
                         if (voiceNarrativeInput) {
                             const existing = voiceNarrativeInput.value.trim();
                             voiceNarrativeInput.value = existing ? `${existing}\n${text}` : text;
                             voiceNarrativeInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
+                        setVoiceUi(false, '');
                         window.agapNotify?.('Voice transcript inserted as an editable draft. Review before saving.', 'success', 'Voice Dictation');
                     } else {
-                        window.agapNotify?.(res.message || 'Unable to transcribe audio recording.', 'error', 'Voice Dictation');
+                        const isWarn = res?.code === 'UNSUPPORTED_LANGUAGE' || res?.code === 'UNINTELLIGIBLE_SPEECH' || hasNonLatin || hasUnintelligibleTag;
+                        const msg = hasNonLatin
+                            ? 'Warning: Only Tagalog or English speech is accepted. The detected output was blocked and not inserted.'
+                            : hasUnintelligibleTag
+                                ? 'Warning: Speech was unclear or illegible. Speak clearly in Tagalog or English and try again; nothing was inserted.'
+                                : (res?.message || 'Unable to transcribe audio recording.');
+                        setVoiceUi(false, msg);
+                        window.agapNotify?.(msg, isWarn ? 'warning' : 'error', 'Voice Dictation');
                     }
                 } catch (_) {
+                    setVoiceUi(false, '');
                     window.agapNotify?.('Connection error while transcribing voice recording.', 'error', 'Voice Dictation');
                 } finally {
                     if (voiceBtn) voiceBtn.disabled = false;
-                    setVoiceUi(false, '');
                 }
             };
             voiceRecorder.start();

@@ -1842,14 +1842,25 @@ let paanyayaMediaRecorder = null;
 let paanyayaAudioChunks = [];
 let paanyayaPendingDraft = null;
 
-function setPaanyayaAiStatus(html, isError = false) {
+function setPaanyayaAiStatus(html, tone = false) {
     const el = document.getElementById('paanyayaAiStatusBanner');
     if (!el) return;
     if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    const resolvedTone = tone === true ? 'error' : (tone === false ? 'info' : String(tone));
     el.style.display = 'block';
-    el.style.background = isError ? '#fef2f2' : '#eff6ff';
-    el.style.borderColor = isError ? '#fecaca' : '#bfdbfe';
-    el.style.color = isError ? '#991b1b' : '#1e40af';
+    if (resolvedTone === 'warning') {
+        el.style.background = '#fffbeb';
+        el.style.borderColor = '#fde68a';
+        el.style.color = '#92400e';
+    } else if (resolvedTone === 'error') {
+        el.style.background = '#fef2f2';
+        el.style.borderColor = '#fecaca';
+        el.style.color = '#991b1b';
+    } else {
+        el.style.background = '#eff6ff';
+        el.style.borderColor = '#bfdbfe';
+        el.style.color = '#1e40af';
+    }
     el.innerHTML = html;
 }
 
@@ -1879,16 +1890,38 @@ async function togglePaanyayaVoiceRecording() {
                 fd.append('audio', blob, 'paanyaya_session.webm');
                 fd.append('external_ai_consent', '1');
                 const res = await fetch('../../../backend/api/ai/transcribe-audio.php', { method: 'POST', body: fd });
-                const json = await res.json();
-                if (json.success && json.text) {
+                const rawBody = await res.text();
+                let json = null;
+                try {
+                    json = rawBody ? JSON.parse(rawBody) : null;
+                } catch (_) {
+                    json = null;
+                }
+                const transcriptText = String(json?.text || '').trim();
+                let hasNonLatin = false;
+                try {
+                    hasNonLatin = new RegExp('(?!\\p{Script=Latin})\\p{L}', 'u').test(transcriptText);
+                } catch (_) {
+                    hasNonLatin = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F]/.test(transcriptText);
+                }
+                const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(transcriptText);
+
+                if (res.ok && json?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
                     const ta = document.getElementById('minutesDiscussionSummary');
                     if (ta) {
-                        ta.value = ta.value.trim() ? (ta.value.trim() + '\n\n[Audio Transcript]:\n' + json.text.trim()) : json.text.trim();
+                        ta.value = ta.value.trim() ? (ta.value.trim() + '\n\n[Audio Transcript]:\n' + transcriptText) : transcriptText;
                         ta.dispatchEvent(new Event('input', { bubbles: true }));
                     }
                     setPaanyayaAiStatus('<strong>Audio transcribed and added to Discussion Summary.</strong>');
                 } else {
-                    setPaanyayaAiStatus(json.message || 'Unable to transcribe audio.', true);
+                    const isWarn = json?.code === 'UNSUPPORTED_LANGUAGE' || json?.code === 'UNINTELLIGIBLE_SPEECH' || hasNonLatin || hasUnintelligibleTag;
+                    const msg = hasNonLatin
+                        ? 'Warning: Only Tagalog or English speech is accepted. The detected output was blocked and not inserted.'
+                        : hasUnintelligibleTag
+                            ? 'Warning: Speech was unclear or illegible. Speak clearly in Tagalog or English and try again; nothing was inserted.'
+                            : (json?.message || 'Unable to transcribe audio.');
+                    setPaanyayaAiStatus(escapeHtml(msg), isWarn ? 'warning' : 'error');
+                    window.agapNotify?.(msg, isWarn ? 'warning' : 'error', 'Speech-to-Text');
                 }
             } catch (err) {
                 setPaanyayaAiStatus('Audio transcription failed.', true);
