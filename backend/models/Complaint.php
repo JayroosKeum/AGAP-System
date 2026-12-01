@@ -1608,8 +1608,10 @@ class Complaint
         if ($city === '' || stripos($city, 'Marikina') === false) return ['success' => false, 'message' => 'Incident city must be Marikina City.'];
         if ($barangay === '') return ['success' => false, 'message' => 'Incident barangay is required.'];
         if ($street === '') return ['success' => false, 'message' => 'Street or specific incident location is required.'];
+        if (mb_strlen($street) < 3) return ['success' => false, 'message' => 'Street or specific incident location must be at least 3 characters.'];
         if (!ValidationService::address($street)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the street address.'];
         if ($narrative === '') return ['success' => false, 'message' => 'Incident narrative is required.'];
+        if (mb_strlen($narrative) < 10) return ['success' => false, 'message' => 'Please provide an incident narrative of at least 10 characters.'];
         if (mb_strlen($narrative) > 15000) return ['success' => false, 'message' => 'Narrative is too long. Use 15,000 characters or fewer.'];
         if (!ValidationService::text($narrative, true)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the incident narrative.'];
         foreach (['incident_city' => 100, 'incident_barangay' => 100, 'incident_street' => 255, 'incident_purok' => 100, 'incident_landmark' => 255, 'additional_details' => 5000] as $field => $maxLength) {
@@ -2274,7 +2276,7 @@ class Complaint
             if (!$compRow && ($compFirst === '' || $compLast === '')) {
                 return ['success' => false, 'message' => 'The selected complainant profile was not found in the directory.'];
             }
-        } elseif ($compFirst === '' && empty($data['complainant_name'])) {
+        } elseif (($compFirst === '' || $compLast === '') && empty($data['complainant_name'])) {
             return ['success' => false, 'message' => 'Please provide the complainant\'s first name and last name.'];
         }
 

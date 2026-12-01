@@ -1033,7 +1033,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const initialQuery = params.get('q') || '';
         let initialStatus = params.get('status') ?? params.get('tab') ?? '';
         const shouldFocusPaanyaya = initialStatus === 'Paanyaya' || initialStatus === 'Pre-Docketed (Paanyaya)';
-        if (shouldFocusPaanyaya) {
+        const isLisoScreeningParam = ['Under Review', 'Needs Information', 'Submitted', 'Filed'].includes(initialStatus);
+        if (shouldFocusPaanyaya || isLisoScreeningParam) {
             initialStatus = '';
         }
         if (searchInput) {

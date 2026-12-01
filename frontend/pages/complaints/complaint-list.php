@@ -88,7 +88,7 @@ include '../../layouts/header.php';
                         <div class="agap-list-title-row">
                             <h1>Complaints</h1>
                         </div>
-                        <p class="agap-list-subtitle">Manage formal complaints, LISO screening, and docketed proceedings. Stage 0 Paanyaya records are separated below.</p>
+                        <p class="agap-list-subtitle">Manage formal complaints and docketed proceedings. Stage 0 Paanyaya records are separated below.</p>
                     </div>
                     <div class="agap-list-header-actions">
                         <?php if ($canAccessStandalonePaanyaya): ?>
@@ -114,9 +114,6 @@ include '../../layouts/header.php';
                             </button>
                             <button type="button" class="nav-tab-btn" data-tab-status="BPSO Validation">
                                 BPSO Desk <span class="tab-count-pill" id="tabCountBpso">0</span>
-                            </button>
-                            <button type="button" class="nav-tab-btn" data-tab-status="Under Review">
-                                LISO Screening <span class="tab-count-pill" id="tabCountReview">0</span>
                             </button>
                             <button type="button" class="nav-tab-btn" data-tab-status="Ongoing Docket" title="All active docketed formal cases (Docketed, Mediation, Conciliation, Arbitration, CFA)">
                                 Ongoing Docket <span class="tab-count-pill" id="tabCountOngoingDocket">0</span>
@@ -200,7 +197,7 @@ include '../../layouts/header.php';
                                 <label for="searchIntake">Intake Status</label>
                                 <select id="searchIntake" name="intake_status">
                                     <option value="">All Intake States</option>
-                                    <option value="Under Review">Under Review</option>
+                                    <option value="Docketed">Docketed</option>
                                 </select>
                             </div>
                             <div class="agap-drawer-field">
@@ -217,6 +214,7 @@ include '../../layouts/header.php';
                                 <select id="searchQueue" name="assigned_queue">
                                     <option value="">All Queues</option>
                                     <?php foreach (ComplaintRoutingService::APPROVED_QUEUES as $qCode => $qLabel): ?>
+                                        <?php if (in_array($qCode, ['LISO_SCREENING', 'REVIEW_EXCEPTION_QUEUE'], true)) continue; ?>
                                         <option value="<?php echo htmlspecialchars($qCode, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($qLabel . ' (' . $qCode . ')', ENT_QUOTES, 'UTF-8'); ?></option>
                                     <?php endforeach; ?>
                                 </select>

@@ -331,7 +331,8 @@ include __DIR__ . '/../../layouts/header.php';
                 </script>
             <?php endif; ?>
 
-            <form id="editComplaintForm" action="../../../backend/api/complaints/update.php" method="POST" enctype="multipart/form-data" class="complaint-intake-form">
+            <form id="editComplaintForm" action="../../../backend/api/complaints/update.php" method="POST" enctype="multipart/form-data" class="complaint-intake-form" novalidate>
+                <div id="editRequirementsSummary" class="alert alert-warning" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.84rem;" role="status" aria-live="polite" hidden></div>
                 <input type="hidden" name="complaint_id" value="<?php echo $complaintId; ?>">
                 <input type="hidden" name="bypass_office_hours" value="1">
 
@@ -846,12 +847,7 @@ include __DIR__ . '/../../layouts/header.php';
 
                             <div class="form-group">
                                 <label for="narrative">Complaint Narrative <span class="required-mark" id="narrativeRequiredStar">*</span></label>
-                                <?php
-                                $narrativeGuideId = 'agapNarrativeGuide';
-                                $narrativeTargetSelector = '#narrative';
-                                include __DIR__ . '/../../layouts/narrative-accoc-guide.php';
-                                ?>
-                                <textarea id="narrative" name="narrative" rows="5" maxlength="15000" required placeholder="Describe in detail what occurred, when, and the circumstances surrounding the incident..."><?php echo htmlspecialchars($effNarrative); ?></textarea>
+                                <textarea id="narrative" name="narrative" rows="5" minlength="10" maxlength="15000" required placeholder="State the incident narrative in chronological order..."><?php echo htmlspecialchars($effNarrative); ?></textarea>
                                 <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                                 <div class="ai-narrative-actions">
                                     <div class="ai-narrative-tools">
@@ -1721,7 +1717,90 @@ document.addEventListener('DOMContentLoaded', () => {
     // Form submission validation (Frictionless: direct party details allowed)
     const editForm = document.getElementById('editComplaintForm');
     if (editForm) {
+        const evaluateEditCompleteness = () => {
+            const missing = [];
+            let firstEl = null;
+            const addMissing = (label, el = null) => {
+                missing.push(label);
+                if (!firstEl) firstEl = el;
+            };
+            const titleEl = document.getElementById('complaintTitle');
+            if (titleEl && !titleEl.value.trim()) addMissing('Complaint Title / Specific Nature', titleEl);
+            const dtEl = document.getElementById('incidentDateTime');
+            const dtVal = dtEl?.value?.trim() || '';
+            const isUnknownTime = Boolean(document.getElementById('isTimeUnknown')?.checked);
+            if (!dtVal) {
+                addMissing('Incident Date & Time', dtEl);
+            } else {
+                const chosen = new Date(isUnknownTime && !dtVal.includes('T') ? dtVal + 'T00:00' : dtVal);
+                if (Number.isNaN(chosen.getTime()) || chosen > new Date()) {
+                    addMissing('Valid Incident Date & Time (not in future)', dtEl);
+                }
+            }
+            const streetEl = document.getElementById('incidentStreet');
+            if ((streetEl?.value?.trim() || '').length < 3) addMissing('Incident Location / Street (min. 3 characters)', streetEl);
+            const narrEl = document.getElementById('narrative');
+            if ((narrEl?.value?.trim() || '').length < 10) addMissing('Incident Narrative (min. 10 characters)', narrEl);
+
+            const compFirst = document.getElementById('complainantFirstName')?.value?.trim() || '';
+            const compLast = document.getElementById('complainantLastName')?.value?.trim() || '';
+            const compId = document.getElementById('complainantResidentId')?.value?.trim() || '';
+            if (!compId && (!compFirst || !compLast)) addMissing('Complainant Name');
+
+            const respFirst = document.getElementById('respondentFirstName')?.value?.trim() || '';
+            const respLast = document.getElementById('respondentLastName')?.value?.trim() || '';
+            const respId = document.getElementById('respondentResidentId')?.value?.trim() || '';
+            if (!respId && (!respFirst || !respLast)) addMissing('Respondent Name');
+
+            return { valid: missing.length === 0, missing, firstEl };
+        };
+
+        const syncEditSubmitState = () => {
+            const submitBtn = document.getElementById('btnSubmitComplaint');
+            const summary = document.getElementById('editRequirementsSummary');
+            const submitting = editForm.dataset.submitting === '1';
+            const check = evaluateEditCompleteness();
+            if (submitBtn) {
+                submitBtn.disabled = submitting || !check.valid;
+                submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
+            }
+            if (summary) {
+                if (!check.valid && !submitting) {
+                    const preview = check.missing.slice(0, 4).join(', ') + (check.missing.length > 4 ? ` (+${check.missing.length - 4} more)` : '');
+                    summary.textContent = `Complete required details before saving: ${preview}`;
+                    summary.hidden = false;
+                } else {
+                    summary.hidden = true;
+                }
+            }
+        };
+
+        editForm.addEventListener('input', syncEditSubmitState);
+        editForm.addEventListener('change', syncEditSubmitState);
+        window.setTimeout(syncEditSubmitState, 120);
+        window.addEventListener('pageshow', (psEv) => {
+            if (psEv.persisted) {
+                delete editForm.dataset.submitting;
+                const submitBtn = document.getElementById('btnSubmitComplaint');
+                if (submitBtn) submitBtn.textContent = 'Save Changes';
+                syncEditSubmitState();
+            }
+        });
+
         editForm.addEventListener('submit', (e) => {
+            if (editForm.dataset.submitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            const editCheck = evaluateEditCompleteness();
+            if (!editCheck.valid) {
+                e.preventDefault();
+                syncEditSubmitState();
+                editCheck.firstEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+                editCheck.firstEl?.focus?.();
+                window.agapNotify?.(`Please complete required details: ${editCheck.missing[0]}.`, 'error');
+                return;
+            }
             // Check Safe Spaces Act (RA 11313) mandatory 1st Offense toggle & VAWC/PNP routing
             if (window.isSafeSpacesCategorySelected && window.isSafeSpacesCategorySelected()) {
                 const isRepeatVawc = document.getElementById('chkRepeatOffenseVawc')?.checked;
@@ -1868,9 +1947,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            editForm.dataset.submitting = '1';
             const submitBtn = document.getElementById('btnSubmitComplaint');
             if (submitBtn) {
                 submitBtn.disabled = true;
+                submitBtn.setAttribute('aria-busy', 'true');
                 submitBtn.textContent = 'Saving Changes...';
             }
         });

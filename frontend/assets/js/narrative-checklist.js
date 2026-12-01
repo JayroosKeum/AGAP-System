@@ -2,22 +2,14 @@
     'use strict';
 
     const ALL_KEYS = [
-        'who', 'what', 'where', 'when', 'why', 'how',
-        'accuracy', 'clarity', 'conciseness', 'objectivity', 'completeness',
+        'accuracy', 'clarity', 'conciseness', 'objectivity',
     ];
 
     const LABEL_MAP = {
-        who: 'Who (Sino)',
-        what: 'What (Ano)',
-        where: 'Where (Saan)',
-        when: 'When (Kailan)',
-        why: 'Why (Bakit)',
-        how: 'How (Paano)',
         accuracy: 'Accuracy (Tama)',
         clarity: 'Clarity (Malinaw)',
-        conciseness: 'Conciseness (Hindi Paligoy-ligoy)',
+        conciseness: 'Conciseness (Direkta)',
         objectivity: 'Objectivity (Walang Panghuhusga)',
-        completeness: 'Completeness (Kumpleto/Detalyado)',
     };
 
     const SHORT_VALID_TL = new Set(['ng', 'na', 'sa', 'si', 'ni', 'ko', 'mo', 'po', 'ba', 'ay', 'at', 'ka', 'pa', 'o', 'nang', 'daw', 'raw', 'din', 'rin']);
@@ -82,48 +74,8 @@
 
         const objectivity = accuracy && !hasProfanityOrInsult;
 
-        const who = Boolean(extra.who) || (
-            accuracy && (
-                /\b(?:si|ni|kay|siya|sya|niya|nya|ako|ko|akin|saakin|kanya|kaniya|sila|nila|kami|namin|tayo|kapitbahay|kumpare|kumare|inirereklamo|nagsusumbong|mr\.?|ms\.?|mrs\.?|he|she|they|him|her|neighbor|tenant|landlord|driver|vendor|owner)\b/i.test(val)
-                || /\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b/.test(val)
-            )
-        );
-
-        const what = Boolean(extra.what) || (accuracy && validWords.length >= 4 && val.length >= 20);
-
-        const where = Boolean(extra.where) || (
-            accuracy && (
-                /\b(?:purok|barangay|brgy\.?|tumana|marikina|kalye|street|st\.?|avenue|ave\.?|road|rd\.?|daan|kalsada|eskinita|kanto|tapat|harap|harapan|likod|loob|labas|bahay|tindahan|palengke|school|paaralan|opisina|trabaho|compound|gate|garahe|bakuran|bodega|covered\s+court|barangay\s+hall|house|home|store|market|office|building|unit|room|outside|inside|near|beside|dito|doon)\b/i.test(val)
-                || /\bsa\s+(?!akin\b|iyo\b|kanya\b|kaniya\b|amin\b|atin\b|kanila\b|inyo\b|totoo\b|tingin\b|halip\b|katunayan\b|mismo\b|pagkakaalam\b)[a-zA-Z0-9]{3,}/i.test(val)
-            )
-        );
-
-        const when = Boolean(extra.when) || (
-            accuracy && (
-                /\b(?:kahapon|kagabi|kanina|kaninang|ngayon|ngayong|noong|nung|nakaraang|bandang|alas[-\s]?\d+|umaga|hapon|gabi|tanghali|madaling\s+araw|buwan|linggo|araw|taon|minuto|oras|petsa|yesterday|today|tonight|morning|afternoon|evening|night|ago|last\s+\w+|enero|pebrero|marso|abril|mayo|hunyo|hulyo|agosto|setyembre|oktubre|nobyembre|disyembre|january|february|march|april|may|june|july|august|september|october|november|december|lunes|martes|miyerkules|huwebes|biyernes|sabado|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(val)
-                || /\b\d{1,2}:\d{2}\b|\b\d{1,2}\s?(?:am|pm)\b|\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b/i.test(val)
-            )
-        );
-
-        const why = Boolean(extra.why) || (
-            accuracy && (
-                /\b(?:dahil|kasi|sapagkat|palibhasa|nag-ugat|nagsimula|nagumpisa|nag-umpisa|pinagmulan|dahilan|rason|kaya|because|since|triggered|reason|due\s+to|started\s+when)\b/i.test(val)
-                || /dahilan\s*(?:\/|\:)/i.test(val)
-            )
-        );
-
-        const how = Boolean(extra.how) || (
-            accuracy && (
-                /\b(?:paano|papaano|bigla|biglang|tapos|tas|pagkatapos|sabay|hanggang|kaya\s+naman|gamit|sa\s+pamamagitan|sinampal|sinuntok|tinulak|pinalo|hinagis|binato|sinigawan|pinagsalitaan|tinakot|binantaan|kinuha|inagaw|tinaguan|inataguan|pinuntahan|sumugod|pumasok|nagmura|pinagbabato|binayaran|hindi\s+binayaran|pinabayaan|sinira|by|using|suddenly|grabbed|hit|slapped|pushed|shouted|threatened|refused|blocked|broke|took|stole|how)\b/i.test(val)
-            )
-        );
-
-        const whCount = [who, what, where, when, why, how].filter(Boolean).length;
-        const completeness = accuracy && whCount === 6 && val.length >= 60 && validWords.length >= 12;
-
         const covered = {
-            who, what, where, when, why, how,
-            accuracy, clarity, conciseness, objectivity, completeness,
+            accuracy, clarity, conciseness, objectivity,
         };
 
         const warnings = {
@@ -131,7 +83,6 @@
             clarity: val.length > 0 && (isAllCaps || (words.length > 22 && !/[.,;!?\n]/.test(val))),
             conciseness: words.length > 350 || val.length > 2500 || (validWords.length >= 15 && uniqueValidRatio < 0.34),
             objectivity: hasProfanityOrInsult,
-            completeness: false,
         };
 
         const metCount = ALL_KEYS.reduce((acc, k) => acc + (covered[k] ? 1 : 0), 0);
@@ -140,15 +91,9 @@
             ? window.getAppLanguage() === 'tl'
             : (typeof document !== 'undefined' && document.documentElement.getAttribute('data-agap-lang') === 'tl');
 
-        const LABELS_EN = {
-            who: 'Who', what: 'What', where: 'Where', when: 'When', why: 'Why', how: 'How',
-            accuracy: 'Accuracy', clarity: 'Clarity', conciseness: 'Conciseness',
-            objectivity: 'Objectivity', completeness: 'Completeness',
-        };
-
         let feedback = isTl
-            ? 'Maglagay ng malinaw na salaysay gamit ang 5 W\'s + How at ACCOC standards.'
-            : 'Provide a clear narrative following the 5 W\'s + How and ACCOC standards.';
+            ? 'Maglagay ng malinaw at totoong salaysay ng pangyayari.'
+            : 'Provide a clear, factual incident statement.';
         let feedbackState = 'neutral';
 
         if (warnings.objectivity) {
@@ -171,23 +116,15 @@
                 ? 'Paalala sa Conciseness: Panatilihing direkta sa punto at huwag paulit-ulit ang salaysay.'
                 : 'Conciseness reminder: Keep the narrative direct and avoid unnecessary repetition.';
             feedbackState = 'warning';
+        } else if (val.length > 0 && metCount === ALL_KEYS.length) {
+            feedback = isTl
+                ? 'Malinaw at direkta ang salaysay.'
+                : 'Clear and factual incident statement.';
+            feedbackState = 'complete';
         } else if (val.length > 0) {
-            const missingWh = ['who', 'what', 'where', 'when', 'why', 'how'].filter((k) => !covered[k]);
-            if (missingWh.length === 0 && metCount === ALL_KEYS.length) {
-                feedback = isTl
-                    ? 'Kumpleto at malinaw: Pasado ang salaysay sa lahat ng 5 W\'s + How at ACCOC standards.'
-                    : 'Complete & clear: Narrative satisfies all 5 W\'s + How and ACCOC standards.';
-                feedbackState = 'complete';
-            } else if (missingWh.length > 0) {
-                const missingLabels = missingWh.map((k) => (isTl ? LABEL_MAP[k] : LABELS_EN[k])).join(', ');
-                feedback = isTl
-                    ? `Kulayan ng berde ang natitira — idagdag sa kuwento ang: ${missingLabels}.`
-                    : `Turn the remaining items green — add details for: ${missingLabels}.`;
-            } else {
-                feedback = isTl
-                    ? 'Magdagdag pa ng kaunting detalye upang makumpleto ang 11 / 11 checklist.'
-                    : 'Add a bit more detail to complete the 11 / 11 checklist.';
-            }
+            feedback = isTl
+                ? 'Magdagdag pa ng kaunting detalye ng pangyayari.'
+                : 'Add a bit more detail to the incident statement.';
         }
 
         return {

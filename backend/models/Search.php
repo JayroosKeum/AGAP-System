@@ -20,6 +20,20 @@ class Search
         $where = ['co.deleted_at IS NULL'];
         $params = [];
 
+        // Never expose complaints currently being screened by LISO in the complaints list
+        $where[] = "NOT (
+            c.case_id IS NULL
+            AND (
+                co.status IN ('Under Review', 'Needs Information', 'Submitted', 'Filed')
+                OR co.assigned_queue IN ('LISO_SCREENING', 'REVIEW_EXCEPTION_QUEUE')
+                OR (
+                    COALESCE(co.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
+                    AND COALESCE(co.screening_decision, 'Pending') IN ('Pending', 'Needs Information')
+                )
+            )
+            AND COALESCE(co.bpso_status, 'Endorsed to LISO') NOT IN ('Pending BPSO Review', 'Needs Clarification')
+        )";
+
         if (isset($_SESSION['user_id'], $_SESSION['role_id'])) {
             [$visSql, $visParams] = agapBuildComplaintVisibilitySql('co', $this->conn);
             $where[] = $visSql;
@@ -67,13 +81,13 @@ class Search
             } elseif ($filterStatus === 'BPSO Validation') {
                 $where[] = "(c.case_id IS NULL AND co.bpso_status IN ('Pending BPSO Review', 'Needs Clarification'))";
             } elseif ($filterStatus === 'Under Review') {
-                $where[] = "(c.case_id IS NULL AND (co.status IN ('Filed', 'Under Review', 'Needs Information') OR (co.status = 'Accepted' AND COALESCE(co.screening_decision, '') <> 'Eligible')) AND co.status NOT IN ('Dismissed', 'Rejected', 'Settled'))";
+                $where[] = "0 = 1";
             } elseif ($filterStatus === 'Docketed') {
                 $where[] = "(c.case_id IS NOT NULL OR c.case_status = 'Docketed' OR co.status = 'Docketed')";
             } elseif ($filterStatus === 'Ongoing Docket') {
                 $where[] = "(c.case_id IS NOT NULL AND COALESCE(c.case_status, '') IN ('Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'CFA Issued') AND COALESCE(co.status, '') NOT IN ('Resolution / Closed', 'Closed', 'Pending Close', 'Settled', 'Dismissed', 'Rejected', 'Archived', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Resolved at Paanyaya / Closed'))";
             } elseif ($filterStatus === 'Mediation') {
-                $where[] = "(EXISTS (SELECT 1 FROM hearings h_m WHERE h_m.case_id = c.case_id AND h_m.hearing_type = 'Mediation') OR c.case_status IN ('Mediation', 'Docketed') OR co.status IN ('Mediation', 'Docketed', 'Accepted', 'Filed'))";
+                $where[] = "(EXISTS (SELECT 1 FROM hearings h_m WHERE h_m.case_id = c.case_id AND h_m.hearing_type = 'Mediation') OR c.case_status IN ('Mediation', 'Docketed') OR co.status IN ('Mediation', 'Docketed'))";
             } elseif ($filterStatus === 'Conciliation') {
                 $where[] = "(EXISTS (SELECT 1 FROM hearings h_c WHERE h_c.case_id = c.case_id AND h_c.hearing_type = 'Conciliation') OR c.case_status = 'Conciliation' OR co.status = 'Conciliation')";
             } elseif ($filterStatus === 'Arbitration') {
@@ -98,7 +112,7 @@ class Search
             $where[] = "co.status NOT IN ('Resolution / Closed', 'Closed', 'Pending Close') AND COALESCE(c.case_status, '') NOT IN ('Closed', 'Pending Close')";
         }
         if ($intakeFilter === 'Under Review') {
-            $where[] = "(c.case_id IS NULL AND co.status IN ('Filed', 'Under Review', 'Needs Information', 'Accepted') AND NOT EXISTS (SELECT 1 FROM hearings h_rev WHERE h_rev.case_id = c.case_id))";
+            $where[] = "0 = 1";
         } elseif ($intakeFilter === 'Docketed') {
             $where[] = "(c.case_id IS NOT NULL OR c.case_status = 'Docketed' OR co.status = 'Docketed' OR EXISTS (SELECT 1 FROM hearings h_doc WHERE h_doc.case_id = c.case_id))";
         }

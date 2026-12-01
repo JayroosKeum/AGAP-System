@@ -231,8 +231,11 @@ try {
         'Clerk dashboard renders all updated header, alert banner, report shortcuts, 4 KPIs, filters, schedule, calendar, and delivery updates UI elements'
     );
     assertClerkSeg(
-        !str_contains($dash['body'], 'Resident Verification') && !str_contains($dash['body'], 'user-list.php'),
-        'Lupon Clerk sidebar hides Resident Verification link'
+        !str_contains($dash['body'], 'Resident Verification')
+        && !str_contains($dash['body'], 'user-list.php')
+        && str_contains($dash['body'], 'Complaints &amp; Paanyaya')
+        && !str_contains($dash['body'], '<span class="nav-link-label">Paanyaya</span>'),
+        'Lupon Clerk sidebar hides Resident Verification link and keeps combined Complaints & Paanyaya navigation'
     );
 
     $statsRes = clerkSegHttp($base, $clerkSess, '/backend/api/dashboard/statistics.php');
@@ -260,14 +263,15 @@ try {
     $rvApiBpso = clerkSegHttp($base, $bpsoSess, '/backend/api/users/resident-verification.php');
     assertClerkSeg($rvApiAdmin['status'] === 200 && $rvApiBpso['status'] === 200, 'Admin and BPSO retain resident-verification API access (HTTP 200)');
 
-    // 3. Segregate Paanyaya from Formal Complaints + LISO-Approved Standalone Filter
-    $compList = clerkSegHttp($base, $clerkSess, '/frontend/pages/complaints/complaint-list.php');
+    // 3. Segregate Paanyaya from Formal Complaints + LISO-Approved Standalone Filter + Exclude LISO Screening
+    $compList = clerkSegHttp($base, $clerkSess, '/frontend/pages/complaints/complaint-list.php?status=Under+Review');
     assertClerkSeg(
         $compList['status'] === 200
         && !str_contains($compList['body'], 'id="tabCountPaanyaya"')
+        && !str_contains($compList['body'], 'id="tabCountReview"')
         && str_contains($compList['body'], 'id="paanyayaSegregatedSection"')
         && str_contains($compList['body'], 'LISO-Approved Only'),
-        'complaint-list.php removes informal Paanyaya tab from formal table and provides segregated LISO-approved Paanyaya section'
+        'complaint-list.php removes informal Paanyaya and LISO Screening tabs from formal table and provides segregated LISO-approved Paanyaya section'
     );
 
     $formalSearchRes = clerkSegHttp($base, $clerkSess, '/backend/api/search/records.php?q=' . urlencode($suffix));
@@ -276,9 +280,17 @@ try {
     assertClerkSeg(
         $formalSearchRes['status'] === 200
         && in_array('Formal Docketed Mediation ' . $suffix, $formalTitles, true)
+        && !in_array('Unapproved Pending Blotter ' . $suffix, $formalTitles, true)
         && !in_array('Informal Stage0 Paanyaya ' . $suffix, $formalTitles, true)
         && !in_array('LISO Approved Needs Setup ' . $suffix, $formalTitles, true),
-        'Formal Complaints records search excludes informal Stage 0 Paanyaya and awaiting-setup records from Formal table'
+        'Formal Complaints records search excludes LISO-screening items, informal Stage 0 Paanyaya, and awaiting-setup records'
+    );
+
+    $lisoSearchRes = clerkSegHttp($base, $clerkSess, '/backend/api/search/records.php?status=Under+Review');
+    $lisoRows = json_decode($lisoSearchRes['body'], true);
+    assertClerkSeg(
+        $lisoSearchRes['status'] === 200 && is_array($lisoRows) && count($lisoRows) === 0,
+        'Complaints search API with status=Under Review returns zero LISO screening records'
     );
 
     $paanListRes = clerkSegHttp($base, $clerkSess, '/backend/api/paanyaya/list.php');
