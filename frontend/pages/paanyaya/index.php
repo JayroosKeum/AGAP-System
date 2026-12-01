@@ -1806,16 +1806,16 @@ tr[data-paanyaya-row="1"].is-expanded td {
         <div class="agap-list-shell">
             <div class="agap-list-card">
                 <div class="paanyaya-back-nav">
-                    <a href="../complaints/complaint-list.php" class="paanyaya-back-link">&larr; Back to Complaints &amp; Paanyaya</a>
+                    <a href="../complaints/complaint-list.php" class="paanyaya-back-link">&larr; Back to Formal Complaints</a>
                 </div>
                 <!-- Header Section -->
                 <div class="agap-list-header">
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
                             <h1>Paanyaya</h1>
-                            <span class="agap-stage-pill">Stage 0 &middot; Informal Dialogue</span>
+                            <span class="agap-stage-pill">Stage 0 &middot; LISO-Approved Only</span>
                         </div>
-                        <p class="agap-list-subtitle">Pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
+                        <p class="agap-list-subtitle">LISO-approved pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
                     </div>
                     <?php if ($canEditPaanyaya): ?>
                         <button type="button" class="agap-list-primary-btn" id="btnOpenScheduleModal">

@@ -56,7 +56,9 @@ class Search
             $where[] = "(co.status != 'Archived' AND (c.case_status IS NULL OR c.case_status != 'Archived'))";
 
             if ($filterStatus === 'Paanyaya' || $filterStatus === 'Pre-Docketed (Paanyaya)' || $filterStatus === 'Pending') {
-                $where[] = "(c.case_id IS NULL AND (co.status IN ('Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', '1st Paanyaya Failed (No-Show)', 'Accepted', 'Resolved at Paanyaya / Closed') OR co.status LIKE '%Paanyaya%' OR EXISTS (SELECT 1 FROM paanyaya_sessions ps_tab WHERE ps_tab.complaint_id = co.complaint_id)) AND co.status NOT IN ('Submitted', 'Filed', 'Under Review', 'Needs Information', 'Rejected', 'Referred', 'Dismissed', 'Archived'))";
+                $where[] = "(c.case_id IS NULL AND co.screening_decision = 'Eligible' AND COALESCE(co.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO' AND (co.status IN ('Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', '1st Paanyaya Failed (No-Show)', 'Accepted', 'Resolved at Paanyaya / Closed') OR co.status LIKE '%Paanyaya%' OR EXISTS (SELECT 1 FROM paanyaya_sessions ps_tab WHERE ps_tab.complaint_id = co.complaint_id)) AND co.status NOT IN ('Submitted', 'Filed', 'Under Review', 'Needs Information', 'Rejected', 'Referred', 'Dismissed', 'Archived'))";
+            } elseif ($filterStatus === '' && empty($filters['include_paanyaya'])) {
+                $where[] = "(c.case_id IS NOT NULL OR NOT (co.status IN ('Pre-Docketed (Paanyaya)', 'Paanyaya In Progress', '1st Paanyaya Failed (No-Show)', 'Pre-Docketed (Paanyaya 2 Authorized)', 'Resolved at Paanyaya / Closed') OR co.status LIKE '%Paanyaya%' OR (co.status = 'Accepted' AND co.screening_decision = 'Eligible' AND COALESCE(co.assigned_queue, '') <> 'FORMAL_MEDIATION')))";
             } elseif ($filterStatus === 'Resolution / Closed') {
                 $where[] = "(EXISTS (SELECT 1 FROM settlements s_closed WHERE s_closed.case_id = c.case_id)
                     OR EXISTS (SELECT 1 FROM arbitration_records ar_closed WHERE ar_closed.case_id = c.case_id)
@@ -65,7 +67,7 @@ class Search
             } elseif ($filterStatus === 'BPSO Validation') {
                 $where[] = "(c.case_id IS NULL AND co.bpso_status IN ('Pending BPSO Review', 'Needs Clarification'))";
             } elseif ($filterStatus === 'Under Review') {
-                $where[] = "(c.case_id IS NULL AND co.status IN ('Filed', 'Under Review', 'Needs Information', 'Accepted') AND co.status NOT IN ('Dismissed', 'Rejected', 'Settled'))";
+                $where[] = "(c.case_id IS NULL AND (co.status IN ('Filed', 'Under Review', 'Needs Information') OR (co.status = 'Accepted' AND COALESCE(co.screening_decision, '') <> 'Eligible')) AND co.status NOT IN ('Dismissed', 'Rejected', 'Settled'))";
             } elseif ($filterStatus === 'Docketed') {
                 $where[] = "(c.case_id IS NOT NULL OR c.case_status = 'Docketed' OR co.status = 'Docketed')";
             } elseif ($filterStatus === 'Ongoing Docket') {

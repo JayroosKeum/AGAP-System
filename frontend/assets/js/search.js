@@ -1031,7 +1031,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function applyUrlParamsToForm() {
         const params = new URLSearchParams(window.location.search);
         const initialQuery = params.get('q') || '';
-        const initialStatus = params.get('status') ?? params.get('tab') ?? '';
+        let initialStatus = params.get('status') ?? params.get('tab') ?? '';
+        const shouldFocusPaanyaya = initialStatus === 'Paanyaya' || initialStatus === 'Pre-Docketed (Paanyaya)';
+        if (shouldFocusPaanyaya) {
+            initialStatus = '';
+        }
         if (searchInput) {
             searchInput.value = initialQuery;
             if (clearInputBtn) clearInputBtn.style.display = initialQuery ? 'block' : 'none';
@@ -1040,10 +1044,168 @@ document.addEventListener('DOMContentLoaded', () => {
             statusSelect.value = initialStatus;
         }
         syncNavTabsWithStatus(initialStatus);
+        if (shouldFocusPaanyaya) {
+            window.setTimeout(() => {
+                document.getElementById('paanyayaSegregatedSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 150);
+        }
+    }
+
+    function initSegregatedPaanyayaSection() {
+        const body = document.getElementById('paanyayaSegBody');
+        const tabsWrap = document.getElementById('paanyayaSegTabs');
+        const searchBox = document.getElementById('paanyayaSegSearch');
+        if (!body) return;
+
+        let allItems = [];
+        let activeStatusFilter = '';
+
+        const normalizeStatusGroup = (row) => {
+            const raw = String(row.current_workflow_status || row.status || 'Scheduled').trim();
+            if (['Resolved', 'Completed', 'Settled', 'Done'].includes(raw)) return 'Resolved';
+            if (['Escalated', 'Cancelled', 'Dismissed', 'Failed', 'Unresolved'].includes(raw)) return 'Escalated';
+            return 'Scheduled';
+        };
+
+        const renderSegregatedRows = () => {
+            const query = (searchBox?.value || '').trim().toLowerCase();
+            const countAll = allItems.length;
+            const countSched = allItems.filter(r => normalizeStatusGroup(r) === 'Scheduled').length;
+            const countSettled = allItems.filter(r => normalizeStatusGroup(r) === 'Resolved').length;
+            const countEsc = allItems.filter(r => normalizeStatusGroup(r) === 'Escalated').length;
+
+            const setText = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(v);
+            };
+            setText('paanyayaSegCountAll', countAll);
+            setText('paanyayaSegCountScheduled', countSched);
+            setText('paanyayaSegCountSettled', countSettled);
+            setText('paanyayaSegCountEscalated', countEsc);
+
+            const filtered = allItems.filter((row) => {
+                const group = normalizeStatusGroup(row);
+                if (activeStatusFilter && group !== activeStatusFilter) return false;
+                if (query) {
+                    const blob = [
+                        row.complaint_number,
+                        row.kp_number,
+                        row.complaint_title,
+                        row.complainant_name,
+                        row.invitee_name,
+                        row.salaysay,
+                        row.status
+                    ].map(v => String(v || '')).join(' ').toLowerCase();
+                    if (!blob.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                body.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="table-empty-wrap">
+                            <div class="empty-state-title">No LISO-approved Paanyaya records</div>
+                            <div class="empty-state-desc">Only complaints endorsed by BPSO and approved by LISO (Eligible) appear in Paanyaya.</div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            body.innerHTML = filtered.slice(0, 25).map((row) => {
+                const cid = Number(row.complaint_id || row.escalated_to_complaint_id || 0);
+                const ref = row.complaint_number || row.kp_number || (cid > 0 ? `INT-${cid}` : `P-${row.paanyaya_id || 0}`);
+                const title = row.complaint_title || row.salaysay || 'Informal Paanyaya Invitation';
+                const comp = row.complainant_name || 'Complainant';
+                const resp = row.invitee_name || 'Invitee';
+                const attempt = Number(row.attempt_number || 1);
+                const sched = row.scheduled_date
+                    ? `${row.scheduled_date}${row.scheduled_time ? ' · ' + String(row.scheduled_time).slice(0, 5) : ''}`
+                    : 'Needs schedule setup';
+                const statusLabel = row.status || 'Scheduled';
+                const group = normalizeStatusGroup(row);
+                const badgeClass = group === 'Resolved' ? 'badge-lifecycle-amicable-settlement'
+                    : (group === 'Escalated' ? 'badge-lifecycle-dismissed' : 'badge-lifecycle-1st-paanyaya');
+                const href = cid > 0 ? `complaint-details.php?id=${cid}#paanyaya-preparation` : '../paanyaya/index.php';
+
+                return `
+                    <tr>
+                        <td>
+                            <a href="${href}" class="agap-rec-id-text">${escapeHtml(ref)}</a>
+                        </td>
+                        <td>
+                            <div class="cell-complaint-meta">
+                                <a href="${href}" class="complaint-title-link">${escapeHtml(title)}</a>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="parties-stack">
+                                <span class="party-pill-row party-pill-complainant"><span class="party-role-tag">C</span> ${escapeHtml(comp)}</span>
+                                <span class="party-pill-row party-pill-respondent"><span class="party-role-tag">R</span> ${escapeHtml(resp)}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-size:0.82rem; font-weight:600; color:#0f172a;">Attempt ${attempt}</div>
+                            <div style="font-size:0.76rem; color:#64748b;">${escapeHtml(sched)}</div>
+                        </td>
+                        <td>
+                            <span class="lifecycle-badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <div class="agap-row-actions">
+                                <a href="${href}" class="agap-btn-act" style="text-decoration:none;">
+                                    View
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        const fetchSegregatedPaanyaya = () => {
+            fetch('../../../backend/api/paanyaya/list.php', { headers: { Accept: 'application/json' } })
+                .then(res => res.json())
+                .then(payload => {
+                    const rows = Array.isArray(payload?.data) ? payload.data : [];
+                    const seenKeys = new Set();
+                    allItems = rows.filter((row) => {
+                        const cid = Number(row.complaint_id || row.escalated_to_complaint_id || 0);
+                        const pid = Number(row.paanyaya_id || 0);
+                        const key = cid > 0 ? `c:${cid}:${Number(row.attempt_number || 1)}` : `p:${pid}`;
+                        if (seenKeys.has(key)) return false;
+                        seenKeys.add(key);
+                        return true;
+                    });
+                    renderSegregatedRows();
+                })
+                .catch(() => {
+                    body.innerHTML = '<tr><td colspan="6" class="table-empty-wrap">Unable to load LISO-approved Paanyaya records.</td></tr>';
+                });
+        };
+
+        if (tabsWrap) {
+            tabsWrap.querySelectorAll('[data-paanyaya-status]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    tabsWrap.querySelectorAll('[data-paanyaya-status]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    activeStatusFilter = btn.getAttribute('data-paanyaya-status') || '';
+                    renderSegregatedRows();
+                });
+            });
+        }
+        if (searchBox) {
+            searchBox.addEventListener('input', () => renderSegregatedRows());
+        }
+
+        fetchSegregatedPaanyaya();
+        window.addEventListener('agap:data-changed', fetchSegregatedPaanyaya);
     }
 
     // Prefill search & active tab from URL query (?status=...&q=...) and load initial dataset
     applyUrlParamsToForm();
+    initSegregatedPaanyayaSection();
     if (complaintView) {
         form.requestSubmit();
         window.addEventListener('popstate', () => {

@@ -5502,3 +5502,420 @@ body.pb-is-resizing {
     background-size: 200% 100%;
     animation: agap-shimmer 1.5s ease-in-out infinite;
 }
+
+/* =========================================================================
+   Lupon Clerk Light-Theme Workspace Layout (Dashboard Redesign)
+   ========================================================================= */
+.clerk-hero-sub {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    color: #64748b;
+}
+
+.btn-top-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #1b6553;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid #155344;
+    transition: background 0.16s ease, transform 0.12s ease;
+    white-space: nowrap;
+}
+.btn-top-primary:hover { background: #144d3f; color: #ffffff; transform: translateY(-1px); }
+
+.btn-top-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid #cbd5e1;
+    transition: background 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+}
+.btn-top-secondary:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+
+.clerk-liso-alert-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+}
+.clerk-liso-alert-banner.is-clear {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+.clerk-alert-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+}
+.clerk-alert-left strong { font-weight: 700; }
+.clerk-alert-left span { color: #78350f; }
+.clerk-liso-alert-banner.is-clear .clerk-alert-left span { color: #15803d; }
+
+.btn-clerk-alert-cta {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: #d97706;
+    color: #ffffff;
+    border: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+}
+.btn-clerk-alert-cta:hover { background: #b45309; }
+.clerk-liso-alert-banner.is-clear .btn-clerk-alert-cta { background: #1b6553; }
+.clerk-liso-alert-banner.is-clear .btn-clerk-alert-cta:hover { background: #144d3f; }
+
+.clerk-shortcuts-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.clerk-shortcuts-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #334155;
+}
+.clerk-shortcuts-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.clerk-shortcut-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.clerk-shortcut-btn:hover { background: #eef6f2; border-color: #1b6553; color: #1b6553; }
+
+.clerk-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+@media (max-width: 1024px) {
+    .clerk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .clerk-kpi-grid { grid-template-columns: 1fr; }
+}
+
+.clerk-kpi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.clerk-kpi-card:hover,
+.clerk-kpi-card.is-active {
+    border-color: #1b6553;
+    box-shadow: 0 4px 14px rgba(27, 101, 83, 0.08);
+}
+.clerk-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+.clerk-kpi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.clerk-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #0f172a;
+}
+.clerk-kpi-value.is-amber { color: #d97706; }
+.clerk-kpi-value.is-blue { color: #2563eb; }
+.clerk-kpi-value.is-teal { color: #1b6553; }
+.clerk-kpi-value.is-green { color: #16a34a; }
+.clerk-kpi-denom {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #64748b;
+}
+.clerk-kpi-reports-btn {
+    padding: 5px 11px;
+    border-radius: 7px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.clerk-kpi-reports-btn:hover { background: #e2e8f0; }
+
+.clerk-filter-search-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.clerk-filter-select {
+    min-width: 210px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+.clerk-search-input {
+    width: min(320px, 100%);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.84rem;
+}
+.clerk-search-input:focus,
+.clerk-filter-select:focus {
+    outline: none;
+    border-color: #1b6553;
+    box-shadow: 0 0 0 3px rgba(27, 101, 83, 0.12);
+}
+
+.clerk-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-bottom: 20px;
+}
+@media (max-width: 1080px) {
+    .clerk-workspace-grid { grid-template-columns: 1fr; }
+}
+
+.clerk-schedule-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.clerk-schedule-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.clerk-schedule-title {
+    margin: 0;
+    font-size: 1.04rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.clerk-schedule-sub {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: #64748b;
+}
+.clerk-schedule-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.clerk-schedule-pills .btn-agenda-filter {
+    padding: 6px 13px;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.clerk-schedule-pills .btn-agenda-filter.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+.clerk-schedule-empty {
+    padding: 28px 18px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    text-align: center;
+    color: #475569;
+    font-size: 0.86rem;
+}
+.clerk-btn-upcoming {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.clerk-btn-upcoming:hover { background: #f1f5f9; border-color: #94a3b8; }
+
+.clerk-upcoming-panel {
+    margin-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 14px;
+}
+.clerk-upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+.clerk-upcoming-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    text-decoration: none;
+    color: #0f172a;
+}
+.clerk-upcoming-item:hover { border-color: #1b6553; background: #ffffff; }
+
+.clerk-side-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.clerk-side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.clerk-side-title {
+    margin: 0;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.clerk-full-cal-link {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1b6553;
+    text-decoration: none;
+}
+.clerk-full-cal-link:hover { text-decoration: underline; }
+
+.clerk-delivery-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.clerk-delivery-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    text-decoration: none;
+    color: #0f172a;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.clerk-delivery-item:hover { border-color: #1b6553; background: #ffffff; }
+.clerk-du-main { min-width: 0; }
+.clerk-du-ref {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.clerk-du-sub {
+    display: block;
+    font-size: 0.76rem;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.clerk-du-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.clerk-du-badge.is-amber { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.clerk-du-badge.is-emerald { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.clerk-du-badge.is-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+.clerk-du-badge.is-blue { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }

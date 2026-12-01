@@ -6,6 +6,7 @@ require_once __DIR__ . '/Setting.php';
 require_once __DIR__ . '/../services/DocketScheduleService.php';
 require_once __DIR__ . '/../services/SummonDeliveryService.php';
 require_once __DIR__ . '/../services/PaanyayaPreparationService.php';
+require_once __DIR__ . '/../services/PiiCryptoService.php';
 
 class Report
 {
@@ -534,8 +535,9 @@ class Report
 
             $totalCasesAll = (int) $this->conn->query('SELECT COUNT(*) FROM cases')->fetchColumn();
             $pendingReviewCount = (int) $this->conn->query("SELECT COUNT(*) FROM complaints WHERE status IN ('Under Review', 'Needs Information')")->fetchColumn();
+            $clerkExtra = $this->buildClerkDashboardData($totalCasesAll, $settledCasesTotal);
 
-            return [
+            return array_merge([
                 'total_cases' => $totalCasesAll,
                 'settled_cases' => $settledCasesTotal,
                 'cfa_cases' => $cfaCasesTotal,
@@ -562,7 +564,7 @@ class Report
                 'cases' => $casesList,
                 'analytics' => $this->getAnalyticsSummary(),
                 'captain_summary' => $this->buildCaptainSummary(null, null, $totalCasesAll, $settledCasesTotal, $mediationOnlyCases, $pendingReviewCount),
-            ];
+            ], $clerkExtra);
         }
 
         // Period-filtered queries
@@ -840,8 +842,9 @@ class Report
         $totalCasesPeriod = (int) $totalCasesStmt->fetchColumn();
         $settledPeriod = (int) $settledStmt->fetchColumn();
         $pendingReviewPeriod = (int) $pendingReviewStmt->fetchColumn();
+        $clerkExtra = $this->buildClerkDashboardData($totalCasesPeriod, $settledPeriod);
 
-        return [
+        return array_merge([
             'total_cases' => $totalCasesPeriod,
             'settled_cases' => $settledPeriod,
             'cfa_cases' => (int) $cfaStmt->fetchColumn(),
@@ -868,6 +871,200 @@ class Report
             'cases' => $casesList,
             'analytics' => $this->getAnalyticsSummary($startDate, $endDate),
             'captain_summary' => $this->buildCaptainSummary($startDate, $endDate, $totalCasesPeriod, $settledPeriod, (int) $pangkatConciliations, $pendingReviewPeriod),
+        ], $clerkExtra);
+    }
+
+    private function stripSingleWordDash(string $text): string
+    {
+        return trim((string) preg_replace('/\s+-(?=,|$)/', '', $text));
+    }
+
+    private function loadPartySummaries(array $complaintIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $complaintIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->conn->prepare(
+            "SELECT cp.complaint_id, cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix
+             FROM complaint_parties cp
+             INNER JOIN residents r ON r.resident_id = cp.resident_id
+             WHERE cp.complaint_id IN ({$ph}) AND cp.party_type IN ('Complainant', 'Respondent')
+             ORDER BY FIELD(cp.party_type, 'Complainant', 'Respondent'), cp.party_id ASC"
+        );
+        $stmt->execute($ids);
+        $rows = PiiCryptoService::decryptPayload($stmt->fetchAll(PDO::FETCH_ASSOC));
+        $grouped = [];
+        foreach ($rows as $r) {
+            $cid = (int) ($r['complaint_id'] ?? 0);
+            $last = trim((string) ($r['last_name'] ?? ''));
+            $parts = array_filter([
+                trim((string) ($r['first_name'] ?? '')),
+                trim((string) ($r['middle_name'] ?? '')),
+                $last !== '-' ? $last : '',
+                trim((string) ($r['suffix'] ?? '')),
+            ], static fn (string $v): bool => $v !== '');
+            $fullName = $this->stripSingleWordDash(implode(' ', $parts));
+            if ($cid > 0 && $fullName !== '') {
+                $grouped[$cid][$r['party_type']][] = $fullName;
+            }
+        }
+        return $grouped;
+    }
+
+    private function buildClerkDashboardData(int $totalCases, int $settledCases): array
+    {
+        $prepQueue = [];
+        try {
+            $prepQueue = (new PaanyayaPreparationService($this->conn))->queue();
+        } catch (Throwable $e) {
+            $prepQueue = [];
+        }
+
+        $queueIds = array_map(static fn (array $r): int => (int) ($r['complaint_id'] ?? 0), $prepQueue);
+        $partyMap = $this->loadPartySummaries($queueIds);
+
+        $needsSetupCount = 0;
+        $normalizedQueue = [];
+        $updates = [];
+
+        foreach ($prepQueue as $row) {
+            $cid = (int) ($row['complaint_id'] ?? 0);
+            $cNames = implode(', ', $partyMap[$cid]['Complainant'] ?? []);
+            $rNames = implode(', ', $partyMap[$cid]['Respondent'] ?? []);
+            $ref = trim((string) ($row['intake_reference'] ?? '')) ?: ('Intake #' . $cid);
+            $invNum = (int) ($row['invitation_number'] ?? 1);
+            $targetSection = (string) ($row['target_section'] ?? 'paanyaya-invitation-' . $invNum);
+            $isNeedsSetup = empty($row['awaiting_server']) && ($row['service_outcome'] ?? '') !== 'Delivered';
+            if ($isNeedsSetup) {
+                $needsSetupCount++;
+                $updates[] = [
+                    'complaint_id' => $cid,
+                    'ref_label' => $ref,
+                    'party_summary' => ($cNames !== '' ? $cNames : ($row['complaint_title'] ?? 'Intake #' . $cid)) . ' · Paanyaya',
+                    'status_label' => 'Needs Paanyaya Setup',
+                    'tone' => 'amber',
+                    'url' => '../complaints/complaint-details.php?id=' . $cid . '#' . $targetSection,
+                    'sort_ts' => strtotime((string) ($row['prepared_at'] ?? $row['appointment_at'] ?? 'now')) ?: time(),
+                    'sort_id' => $cid + 1000000,
+                ];
+            }
+            $normalizedQueue[] = [
+                'complaint_id' => $cid,
+                'intake_reference' => $ref,
+                'complaint_title' => (string) ($row['complaint_title'] ?? ''),
+                'complainant_names' => $cNames,
+                'respondent_names' => $rNames,
+                'invitation_number' => $invNum,
+                'appointment_at' => $row['appointment_at'] ?? null,
+                'awaiting_server' => !empty($row['awaiting_server']),
+                'service_outcome' => $row['service_outcome'] ?? null,
+                'next_action' => (string) ($row['next_action'] ?? 'Pending'),
+                'target_section' => $targetSection,
+                'needs_setup' => $isNeedsSetup,
+                'url' => '../complaints/complaint-details.php?id=' . $cid . '#' . $targetSection,
+            ];
+        }
+
+        try {
+            $paanAttStmt = $this->conn->query(
+                "SELECT a.attempt_id, a.complaint_id, a.invitation_number, a.outcome, a.released_at, a.recorded_at,
+                        co.intake_reference, co.complaint_number, co.complaint_title
+                 FROM paanyaya_service_attempts a
+                 INNER JOIN complaints co ON co.complaint_id = a.complaint_id
+                 WHERE co.deleted_at IS NULL
+                 ORDER BY a.attempt_id DESC
+                 LIMIT 8"
+            );
+            $paanAttRows = $paanAttStmt ? $paanAttStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+            $paanAttParties = $this->loadPartySummaries(array_column($paanAttRows, 'complaint_id'));
+            foreach ($paanAttRows as $ar) {
+                $cid = (int) ($ar['complaint_id'] ?? 0);
+                $ref = trim((string) ($ar['intake_reference'] ?: ($ar['complaint_number'] ?: ('INT-' . $cid))));
+                $cNames = implode(', ', $paanAttParties[$cid]['Complainant'] ?? []);
+                $outcome = $ar['outcome'] ?? null;
+                $statusLabel = $outcome === null ? 'Pending Service' : ($outcome === 'Delivered' ? 'Delivered' : (string) $outcome);
+                $tone = $outcome === 'Delivered' ? 'emerald' : ($outcome === null ? 'amber' : 'danger');
+                $inv = max(1, (int) ($ar['invitation_number'] ?? 1));
+                $updates[] = [
+                    'complaint_id' => $cid,
+                    'ref_label' => $ref,
+                    'party_summary' => ($cNames !== '' ? $cNames : ($ar['complaint_title'] ?? 'Paanyaya')) . ' · Paanyaya',
+                    'status_label' => $statusLabel,
+                    'tone' => $tone,
+                    'url' => '../complaints/complaint-details.php?id=' . $cid . '#paanyaya-service-' . $inv,
+                    'sort_ts' => strtotime((string) ($ar['recorded_at'] ?: ($ar['released_at'] ?: 'now'))) ?: 0,
+                    'sort_id' => (int) ($ar['attempt_id'] ?? 0),
+                ];
+            }
+        } catch (Throwable $e) {
+            // Keep feed resilient if table differs
+        }
+
+        try {
+            $sumStmt = $this->conn->query(
+                "SELECT sd.delivery_id, sd.delivery_status, sd.created_at, sd.served_at,
+                        c.case_number, c.case_status, co.complaint_id, co.intake_reference, co.complaint_title
+                 FROM summon_deliveries sd
+                 INNER JOIN cases c ON c.case_id = sd.case_id
+                 INNER JOIN complaints co ON co.complaint_id = c.complaint_id
+                 WHERE c.deleted_at IS NULL AND co.deleted_at IS NULL
+                 ORDER BY sd.delivery_id DESC
+                 LIMIT 8"
+            );
+            $sumRows = $sumStmt ? $sumStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+            $sumParties = $this->loadPartySummaries(array_column($sumRows, 'complaint_id'));
+            foreach ($sumRows as $sr) {
+                $cid = (int) ($sr['complaint_id'] ?? 0);
+                $ref = trim((string) ($sr['case_number'] ?: ($sr['intake_reference'] ?: ('CASE-' . $cid))));
+                $cNames = implode(', ', $sumParties[$cid]['Complainant'] ?? []);
+                $dStatus = trim((string) ($sr['delivery_status'] ?? 'Pending'));
+                $statusLabel = $dStatus === 'Pending' ? 'Pending Service' : $dStatus;
+                $tone = $dStatus === 'Served' ? 'emerald' : ($dStatus === 'Pending' ? 'amber' : 'danger');
+                $stage = trim((string) ($sr['case_status'] ?? 'Mediation'));
+                $updates[] = [
+                    'complaint_id' => $cid,
+                    'ref_label' => $ref,
+                    'party_summary' => ($cNames !== '' ? $cNames : ($sr['complaint_title'] ?? 'Summons')) . ' · ' . $stage,
+                    'status_label' => $statusLabel,
+                    'tone' => $tone,
+                    'url' => '../complaints/complaint-details.php?id=' . $cid . '#hearing',
+                    'sort_ts' => strtotime((string) ($sr['served_at'] ?: ($sr['created_at'] ?: 'now'))) ?: 0,
+                    'sort_id' => (int) ($sr['delivery_id'] ?? 0),
+                ];
+            }
+        } catch (Throwable $e) {
+            // Keep feed resilient
+        }
+
+        usort($updates, static function (array $a, array $b): int {
+            if ($b['sort_ts'] !== $a['sort_ts']) {
+                return $b['sort_ts'] <=> $a['sort_ts'];
+            }
+            return $b['sort_id'] <=> $a['sort_id'];
+        });
+
+        $dedupedUpdates = [];
+        $seen = [];
+        foreach ($updates as $u) {
+            $k = $u['ref_label'] . '|' . $u['status_label'];
+            if (isset($seen[$k])) {
+                continue;
+            }
+            $seen[$k] = true;
+            unset($u['sort_ts'], $u['sort_id']);
+            $dedupedUpdates[] = $u;
+            if (count($dedupedUpdates) >= 8) {
+                break;
+            }
+        }
+
+        return [
+            'needs_paanyaya_setup' => $needsSetupCount,
+            'settled_pct' => $totalCases > 0 ? (int) round(($settledCases / $totalCases) * 100) : 0,
+            'paanyaya_preparation_queue' => $normalizedQueue,
+            'delivery_case_updates' => $dedupedUpdates,
         ];
     }
 

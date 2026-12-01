@@ -138,15 +138,24 @@ class Paanyaya
                 || PaanyayaPreparationService::managesDialogue($this->conn, $complaintId)) {
                 return ['success' => false, 'message' => 'Prepare this walk-in invitation from the original intake record.'];
             }
-            $cStmt = $this->conn->prepare('SELECT complaint_id, complaint_number, complaint_title, status, paanyaya_attempt_count, max_paanyaya_reached, resolved_without_docketing FROM complaints WHERE complaint_id = ? LIMIT 1');
+            $cStmt = $this->conn->prepare('SELECT complaint_id, complaint_number, complaint_title, status, screening_decision, bpso_status, paanyaya_attempt_count, max_paanyaya_reached, resolved_without_docketing, deleted_at FROM complaints WHERE complaint_id = ? LIMIT 1');
             $cStmt->execute([$complaintId]);
             $complaint = $cStmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$complaint) {
+            if (!$complaint || !empty($complaint['deleted_at'])) {
                 return ['success' => false, 'message' => 'Referenced complaint not found.'];
             }
 
-            if (!empty($complaint['resolved_without_docketing']) || $complaint['status'] === 'Settled' || $complaint['status'] === 'Resolved at Paanyaya / Closed') {
+            $compStatus = (string) ($complaint['status'] ?? '');
+            $compDecision = trim((string) ($complaint['screening_decision'] ?? ''));
+            $compBpsoStatus = trim((string) ($complaint['bpso_status'] ?? 'Endorsed to LISO'));
+            if ($compDecision !== 'Eligible'
+                || $compBpsoStatus !== 'Endorsed to LISO'
+                || in_array($compStatus, ['Submitted', 'Filed', 'Under Review', 'Needs Information', 'Rejected', 'Referred'], true)) {
+                return ['success' => false, 'message' => 'Cannot schedule Paanyaya: complaint must be LISO-approved (Eligible) first.'];
+            }
+
+            if (!empty($complaint['resolved_without_docketing']) || $compStatus === 'Settled' || $compStatus === 'Resolved at Paanyaya / Closed') {
                 return ['success' => false, 'message' => 'This dispute has already been resolved and is closed.'];
             }
         }
@@ -564,7 +573,16 @@ class Paanyaya
             LEFT JOIN complaint_categories cat_p ON cat_p.category_id = p.preliminary_category_id
             LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
             LEFT JOIN users u ON u.user_id = p.scheduled_by
-            WHERE 1=1
+            WHERE (
+                c.complaint_id IS NULL
+                OR (
+                    c.deleted_at IS NULL
+                    AND COALESCE(c.is_draft, 0) = 0
+                    AND c.screening_decision = 'Eligible'
+                    AND COALESCE(c.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
+                    AND c.status NOT IN ('Submitted', 'Filed', 'Under Review', 'Needs Information', 'Rejected', 'Referred')
+                )
+            )
         ";
         $sql .= " ORDER BY p.scheduled_date DESC, p.scheduled_time DESC, p.paanyaya_id DESC";
 
@@ -636,6 +654,9 @@ class Paanyaya
                     WHERE psa2.complaint_id = c.complaint_id AND psa2.invitation_number = COALESCE(pp.invitation_number, 1)
                 )
                 WHERE c.is_draft = 0
+                  AND c.deleted_at IS NULL
+                  AND c.screening_decision = 'Eligible'
+                  AND COALESCE(c.bpso_status, 'Endorsed to LISO') = 'Endorsed to LISO'
                   AND c.status IN ('Accepted', 'Pre-Docketed (Paanyaya)')
                   AND NOT EXISTS (
                       SELECT 1 FROM paanyayas p

@@ -81,18 +81,27 @@ $dashboardLink = match (true) {
         <?php if (in_array($roleId, [1, 2], true)): ?>
             <?php
             $isClerkNav = ($roleId === 2 || $roleName === 'Lupon Clerk');
-            $complaintsNavActive = in_array($currentDir, ['complaints', 'paanyaya'], true)
+            $complaintsNavActive = ($currentDir === 'complaints')
+                ? ' class="is-active" aria-current="page"'
+                : '';
+            $paanyayaNavActive = ($currentDir === 'paanyaya')
                 ? ' class="is-active" aria-current="page"'
                 : '';
             ?>
             <details class="nav-group"<?php echo $isGroupActive(['paanyaya', 'complaints', 'cases']) ? ' open' : ''; ?> data-nav-group="case-management">
                 <summary>Case management</summary>
                 <div class="nav-group-links">
-                    <a href="../complaints/complaint-list.php"<?php echo $complaintsNavActive; ?> title="Complaints &amp; Paanyaya">
+                    <a href="../complaints/complaint-list.php"<?php echo $complaintsNavActive; ?> title="Formal Complaints">
                         <span class="nav-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12.01" y2="18"></line><line x1="12" y1="11" x2="12" y2="15"></line></svg>
                         </span>
-                        <span class="nav-link-label">Complaints &amp; Paanyaya</span>
+                        <span class="nav-link-label">Complaints</span>
+                    </a>
+                    <a href="../paanyaya/index.php"<?php echo $paanyayaNavActive; ?> title="Paanyaya (LISO-Approved Stage 0)">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        </span>
+                        <span class="nav-link-label">Paanyaya</span>
                     </a>
                     <?php if (!$isClerkNav): ?>
                         <a href="../cases/case-list.php"<?php echo $isActive(['case-list.php', 'case-assignment.php'], 'cases'); ?> title="Cases and assignments">
@@ -159,7 +168,7 @@ $dashboardLink = match (true) {
             <details class="nav-group"<?php echo $isGroupActive(['users', 'settings']) ? ' open' : ''; ?> data-nav-group="administration">
                 <summary>Administration</summary>
                 <div class="nav-group-links">
-                    <?php if (in_array($roleId, [1, 2], true)): ?>
+                    <?php if ($roleId === 1 || in_array($roleName, ['Super Administrator', 'Administrator', 'Secretary'], true)): ?>
                         <?php
                         $isAdminNav = ($roleId === 1 || $roleName === 'Administrator');
                         $usersNavHref = $isAdminNav ? '../users/user-list.php' : '../users/user-list.php?tab=residents';

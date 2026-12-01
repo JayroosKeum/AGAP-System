@@ -405,34 +405,126 @@
             });
         }
 
-        const sortedAll = sortDocketItems(agendaItems);
+        const sortedAll = sortDocketItems(agendaItems).map((item) => {
+            const rawRec = item.raw || {};
+            const ht = String(rawRec.hearing_type || '').toLowerCase();
+            const cs = String(rawRec.case_status || '').toLowerCase();
+            const stageGroup = item.type === 'paanyaya'
+                ? 'paanyaya'
+                : (ht.includes('conciliation') || cs === 'conciliation' ? 'conciliation' : 'mediation');
+            return { ...item, stageGroup };
+        });
 
-        // Filter based on activeAgendaFilter
-        const isFiltered = state.activeAgendaFilter !== 'all';
+        const dateTextEl = document.getElementById('clerkTodayDateText');
+        if (dateTextEl) {
+            dateTextEl.textContent = activeDate || getLocalDate();
+        }
+
+        const searchTerm = (document.getElementById('clerkScheduleSearch')?.value || '').trim().toLowerCase();
+        const dropdownFilter = document.getElementById('clerkCaseFilterSelect')?.value || 'all';
+
+        // Sync Clerk-specific KPIs, alert banner & Delivery & Case Updates feed
+        const st = state.stats || {};
+        const setupCount = Number(st.needs_paanyaya_setup ?? 0);
+        const settledCount = Number(st.settled_cases ?? 0);
+        const totalCases = Number(st.total_cases ?? 0);
+        const settledPct = st.settled_pct !== undefined
+            ? Number(st.settled_pct)
+            : (totalCases > 0 ? Math.round((settledCount / totalCases) * 100) : 0);
+
+        setText('clerkKpiNeedsPaanyaya', setupCount);
+        setText('clerkAlertSetupCount', setupCount);
+        setText('clerkKpiSettledPct', `${settledPct}%`);
+        setText('clerkKpiTotalCases', `/ ${totalCases}`);
+
+        const alertBanner = document.getElementById('clerkLisoAlertBanner');
+        const alertTitle = document.getElementById('clerkAlertTitle');
+        const alertSubtitle = document.getElementById('clerkAlertSubtitle');
+        if (alertBanner) {
+            alertBanner.classList.toggle('is-clear', setupCount === 0);
+        }
+        if (alertTitle) {
+            alertTitle.innerHTML = `<span id="clerkAlertSetupCount">${setupCount}</span> LISO-approved blotter${setupCount === 1 ? '' : 's'} ready for Paanyaya`;
+        }
+        if (alertSubtitle) {
+            alertSubtitle.textContent = setupCount > 0
+                ? 'Needs schedule & Summons Server assignment.'
+                : 'All LISO-approved blotters currently have scheduled invitations or active delivery.';
+        }
+
+        const updatesList = document.getElementById('clerkDeliveryUpdatesList');
+        if (updatesList) {
+            const updates = Array.isArray(st.delivery_case_updates) ? st.delivery_case_updates : [];
+            const filteredUpdates = updates.filter((u) => {
+                if (!searchTerm) return true;
+                return `${u.ref_label || ''} ${u.party_summary || ''} ${u.status_label || ''}`.toLowerCase().includes(searchTerm);
+            });
+            updatesList.replaceChildren();
+            if (filteredUpdates.length === 0) {
+                const emptyUpd = document.createElement('div');
+                emptyUpd.style.cssText = 'font-size: 0.82rem; color: #64748b; padding: 10px 0;';
+                emptyUpd.textContent = 'No recent delivery or case updates.';
+                updatesList.appendChild(emptyUpd);
+            } else {
+                filteredUpdates.forEach((u) => {
+                    const rowLink = document.createElement('a');
+                    rowLink.href = u.url || '#';
+                    rowLink.className = 'clerk-delivery-item';
+                    const tone = ['amber', 'emerald', 'danger', 'blue'].includes(u.tone) ? u.tone : 'amber';
+                    rowLink.innerHTML = `
+                        <div class="clerk-du-main">
+                            <span class="clerk-du-ref">${escapeHtml(u.ref_label || '')}</span>
+                            <span class="clerk-du-sub">${escapeHtml(u.party_summary || '')}</span>
+                        </div>
+                        <span class="clerk-du-badge is-${tone}">${escapeHtml(u.status_label || '')}</span>
+                    `;
+                    updatesList.appendChild(rowLink);
+                });
+            }
+        }
+
+        // Filter based on activeAgendaFilter + dropdown + search
+        const isFiltered = state.activeAgendaFilter !== 'all' || dropdownFilter !== 'all' || searchTerm !== '';
         const filtered = sortedAll.filter((item) => {
-            if (state.activeAgendaFilter === 'hearings') return item.type === 'hearing';
-            if (state.activeAgendaFilter === 'paanyaya') return item.type === 'paanyaya';
+            if (state.activeAgendaFilter === 'hearings' && item.type !== 'hearing') return false;
+            if (state.activeAgendaFilter === 'paanyaya' && item.stageGroup !== 'paanyaya') return false;
+            if (state.activeAgendaFilter === 'mediation' && item.stageGroup !== 'mediation') return false;
+            if (state.activeAgendaFilter === 'conciliation' && item.stageGroup !== 'conciliation') return false;
+            if (dropdownFilter === 'paanyaya' && item.stageGroup !== 'paanyaya') return false;
+            if (dropdownFilter === 'mediation' && item.stageGroup !== 'mediation') return false;
+            if (dropdownFilter === 'conciliation' && item.stageGroup !== 'conciliation') return false;
+            if (dropdownFilter === 'needs_paanyaya' || dropdownFilter === 'settled') return false;
+            if (searchTerm) {
+                const haystack = `${item.title || ''} ${item.subTitle || ''} ${item.parties || ''} ${item.venue || ''}`.toLowerCase();
+                if (!haystack.includes(searchTerm)) return false;
+            }
             return true;
         });
 
         // Update count badges
         const countAll = sortedAll.length;
-        const countHearings = sortedAll.filter((i) => i.type === 'hearing').length;
-        const countPaanyaya = sortedAll.filter((i) => i.type === 'paanyaya').length;
+        const countPaanyaya = sortedAll.filter((i) => i.stageGroup === 'paanyaya').length;
+        const countMediation = sortedAll.filter((i) => i.stageGroup === 'mediation').length;
+        const countConciliation = sortedAll.filter((i) => i.stageGroup === 'conciliation').length;
 
         setText('badgeFilterAll', countAll);
-        setText('badgeFilterHearings', countHearings);
         setText('badgeFilterPaanyaya', countPaanyaya);
+        setText('badgeFilterMediation', countMediation);
+        setText('badgeFilterConciliation', countConciliation);
 
         container.replaceChildren();
 
         if (filtered.length === 0) {
             const emptyDiv = document.createElement('div');
-            emptyDiv.style.cssText = 'padding: 32px 16px; text-align: center; color: #64748b; font-size: 0.88rem; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;';
+            emptyDiv.className = 'clerk-schedule-empty';
+            const dateLabel = activeDate || getLocalDate();
             emptyDiv.innerHTML = `
-                <strong>Walang nakatakdang sesyon para sa kasalukuyang filter (${escapeHtml(activeDate ? formatDateClean(activeDate) : state.period)}).</strong>
-                <p style="margin: 4px 0 0; font-size: 0.78rem;">Ang mga pormal na hearing at Paanyaya dialogue para sa araw na ito ay awtomatikong lilitaw dito.</p>
+                <div>No Paanyaya, Mediation, or Conciliation scheduled for today (${escapeHtml(dateLabel)}) in this filter.</div>
+                <button type="button" id="btnViewUpcomingCases" class="clerk-btn-upcoming">View All Upcoming Cases &rarr;</button>
             `;
+            emptyDiv.querySelector('#btnViewUpcomingCases')?.addEventListener('click', () => {
+                window.openClerkUpcomingCasesPanel?.();
+            });
             container.appendChild(emptyDiv);
             return;
         }
@@ -1175,10 +1267,119 @@
         };
 
         document.querySelectorAll('.btn-agenda-filter').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', () => {
                 const filter = btn.getAttribute('data-filter') || 'all';
                 setClerkAgendaFilter(filter);
             });
+        });
+
+        const applyClerkQueueFiltering = () => {
+            const filterVal = document.getElementById('clerkCaseFilterSelect')?.value || 'all';
+            const query = (document.getElementById('clerkScheduleSearch')?.value || '').trim().toLowerCase();
+            const prepSection = document.getElementById('clerkPaanyayaPreparation');
+            const listEl = document.getElementById('paanyayaQueueList');
+            const paginationEl = document.getElementById('paanyayaQueuePagination');
+
+            if (listEl && prepSection) {
+                const items = Array.from(listEl.querySelectorAll('.paanyaya-queue-item'));
+                if (filterVal === 'all' && query === '') {
+                    const pageSize = Math.max(1, parseInt(prepSection.dataset.pageSize || '5', 10) || 5);
+                    const activeNum = parseInt(paginationEl?.querySelector('.pq-page-num.is-active')?.dataset.page || prepSection.dataset.initialPage || '1', 10) || 1;
+                    const start = (activeNum - 1) * pageSize;
+                    items.forEach((li, idx) => {
+                        li.hidden = !(idx >= start && idx < start + pageSize);
+                    });
+                    if (paginationEl) paginationEl.style.display = '';
+                } else {
+                    items.forEach((li) => {
+                        const needsSetup = li.dataset.needsSetup === '1';
+                        const blob = String(li.dataset.search || '');
+                        let matchStage = true;
+                        if (filterVal === 'needs_paanyaya') matchStage = needsSetup;
+                        else if (filterVal === 'mediation' || filterVal === 'conciliation' || filterVal === 'settled') matchStage = false;
+                        const matchQuery = !query || blob.includes(query);
+                        li.hidden = !(matchStage && matchQuery);
+                    });
+                    if (paginationEl) paginationEl.style.display = 'none';
+                }
+            }
+
+            if (['all', 'paanyaya', 'mediation', 'conciliation'].includes(filterVal)) {
+                state.activeAgendaFilter = filterVal;
+                document.querySelectorAll('.btn-agenda-filter').forEach(b => {
+                    b.classList.toggle('active', b.getAttribute('data-filter') === filterVal);
+                });
+            }
+            renderAgendaStream();
+        };
+
+        document.getElementById('clerkCaseFilterSelect')?.addEventListener('change', applyClerkQueueFiltering);
+        document.getElementById('clerkScheduleSearch')?.addEventListener('input', applyClerkQueueFiltering);
+
+        document.getElementById('btnShowNeedsPaanyaya')?.addEventListener('click', () => {
+            const sel = document.getElementById('clerkCaseFilterSelect');
+            if (sel) sel.value = 'needs_paanyaya';
+            applyClerkQueueFiltering();
+            const prep = document.getElementById('clerkPaanyayaPreparation');
+            if (prep) {
+                prep.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+
+        document.querySelectorAll('.clerk-kpi-card[data-kpi-filter]').forEach((card) => {
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('a')) return;
+                const kpiFilter = card.getAttribute('data-kpi-filter') || 'all';
+                document.querySelectorAll('.clerk-kpi-card').forEach(c => c.classList.toggle('is-active', c === card));
+                const sel = document.getElementById('clerkCaseFilterSelect');
+                if (sel) sel.value = kpiFilter;
+                applyClerkQueueFiltering();
+                if (kpiFilter === 'needs_paanyaya') {
+                    document.getElementById('clerkPaanyayaPreparation')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    document.getElementById('clerkAgendaPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        window.openClerkUpcomingCasesPanel = () => {
+            const panel = document.getElementById('clerkUpcomingCasesPanel');
+            const list = document.getElementById('clerkUpcomingCasesList');
+            if (!panel || !list) return;
+            const calendarItems = Array.isArray(state.stats?.calendar_hearings) ? state.stats.calendar_hearings : [];
+            const activeItems = calendarItems.filter(isActiveQueueSession);
+            list.replaceChildren();
+            if (activeItems.length === 0) {
+                list.innerHTML = '<div style="font-size:0.84rem; color:#64748b; padding:10px 0;">No upcoming scheduled Paanyaya, Mediation, or Conciliation sessions found.</div>';
+            } else {
+                activeItems.slice(0, 20).forEach((rec) => {
+                    const isPaan = String(rec.record_type || '').toLowerCase() === 'paanyaya' || String(rec.hearing_type || '').toLowerCase().includes('paanyaya');
+                    const ref = isPaan
+                        ? (rec.complaint_number ? `Complaint #${rec.complaint_number}` : `Paanyaya #${rec.paanyaya_id || rec.id || ''}`)
+                        : (rec.case_number ? `Case #${rec.case_number}` : `Hearing #${rec.hearing_id || ''}`);
+                    const stage = isPaan ? 'Paanyaya' : (rec.hearing_type || 'Mediation');
+                    const when = formatDateClean(rec.scheduled_date || rec.hearing_date || '');
+                    const cid = Number(rec.complaint_id || 0);
+                    const href = cid > 0 ? `../complaints/complaint-details.php?id=${cid}${isPaan ? '#paanyaya-preparation' : '#hearing'}` : '../hearings/calendar.php';
+                    const a = document.createElement('a');
+                    a.className = 'clerk-upcoming-item';
+                    a.href = href;
+                    a.innerHTML = `
+                        <div>
+                            <strong style="font-size:0.84rem; color:#0f172a;">${escapeHtml(ref)} &middot; ${escapeHtml(stage)}</strong>
+                            <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">${escapeHtml(rec.complaint_title || rec.invitee_name || '')}</div>
+                        </div>
+                        <span style="font-size:0.76rem; font-weight:700; color:#1b6553; white-space:nowrap;">${escapeHtml(when)} &rarr;</span>
+                    `;
+                    list.appendChild(a);
+                });
+            }
+            panel.hidden = false;
+        };
+
+        document.getElementById('btnCloseUpcomingCases')?.addEventListener('click', () => {
+            const panel = document.getElementById('clerkUpcomingCasesPanel');
+            if (panel) panel.hidden = true;
         });
 
 
