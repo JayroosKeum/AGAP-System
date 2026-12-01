@@ -277,27 +277,6 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
                 </form>
             <?php endif; ?>
 
-            <?php if ($preparation['prepared_at']): ?>
-                <?php $pdfUrl = $prepEndpoint . '?complaint_id=' . $complaintId . '&invitation_number=' . $invitationNumber . '&version=' . $preparation['document_version']; ?>
-                <details class="paanyaya-prep-preview" ontoggle="if(this.open){const f=this.querySelector('iframe[data-src]');if(f&&!f.getAttribute('src')){f.src=f.dataset.src;}}" <?= !$preparation['ready_at'] ? 'open' : '' ?>>
-                    <summary>Preview and print invitation (<?= $escapePrep(date('M j, Y, g:i A', strtotime($savedAppointment))) ?>)</summary>
-                    <p style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <span><a href="<?= $escapePrep($pdfUrl) ?>" target="_blank" rel="noopener">Open saved PDF</a></span>
-                        <?php if ($canManagePaanyayaPrep && $preparation['eligible']): ?>
-                            <button type="button" class="cd-btn-soft" data-pny-seed="<?= $modalSeedJson ?>"
-                                    data-pny-date="<?= $escapePrep(substr($savedAppointment, 0, 10)) ?>"
-                                    data-pny-time="<?= $escapePrep(substr($savedAppointment, 11, 5)) ?>"
-                                    data-pny-venue="<?= $escapePrep($preparation['venue'] ?? 'Tanggapan ng Barangay Tumana') ?>"
-                                    onclick="window.openPaanyayaPreviewModalFromButton && window.openPaanyayaPreviewModalFromButton(this)"
-                                    style="padding:4px 10px; font-size:0.78rem;">
-                                <?= $preparation['ready_at'] ? 'Open Print / Preview' : 'Edit &amp; Print Letter' ?>
-                            </button>
-                        <?php endif; ?>
-                    </p>
-                    <iframe title="Prepared Paanyaya invitation PDF" <?= !$preparation['ready_at'] ? ('src="' . $escapePrep($pdfUrl) . '"') : ('data-src="' . $escapePrep($pdfUrl) . '"') ?> loading="lazy"></iframe>
-                </details>
-            <?php endif; ?>
-
             <?php if ($paanyayaServiceUnavailable): ?>
                 <p role="status">Paanyaya service is currently unavailable.</p>
             <?php elseif ($preparation['prepared_at']): ?>

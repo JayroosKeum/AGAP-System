@@ -1126,53 +1126,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 <?php endif; ?>
             </header>
 
-            <!-- Collapsible 4-Step Horizontal Workflow Bar -->
-            <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
-            <div class="cd-workflow-section">
-                <div class="cd-workflow-header">
-                    <span class="cd-workflow-kicker">CASE WORKFLOW PROGRESS</span>
-                    <button type="button" id="cdWorkflowToggleBtn" class="cd-workflow-toggle-btn" onclick="toggleWorkflowStepper()" aria-expanded="true" aria-controls="cdStageStepperWrap">
-                        Hide Workflow
-                    </button>
-                </div>
-                <div id="cdStageStepperWrap">
-                    <div class="cd-stage-stepper" aria-label="Case Progression">
-                        <button type="button" id="cdStep1" class="cd-step-item is-done" onclick="switchCaseTab('tab-overview')">
-                            <span class="cd-step-badge" id="cdStepNum1">✓</span>
-                            <span style="min-width:0;">
-                                <span class="cd-step-title">1. Paghain (Intake)</span>
-                                <span class="cd-step-sub" id="cdStepSub1">Online / LISO Approved</span>
-                            </span>
-                        </button>
-                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                        <button type="button" id="cdStep2" class="cd-step-item is-active" onclick="switchCaseTab('tab-paanyaya')">
-                            <span class="cd-step-badge" id="cdStepNum2">2</span>
-                            <span style="min-width:0;">
-                                <span class="cd-step-title">2. Paanyaya sa Magkabilang Panig</span>
-                                <span class="cd-step-sub" id="cdStepSub2">Prep / Delivery</span>
-                            </span>
-                        </button>
-                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                        <button type="button" id="cdStep3" class="cd-step-item is-pending" onclick="switchCaseTab('tab-mediation')">
-                            <span class="cd-step-badge" id="cdStepNum3">3</span>
-                            <span style="min-width:0;">
-                                <span class="cd-step-title">3. Pamamagitan (PB Mediation)</span>
-                                <span class="cd-step-sub" id="cdStepSub3">15-Day Period</span>
-                            </span>
-                        </button>
-                        <span class="cd-step-chevron" aria-hidden="true">&rsaquo;</span>
-                        <button type="button" id="cdStep4" class="cd-step-item is-pending" onclick="switchCaseTab('tab-conciliation')">
-                            <span class="cd-step-badge" id="cdStepNum4">4</span>
-                            <span style="min-width:0;">
-                                <span class="cd-step-title">4. Konsilyasyon / Pangkat</span>
-                                <span class="cd-step-sub" id="cdStepSub4">3-Member Lupon Council</span>
-                            </span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <?php endif; ?>
-
         <!-- Horizontal Tabs Navigation Bar -->
         <nav class="case-tabs-nav" aria-label="Case Sections" <?php echo ($isBpsoScreeningView || $isBpsoActionOnlyView || ($isLuponReadOnly && $isUndocketedIntake && !$preparation)) ? 'style="display: none;"' : ''; ?>>
             <button type="button" class="case-tab-item <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>" data-tab="tab-overview" onclick="switchCaseTab('tab-overview')">
