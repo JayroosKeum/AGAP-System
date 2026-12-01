@@ -33,22 +33,86 @@ if ($complaintId <= 0) {
     exit;
 }
 
+$unavailableNotice = null;
+$unavailableHttpCode = 404;
+
 if (!agapCanAccessComplaint($db, $complaintId, $userId, $activeRoleName, 'read')) {
-    $_SESSION['complaint_flash'] = [
-        'type' => 'warning',
-        'message' => "Complaint #{$complaintId} could not be found or is unavailable.",
-    ];
-    header('Location: ../dashboard/lupon-dashboard.php#jurisdictionQueue');
-    exit;
+    $diagStmt = $db->prepare(
+        'SELECT complaint_id, intake_reference, status, screening_decision, bpso_status, liso_assigned_to, is_draft, deleted_at
+         FROM complaints
+         WHERE complaint_id = ?
+         LIMIT 1'
+    );
+    $diagStmt->execute([$complaintId]);
+    $diagRow = $diagStmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$diagRow || $diagRow['deleted_at'] !== null) {
+        $unavailableHttpCode = 404;
+        $unavailableNotice = [
+            'badge' => 'Intake Not Found',
+            'title' => "Complaint #{$complaintId} is not available",
+            'message' => "Complaint #{$complaintId} could not be found in the active intake registry (it may not exist or may have been removed).",
+        ];
+    } else {
+        $unavailableHttpCode = 403;
+        $refText = trim((string) ($diagRow['intake_reference'] ?? '')) ?: "#{$complaintId}";
+        $bpsoStatus = (string) ($diagRow['bpso_status'] ?? '');
+        $assignedTo = (int) ($diagRow['liso_assigned_to'] ?? 0);
+        if (!empty($diagRow['is_draft'])) {
+            $reason = "Complaint {$refText} is still saved as a draft by the filer and has not been submitted for screening.";
+        } elseif ($bpsoStatus !== '' && $bpsoStatus !== 'Endorsed to LISO') {
+            $reason = "Complaint {$refText} is still at BPSO validation ({$bpsoStatus}) and has not yet been endorsed to LISO.";
+        } elseif ($assignedTo > 0 && $assignedTo !== $userId) {
+            $reason = "Complaint {$refText} is currently assigned to another LISO officer and is not in your screening queue.";
+        } else {
+            $reason = "Complaint {$refText} is outside your assigned screening queue or has already transitioned out of LISO intake.";
+        }
+        $unavailableNotice = [
+            'badge' => 'Screening Unavailable',
+            'title' => "Cannot open Complaint {$refText}",
+            'message' => $reason,
+        ];
+    }
 }
 
-$record = agapLisoLoadComplaintRecord($db, $complaintId);
-if (!$record || !empty($record['is_draft'])) {
-    $_SESSION['complaint_flash'] = [
-        'type' => 'warning',
-        'message' => "Complaint #{$complaintId} could not be found or is still a draft.",
+$record = $unavailableNotice === null ? agapLisoLoadComplaintRecord($db, $complaintId) : null;
+if ($unavailableNotice === null && (!$record || !empty($record['is_draft']))) {
+    $unavailableHttpCode = $record && !empty($record['is_draft']) ? 403 : 404;
+    $unavailableNotice = [
+        'badge' => $record && !empty($record['is_draft']) ? 'Draft Intake' : 'Intake Not Found',
+        'title' => "Complaint #{$complaintId} is unavailable for screening",
+        'message' => $record && !empty($record['is_draft'])
+            ? "Complaint #{$complaintId} is still a draft and cannot be screened yet."
+            : "Complaint #{$complaintId} could not be found or is unavailable.",
     ];
-    header('Location: ../dashboard/lupon-dashboard.php#jurisdictionQueue');
+}
+
+if ($unavailableNotice !== null) {
+    http_response_code($unavailableHttpCode);
+    $pageTitle = 'LISO Screening Unavailable | Complaint #' . $complaintId;
+    include '../../layouts/header.php';
+    ?>
+    <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
+    <link rel="stylesheet" href="../../assets/css/complaints.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/complaints.css'); ?>">
+    <div class="dashboard-layout">
+        <?php include '../../layouts/sidebar.php'; ?>
+        <div class="main-content case-details-main">
+            <?php include '../../layouts/navbar.php'; ?>
+            <main style="max-width:860px;margin:28px auto;padding:0 20px;">
+                <section style="background:#fff;border:1px solid #e2e8f0;border-left:5px solid #d97706;border-radius:14px;padding:24px;box-shadow:0 8px 20px rgba(15,23,42,0.05);" role="status" aria-live="polite">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:700;margin-bottom:10px;"><?= htmlspecialchars($unavailableNotice['badge'], ENT_QUOTES, 'UTF-8') ?></span>
+                    <h1 style="margin:0 0 8px;font-size:1.3rem;color:#0f172a;"><?= htmlspecialchars($unavailableNotice['title'], ENT_QUOTES, 'UTF-8') ?></h1>
+                    <p style="margin:0 0 18px;color:#475569;line-height:1.55;"><?= htmlspecialchars($unavailableNotice['message'], ENT_QUOTES, 'UTF-8') ?></p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a href="../dashboard/lupon-dashboard.php#jurisdictionQueue" style="display:inline-flex;align-items:center;padding:9px 16px;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:0.86rem;text-decoration:none;">&larr; Back to Pending Screenings</a>
+                        <a href="liso-completed-screenings.php" style="display:inline-flex;align-items:center;padding:9px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:0.86rem;text-decoration:none;">View Completed Screenings</a>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <?php
+    include '../../layouts/footer.php';
     exit;
 }
 

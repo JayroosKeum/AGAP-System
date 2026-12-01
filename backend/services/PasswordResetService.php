@@ -225,7 +225,7 @@ HTML;
                 $v = trim($v, " \t\n\r\0\x0B\"'");
                 if ($k !== '') {
                     self::$envValues[$k] = $v;
-                    if (getenv($k) === false) {
+                    if (PHP_SAPI === 'cli' && getenv($k) === false) {
                         putenv("$k=$v");
                     }
                     if (!isset($_ENV[$k])) {

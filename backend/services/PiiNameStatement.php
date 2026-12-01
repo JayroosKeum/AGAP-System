@@ -26,7 +26,7 @@ final class PiiNameStatement extends PDOStatement
         'approver_name', 'attested_by_name', 'attesting_officer_name', 'author_name',
         'bpso_reviewer_name', 'chairman_name', 'chairperson_name', 'challenged_name', 'decided_by_name', 'deleted_by_name',
         'encoded_by_name', 'encoder_name', 'evaluated_by_name', 'evaluator_name',
-        'finalized_by_name', 'generated_by_name', 'head_name', 'issued_by_name', 'liso_officer_name', 'pb_name',
+        'finalized_by_name', 'generated_by_name', 'head_name', 'issued_by_name', 'liso_officer_name', 'liso_reviewer_name', 'pb_name',
         'prepared_by_name', 'presider_name', 'presiding_officer_name', 'ready_by_name',
         'recorded_by_name', 'referring_officer_name', 'released_by_name', 'replacement_name',
         'repudiated_by_name', 'repudiating_party_name', 'resolver_name', 'reviewed_by_name',

@@ -444,6 +444,11 @@ class Arbitration
                 $formattedAgreement = date('F j, Y', strtotime($agreementDate));
                 throw new RuntimeException("Pursuant to RA 7160 Sec. 413, the Arbitration Award (KP Form 15) must be rendered within fifteen (15) calendar days from the date the arbitration agreement was signed (Day 0: {$formattedAgreement}). Latest permitted date is {$formattedLatest}.");
             }
+            $today = date('Y-m-d');
+            if ($awardDate > $today) {
+                $formattedToday = date('F j, Y', strtotime($today));
+                throw new RuntimeException("Pursuant to RA 7160 Sec. 413, an Arbitration Award (KP Form 15) cannot be rendered with a future date after today ({$formattedToday}).");
+            }
 
             $finalityDate = MediationDeadlineService::calculateBusinessDays($awardDate, 10);
             $sixMonthDeadline = (new DateTimeImmutable($awardDate))->modify('+6 months')->format('Y-m-d');

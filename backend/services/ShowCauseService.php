@@ -580,7 +580,29 @@ class ShowCauseService
             );
 
             $recipientNameStmt = $this->conn->prepare("SELECT TRIM(CONCAT_WS(' ', first_name, middle_name, last_name)) FROM residents WHERE resident_id = ?");
+            $existingNoticeStmt = $this->conn->prepare("
+                SELECT delivery_id, document_id
+                FROM summon_deliveries
+                WHERE hearing_id = ? AND party_type = ? AND resident_id = ? AND form_type = ?
+                  AND delivery_status <> 'Superseded'
+                  AND document_id IS NOT NULL
+                LIMIT 1
+            ");
             foreach (array_unique($recipientIds) as $recipientId) {
+                $existingNoticeStmt->execute([$showCauseHearingId, $role, $recipientId, $form]);
+                $existingNotice = $existingNoticeStmt->fetch(PDO::FETCH_ASSOC);
+                if ($existingNotice) {
+                    $results['actions_triggered'][] = [
+                        'type' => $form,
+                        'party' => $role,
+                        'resident_id' => $recipientId,
+                        'document_id' => (int) $existingNotice['document_id'],
+                        'show_cause_hearing_id' => $showCauseHearingId,
+                        'show_cause_date' => $showCauseDate,
+                        'already_existed' => true,
+                    ];
+                    continue;
+                }
                 $recipientNameStmt->execute([$recipientId]);
                 $recipientName = $recipientNameStmt->fetchColumn();
                 if (!$recipientName) {
@@ -1598,6 +1620,22 @@ class ShowCauseService
         string $remarks
 
     ): int {
+
+        $existingStmt = $this->conn->prepare("
+            SELECT hearing_id
+            FROM hearings
+            WHERE case_id = ?
+              AND hearing_type = ?
+              AND rescheduled_from_id = ?
+              AND status NOT IN ('Cancelled', 'Office Cancelled')
+            ORDER BY hearing_id ASC
+            LIMIT 1
+        ");
+        $existingStmt->execute([$caseId, $hearingType, $rescheduledFromId]);
+        $existingId = $existingStmt->fetchColumn();
+        if ($existingId) {
+            return (int) $existingId;
+        }
 
         $stmt = $this->conn->prepare("
 

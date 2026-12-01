@@ -12477,22 +12477,32 @@ function openIssueArbitrationAwardModal(caseId, agreementDate, isEdit = false) {
     const minFormatted = formatDateReadable(minD);
     const maxFormatted = formatDateReadable(maxD);
 
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const effectiveMaxStr = maxStr < todayStr ? maxStr : todayStr;
+    const isWindowOpenToday = todayStr >= minStr;
+
     if (awardDateInput) {
         awardDateInput.min = minStr;
-        awardDateInput.max = maxStr;
+        awardDateInput.max = effectiveMaxStr;
         if (!awardDateInput.value || !isEdit) {
-            const now = new Date();
-            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-            if (todayStr >= minStr && todayStr <= maxStr) {
+            if (isWindowOpenToday && todayStr <= maxStr) {
                 awardDateInput.value = todayStr;
             } else {
-                awardDateInput.value = minStr;
+                awardDateInput.value = effectiveMaxStr;
             }
         }
     }
 
+    const submitAwardBtn = document.getElementById('btnSubmitArbAward');
+    if (submitAwardBtn) {
+        submitAwardBtn.disabled = !isEdit && !isWindowOpenToday;
+    }
+
     if (helperEl) {
-        helperEl.textContent = `Mandatory statutory window: Day 6 to Day 15 (${minFormatted} to ${maxFormatted}). Award cannot be rendered before ${minFormatted}.`;
+        helperEl.textContent = isWindowOpenToday
+            ? `Mandatory statutory window: Day 6 to Day 15 (${minFormatted} to ${maxFormatted}). Award date cannot exceed today.`
+            : `5-day repudiation period is still active until ${minFormatted}. Award cannot be rendered before ${minFormatted} or with a future date.`;
     }
 
     const arb = window.complaintData?.case_workspace?.arbitration || {};
@@ -12525,7 +12535,16 @@ function validateArbitrationAwardDateInput() {
 
     const val = awardDateInput.value;
     const minStr = awardDateInput.min;
-    const maxStr = awardDateInput.max;
+    const agrDateStr = document.getElementById('arbAwardAgreementDate')?.value || '';
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let statutoryMaxStr = awardDateInput.max;
+    if (agrDateStr) {
+        const d0 = new Date(agrDateStr + 'T00:00:00Z');
+        if (!isNaN(d0.getTime())) {
+            statutoryMaxStr = new Date(d0.getTime() + 15 * 86400000).toISOString().slice(0, 10);
+        }
+    }
 
     if (!val) {
         errEl.textContent = 'Award date is required.';
@@ -12539,8 +12558,14 @@ function validateArbitrationAwardDateInput() {
         return false;
     }
 
-    if (maxStr && val > maxStr) {
-        errEl.textContent = `Statutory Violation: Must be rendered within 15 calendar days from signing KP Form 14. Latest permitted date is ${formatDateReadable(maxStr)}.`;
+    if (statutoryMaxStr && val > statutoryMaxStr) {
+        errEl.textContent = `Statutory Violation: Must be rendered within 15 calendar days from signing KP Form 14. Latest permitted date is ${formatDateReadable(statutoryMaxStr)}.`;
+        errEl.style.display = 'block';
+        return false;
+    }
+
+    if (val > todayStr) {
+        errEl.textContent = 'Statutory Violation: Arbitration Award (KP Form 15) cannot be rendered with a future date.';
         errEl.style.display = 'block';
         return false;
     }

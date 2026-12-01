@@ -32,7 +32,23 @@ if (!$hearingId) {
 }
 
 $userId = (int) $_SESSION['user_id'];
-$model = new HearingMinutes();
+$db = (new Database())->connect();
+$hDateStmt = $db->prepare('SELECT hearing_date FROM hearings WHERE hearing_id = ? LIMIT 1');
+$hDateStmt->execute([$hearingId]);
+$scheduledDateStr = $hDateStmt->fetchColumn();
+if (is_string($scheduledDateStr) && $scheduledDateStr !== '') {
+    $scheduledTs = strtotime($scheduledDateStr);
+    if ($scheduledTs !== false && date('Y-m-d', $scheduledTs) > date('Y-m-d')) {
+        http_response_code(422);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Cannot finalize minutes for a future-dated hearing (' . date('M j, Y', $scheduledTs) . ').'
+        ]);
+        exit;
+    }
+}
+
+$model = new HearingMinutes($db);
 $result = $model->finalize($hearingId, $userId);
 
 if ($result['success']) {

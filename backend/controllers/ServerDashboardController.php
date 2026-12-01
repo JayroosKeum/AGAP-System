@@ -25,7 +25,34 @@ class ServerDashboardController
         $purokFilter = trim((string) ($params['purok'] ?? 'all'));
         $statusFilter = trim((string) ($params['status'] ?? 'pending'));
 
-        $baseActiveWhere = "sd.delivery_status <> 'Superseded' AND (h.hearing_id IS NULL OR h.status NOT IN ('Cancelled', 'Office Cancelled'))";
+        $dedupShowCauseWhere = "
+            NOT (
+                sd.resident_id IS NOT NULL
+                AND sd.form_type IN ('KP Form 18', 'KP Form 19')
+                AND h.hearing_id IS NOT NULL
+                AND EXISTS (
+                    SELECT 1
+                    FROM summon_deliveries sd_dup
+                    INNER JOIN hearings h_dup ON h_dup.hearing_id = sd_dup.hearing_id
+                    WHERE sd_dup.case_id = sd.case_id
+                      AND sd_dup.resident_id = sd.resident_id
+                      AND sd_dup.party_type = sd.party_type
+                      AND sd_dup.form_type = sd.form_type
+                      AND sd_dup.attempt_number = sd.attempt_number
+                      AND sd_dup.delivery_status <> 'Superseded'
+                      AND h_dup.status NOT IN ('Cancelled', 'Office Cancelled')
+                      AND COALESCE(h_dup.rescheduled_from_id, h_dup.hearing_id) = COALESCE(h.rescheduled_from_id, h.hearing_id)
+                      AND (
+                          (sd_dup.delivery_status LIKE 'Served%' AND sd.delivery_status NOT LIKE 'Served%')
+                          OR (
+                              (sd_dup.delivery_status LIKE 'Served%') = (sd.delivery_status LIKE 'Served%')
+                              AND sd_dup.delivery_id > sd.delivery_id
+                          )
+                      )
+                )
+            )
+        ";
+        $baseActiveWhere = "sd.delivery_status <> 'Superseded' AND (h.hearing_id IS NULL OR h.status NOT IN ('Cancelled', 'Office Cancelled')) AND {$dedupShowCauseWhere}";
         $activePendingWhere = $baseActiveWhere
             . " AND c.deleted_at IS NULL"
             . " AND c.case_status NOT IN ('Settled', 'Dismissed', 'Archived', 'Arbitration Award', 'CFA Issued', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated')"

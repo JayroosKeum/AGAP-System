@@ -311,15 +311,27 @@ $resDay16 = $arbController->create([
 ]);
 assertCondition($resDay16['success'] === false, "Award on Day 16 blocked by 15-day statutory limit");
 
-// Day 8 (within Day 6-15 window) -> Succeeded
-$day8 = date('Y-m-d', strtotime($agreementDate4 . ' +8 days'));
-$resDay8 = $arbController->create([
+// Day 8 (future relative to today) -> Blocked (cannot pre-date Arbitration Award into the future)
+$day8Future = date('Y-m-d', strtotime($agreementDate4 . ' +8 days'));
+$resDay8Future = $arbController->create([
     'case_id' => $case4,
     'agreement_date' => $agreementDate4,
-    'award_date' => $day8,
+    'award_date' => $day8Future,
+    'award_details' => 'Future award rejected'
+]);
+assertCondition($resDay8Future['success'] === false, "Future-dated award on {$day8Future} blocked");
+
+// Backdate agreement_date by 8 days so today is Day 8 (within Day 6-15 window, not future) -> Succeeded
+$backdatedAgr4 = date('Y-m-d', strtotime('-8 days'));
+$db->prepare("UPDATE arbitration_records SET agreement_date = ? WHERE case_id = ?")->execute([$backdatedAgr4, $case4]);
+$todayAward4 = date('Y-m-d');
+$resDay8 = $arbController->create([
+    'case_id' => $case4,
+    'agreement_date' => $backdatedAgr4,
+    'award_date' => $todayAward4,
     'award_details' => 'Inuutusan ang ipinagsusumbong na magbayad ng halagang PHP 10,000 sa loob ng 10 araw bilang pinal na gawad.'
 ]);
-assertCondition(!empty($resDay8['success']), "Award on Day 8 successfully rendered within statutory window");
+assertCondition(!empty($resDay8['success']), "Award on Day 8 ({$todayAward4}) successfully rendered within statutory window");
 
 // 4.5 Post-Award Transitions & KP Form 15 Unlocking
 $caseStatus4After = $db->query("SELECT case_status FROM cases WHERE case_id = {$case4}")->fetchColumn();

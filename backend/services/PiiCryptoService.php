@@ -35,13 +35,13 @@ final class PiiCryptoService
     private ?string $key;
     /** @var array<int, string> */
     private array $legacyKeys = [];
-    private static bool $envChecked = false;
+    /** @var array<string, string>|null */
+    private static ?array $dotEnvCache = null;
 
     public function __construct(?string $keyOverride = null, array $legacyKeyOverrides = [])
     {
         if ($keyOverride === null) {
-            self::loadEnvIfMissing();
-            $raw = getenv('APP_PII_KEY') ?: ($_ENV['APP_PII_KEY'] ?? ($_SERVER['APP_PII_KEY'] ?? ''));
+            $raw = self::resolveEnvValue('APP_PII_KEY');
         } else {
             $raw = $keyOverride;
         }
@@ -56,8 +56,8 @@ final class PiiCryptoService
                 }
             }
         } elseif ($keyOverride === null) {
-            $rawLegacy = getenv('APP_PII_KEYS_LEGACY') ?: ($_ENV['APP_PII_KEYS_LEGACY'] ?? ($_SERVER['APP_PII_KEYS_LEGACY'] ?? ''));
-            if (is_string($rawLegacy) && trim($rawLegacy) !== '') {
+            $rawLegacy = self::resolveEnvValue('APP_PII_KEYS_LEGACY');
+            if ($rawLegacy !== '') {
                 foreach (explode(',', $rawLegacy) as $part) {
                     $derived = self::deriveKey($part);
                     if ($derived !== null) {
@@ -66,6 +66,82 @@ final class PiiCryptoService
                 }
             }
         }
+    }
+
+    /**
+     * Thread-safe lookup for PII/audit secrets across Apache worker threads (mod_php ZTS)
+     * and CLI processes, avoiding process-global putenv()/getenv() races on Windows.
+     */
+    public static function resolveEnvValue(string $key): string
+    {
+        $serverVal = $_SERVER[$key] ?? null;
+        if (is_string($serverVal) && trim($serverVal) !== '') {
+            return trim($serverVal);
+        }
+
+        $envVal = $_ENV[$key] ?? null;
+        if (is_string($envVal) && trim($envVal) !== '') {
+            return trim($envVal);
+        }
+
+        if (self::$dotEnvCache === null) {
+            $parsed = self::readDotEnvSecrets();
+            if ($parsed !== null) {
+                self::$dotEnvCache = $parsed;
+            }
+        }
+        if (is_array(self::$dotEnvCache) && isset(self::$dotEnvCache[$key]) && self::$dotEnvCache[$key] !== '') {
+            $resolved = self::$dotEnvCache[$key];
+            $_ENV[$key] = $resolved;
+            $_SERVER[$key] = $resolved;
+            return $resolved;
+        }
+
+        $procVal = getenv($key);
+        if (is_string($procVal) && trim($procVal) !== '') {
+            return trim($procVal);
+        }
+
+        return '';
+    }
+
+    /**
+     * @return array<string, string>|null
+     */
+    private static function readDotEnvSecrets(): ?array
+    {
+        $envFile = dirname(__DIR__, 2) . '/.env';
+        if (!is_file($envFile)) {
+            return [];
+        }
+        // PHP's is_readable() can return a false negative for Laragon files on
+        // Windows even when the current PHP process can read them. Attempt the
+        // read directly and retain fail-closed behavior when it truly fails.
+        $raw = @file_get_contents($envFile);
+        if (!is_string($raw)) {
+            return null;
+        }
+        $lines = preg_split('/\R/', $raw) ?: [];
+        $found = [];
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+                continue;
+            }
+            [$k, $v] = explode('=', $line, 2);
+            $k = trim($k);
+            $v = trim($v, " \t\n\r\0\x0B\"'");
+            if (in_array($k, ['APP_PII_KEY', 'APP_PII_KEYS_LEGACY', 'APP_AUDIT_HMAC_KEY'], true) && $v !== '') {
+                $found[$k] = $v;
+                if (PHP_SAPI === 'cli') {
+                    $cur = $_SERVER[$k] ?? ($_ENV[$k] ?? getenv($k));
+                    if (!is_string($cur) || $cur === '') {
+                        putenv("$k=$v");
+                    }
+                }
+            }
+        }
+        return $found;
     }
 
     private static function deriveKey(string $raw): ?string
@@ -81,46 +157,6 @@ final class PiiCryptoService
                 : hash('sha256', $raw, true);
         }
         return hash('sha256', $raw, true);
-    }
-
-    private static function loadEnvIfMissing(): void
-    {
-        if (self::$envChecked) {
-            return;
-        }
-        self::$envChecked = true;
-        $existing = getenv('APP_PII_KEY') ?: ($_ENV['APP_PII_KEY'] ?? ($_SERVER['APP_PII_KEY'] ?? ''));
-        if (is_string($existing) && trim($existing) !== '') {
-            return;
-        }
-        $envFile = dirname(__DIR__, 2) . '/.env';
-        if (!is_file($envFile)) {
-            return;
-        }
-        // PHP's is_readable() can return a false negative for Laragon files on
-        // Windows even when the current PHP process can read them. Attempt the
-        // read directly and retain fail-closed behavior when it truly fails.
-        $lines = @file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if ($lines === false) {
-            return;
-        }
-        foreach ($lines as $line) {
-            $line = trim($line);
-            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
-                continue;
-            }
-            [$k, $v] = explode('=', $line, 2);
-            $k = trim($k);
-            $v = trim($v, " \t\n\r\0\x0B\"'");
-            if (in_array($k, ['APP_PII_KEY', 'APP_PII_KEYS_LEGACY', 'APP_AUDIT_HMAC_KEY'], true) && $v !== '') {
-                $cur = $_SERVER[$k] ?? ($_ENV[$k] ?? getenv($k));
-                if (!is_string($cur) || $cur === '') {
-                    putenv("$k=$v");
-                    $_ENV[$k] = $v;
-                    $_SERVER[$k] = $v;
-                }
-            }
-        }
     }
 
     public function isConfigured(): bool

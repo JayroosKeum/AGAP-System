@@ -48,6 +48,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $actionType = (string) ($input['action'] ?? '');
+    $requestedStatus = trim((string) ($input['status'] ?? ''));
+    if ($targetHearingId && ($actionType === 'update_outcome' || ($actionType !== 'book_next_hearing' && $requestedStatus === 'Finalized'))) {
+        $hDateStmt = $db->prepare('SELECT hearing_date FROM hearings WHERE hearing_id = ? LIMIT 1');
+        $hDateStmt->execute([(int) $targetHearingId]);
+        $scheduledDateStr = $hDateStmt->fetchColumn();
+        if (is_string($scheduledDateStr) && $scheduledDateStr !== '') {
+            $scheduledTs = strtotime($scheduledDateStr);
+            if ($scheduledTs !== false && date('Y-m-d', $scheduledTs) > date('Y-m-d')) {
+                http_response_code(422);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Cannot finalize minutes or record a completed outcome for a future-dated hearing (' . date('M j, Y', $scheduledTs) . ').'
+                ]);
+                exit;
+            }
+        }
+    }
+
     if ($actionType === 'book_next_hearing') {
         $result = $model->bookNextHearing($input, $userId);
         $auditAction = 'Booked next hearing from concluded session';

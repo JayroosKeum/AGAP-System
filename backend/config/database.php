@@ -131,13 +131,18 @@ class Database {
     private function loadEnv(): void
     {
         if (self::$envLoaded) return;
-        self::$envLoaded = true;
 
         $envFile = dirname(__DIR__, 2) . '/.env';
-        if (!file_exists($envFile)) return;
+        if (!file_exists($envFile)) {
+            self::$envLoaded = true;
+            return;
+        }
 
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if ($lines === false) return;
+        $raw = @file_get_contents($envFile);
+        if (!is_string($raw)) return;
+
+        self::$envLoaded = true;
+        $lines = preg_split('/\R/', $raw) ?: [];
 
         foreach ($lines as $line) {
             $line = trim($line);
@@ -153,10 +158,11 @@ class Database {
                     // deployment-specific and must take precedence over local
                     // .env defaults. Overwriting it here made HTTP requests use
                     // the local database even when the virtual host supplied the
-                    // Azure database credentials.
-                    $serverValue = $_SERVER[$k] ?? ($_ENV[$k] ?? getenv($k));
+                    // Azure database credentials. Avoid process-global putenv()
+                    // in web SAPIs so multithreaded Apache workers cannot race.
+                    $serverValue = $_SERVER[$k] ?? ($_ENV[$k] ?? (PHP_SAPI === 'cli' ? getenv($k) : ''));
                     if (!is_string($serverValue) || $serverValue === '') {
-                        if ($v !== '') {
+                        if ($v !== '' && PHP_SAPI === 'cli') {
                             putenv("$k=$v");
                         }
                         $_ENV[$k] = $v;
@@ -170,13 +176,17 @@ class Database {
     private function environment(string $name, string $default): string
     {
         $this->loadEnv();
-        $value = getenv($name);
-        if (!is_string($value) || $value === '') {
-            $value = $_ENV[$name] ?? ($_SERVER[$name] ?? '');
-        }
+        $value = $_SERVER[$name] ?? ($_ENV[$name] ?? '');
         if (is_string($value) && $value !== '') {
             return $value;
         }
-        return self::$envValues[$name] ?? $default;
+        if (isset(self::$envValues[$name]) && self::$envValues[$name] !== '') {
+            return self::$envValues[$name];
+        }
+        $procVal = getenv($name);
+        if (is_string($procVal) && $procVal !== '') {
+            return $procVal;
+        }
+        return $default;
     }
 }

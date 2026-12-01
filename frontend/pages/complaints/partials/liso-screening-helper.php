@@ -27,7 +27,8 @@ if (!function_exists('agapLisoFormatResidentName')) {
 if (!function_exists('agapLisoFormatStaffName')) {
     function agapLisoFormatStaffName(?string $rawName): string
     {
-        $clean = trim((string) $rawName);
+        $decrypted = PiiCryptoService::decryptStringTokens($rawName);
+        $clean = trim((string) $decrypted);
         if ($clean === '' || $clean === '-') {
             return 'Barangay LISO Officer';
         }

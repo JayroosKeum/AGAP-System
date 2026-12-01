@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/PiiCryptoService.php';
 
 class AuditService
 {
@@ -12,11 +13,11 @@ class AuditService
     public function __construct(?PDO $connection = null)
     {
         $this->conn = $connection ?? (new Database())->connect();
-        $rawKey = getenv('APP_AUDIT_HMAC_KEY') ?: ($_ENV['APP_AUDIT_HMAC_KEY'] ?? ($_SERVER['APP_AUDIT_HMAC_KEY'] ?? ''));
+        $rawKey = PiiCryptoService::resolveEnvValue('APP_AUDIT_HMAC_KEY');
         if ($rawKey === '') {
-            $rawKey = getenv('APP_PII_KEY') ?: ($_ENV['APP_PII_KEY'] ?? ($_SERVER['APP_PII_KEY'] ?? ''));
+            $rawKey = PiiCryptoService::resolveEnvValue('APP_PII_KEY');
         }
-        $this->hmacKey = is_string($rawKey) && trim($rawKey) !== '' ? hash('sha256', trim($rawKey), true) : null;
+        $this->hmacKey = $rawKey !== '' ? hash('sha256', $rawKey, true) : null;
     }
 
     /**

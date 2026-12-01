@@ -111,6 +111,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     agapRequireHearingAccess($db, (int) $hearingId, 'write', true);
 
+    $hDateStmt = $db->prepare("SELECT hearing_date FROM hearings WHERE hearing_id = ? LIMIT 1");
+    $hDateStmt->execute([(int) $hearingId]);
+    $scheduledDateStr = $hDateStmt->fetchColumn();
+    if (is_string($scheduledDateStr) && $scheduledDateStr !== '') {
+        $scheduledTs = strtotime($scheduledDateStr);
+        if ($scheduledTs !== false && date('Y-m-d', $scheduledTs) > date('Y-m-d')) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Cannot record attendance or complete a hearing scheduled for a future date (' . date('M j, Y', $scheduledTs) . ').'
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+    }
+
     $serviceGate = (new SummonServiceGate())->forHearing((int) $hearingId);
     $allowGateOverride = !empty($inputData['override_service_gate'])
         && in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2], true);

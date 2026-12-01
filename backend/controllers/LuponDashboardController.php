@@ -95,7 +95,9 @@ class LuponDashboardController
              ORDER BY COALESCE(c.liso_assigned_at, c.bpso_reviewed_at, c.created_at) DESC, c.complaint_id DESC"
         );
         $statement->execute([$userId]);
-        return $this->attachScreeningParties($statement->fetchAll(PDO::FETCH_ASSOC));
+        require_once __DIR__ . '/../services/PiiCryptoService.php';
+        $rows = PiiCryptoService::decryptPayload($statement->fetchAll(PDO::FETCH_ASSOC));
+        return $this->attachScreeningParties(is_array($rows) ? $rows : []);
     }
 
     /**
@@ -149,7 +151,9 @@ class LuponDashboardController
         $stmt = $this->conn->prepare($sql);
         $params = $isOversight ? [] : [$userId, $userId, $userId, $userId, $userId, $userId];
         $stmt->execute($params);
-        return $this->attachScreeningParties($stmt->fetchAll(PDO::FETCH_ASSOC));
+        require_once __DIR__ . '/../services/PiiCryptoService.php';
+        $rows = PiiCryptoService::decryptPayload($stmt->fetchAll(PDO::FETCH_ASSOC));
+        return $this->attachScreeningParties(is_array($rows) ? $rows : []);
     }
 
     /**

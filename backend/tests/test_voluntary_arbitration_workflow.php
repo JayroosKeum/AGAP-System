@@ -148,15 +148,27 @@ $resDay16 = $arbController->create([
 ]);
 testAssert(!$resDay16['success'], "Award issuance on Day 16 correctly blocked by 15-day statutory limit");
 
-// Test D: Day 7 (Within Day 6 to 15 window) -> MUST SUCCEED
-$day7 = date('Y-m-d', strtotime($agreementDate . ' +7 days'));
-$resDay7 = $arbController->create([
+// Test D: Day 7 in the future -> MUST BE REJECTED
+$day7Future = date('Y-m-d', strtotime($agreementDate . ' +7 days'));
+$resDay7Future = $arbController->create([
     'case_id' => $caseId,
     'agreement_date' => $agreementDate,
-    'award_date' => $day7,
+    'award_date' => $day7Future,
+    'award_details' => 'Future-dated award should be rejected.'
+]);
+testAssert(!$resDay7Future['success'], "Future-dated award issuance ({$day7Future}) correctly blocked");
+
+// Test E: Backdate agreement_date 7 days so today is Day 7 (within Day 6 to 15 window, not future) -> MUST SUCCEED
+$backdatedAgreement = date('Y-m-d', strtotime('-7 days'));
+$db->prepare("UPDATE arbitration_records SET agreement_date = ? WHERE case_id = ?")->execute([$backdatedAgreement, $caseId]);
+$todayAward = date('Y-m-d');
+$resDay7 = $arbController->create([
+    'case_id' => $caseId,
+    'agreement_date' => $backdatedAgreement,
+    'award_date' => $todayAward,
     'award_details' => 'Matapos ang masusing pagdinig sa arbitrasyon, inuutusan ang inirereklamo na isauli ang halagang PHP 15,000 sa loob ng 10 araw.'
 ]);
-testAssert(!empty($resDay7['success']), "Award issuance on Day 7 successfully rendered within statutory Day 6-15 window");
+testAssert(!empty($resDay7['success']), "Award issuance on Day 7 ({$todayAward}) successfully rendered within statutory Day 6-15 window");
 
 echo "\n[STEP 5] Verifying KP Form 15 Unlocking & Form Generation Data...\n";
 $prereq15After = $kpService->checkPrerequisites('KP Form 15', $caseId);

@@ -52,7 +52,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 No account, name, contact number, or IP address is stored. Save the one-time follow-up token shown after submission—only its cryptographic hash is kept in the database.
                 For formal Katarungang Pambarangay mediation/summons involving named parties, please use the <a href="../resident/login.php" style="color:#2b6b5e; font-weight:700;">Resident Portal</a>.
             </p>
-            <form id="anonSubmitForm" style="display:grid; gap:12px;">
+            <form id="anonSubmitForm" method="post" action="anonymous-concern.php" style="display:grid; gap:12px;">
                 <div>
                     <label for="anonTitle" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Concern Title *</label>
                     <input id="anonTitle" name="concern_title" type="text" required maxlength="255" placeholder="e.g., Street lighting or late-night disturbance" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
@@ -81,7 +81,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
         <section style="background:#fff; border:1px solid #d7e1db; border-radius:16px; padding:28px; box-shadow:0 8px 24px rgba(16,43,45,0.06);">
             <h2 style="margin:0 0 8px; color:#102b2d; font-size:1.3rem;">Track Anonymous Concern with Secret Token</h2>
             <p style="margin:0 0 16px; color:#475569; font-size:0.9rem;">Enter your Reference Code and one-time Follow-Up Token to view sanitized milestones.</p>
-            <form id="anonTrackForm" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <form id="anonTrackForm" method="post" action="anonymous-concern.php" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
                 <input id="anonTrackRef" type="text" required placeholder="Reference Code (e.g. ANON-2026-000001)" style="flex:1 1 220px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
                 <input id="anonTrackToken" type="text" required placeholder="Follow-Up Token (AGAP-ANON-...)" style="flex:1 1 280px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
                 <button type="submit" id="anonTrackBtn" style="padding:10px 20px; background:#0f172a; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Verify Token &amp; Track</button>
@@ -107,6 +107,13 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
 
         document.getElementById('anonSubmitForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const btn = document.getElementById('anonSubmitBtn');
+            if (btn?.disabled) return;
+            if (btn) {
+                btn.disabled = true;
+                btn.dataset.origText = btn.textContent || 'Submit Anonymous Concern';
+                btn.textContent = 'Submitting...';
+            }
             const out = document.getElementById('anonSubmitResult');
             out.hidden = false;
             out.style.background = '#f1f5f9';
@@ -146,11 +153,23 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 out.style.background = '#fef2f2';
                 out.style.color = '#991b1b';
                 out.textContent = 'Network error while submitting concern.';
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = btn.dataset.origText || 'Submit Anonymous Concern';
+                }
             }
         });
 
         document.getElementById('anonTrackForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const btn = document.getElementById('anonTrackBtn');
+            if (btn?.disabled) return;
+            if (btn) {
+                btn.disabled = true;
+                btn.dataset.origText = btn.textContent || 'Verify Token & Track';
+                btn.textContent = 'Verifying...';
+            }
             const out = document.getElementById('anonTrackResult');
             out.hidden = false;
             out.style.background = '#f1f5f9';
@@ -180,6 +199,11 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 out.style.background = '#fef2f2';
                 out.style.color = '#991b1b';
                 out.textContent = 'Unable to verify token right now.';
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = btn.dataset.origText || 'Verify Token & Track';
+                }
             }
         });
     </script>
