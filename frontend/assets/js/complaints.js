@@ -13247,8 +13247,14 @@ window.openPaanyayaPreviewModalFromButton = function(btnEl) {
 };
 
 window.closePaanyayaPreviewModal = function() {
-    const modal = document.getElementById('paanyayaEditablePreviewModal');
-    if (modal) modal.style.display = 'none';
+    const previewModal = document.getElementById('paanyayaPreviewModal');
+    if (previewModal) {
+        previewModal.style.display = 'none';
+        const iframe = document.getElementById('paanyayaPreviewIframe');
+        if (iframe) iframe.src = 'about:blank';
+    }
+    const editableModal = document.getElementById('paanyayaEditablePreviewModal');
+    if (editableModal) editableModal.style.display = 'none';
 };
 
 window.syncPaanyayaModalBodyPreview = function() {

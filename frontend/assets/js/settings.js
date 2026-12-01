@@ -120,8 +120,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (settingsForm) {
-        settingsForm.addEventListener('input', markDirty);
-        settingsForm.addEventListener('change', markDirty);
+        const handleDirtyEvent = (e) => {
+            const target = e?.target;
+            if (target && (target.hasAttribute?.('data-no-dirty') || target.closest?.('#tab-duty-groups'))) {
+                return;
+            }
+            markDirty();
+        };
+        settingsForm.addEventListener('input', handleDirtyEvent);
+        settingsForm.addEventListener('change', handleDirtyEvent);
     }
 
     window.resetSettingsForm = function() {
@@ -232,6 +239,38 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             if (statusEl) statusEl.textContent = 'Error';
             showToast('Failed to upload seal: ' + err.message, 'error');
+        }
+    };
+
+    window.resetSeal = async function(type) {
+        if (!confirm(`Reset ${type === 'city' ? 'Marikina City' : 'Barangay Tumana'} seal back to default?`)) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append('type', type);
+        formData.append('action', 'reset');
+        formData.append('csrf_token', csrfToken);
+        const previewEl = document.getElementById(type + 'SealPreview');
+        const statusEl = document.getElementById(type + 'SealStatus');
+        if (statusEl) statusEl.textContent = 'Resetting...';
+        try {
+            const res = await fetch('../../../backend/api/settings/upload-seal.php', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (previewEl && data.path) previewEl.src = data.path + '?v=' + Date.now();
+                if (statusEl) statusEl.textContent = 'Reset to default.';
+                showToast(data.message || 'Seal reset to default.', 'success');
+            } else {
+                if (statusEl) statusEl.textContent = 'Reset failed';
+                showToast(data.message || 'Unable to reset seal.', 'error');
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = 'Error';
+            showToast('Failed to reset seal: ' + err.message, 'error');
         }
     };
 

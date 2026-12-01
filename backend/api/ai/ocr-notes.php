@@ -3,6 +3,7 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../../controllers/AiServiceController.php';
+require_once __DIR__ . '/../../models/Setting.php';
 require_once __DIR__ . '/../../services/CsrfService.php';
 require_once __DIR__ . '/../../services/AiRequestRateLimit.php';
 
@@ -16,6 +17,12 @@ if (!isset($_SESSION['user_id'])) {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'message' => 'Method not allowed. Only POST is accepted.']);
+    exit;
+}
+
+if (Setting::getSetting('ai_ocr_processing_enabled', '1') !== '1') {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'code' => 'AI_FEATURE_DISABLED', 'message' => 'AI OCR Document Extraction is currently disabled in System Settings.']);
     exit;
 }
 

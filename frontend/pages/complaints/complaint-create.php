@@ -45,6 +45,16 @@ $categories = ComplaintClassificationService::getCategories($db);
 $filingFeeService = new FilingFeeService($db);
 $strictFilingFee = $filingFeeService->isStrictApiEnforcementEnabled();
 $defaultFilingFeeAmount = number_format($filingFeeService->getDefaultFeeAmount(), 2, '.', '');
+require_once __DIR__ . '/../../../backend/models/Setting.php';
+$intakeSysSettings = Setting::all($db);
+$aiNarrativeEnabled = ((string) ($intakeSysSettings['ai_narrative_refinement_enabled'] ?? '1')) === '1';
+$aiOcrEnabled = ((string) ($intakeSysSettings['ai_ocr_processing_enabled'] ?? '1')) === '1';
+$defaultMapLat = (float) ($intakeSysSettings['default_map_latitude'] ?? 14.6644);
+$defaultMapLng = (float) ($intakeSysSettings['default_map_longitude'] ?? 121.0967);
+$defaultMapZoom = max(10, min(19, (int) ($intakeSysSettings['default_map_zoom'] ?? 15)));
+if ($defaultMapLat < 14.0 || $defaultMapLat > 15.5) $defaultMapLat = 14.6644;
+if ($defaultMapLng < 120.5 || $defaultMapLng > 122.0) $defaultMapLng = 121.0967;
+$defaultMapCoordsDisplay = number_format($defaultMapLat, 4, '.', '') . '° N, ' . number_format($defaultMapLng, 4, '.', '') . '° E';
 
 $residentSelect = "SELECT resident_id, first_name, middle_name, last_name, suffix, birth_date, gender, civil_status, occupation, contact_no, email, preferred_contact, purok, address, home_latitude, home_longitude, is_tenant, residency_verified FROM residents";
 if ($isResidentPortal) {
@@ -1328,7 +1338,7 @@ include '../../layouts/header.php';
                             <label for="fiveNarrative">5. Incident Narrative <span class="required-mark">*</span></label>
                             <textarea id="fiveNarrative" required minlength="10" maxlength="15000" placeholder="State the incident narrative in your own words..."><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
                             <div class="five-field-inline" style="margin-top:8px;">
-                                <button type="button" class="five-helper-btn" id="fiveEnhanceNarrative">Enhance with AI</button>
+                                <?php if ($aiNarrativeEnabled): ?><button type="button" class="five-helper-btn" id="fiveEnhanceNarrative">Enhance with AI</button><?php endif; ?>
                                 <button type="button" class="five-helper-btn" id="fiveToggleMap">Open Precise Map Pinning</button>
                                 <span class="five-ai-state" id="fiveSyncStatus" aria-live="polite"></span>
                             </div>
@@ -1469,7 +1479,7 @@ include '../../layouts/header.php';
                                         </div>
                                     </div>
                                     <div class="doc-viewer-toolbar">
-                                        <button type="button" class="btn-viewer-tool btn-viewer-scan" id="btnScanDocViewer" title="Scan document using AI OCR and auto-fill form fields">
+                                        <button type="button" class="btn-viewer-tool btn-viewer-scan" id="btnScanDocViewer" <?= !$aiOcrEnabled ? 'disabled style="opacity:0.5;cursor:not-allowed;" title="AI OCR Extraction is disabled in System Settings"' : 'title="Scan document using AI OCR and auto-fill form fields"' ?>>
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="9" x2="12" y2="3"/></svg>
                                             <span style="font-weight: 700;">Scan &amp; Auto-Fill</span>
                                         </button>
@@ -1510,7 +1520,7 @@ include '../../layouts/header.php';
                                             <button type="button" class="btn-outline-sm" id="btnTriggerUploadFromViewer">
                                                 Select Document
                                             </button>
-                                            <button type="button" class="btn-outline-sm btn-viewer-scan" id="btnTriggerScanFromViewer" style="color: #ffffff;">
+                                            <?php if ($aiOcrEnabled): ?><button type="button" class="btn-outline-sm btn-viewer-scan" id="btnTriggerScanFromViewer" style="color: #ffffff;"><?php else: ?><button type="button" class="btn-outline-sm btn-viewer-scan" id="btnTriggerScanFromViewer" disabled style="color: #ffffff; opacity: 0.5; cursor: not-allowed;" title="AI OCR Extraction is disabled in System Settings"><?php endif; ?>
                                                 ⚡ Auto-Scan &amp; Fill Form
                                             </button>
                                         </div>
@@ -1526,7 +1536,7 @@ include '../../layouts/header.php';
                                     <!-- Floating Quick-Scan Bar when document is loaded -->
                                     <div class="doc-floating-scan-bar" id="docFloatingScanBar" style="display: none;">
                                         <span class="floating-scan-text">⚡ Document loaded</span>
-                                        <button type="button" class="btn-floating-scan" id="btnFloatingScanDoc">
+                                        <?php if ($aiOcrEnabled): ?><button type="button" class="btn-floating-scan" id="btnFloatingScanDoc"><?php else: ?><button type="button" class="btn-floating-scan" id="btnFloatingScanDoc" disabled style="opacity:0.5;cursor:not-allowed;" title="AI OCR Extraction is disabled in System Settings"><?php endif; ?>
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
                                             Auto-Fill Fields
                                         </button>
@@ -1578,7 +1588,7 @@ include '../../layouts/header.php';
                                 <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                                 <div class="ai-narrative-actions">
                                     <div class="ai-narrative-tools">
-                                        <button type="button" class="btn-outline-sm" data-enhance-narrative<?= $rEnAttr('Enhance with AI') ?>><?= $rOut('Pahusayin gamit ang AI', 'Enhance with AI') ?></button>
+                                        <?php if ($aiNarrativeEnabled): ?><button type="button" class="btn-outline-sm" data-enhance-narrative<?= $rEnAttr('Enhance with AI') ?>><?= $rOut('Pahusayin gamit ang AI', 'Enhance with AI') ?></button><?php else: ?><span class="field-hint">AI Narrative Assistant is currently disabled in System Settings.</span><?php endif; ?>
                                         <small class="field-hint"<?= $rEnAttr('Keep statements chronological, clear, and focused on key incident details.') ?>><?= $rOut('Panatilihing sunod-sunod, malinaw, at nakatuon sa mahahalagang detalye ng insidente.', 'Keep statements chronological, clear, and focused on key incident details.') ?></small>
                                     </div>
                                     <label class="ai-consent-checkbox-label">
@@ -1761,7 +1771,7 @@ include '../../layouts/header.php';
                                     <button type="button" class="btn-toggle-paper-map" id="btnTogglePaperMap"<?= $rEnAttr('Pin Precise Map Location (Optional)') ?>><?= $rOut('Ituro ang Eksaktong Lokasyon sa Mapa (Opsyonal)', 'Pin Precise Map Location (Optional)') ?></button>
                                     <div class="location-map-pinbox" id="locationMapPinbox">
                                         <div class="map-pinbox-topbar">
-                                            <span><span<?= $rEnAttr('Location Coordinates:') ?>><?= $rOut('Koordinado ng Lokasyon:', 'Location Coordinates:') ?></span> <strong id="mapCoordsDisplay">14.6521° N, 121.0854° E</strong></span>
+                                            <span><span<?= $rEnAttr('Location Coordinates:') ?>><?= $rOut('Koordinado ng Lokasyon:', 'Location Coordinates:') ?></span> <strong id="mapCoordsDisplay"><?= htmlspecialchars($defaultMapCoordsDisplay) ?></strong></span>
                                             <button type="button" class="btn-recenter-map" id="btnRecenterMap" title="<?= $rOut('Igitna ang mapa sa Barangay Tumana', 'Center map on Barangay Tumana') ?>"<?= $rEnAttr('Center map on Barangay Tumana', 'data-en-title') ?>><?= $rText('Igitna', 'Recenter') ?></button>
                                         </div>
 
@@ -2983,6 +2993,9 @@ include '../../layouts/header.php';
 <script src="../../assets/js/complaints.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/complaints.js'); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const DEFAULT_MAP_LAT = <?php echo json_encode($defaultMapLat); ?>;
+    const DEFAULT_MAP_LNG = <?php echo json_encode($defaultMapLng); ?>;
+    const DEFAULT_MAP_ZOOM = <?php echo json_encode($defaultMapZoom); ?>;
     const IS_RESIDENT_PORTAL = <?php echo json_encode($isResidentPortal); ?>;
     const isTlLang = () => {
         if (typeof window.getAppLanguage === 'function') {
@@ -7516,7 +7529,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const mapController = window.complaintMaps?.addComplaintMap;
             if (mapController?.map) {
-                mapController.map.setView([14.6521, 121.0854], 16);
+                mapController.map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
                 mapController.refresh?.();
             }
         });
@@ -7533,7 +7546,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isNaN(lat) && !isNaN(lng)) {
             coordsDisplay.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
         } else {
-            coordsDisplay.textContent = '14.6521° N, 121.0854° E (Default)';
+            coordsDisplay.textContent = `${DEFAULT_MAP_LAT.toFixed(4)}° N, ${DEFAULT_MAP_LNG.toFixed(4)}° E (Default)`;
         }
     }
     if (latInput) {
@@ -8759,6 +8772,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const DEFAULT_MAP_LAT = <?php echo json_encode($defaultMapLat); ?>;
+    const DEFAULT_MAP_LNG = <?php echo json_encode($defaultMapLng); ?>;
+    const DEFAULT_MAP_ZOOM = <?php echo json_encode($defaultMapZoom); ?>;
     const IS_RESIDENT_PORTAL = <?php echo json_encode($isResidentPortal); ?>;
     const tr = (tl, en) => {
         const lang = (typeof window.getAppLanguage === 'function')
@@ -8933,7 +8949,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return null;
             }
 
-            const map = L.map(container, { center: [14.6565, 121.0945], zoom: 16 });
+            const map = L.map(container, { center: [DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], zoom: DEFAULT_MAP_ZOOM });
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19
@@ -8946,7 +8962,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 fillOpacity: 0.16,
                 interactive: false
             }).addTo(map);
-            map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+            map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
             setTimeout(() => map.invalidateSize(true), 180);
             window.addEventListener('load', () => map.invalidateSize(true));
             if (typeof ResizeObserver !== 'undefined') {
@@ -9031,12 +9047,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (latInput) latInput.value = '';
                 if (lngInput) lngInput.value = '';
                 if (stateInput) stateInput.value = 'none';
-                if (coordsEl) coordsEl.textContent = '14.6565° N, 121.0945° E';
+                if (coordsEl) coordsEl.textContent = `${DEFAULT_MAP_LAT.toFixed(4)}° N, ${DEFAULT_MAP_LNG.toFixed(4)}° E`;
                 if (statusEl) {
                     statusEl.textContent = tr(defaultStatusTl, defaultStatusEn);
                     statusEl.style.color = '#475569';
                 }
-                map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+                map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
             };
 
             map.on('click', (ev) => {
@@ -9044,7 +9060,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             recenterBtn?.addEventListener('click', (ev) => {
                 ev.preventDefault();
-                map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+                map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
                 map.invalidateSize(true);
             });
             clearBtn?.addEventListener('click', (ev) => {

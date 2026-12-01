@@ -173,6 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return field.closest('.form-group')?.querySelector('label') ?? null;
     };
     const decorateRequiredField = (field) => {
+        if (window.AgapFieldValidator) return;
         if (field.dataset.requiredDecorated === 'true') return;
         field.dataset.requiredDecorated = 'true';
         field.setAttribute('aria-required', 'true');

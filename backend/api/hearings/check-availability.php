@@ -43,5 +43,10 @@ if ($action === 'slots' || $action === 'check_slots' || !empty($input['item_type
 }
 
 $result = (new HearingController())->checkAvailability($input);
+if (isset($result['valid']) && $result['valid'] === false && empty($input['date']) && empty($input['hearing_date'])) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $result['message'] ?? 'Please provide a hearing date (YYYY-MM-DD).']);
+    exit;
+}
 http_response_code(200);
 echo json_encode($result);

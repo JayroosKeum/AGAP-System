@@ -207,9 +207,15 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
             <?php endif; ?>
         <?php endif; ?>
     <?php elseif ($canRecordPreparedDialogue && $dialogueStatus === 'Pre-Docketed (Paanyaya)'): ?>
+        <?php
+        $maxPaanyayaAllowed = max(1, min(2, (int) ($maxPaanyayaSetting ?? ($sysSettings['paanyaya_max_attempts'] ?? 2))));
+        $kp7FeeConfigured = number_format((float) ($sysSettings['formal_kp_filing_fee_amount'] ?? 100.00), 2, '.', '');
+        $kp7FeeStrict = ((string) ($sysSettings['require_filing_fee_before_docket'] ?? '0')) === '1';
+        ?>
         <form method="post" action="<?= $dialogueEndpoint ?>" class="att-dialogue-card att-dialogue-form"
               data-pny-dialogue-form="1"
               data-attempt="<?= $invitationNumber ?>"
+              data-max-attempts="<?= $maxPaanyayaAllowed ?>"
               data-is-future="<?= $isFutureSchedule ? '1' : '0' ?>"
               data-init-outcome="<?= $escapePrep($initOutcome) ?>">
             <input type="hidden" name="csrf_token" value="<?= $prepCsrf ?>">
@@ -334,7 +340,7 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
                     </label>
                     <select id="att-outcome-<?= $invitationNumber ?>" name="outcome" class="att-clean-select" required>
                         <option value="Settled" <?= $initOutcome === 'Settled' ? 'selected' : '' ?>>Agreement reached (Settled)</option>
-                        <?php if ($invitationNumber === 1): ?>
+                        <?php if ($invitationNumber === 1 && $maxPaanyayaAllowed >= 2): ?>
                             <option value="Request_Paanyaya_2" <?= $initOutcome === 'Request_Paanyaya_2' ? 'selected' : '' ?>>Schedule 2nd Paanyaya</option>
                         <?php endif; ?>
                         <option value="Escalate_Mediation" <?= $initOutcome === 'Escalate_Mediation' ? 'selected' : '' ?>>Escalate to Mediation</option>
@@ -359,6 +365,9 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
 
                 <!-- Escalate to Mediation Drawer (Visible when Escalate_Mediation) -->
                 <div data-pny-escalate-wrap style="display: none;">
+                    <div style="margin: 8px 0 10px; padding: 9px 12px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; font-size: 0.78rem; color: #1e3a8a;">
+                        <strong>KP Form No. 7 Filing Fee Gate:</strong> Formal docketing requires <strong>&#8369;<?= $escapePrep($kp7FeeConfigured) ?></strong><?php if ($kp7FeeStrict): ?> (<strong>Strictly Required:</strong> OR Number or Indigency Exemption mandatory before docketing)<?php else: ?> (OR Number or Indigency Exemption recorded at docketing)<?php endif; ?>.
+                    </div>
                     <label class="att-early-check">
                         <input type="checkbox" name="allow_immediate_escalation" value="1" <?= $initEarlyEsc ? 'checked' : '' ?>>
                         <span>Allow early escalation / record immediately (even if scheduled date is in the future)</span>
@@ -405,7 +414,8 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
         form.dataset.pnyBound = '1';
 
         const attemptNum = parseInt(form.dataset.attempt || '1', 10) === 2 ? 2 : 1;
-        const isSecond = attemptNum === 2;
+        const maxAttempts = parseInt(form.dataset.maxAttempts || '2', 10) === 1 ? 1 : 2;
+        const isSecond = attemptNum === 2 || maxAttempts === 1;
         const isFutureSchedule = form.dataset.isFuture === '1';
 
         const compRadios = form.querySelectorAll('input[name="complainant_attended"]');

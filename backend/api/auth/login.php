@@ -12,6 +12,11 @@ $password = (string) ($_POST['password'] ?? '');
 $auth = new AuthController();
 
 if ($username === '' || $password === '' || !$auth->loginStaff($username, $password)) {
+    if ($auth->getLastErrorCode() === 'account_locked') {
+        $mins = max(1, (int) $auth->getLastLockoutMinutes());
+        header('Location: ../../../frontend/pages/auth/login.php?error=account_locked&minutes=' . $mins, true, 303);
+        exit;
+    }
     header('Location: ../../../frontend/pages/auth/login.php?error=invalid_credentials', true, 303);
     exit;
 }

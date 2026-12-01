@@ -30,10 +30,16 @@ if (!in_array($sealType, ['barangay', 'city'], true)) {
     exit;
 }
 
+$action = trim((string)($_POST['action'] ?? 'upload'));
+$controller = new SettingsController();
+if ($action === 'reset') {
+    echo json_encode($controller->resetSeal($sealType, $userId, $roleId));
+    exit;
+}
+
 if (empty($_FILES['seal_file'])) {
     echo json_encode(['success' => false, 'message' => 'No file uploaded.']);
     exit;
 }
 
-$controller = new SettingsController();
 echo json_encode($controller->uploadSeal($sealType, $_FILES['seal_file'], $userId, $roleId));

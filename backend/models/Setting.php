@@ -64,6 +64,50 @@ class Setting
     }
 
     /**
+     * Resolves a configured Barangay or City seal URL for web views (frontend pages).
+     */
+    public static function resolveSealUrl(string $type, array $settings = [], string $pagePrefix = '../../'): string
+    {
+        $isCity = ($type === 'city');
+        $key = $isCity ? 'city_seal_path' : 'barangay_seal_path';
+        $defaultRel = $isCity ? 'assets/images/marikina_logo.jpg' : 'assets/images/tumana_logo.jpg';
+        $raw = trim((string) ($settings[$key] ?? ''));
+        if ($raw === '') {
+            return $pagePrefix . $defaultRel;
+        }
+        $normalized = str_replace('\\', '/', $raw);
+        if (str_contains($normalized, 'storage/uploads/seals/')) {
+            $basename = basename(parse_url($normalized, PHP_URL_PATH) ?: $normalized);
+            $diskPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'seals' . DIRECTORY_SEPARATOR . $basename;
+            if (is_file($diskPath)) {
+                return '../' . $pagePrefix . 'storage/uploads/seals/' . rawurlencode($basename);
+            }
+            return $pagePrefix . $defaultRel;
+        }
+        return $raw;
+    }
+
+    /**
+     * Resolves the filesystem path to a configured custom seal if it exists on disk.
+     */
+    public static function resolveSealFilePath(string $type, ?PDO $conn = null): ?string
+    {
+        $isCity = ($type === 'city');
+        $key = $isCity ? 'city_seal_path' : 'barangay_seal_path';
+        $raw = trim((string) self::getSetting($key, '', $conn));
+        if ($raw !== '') {
+            $basename = basename(parse_url(str_replace('\\', '/', $raw), PHP_URL_PATH) ?: $raw);
+            if ($basename !== '') {
+                $customPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'seals' . DIRECTORY_SEPARATOR . $basename;
+                if (is_file($customPath)) {
+                    return $customPath;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Retrieves all system settings as an associative key => value array.
      */
     public function getAllSettings(): array

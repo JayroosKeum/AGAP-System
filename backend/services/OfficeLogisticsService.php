@@ -536,7 +536,7 @@ class OfficeLogisticsService
      * Checks if any required Lupon officer assigned to the case has an overlapping hearing.
      */
     public function validateCaseRequiredOfficersAvailability(
-        int $caseId,
+        ?int $caseId,
         string $startDateTime,
         string $endDateTime,
         ?int $excludeHearingId = null,
@@ -553,6 +553,9 @@ class OfficeLogisticsService
                     'Presiding Arbitrator'
                 );
             }
+            return ['available' => true, 'message' => ''];
+        }
+        if ($caseId === null || $caseId <= 0) {
             return ['available' => true, 'message' => ''];
         }
         $stmt = $this->conn->prepare("
@@ -698,7 +701,7 @@ class OfficeLogisticsService
      * Finds 3-5 practical alternative available dates/times when a requested slot is blocked.
      */
     public function findAlternativeSlots(
-        int $caseId,
+        ?int $caseId,
         string $startDate,
         int $durationMinutes = 45,
         string $venue = 'Lupon Court Room',

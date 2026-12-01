@@ -13,7 +13,10 @@ unset($_SESSION['complaint_flash'], $_SESSION['resident_flash'], $_SESSION['flas
 
 $loggedOut = !empty($_GET['logged_out']);
 $notice = (string) ($_GET['notice'] ?? $_GET['error'] ?? ($loggedOut ? 'logged_out' : ''));
+$lockMins = max(1, min(120, (int) ($_GET['minutes'] ?? 15)));
 $messages = [
+    'account_locked' => "Too many failed sign-in attempts. For security, sign-in is temporarily locked for {$lockMins} minute(s).",
+    'session_expired' => 'Your session expired due to inactivity. Please sign in again.',
     'logged_out' => 'You have been signed out of the Resident Portal.',
     'login_required' => 'Please sign in to your Resident account to continue.',
     'email_verified' => 'Your email is verified. Sign in with the password you chose when you registered.',

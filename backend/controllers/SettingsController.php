@@ -275,8 +275,8 @@ class SettingsController
             return ['success' => false, 'message' => 'Failed to save uploaded image to storage directory.'];
         }
 
-        // Relative path from frontend web root
-        $relativePath = "../../storage/uploads/seals/{$filename}";
+        // Relative path from frontend/pages/*/* web views to project storage root
+        $relativePath = "../../../storage/uploads/seals/{$filename}";
         $settingKey = ($type === 'city') ? 'city_seal_path' : 'barangay_seal_path';
 
         $this->model->set($settingKey, $relativePath);
@@ -287,6 +287,38 @@ class SettingsController
             'message' => ucfirst($type) . ' seal uploaded and saved successfully.',
             'path' => $relativePath,
             'filename' => $filename
+        ];
+    }
+
+    /**
+     * Resets an official seal image back to the built-in system default asset.
+     */
+    public function resetSeal(string $type, int $actorUserId, int $roleId): array
+    {
+        if (!in_array($roleId, [1, 2], true)) {
+            return ['success' => false, 'message' => 'Unauthorized to reset official seal images.'];
+        }
+
+        $settingKey = ($type === 'city') ? 'city_seal_path' : 'barangay_seal_path';
+        $currentVal = trim((string) $this->model->get($settingKey, ''));
+        if ($currentVal !== '') {
+            $basename = basename(parse_url($currentVal, PHP_URL_PATH) ?: $currentVal);
+            if ($basename !== '' && !in_array($basename, ['tumana_logo.jpg', 'marikina_logo.jpg'], true)) {
+                $localFile = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'seals' . DIRECTORY_SEPARATOR . $basename;
+                if (is_file($localFile)) {
+                    @unlink($localFile);
+                }
+            }
+        }
+
+        $this->model->set($settingKey, '');
+        $this->audit->log($actorUserId, "Reset official {$type} seal image to default", 'Settings', null);
+
+        $defaultPath = ($type === 'city') ? '../../assets/images/marikina_logo.jpg' : '../../assets/images/tumana_logo.jpg';
+        return [
+            'success' => true,
+            'message' => ucfirst($type) . ' seal reset to system default.',
+            'path' => $defaultPath
         ];
     }
 

@@ -22,6 +22,12 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Setting.php';
 require_once __DIR__ . '/../../services/GeminiService.php';
 
+if (Setting::getSetting('ai_ocr_processing_enabled', '1') !== '1') {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'code' => 'AI_FEATURE_DISABLED', 'message' => 'AI OCR Document Extraction is currently disabled in System Settings.']);
+    exit;
+}
+
 $maxBytes = 25 * 1024 * 1024; // 25 MB
 $file = $_FILES['document'] ?? ($_FILES['image'] ?? ($_FILES['scanned_kp7'] ?? ($_FILES['file'] ?? null)));
 

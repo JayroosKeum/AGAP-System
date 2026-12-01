@@ -593,9 +593,9 @@ class Report
                  LEFT JOIN complaints co ON a.module_name = 'Complaints' AND co.complaint_id = a.affected_record
                  LEFT JOIN cases cs ON a.module_name = 'Cases' AND cs.case_id = a.affected_record
                  ORDER BY a.audit_date DESC, a.audit_id DESC
-                 LIMIT 10"
+                 LIMIT 20"
             );
-            $auditFeed = $auditStmt ? $auditStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+            $auditFeed = $this->deduplicateAuditRows($auditStmt ? $auditStmt->fetchAll(PDO::FETCH_ASSOC) : []);
 
             $totalCasesAll = (int) $this->conn->query('SELECT COUNT(*) FROM cases')->fetchColumn();
             $pendingReviewCount = (int) $this->conn->query("SELECT COUNT(*) FROM complaints WHERE status IN ('Under Review', 'Needs Information')")->fetchColumn();
@@ -919,9 +919,9 @@ class Report
              LEFT JOIN users u ON u.user_id = a.user_id
              LEFT JOIN roles r ON r.role_id = u.role_id
              ORDER BY a.audit_date DESC, a.audit_id DESC
-             LIMIT 10"
+             LIMIT 20"
         );
-        $auditFeed = $auditStmt ? $auditStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        $auditFeed = $this->deduplicateAuditRows($auditStmt ? $auditStmt->fetchAll(PDO::FETCH_ASSOC) : []);
 
         $totalCasesPeriod = (int) $totalCasesStmt->fetchColumn();
         $settledPeriod = (int) $settledStmt->fetchColumn();
@@ -1637,5 +1637,27 @@ class Report
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Collapses accidental duplicate audit log rows for identical actor, action, and minute.
+     */
+    private function deduplicateAuditRows(array $rows, int $limit = 10): array
+    {
+        $seen = [];
+        $out = [];
+        foreach ($rows as $row) {
+            $minuteKey = substr((string) ($row['audit_date'] ?? ''), 0, 16);
+            $sig = strtolower(trim((string) ($row['user_name'] ?? '')) . '|' . trim((string) ($row['action'] ?? '')) . '|' . $minuteKey);
+            if (isset($seen[$sig])) {
+                continue;
+            }
+            $seen[$sig] = true;
+            $out[] = $row;
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+        return $out;
     }
 }

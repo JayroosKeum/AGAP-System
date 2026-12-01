@@ -40,11 +40,21 @@ if (!$isAdmin && !in_array($activeTab, $allowedPersonalTabs, true)) {
 }
 
 $settingModel = new Setting();
-$settings = $settingModel->getAllSettings();
-$categories = $settingModel->getCategories();
+if ($isAdmin) {
+    require_once __DIR__ . '/../../../backend/controllers/SettingsController.php';
+    $settingsController = new SettingsController();
+    $settingsPayload = $settingsController->getSettings($roleId, $roleName);
+    $settings = $settingsPayload['settings'] ?? $settingModel->getAllSettings();
+    $categories = $settingsPayload['categories'] ?? $settingModel->getCategories();
+    $storage = $settingsPayload['storage'] ?? [];
+    $diagnostics = $settingsPayload['diagnostics'] ?? [];
+} else {
+    $settings = $settingModel->getAllSettings();
+    $categories = $settingModel->getCategories();
+    $storage = [];
+    $diagnostics = [];
+}
 $profile = $settingModel->getUserProfile($userId) ?: [];
-$storage = $canManageSensitiveSettings ? $settingModel->getStorageBreakdown() : [];
-$diagnostics = $canManageSensitiveSettings ? $settingModel->getDiagnostics() : [];
 
 $holidaysJson = $settings['configured_holidays'] ?? '[]';
 $workingDays = json_decode($settings['working_days'] ?? '["Mon","Tue","Wed","Thu","Fri"]', true) ?: ["Mon","Tue","Wed","Thu","Fri"];
@@ -273,24 +283,34 @@ include '../../layouts/header.php';
                                     <div class="settings-card-body">
                                         <div class="seal-uploader-grid">
                                             <div class="seal-upload-box">
-                                                <img id="barangaySealPreview" class="seal-preview-img" src="<?php echo htmlspecialchars(!empty($settings['barangay_seal_path']) ? $settings['barangay_seal_path'] : '../../assets/images/tumana_logo.jpg'); ?>" alt="Barangay Seal">
+                                                <img id="barangaySealPreview" class="seal-preview-img" src="<?php echo htmlspecialchars(Setting::resolveSealUrl('barangay', $settings)); ?>" alt="Barangay Seal">
                                                 <div class="seal-upload-title">Barangay Tumana Seal</div>
                                                 <div class="seal-upload-desc">Recommended: 300x300 PNG with transparent background.</div>
                                                 <input type="file" id="inputBarangaySeal" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleSealUpload('barangay', this)">
-                                                <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputBarangaySeal').click()">
-                                                    📷 Upload Barangay Seal
-                                                </button>
+                                                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputBarangaySeal').click()">
+                                                        📷 Upload Barangay Seal
+                                                    </button>
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="resetSeal('barangay')" title="Restore built-in Barangay Tumana seal">
+                                                        Reset Default
+                                                    </button>
+                                                </div>
                                                 <div id="barangaySealStatus" style="font-size:0.75rem; color:#64748b; margin-top:6px;"></div>
                                             </div>
 
                                             <div class="seal-upload-box">
-                                                <img id="citySealPreview" class="seal-preview-img" src="<?php echo htmlspecialchars(!empty($settings['city_seal_path']) ? $settings['city_seal_path'] : '../../assets/images/marikina_logo.jpg'); ?>" alt="City Seal">
+                                                <img id="citySealPreview" class="seal-preview-img" src="<?php echo htmlspecialchars(Setting::resolveSealUrl('city', $settings)); ?>" alt="City Seal">
                                                 <div class="seal-upload-title">Marikina City Seal</div>
                                                 <div class="seal-upload-desc">Recommended: 300x300 PNG with transparent background.</div>
                                                 <input type="file" id="inputCitySeal" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleSealUpload('city', this)">
-                                                <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputCitySeal').click()">
-                                                    📷 Upload City Seal
-                                                </button>
+                                                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputCitySeal').click()">
+                                                        📷 Upload City Seal
+                                                    </button>
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="resetSeal('city')" title="Restore built-in Marikina City seal">
+                                                        Reset Default
+                                                    </button>
+                                                </div>
                                                 <div id="citySealStatus" style="font-size:0.75rem; color:#64748b; margin-top:6px;"></div>
                                             </div>
                                         </div>
@@ -565,13 +585,13 @@ include '../../layouts/header.php';
                                         <div class="form-grid-2">
                                             <div class="form-group">
                                                 <label class="form-label">Max Imprisonment Threshold (Years)</label>
-                                                <input type="number" name="jurisdiction_max_imprisonment_years" class="form-control" value="<?php echo htmlspecialchars($settings['jurisdiction_max_imprisonment_years'] ?? '1'); ?>" min="1" max="10">
-                                                <div class="form-help">Cases with penalties exceeding 1 year imprisonment are barred from KP.</div>
+                                                <input type="number" name="jurisdiction_max_imprisonment_years" class="form-control" value="<?php echo htmlspecialchars($settings['jurisdiction_max_imprisonment_years'] ?? '1'); ?>" min="1" max="10" oninput="const el=document.getElementById('jurMaxYrsText');if(el)el.textContent=this.value||'1';">
+                                                <div class="form-help">Cases with penalties exceeding <span id="jurMaxYrsText"><?php echo (int)($settings['jurisdiction_max_imprisonment_years'] ?? 1); ?></span> year(s) imprisonment are barred from KP.</div>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Max Statutory Fine Threshold (PHP)</label>
-                                                <input type="number" name="jurisdiction_max_fine" class="form-control" value="<?php echo htmlspecialchars($settings['jurisdiction_max_fine'] ?? '5000'); ?>" min="500" max="50000" step="500">
-                                                <div class="form-help">Cases with statutory fines exceeding ₱5,000 are barred from KP.</div>
+                                                <input type="number" name="jurisdiction_max_fine" class="form-control" value="<?php echo htmlspecialchars($settings['jurisdiction_max_fine'] ?? '5000'); ?>" min="500" max="50000" step="500" oninput="const el=document.getElementById('jurMaxFineText');if(el)el.textContent=Number(this.value||5000).toLocaleString();">
+                                                <div class="form-help">Cases with statutory fines exceeding ₱<span id="jurMaxFineText"><?php echo number_format((float)($settings['jurisdiction_max_fine'] ?? 5000)); ?></span> are barred from KP.</div>
                                             </div>
                                         </div>
 
@@ -735,19 +755,19 @@ include '../../layouts/header.php';
                                             <div class="form-grid-3" style="align-items: end;">
                                                 <div class="form-group" style="margin-bottom: 0;">
                                                     <label class="form-label" for="dutyAssignStart">Duty Start Time</label>
-                                                    <input type="time" id="dutyAssignStart" class="form-control" value="08:00">
+                                                    <input type="time" id="dutyAssignStart" class="form-control" value="08:00" data-no-dirty="1">
                                                 </div>
                                                 <div class="form-group" style="margin-bottom: 0;">
                                                     <label class="form-label" for="dutyAssignEnd">Duty End Time</label>
-                                                    <input type="time" id="dutyAssignEnd" class="form-control" value="17:00">
+                                                    <input type="time" id="dutyAssignEnd" class="form-control" value="17:00" data-no-dirty="1">
                                                 </div>
                                                 <div class="form-group" style="margin-bottom: 0;">
                                                     <label class="form-label" for="dutyAssignNotes">Notes / Station (Optional)</label>
-                                                    <div style="display: flex; gap: 8px;">
-                                                        <input type="text" id="dutyAssignNotes" class="form-control" maxlength="255" placeholder="e.g. Lupon Court Room">
-                                                        <button type="button" class="btn-primary" id="btnAssignLuponDay" onclick="assignLuponDutyMember()" style="white-space: nowrap;">+ Assign Member</button>
-                                                    </div>
+                                                    <input type="text" id="dutyAssignNotes" class="form-control" maxlength="255" placeholder="e.g. Lupon Court Room" data-no-dirty="1">
                                                 </div>
+                                            </div>
+                                            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+                                                <button type="button" class="btn-primary" id="btnAssignLuponDay" onclick="assignLuponDutyMember()" style="white-space: nowrap;">+ Assign Member</button>
                                             </div>
                                         </div>
 
@@ -800,6 +820,13 @@ include '../../layouts/header.php';
                                             <div class="form-group">
                                                 <label class="form-label">Lockout Duration (Minutes)</label>
                                                 <input type="number" name="lockout_duration_min" class="form-control" value="<?php echo htmlspecialchars($settings['lockout_duration_min'] ?? '15'); ?>" min="5" max="120">
+                                            </div>
+                                        </div>
+                                        <div style="margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                            <span style="font-size: 0.8rem; color: #475569;">Resident anti-spam review queues and system audit trail logs are managed directly from their dedicated consoles.</span>
+                                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                                <a href="../users/resident-verification.php" class="btn-secondary btn-sm">🛡️ Resident Anti-Spam Control</a>
+                                                <a href="../reports/report-list.php" class="btn-secondary btn-sm">📜 System Audit Trail</a>
                                             </div>
                                         </div>
                                     </div>

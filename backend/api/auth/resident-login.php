@@ -18,6 +18,11 @@ if (($_POST['action'] ?? '') === 'resend_verification') {
 }
 
 if ($username === '' || $password === '' || !$auth->loginResident($username, $password)) {
+    if ($auth->getLastErrorCode() === 'account_locked') {
+        $mins = max(1, (int) $auth->getLastLockoutMinutes());
+        header('Location: ../../../frontend/pages/resident/login.php?notice=account_locked&minutes=' . $mins, true, 303);
+        exit;
+    }
     $notice = $auth->residentEmailPending($username, $password) ? 'verification_pending' : 'invalid_credentials';
     header('Location: ../../../frontend/pages/resident/login.php?notice=' . $notice, true, 303);
     exit;

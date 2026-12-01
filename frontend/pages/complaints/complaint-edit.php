@@ -1006,7 +1006,7 @@ include __DIR__ . '/../../layouts/header.php';
                                 <!-- Right Column: Map Pinpoint Box -->
                                 <div class="location-map-pinbox">
                                     <div class="map-pinbox-topbar">
-                                        <span>Location Coordinates: <strong id="mapCoordsDisplay"><?php echo ($savedLat && $savedLng) ? number_format((float)$savedLat, 4) . '° N, ' . number_format((float)$savedLng, 4) . '° E' : '14.6521° N, 121.0854° E'; ?></strong></span>
+                                        <span>Location Coordinates: <strong id="mapCoordsDisplay"><?php echo ($savedLat && $savedLng) ? number_format((float)$savedLat, 4) . '° N, ' . number_format((float)$savedLng, 4) . '° E' : (number_format((float) Setting::getSetting('default_map_latitude', 14.6644), 4) . '° N, ' . number_format((float) Setting::getSetting('default_map_longitude', 121.0967), 4) . '° E'); ?></strong></span>
                                         <button type="button" class="btn-recenter-map" id="btnRecenterMap" title="Center map on Barangay Tumana">Recenter</button>
                                     </div>
 
@@ -4078,13 +4078,16 @@ document.addEventListener('DOMContentLoaded', () => {
     methodRadios.forEach(r => r.addEventListener('change', syncFilingMethod));
 
     // ── Map Controls & Live Coordinates Badge ──
+    const editMapDefaultLat = <?php echo json_encode((float) Setting::getSetting('default_map_latitude', 14.6644)); ?>;
+    const editMapDefaultLng = <?php echo json_encode((float) Setting::getSetting('default_map_longitude', 121.0967)); ?>;
+    const editMapDefaultZoom = <?php echo json_encode(max(10, min(19, (int) Setting::getSetting('default_map_zoom', 15)))); ?>;
     const btnRecenter = document.getElementById('btnRecenterMap');
     if (btnRecenter) {
         btnRecenter.addEventListener('click', (e) => {
             e.preventDefault();
             const mapController = window.complaintMaps?.editComplaintMap;
             if (mapController?.map) {
-                mapController.map.setView([14.6521, 121.0854], 16);
+                mapController.map.setView([editMapDefaultLat, editMapDefaultLng], editMapDefaultZoom);
                 mapController.refresh?.();
             }
         });
@@ -4101,7 +4104,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isNaN(lat) && !isNaN(lng)) {
             coordsDisplay.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
         } else {
-            coordsDisplay.textContent = '14.6521° N, 121.0854° E (Default)';
+            coordsDisplay.textContent = `${editMapDefaultLat.toFixed(4)}° N, ${editMapDefaultLng.toFixed(4)}° E (Default)`;
         }
     }
     if (latInput) {

@@ -124,6 +124,11 @@ class PDFService
 
     public function getFormHtml(string $formCode, array $data, bool $forPdf = false): string
     {
+        return $this->applyDynamicLguSettings($this->renderRawFormHtml($formCode, $data, $forPdf));
+    }
+
+    private function renderRawFormHtml(string $formCode, array $data, bool $forPdf = false): string
+    {
         $code = trim($formCode);
         if ($code === 'KP Form 8' || str_contains($code, 'KP Form 8') || str_contains($code, 'Blg. 8')) {
             return $this->kp8Html($data, $forPdf);
@@ -233,7 +238,7 @@ class PDFService
         $dompdf = new Dompdf($options);
         $dompdf->setPaper('legal', 'portrait');
         $dompdf->loadHtml(
-            $this->kp7Html($data, true),
+            $this->applyDynamicLguSettings($this->kp7Html($data, true)),
             'UTF-8'
         );
         $dompdf->render();
@@ -3659,7 +3664,7 @@ class PDFService
 
     public function renderKp7Html(array $data): string
     {
-        return $this->kp7Html($data);
+        return $this->applyDynamicLguSettings($this->kp7Html($data));
     }
 
     private function partyLinesForKp7(array $parties, string $fallback = '___________________________'): string
@@ -4275,7 +4280,7 @@ class PDFService
 
         $dompdf = new Dompdf($dompdfOptions);
         $dompdf->setPaper('A4', 'portrait');
-        $dompdf->loadHtml($this->paanyayaLetterHtml($data, true), 'UTF-8');
+        $dompdf->loadHtml($this->applyDynamicLguSettings($this->paanyayaLetterHtml($data, true)), 'UTF-8');
         $dompdf->render();
 
         $pdf = $dompdf->output();
@@ -4306,7 +4311,7 @@ class PDFService
         if ($data === null) {
             $data = $this->loadPaanyayaData($complaintId, $options);
         }
-        return $this->paanyayaLetterHtml($data, false);
+        return $this->applyDynamicLguSettings($this->paanyayaLetterHtml($data, false));
     }
 
     public function generatePaanyayaMinutes(int $complaintId, array $options = []): string
@@ -5405,5 +5410,112 @@ class PDFService
             error_log("registerOfficersReturnDocument failed: " . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Applies configured LGU identity, hall address, contact/email, uploaded seals, and digital signature
+     * placeholders consistently across generated KP HTML documents and PDFs.
+     */
+    private function applyDynamicLguSettings(string $html): string
+    {
+        if ($html === '') {
+            return $html;
+        }
+        try {
+            $settings = Setting::all($this->conn);
+        } catch (Throwable) {
+            return $html;
+        }
+
+        $hallAddr = trim((string) ($settings['barangay_hall_address'] ?? ''));
+        $contact = trim((string) ($settings['barangay_contact'] ?? ''));
+        $email = trim((string) ($settings['barangay_email'] ?? ''));
+        $brgyName = trim((string) ($settings['barangay_name'] ?? ''));
+        $cityName = trim((string) ($settings['city_name'] ?? ''));
+        $provName = trim((string) ($settings['province_name'] ?? ''));
+        $sigStyle = trim((string) ($settings['signature_style'] ?? 'wet'));
+
+        if ($contact !== '') {
+            $escContact = $this->escape($contact);
+            $html = str_ireplace(
+                ['Telephone Nos. 8-238-4208', 'Tel. No. 02-8457-2818', 'Tel. No.: (02) 8457-2818'],
+                ['Telephone Nos. ' . $escContact, 'Tel. No. ' . $escContact, 'Tel. No.: ' . $escContact],
+                $html
+            );
+        }
+        if ($email !== '') {
+            $escEmail = $this->escape($email);
+            $html = str_ireplace(
+                ['EMAIL ADDRESS: barangaytumana2023@gmail.com', 'Email: barangaytumana2023@gmail.com'],
+                ['EMAIL ADDRESS: ' . $escEmail, 'Email: ' . $escEmail],
+                $html
+            );
+        }
+        if ($hallAddr !== '') {
+            $escHall = $this->escape($hallAddr);
+            $html = preg_replace(
+                '/(?:<div class="addr-title">\s*ROAD 1 EXTENSION DOÑA PETRA.*?<\/div>\s*<div class="addr-title">\s*MARIKINA CITY\s*<\/div>|Road 1 Ext\.?,?\s*Doña Petra,?\s*Barangay Tumana,?\s*Marikina City)/isu',
+                '<div class="addr-title">' . strtoupper($escHall) . '</div>',
+                $html,
+                -1
+            ) ?? $html;
+            $html = preg_replace(
+                '/(<(?:td|div) class="header-center">\s*(?:<div[^>]*>.*?<\/div>\s*){3,5})(<div[^>]*>(?:Telephone|EMAIL))/iu',
+                '$1<div style="font-size: 8.5pt;">' . $escHall . '</div>$2',
+                $html
+            ) ?? $html;
+        }
+        if ($brgyName !== '' && strcasecmp($brgyName, 'Barangay Tumana') !== 0) {
+            $escBrgy = $this->escape($brgyName);
+            $html = preg_replace('/<(div|strong)([^>]*)>\s*Barangay Tumana\s*<\/\1>/iu', '<$1$2>' . $escBrgy . '</$1>', $html) ?? $html;
+        }
+        if ($cityName !== '' && strcasecmp($cityName, 'Lungsod ng Marikina') !== 0) {
+            $escCity = $this->escape($cityName);
+            $html = preg_replace('/<(div)([^>]*)>\s*Lungsod ng Marikina\s*<\/\1>/iu', '<$1$2>' . $escCity . '</$1>', $html) ?? $html;
+        }
+        if ($provName !== '' && strcasecmp($provName, 'Kalakhang Maynila (NCR)') !== 0 && stripos($provName, 'NCR') === false) {
+            $escProv = $this->escape($provName);
+            $html = preg_replace('/<(div)([^>]*)>\s*Lalawigan ng NCR\s*<\/\1>/iu', '<$1$2>' . $escProv . '</$1>', $html) ?? $html;
+        }
+
+        // Swap default Tumana / Marikina seal base64 data URIs when custom seals are uploaded
+        $customBrgySeal = Setting::resolveSealFilePath('barangay', $this->conn);
+        if ($customBrgySeal !== null) {
+            $defaultTumana = __DIR__ . '/../../frontend/assets/images/tumana_logo.jpg';
+            if (is_file($defaultTumana)) {
+                $defB64 = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($defaultTumana));
+                $mime = mime_content_type($customBrgySeal) ?: 'image/jpeg';
+                $newB64 = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($customBrgySeal));
+                $html = str_replace($defB64, $newB64, $html);
+            }
+        }
+        $customCitySeal = Setting::resolveSealFilePath('city', $this->conn);
+        if ($customCitySeal !== null) {
+            $defaultCity = __DIR__ . '/../../frontend/assets/images/marikina_logo.jpg';
+            if (is_file($defaultCity)) {
+                $defB64 = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($defaultCity));
+                $mime = mime_content_type($customCitySeal) ?: 'image/jpeg';
+                $newB64 = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($customCitySeal));
+                $html = str_replace($defB64, $newB64, $html);
+            }
+        }
+
+        // Render an e-signature placeholder when signature_style is set to digital
+        if ($sigStyle === 'digital' && !str_contains($html, 'DIGITAL SIGNATURE')) {
+            $stamp = '<div style="font-size:7.5pt;font-weight:bold;color:#1e3a8a;border:1px solid #93c5fd;background:#eff6ff;display:inline-block;padding:1.5px 7px;border-radius:4px;margin-bottom:3px;letter-spacing:0.4px;">[DIGITALLY SIGNED / VERIFIED E-SEAL]</div>';
+            $html = preg_replace(
+                '/(<(?:div|td)[^>]*>\s*)(<div[^>]*(?:border-top:\s*1px solid|class="sig-capt-line")[^>]*>)/i',
+                '$1' . $stamp . '$2',
+                $html,
+                -1
+            ) ?? $html;
+            $html = preg_replace(
+                '/(<div class="sig-space">\s*<\/div>)/i',
+                '<div class="sig-space" style="height:auto;padding:4px 0;">' . $stamp . '</div>',
+                $html
+            ) ?? $html;
+        }
+
+        return $html;
     }
 }

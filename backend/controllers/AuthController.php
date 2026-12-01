@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../models/Setting.php';
 require_once __DIR__ . '/../services/AuditService.php';
 require_once __DIR__ . '/../services/PasswordResetService.php';
 require_once __DIR__ . '/../services/EmailVerificationMailer.php';
@@ -10,11 +11,23 @@ class AuthController {
 
     private $userModel;
     private AuditService $audit;
+    private ?string $lastErrorCode = null;
+    private int $lastLockoutMinutes = 15;
 
     public function __construct()
     {
         $this->userModel = new User();
         $this->audit = new AuditService();
+    }
+
+    public function getLastErrorCode(): ?string
+    {
+        return $this->lastErrorCode;
+    }
+
+    public function getLastLockoutMinutes(): int
+    {
+        return $this->lastLockoutMinutes;
     }
 
     public function login(
@@ -431,6 +444,18 @@ class AuthController {
 
     private function attemptLogin(string $username, string $password, ?bool $residentOnly = null): bool
     {
+        $this->lastErrorCode = null;
+        $this->lastLockoutMinutes = 15;
+
+        $scopePrefix = $residentOnly === true ? 'res' : ($residentOnly === false ? 'staff' : 'any');
+        $loginKey = $this->normalizeLoginAttemptKey($username, $scopePrefix);
+        $lockRem = $this->getLockoutRemainingMinutes($loginKey);
+        if ($lockRem > 0) {
+            $this->lastErrorCode = 'account_locked';
+            $this->lastLockoutMinutes = $lockRem;
+            return false;
+        }
+
         $user = $residentOnly === true
             ? $this->userModel->findResidentByMobileOrEmail($username)
             : (str_contains($username, '@')
@@ -444,10 +469,108 @@ class AuthController {
             !password_verify($password, $user['password_hash']) ||
             ($residentOnly !== null && $residentOnly !== $isResident)
         ) {
+            $lockTriggeredMins = $this->recordFailedLoginAttempt($loginKey, $user ? (int) $user['user_id'] : null, $username);
+            if ($lockTriggeredMins > 0) {
+                $this->lastErrorCode = 'account_locked';
+                $this->lastLockoutMinutes = $lockTriggeredMins;
+            } else {
+                $this->lastErrorCode = 'invalid_credentials';
+            }
             return false;
         }
 
+        $this->clearFailedLoginAttempts($loginKey);
         return $this->establishSession($user);
+    }
+
+    private function normalizeLoginAttemptKey(string $username, string $scopePrefix): string
+    {
+        $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? 'cli'));
+        $normalized = strtolower(trim($username));
+        return hash('sha256', "{$scopePrefix}|{$normalized}|{$ip}");
+    }
+
+    private function ensureLoginLockoutTable(PDO $pdo): void
+    {
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS auth_login_attempts (
+                key_hash CHAR(64) NOT NULL PRIMARY KEY,
+                failed_count INT NOT NULL DEFAULT 0,
+                locked_until DATETIME NULL DEFAULT NULL,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+    }
+
+    private function getLockoutRemainingMinutes(string $keyHash): int
+    {
+        try {
+            $pdo = (new Database())->connect();
+            $this->ensureLoginLockoutTable($pdo);
+            $stmt = $pdo->prepare('SELECT locked_until FROM auth_login_attempts WHERE key_hash = ? LIMIT 1');
+            $stmt->execute([$keyHash]);
+            $lockedUntil = $stmt->fetchColumn();
+            if (!$lockedUntil) {
+                return 0;
+            }
+            $remSec = strtotime((string) $lockedUntil) - time();
+            if ($remSec <= 0) {
+                $pdo->prepare('DELETE FROM auth_login_attempts WHERE key_hash = ?')->execute([$keyHash]);
+                return 0;
+            }
+            return (int) ceil($remSec / 60);
+        } catch (Throwable $e) {
+            error_log('Login lockout check error: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function recordFailedLoginAttempt(string $keyHash, ?int $userId, string $username): int
+    {
+        try {
+            $pdo = (new Database())->connect();
+            $this->ensureLoginLockoutTable($pdo);
+            $maxAttempts = max(3, min(10, (int) Setting::getSetting('max_failed_login_attempts', 5, $pdo)));
+            $lockMinutes = max(5, min(120, (int) Setting::getSetting('lockout_duration_min', 15, $pdo)));
+
+            $stmt = $pdo->prepare('SELECT failed_count FROM auth_login_attempts WHERE key_hash = ? LIMIT 1');
+            $stmt->execute([$keyHash]);
+            $current = (int) ($stmt->fetchColumn() ?: 0);
+            $nextCount = $current + 1;
+            $lockedUntil = ($nextCount >= $maxAttempts)
+                ? date('Y-m-d H:i:s', time() + ($lockMinutes * 60))
+                : null;
+
+            $up = $pdo->prepare('
+                INSERT INTO auth_login_attempts (key_hash, failed_count, locked_until, updated_at)
+                VALUES (?, ?, ?, NOW())
+                ON DUPLICATE KEY UPDATE
+                    failed_count = VALUES(failed_count),
+                    locked_until = VALUES(locked_until),
+                    updated_at = NOW()
+            ');
+            $up->execute([$keyHash, $nextCount, $lockedUntil]);
+
+            if ($lockedUntil !== null) {
+                $this->audit->log($userId, "Locked login after {$nextCount} failed attempts for {$username}", 'Authentication', $userId);
+                return $lockMinutes;
+            }
+            return 0;
+        } catch (Throwable $e) {
+            error_log('Record failed login error: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function clearFailedLoginAttempts(string $keyHash): void
+    {
+        try {
+            $pdo = (new Database())->connect();
+            $this->ensureLoginLockoutTable($pdo);
+            $pdo->prepare('DELETE FROM auth_login_attempts WHERE key_hash = ?')->execute([$keyHash]);
+        } catch (Throwable) {
+            // Non-fatal
+        }
     }
 
     private function establishSession(array $user): bool
@@ -463,6 +586,7 @@ class AuthController {
         $_SESSION['role_id'] = $user['role_id'];
         $_SESSION['role_name'] = $user['role_name'];
         $_SESSION['username'] = $user['username'];
+        $_SESSION['last_activity'] = time();
         return true;
     }
 
