@@ -96,13 +96,33 @@ try {
     check($auth->acceptResidentGoogleIdentity(['email' => $email, 'google_subject' => 'different-' . $fixture]) === 'email_in_use',
         'A different subject cannot link by matching email');
 
+    $nonGmail = array_replace($data, [
+        'account_mode' => 'standard',
+        'email' => 'standard-' . $fixture . '@yahoo.com',
+    ]);
+    check(!$auth->registerResident($nonGmail)['success'] && $auth->registerResident($nonGmail)['code'] === 'validation', 'Non-Gmail resident registration is rejected');
+
+    $letterPhone = array_replace($data, [
+        'account_mode' => 'standard',
+        'email' => 'standard-' . $fixture . '@gmail.com',
+        'contact_no' => '0917abc1234',
+    ]);
+    check(!$auth->registerResident($letterPhone)['success'] && $auth->registerResident($letterPhone)['code'] === 'validation', 'Contact number containing letters is rejected');
+
+    $badPrefixPhone = array_replace($data, [
+        'account_mode' => 'standard',
+        'email' => 'standard-' . $fixture . '@gmail.com',
+        'contact_no' => '08171234567',
+    ]);
+    check(!$auth->registerResident($badPrefixPhone)['success'] && $auth->registerResident($badPrefixPhone)['code'] === 'validation', 'Non-09 Philippine mobile number is rejected');
+
     $standardData = array_replace($data, [
         'account_mode' => 'standard',
-        'email' => 'standard-' . $fixture . '@example.test',
+        'email' => 'standard-' . $fixture . '@gmail.com',
         'contact_no' => '0917' . str_pad((string) ($mobileBase + 1), 7, '0', STR_PAD_LEFT),
     ]);
     $standard = $auth->registerResident($standardData);
-    check($standard['success'] && !$standard['google_verified'], 'Password registration remains available when Google is configured');
+    check($standard['success'] && !$standard['google_verified'], 'Password registration remains available with Gmail and PH mobile');
     $created[] = $standard;
     check($auth->loginResident($standardData['email'], $standardData['password']), 'Existing resident signs in with email');
     check($auth->loginResident($standardData['contact_no'], $standardData['password']), 'Existing resident signs in with mobile number');
@@ -110,11 +130,11 @@ try {
     putenv('GOOGLE_RESIDENT_CLIENT_ID=disabled');
     $legacyData = array_replace($data, [
         'account_mode' => 'standard',
-        'email' => 'legacy-' . $fixture . '@example.test',
+        'email' => 'legacy-' . $fixture . '@gmail.com',
         'contact_no' => '0917' . str_pad((string) ($mobileBase + 2), 7, '0', STR_PAD_LEFT),
     ]);
     $legacy = $auth->registerResident($legacyData);
-    check($legacy['success'] && !$legacy['google_verified'], 'Registration remains available with a password when Google is unconfigured');
+    check($legacy['success'] && !$legacy['google_verified'], 'Registration remains available with a password and Gmail when Google is unconfigured');
     $created[] = $legacy;
     check($auth->loginResident($legacyData['email'], $legacyData['password']), 'The password-only account can sign in by email');
 } finally {

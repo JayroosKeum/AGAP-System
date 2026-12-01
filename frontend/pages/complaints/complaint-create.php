@@ -7932,5 +7932,1362 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusBanner = data.extraction_source === 'gemini_ai'
             ? `<div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:6px 12px; border-radius:6px; font-size:0.78rem; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Document processed with <strong>Google Gemini AI</strong> (${escapeHtml(data.model_used || 'gemini-3.8-flash')}).</span>
+               </div>`
+            : `<div style="background:#fef3c7; border:1px solid #fde68a; color:#92400e; padding:6px 12px; border-radius:6px; font-size:0.78rem; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>${escapeHtml(data._fallback_note || 'Offline smart intake template. Review and edit fields as needed before saving.')}</span>
+               </div>`;
+
+        modalEl.innerHTML = `
+            <div class="scan-review-modal">
+                <div class="scan-review-header">
+                    <h3>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Document Scanned Successfully
+                    </h3>
+                    <button type="button" id="btnCloseScanReview" style="background:none; border:none; color:#ffffff; font-size:1.5rem; cursor:pointer; line-height:1;">&times;</button>
+                </div>
+                <div class="scan-review-body">
+                    ${statusBanner}
+                    <div style="font-size:0.83rem; color:#64748b; margin-bottom:6px;">
+                        Extracted from <strong>${escapeHtml(fileName)}</strong>. Review the detected details below before applying to the complaint form:
+                    </div>
+
+                    <div class="scan-review-grid">
+                        <div class="scan-review-item">
+                            <div class="scan-review-label">Case Classification</div>
+                            <div class="scan-review-val">${escapeHtml(data.category_name || 'General Dispute')} <span style="font-size:0.75rem; color:#0284c7; font-weight:700;">(${escapeHtml(data.case_type || 'Civil')})</span></div>
+                        </div>
+                        <div class="scan-review-item">
+                            <div class="scan-review-label">Incident Date &amp; Time</div>
+                            <div class="scan-review-val">${escapeHtml(data.incident_date || 'Not specified')} ${data.incident_time ? 'at ' + escapeHtml(data.incident_time) : ''}</div>
+                        </div>
+                        <div class="scan-review-item full-width">
+                            <div class="scan-review-label">Specific Nature of Dispute</div>
+                            <div class="scan-review-val">${escapeHtml(data.dispute_nature || 'Dispute intake')}</div>
+                        </div>
+                    </div>
+
+                    <div class="scan-review-label" style="margin-top:6px;">Involved Parties</div>
+                    <div class="scan-review-parties">
+                        ${compCards}
+                        ${respCards}
+                    </div>
+
+                    <div class="scan-review-item full-width">
+                        <div class="scan-review-label">Narrative Statement</div>
+                        <div class="scan-review-val" style="font-size:0.83rem; font-weight:400; line-height:1.5; max-height:110px; overflow-y:auto;">
+                            ${escapeHtml(data.narrative || 'See attached scanned document')}
+                        </div>
+                    </div>
+
+                    ${data.requested_resolution ? `
+                        <div class="scan-review-item full-width">
+                            <div class="scan-review-label">Relief / Remedy Demanded</div>
+                            <div class="scan-review-val" style="font-size:0.83rem; font-weight:500;">
+                                ${escapeHtml(data.requested_resolution)}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="scan-review-footer">
+                    <button type="button" class="btn-secondary btn-sm" id="btnCancelScanReview">Discard</button>
+                    <button type="button" class="btn-create btn-sm" id="btnApplyScanReview" style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        Apply to Form Fields
+                    </button>
+                </div>
+            </div>
+        `;
+
+        modalEl.style.display = 'flex';
+
+        document.getElementById('btnCloseScanReview')?.addEventListener('click', () => { modalEl.style.display = 'none'; });
+        document.getElementById('btnCancelScanReview')?.addEventListener('click', () => { modalEl.style.display = 'none'; });
+        document.getElementById('btnApplyScanReview')?.addEventListener('click', () => {
+            applyScannedDataToForm(data);
+            modalEl.style.display = 'none';
+        });
+    }
+
+    function applyScannedDataToForm(data) {
+        if (!data) return;
+
+        function highlightEl(el) {
+            if (!el) return;
+            el.classList.remove('field-scan-highlight');
+            void el.offsetWidth;
+            el.classList.add('field-scan-highlight');
+        }
+
+        // 1. Classification & Case Type
+        const catSelect = document.getElementById('categoryId');
+        const primaryCatInput = document.getElementById('primaryCategoryInput');
+        if (catSelect && data.category_id) {
+            catSelect.value = String(data.category_id);
+            if (primaryCatInput && catSelect.selectedIndex > 0) {
+                primaryCatInput.value = catSelect.options[catSelect.selectedIndex].text.trim();
+                primaryCatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                highlightEl(primaryCatInput);
+            } else {
+                catSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            highlightEl(catSelect);
+        } else if (catSelect && catSelect.options && data.category_name) {
+            for (let i = 0; i < catSelect.options.length; i++) {
+                if (catSelect.options[i].text.toLowerCase().includes(data.category_name.toLowerCase())) {
+                    catSelect.selectedIndex = i;
+                    if (primaryCatInput) {
+                        primaryCatInput.value = catSelect.options[i].text.trim();
+                        primaryCatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        highlightEl(primaryCatInput);
+                    } else {
+                        catSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    highlightEl(catSelect);
+                    break;
+                }
+            }
+        }
+
+        const caseTypeSelect = document.getElementById('caseType');
+        if (caseTypeSelect && data.case_type && ['Civil', 'Criminal'].includes(data.case_type)) {
+            window.AgapCategoryClassification?.setCaseTypeSelectValue(caseTypeSelect, data.case_type);
+            highlightEl(caseTypeSelect);
+        }
+
+        // 2. Dispute Title / Nature
+        const titleInput = document.getElementById('complaintTitle');
+        if (titleInput && data.dispute_nature) {
+            titleInput.value = data.dispute_nature;
+            titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(titleInput);
+        }
+
+        // 3. Incident Date & Time
+        const dtField = document.getElementById('incidentDateTime');
+        if (dtField && data.incident_date) {
+            const timePart = data.incident_time || '14:00';
+            dtField.value = dtField.type === 'date' ? data.incident_date : `${data.incident_date}T${timePart}`;
+            dtField.dispatchEvent(new Event('change', { bubbles: true }));
+            dtField.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(dtField);
+        }
+
+        // 4. Incident Location
+        const streetInput = document.getElementById('incidentStreet');
+        if (streetInput && data.incident_street) {
+            streetInput.value = data.incident_street;
+            streetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(streetInput);
+        }
+
+        const purokSelect = document.getElementById('incidentPurok');
+        if (purokSelect && data.incident_purok) {
+            for (let i = 0; i < purokSelect.options.length; i++) {
+                if (purokSelect.options[i].value.toLowerCase() === data.incident_purok.toLowerCase() ||
+                    purokSelect.options[i].text.toLowerCase().includes(data.incident_purok.toLowerCase())) {
+                    purokSelect.selectedIndex = i;
+                    purokSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    highlightEl(purokSelect);
+                    break;
+                }
+            }
+        }
+
+        // 5. Blotter Ref
+        const blotterInput = document.getElementById('blotterRefNo');
+        if (blotterInput && data.blotter_ref_no) {
+            blotterInput.value = data.blotter_ref_no;
+            blotterInput.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(blotterInput);
+        }
+
+        // 6. Narrative & Relief
+        const narrativeTa = document.getElementById('narrative');
+        if (narrativeTa && data.narrative) {
+            narrativeTa.value = data.narrative;
+            narrativeTa.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(narrativeTa);
+        }
+
+        const reliefTa = document.getElementById('requestedResolution');
+        if (reliefTa && data.requested_resolution) {
+            reliefTa.value = data.requested_resolution;
+            reliefTa.dispatchEvent(new Event('input', { bubbles: true }));
+            highlightEl(reliefTa);
+        }
+
+        // 6b. Damages / Fine Max
+        if (data.offense_fine_max || data.damages_amount) {
+            const fineInput = document.getElementById('offenseFineMax');
+            if (fineInput) {
+                fineInput.value = data.offense_fine_max || data.damages_amount;
+                fineInput.dispatchEvent(new Event('input', { bubbles: true }));
+                highlightEl(fineInput);
+            }
+        }
+
+        // 7. Complainants List
+        if (Array.isArray(data.complainants) && data.complainants.length > 0) {
+            complainantsList = data.complainants.map((c, idx) => ({
+                resident_id: '',
+                first_name: c.first_name || '',
+                middle_name: c.middle_name || '',
+                last_name: c.last_name || '',
+                suffix: c.suffix || '',
+                birthdate: c.birthdate || '',
+                age: c.age || '',
+                gender: c.gender || 'Male',
+                civil_status: c.civil_status || 'Single',
+                occupation: c.occupation || '',
+                contact_no: c.contact_no || '',
+                email: c.email || '',
+                preferred_contact: 'SMS',
+                purok: c.purok || 'Purok 1',
+                is_tenant: '0',
+                address: c.address || '',
+                is_minor: false,
+                guardian_name: '',
+                guardian_relationship: '',
+                guardian_contact: '',
+                guardian_address: ''
+            }));
+            const chkMultComp = document.getElementById('chkMultipleComplainants');
+            if (chkMultComp) {
+                chkMultComp.checked = complainantsList.length > 1;
+                chkMultComp.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
+        // 8. Respondents List
+        if (Array.isArray(data.respondents) && data.respondents.length > 0) {
+            respondentsList = data.respondents.map((r, idx) => ({
+                resident_id: '',
+                first_name: r.first_name || '',
+                middle_name: r.middle_name || '',
+                last_name: r.last_name || '',
+                suffix: r.suffix || '',
+                birthdate: r.birthdate || '',
+                age: r.age || '',
+                gender: r.gender || 'Male',
+                civil_status: r.civil_status || 'Single',
+                occupation: r.occupation || '',
+                contact_no: r.contact_no || '',
+                email: r.email || '',
+                preferred_contact: 'Personal Delivery',
+                purok: r.purok || 'Purok 1',
+                is_tenant: '0',
+                address: r.address || '',
+                is_minor: false,
+                guardian_name: '',
+                guardian_relationship: '',
+                guardian_contact: '',
+                guardian_address: '',
+                contact_unknown: !r.contact_no,
+                middle_unknown: !r.middle_name,
+                birth_unknown: !r.age && !r.birthdate,
+                kp_jurisdiction_exception: false
+            }));
+            const chkMultResp = document.getElementById('chkMultipleRespondents');
+            if (chkMultResp) {
+                chkMultResp.checked = respondentsList.length > 1;
+                chkMultResp.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
+        // Sync & re-render
+        syncHiddenPartyInputs();
+        renderParties();
+        window.validateDistinctParties?.();
+        triggerDuplicateCheck();
+
+        const compListEl = document.getElementById('complainantsSummaryList');
+        const respListEl = document.getElementById('respondentsSummaryList');
+        highlightEl(compListEl);
+        highlightEl(respListEl);
+
+        window.agapNotify?.('Form fields successfully populated from document scan!', 'success', 'Document Scanner');
+    }
+
+    // Attach Scanner Trigger Listeners
+    document.getElementById('btnScanDocViewer')?.addEventListener('click', () => {
+        triggerDocumentScanner(currentKp7File);
+    });
+    document.getElementById('btnTriggerScanFromViewer')?.addEventListener('click', () => {
+        triggerDocumentScanner(currentKp7File);
+    });
+    document.getElementById('btnFloatingScanDoc')?.addEventListener('click', () => {
+        triggerDocumentScanner(currentKp7File);
+    });
+
+    // Auto-scan callback when file is selected if user clicked scan on empty state
+    const origHandleKp7 = handleKp7FileSelection;
+    handleKp7FileSelection = function(file) {
+        origHandleKp7(file);
+        if (window._autoScanOnSelect) {
+            window._autoScanOnSelect = false;
+            setTimeout(() => { triggerDocumentScanner(file); }, 250);
+        }
+    };
+
+    // ═════════════════════════════════════════════════════════════════════════
     // ACCIDENTAL REFRESH / NAVIGATION PROTECTION
-... [truncated for diff preview]
+    // ═════════════════════════════════════════════════════════════════════════
+    let isFormDirty = false;
+    let isSubmitting = false;
+
+    createForm?.addEventListener('input', () => { isFormDirty = true; });
+    createForm?.addEventListener('change', () => { isFormDirty = true; });
+
+    window.addEventListener('beforeunload', (e) => {
+        if (isFormDirty && !isSubmitting) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    createForm?.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) return;
+        isSubmitting = true;
+        isFormDirty = false;
+    });
+
+    // ── Damages > ₱5,000 Statutory Jurisdiction Warning & Blotter Enforcement ──
+    const offenseFineInput = document.getElementById('offenseFineMax');
+    const damagesWarningBanner = document.getElementById('damagesJurisdictionWarning');
+    const damagesDisplaySpan = document.getElementById('damagesDisplayAmount');
+    const blotterRefInput = document.getElementById('blotterRefNo');
+    const blotterNoticeEl = document.getElementById('blotterJurisdictionNotice');
+    const blotterAckBox = document.getElementById('blotterOnlyAcknowledged');
+    const btnJumpBlotter = document.getElementById('btnFocusBlotterRef');
+    const resolutionInput = document.getElementById('requestedResolution');
+
+    function checkDamagesJurisdiction() {
+        if (!offenseFineInput || !damagesWarningBanner) return;
+        let amount = parseFloat(offenseFineInput.value) || 0;
+
+        if (amount <= 0 && resolutionInput && resolutionInput.value) {
+            const matches = resolutionInput.value.match(/(?:(?:₱|php|pesos?|amount|cost|worth)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)|([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)\s*(?:pesos?|php))/i);
+            if (matches) {
+                const rawNum = (matches[1] || matches[2] || '').replace(/,/g, '');
+                const parsed = parseFloat(rawNum);
+                if (parsed > 5000) {
+                    amount = parsed;
+                    offenseFineInput.value = parsed.toFixed(2);
+                }
+            }
+        }
+
+        if (amount > 5000) {
+            damagesWarningBanner.style.display = 'block';
+            if (damagesDisplaySpan) {
+                damagesDisplaySpan.textContent = '₱' + amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            if (blotterNoticeEl) blotterNoticeEl.style.display = 'block';
+            if (blotterRefInput && !blotterRefInput.value.trim()) {
+                blotterRefInput.style.borderColor = '#d97706';
+            }
+        } else {
+            damagesWarningBanner.style.display = 'none';
+            if (blotterNoticeEl) blotterNoticeEl.style.display = 'none';
+            if (blotterRefInput) {
+                blotterRefInput.style.borderColor = '';
+                blotterRefInput.classList.remove('blotter-highlight-pulse');
+            }
+        }
+    }
+
+    offenseFineInput?.addEventListener('input', checkDamagesJurisdiction);
+    offenseFineInput?.addEventListener('change', checkDamagesJurisdiction);
+    resolutionInput?.addEventListener('blur', () => {
+        if (offenseFineInput && (!offenseFineInput.value || parseFloat(offenseFineInput.value) <= 0)) {
+            checkDamagesJurisdiction();
+        }
+    });
+
+    btnJumpBlotter?.addEventListener('click', () => {
+        if (!blotterRefInput) return;
+        blotterRefInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        blotterRefInput.focus();
+        blotterRefInput.classList.add('blotter-highlight-pulse');
+        setTimeout(() => {
+            blotterRefInput.classList.remove('blotter-highlight-pulse');
+        }, 3000);
+
+        if (!blotterRefInput.value.trim()) {
+            const currentYear = new Date().getFullYear();
+            blotterRefInput.value = 'BLT-' + currentYear + '-';
+            blotterRefInput.setSelectionRange(blotterRefInput.value.length, blotterRefInput.value.length);
+        }
+    });
+
+    checkDamagesJurisdiction();
+    window.checkDamagesJurisdiction = checkDamagesJurisdiction;
+
+    // ── Safe Spaces Act (RA 11313) Mandatory 1st Offense Toggle & VAWC/PNP Routing ──
+    const safeSpacesWrapperEl = document.getElementById('safeSpacesOffenseWrapper');
+    const chkFirstOffenseEl = document.getElementById('chkFirstOffenseCatcalling');
+    const chkRepeatVawcEl = document.getElementById('chkRepeatOffenseVawc');
+    const cardFirstOffenseEl = document.getElementById('cardFirstOffenseCatcalling');
+    const cardRepeatVawcEl = document.getElementById('cardRepeatOffenseVawc');
+    const vawcRoutingBannerEl = document.getElementById('vawcPnpRoutingBanner');
+
+    function isSafeSpacesCategorySelected() {
+        if (!categorySelectEl || !categorySelectEl.options || categorySelectEl.selectedIndex <= 0) return false;
+        const txt = (categorySelectEl.options[categorySelectEl.selectedIndex]?.text || '').toLowerCase();
+        return txt.includes('safe spaces') || txt.includes('catcalling') || txt.includes('bawal bastos') || txt.includes('11313');
+    }
+
+    function syncSafeSpacesOffenseUI() {
+        if (!safeSpacesWrapperEl) return;
+        const active = isSafeSpacesCategorySelected();
+        if (!active) {
+            safeSpacesWrapperEl.style.display = 'none';
+            if (chkFirstOffenseEl) chkFirstOffenseEl.required = false;
+            return;
+        }
+
+        safeSpacesWrapperEl.style.display = 'block';
+        const caseTypeSel = document.getElementById('caseType');
+        if (caseTypeSel && caseTypeSel.value !== 'Criminal') {
+            caseTypeSel.value = 'Criminal';
+        }
+
+        const isFirst = !!chkFirstOffenseEl?.checked;
+        const isRepeat = !!chkRepeatVawcEl?.checked;
+
+        if (chkFirstOffenseEl) {
+            chkFirstOffenseEl.required = !isRepeat;
+        }
+
+        cardFirstOffenseEl?.classList.toggle('active-first', isFirst);
+        cardRepeatVawcEl?.classList.toggle('active-vawc', isRepeat);
+        safeSpacesWrapperEl.classList.toggle('is-verified-first', isFirst && !isRepeat);
+        safeSpacesWrapperEl.classList.toggle('is-vawc-routed', isRepeat);
+
+        if (vawcRoutingBannerEl) {
+            vawcRoutingBannerEl.style.display = isRepeat ? 'block' : 'none';
+        }
+    }
+
+    chkFirstOffenseEl?.addEventListener('change', () => {
+        if (chkFirstOffenseEl.checked && chkRepeatVawcEl) {
+            chkRepeatVawcEl.checked = false;
+        }
+        syncSafeSpacesOffenseUI();
+    });
+
+    chkRepeatVawcEl?.addEventListener('change', () => {
+        if (chkRepeatVawcEl.checked && chkFirstOffenseEl) {
+            chkFirstOffenseEl.checked = false;
+        }
+        syncSafeSpacesOffenseUI();
+    });
+
+    categorySelectEl?.addEventListener('change', syncSafeSpacesOffenseUI);
+    syncSafeSpacesOffenseUI();
+    window.isSafeSpacesCategorySelected = isSafeSpacesCategorySelected;
+
+    // ─── Stage 1 Automation: Draft flag toggle ────────────────────────────────
+    const draftFlagInput = document.getElementById('complaintIsDraftInput');
+    document.getElementById('btnSaveComplaintDraft')?.addEventListener('click', () => {
+        if (draftFlagInput) draftFlagInput.value = '1';
+    });
+    document.getElementById('btnSubmitComplaint')?.addEventListener('click', () => {
+        if (draftFlagInput) draftFlagInput.value = '0';
+    });
+
+    // ─── Stage 1 Automation: Walk-in Lookup & Duplicate Linking ───────────────
+    const lookupQueryInput = document.getElementById('walkinLookupQuery');
+    const lookupBtn = document.getElementById('btnWalkinLookup');
+    const clearLookupBtn = document.getElementById('btnClearWalkinLookup');
+    const lookupResultsEl = document.getElementById('walkinLookupResults');
+
+    function escapeHtmlLocal(val) {
+        return String(val ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch]));
+    }
+
+    async function runWalkinLookup() {
+        const q = (lookupQueryInput?.value || '').trim();
+        if (q.length < 2) {
+            window.agapNotify?.('Enter at least 2 characters (Reference ID, name, or contact number).', 'warning', 'Walk-in Lookup');
+            return;
+        }
+        if (lookupBtn) lookupBtn.disabled = true;
+        try {
+            const resp = await fetch(`../../../backend/api/complaints/check-duplicate.php?reference_id=${encodeURIComponent(q)}`, {
+                headers: { Accept: 'application/json' }
+            });
+            const data = await resp.json();
+            const rows = Array.isArray(data.duplicates) ? data.duplicates : [];
+            if (clearLookupBtn) clearLookupBtn.style.display = 'inline-flex';
+            if (!lookupResultsEl) return;
+            lookupResultsEl.style.display = 'block';
+
+            if (!rows.length) {
+                lookupResultsEl.innerHTML = '<div style="padding:10px 12px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; color:#475569;">No matching active complaint found. Proceed with filing a new Walk-in complaint below.</div>';
+                return;
+            }
+
+            lookupResultsEl.innerHTML = rows.map((row) => {
+                const ref = row.intake_reference || row.complaint_number || ('INT-' + row.complaint_id);
+                const src = row.complaint_source === 'Online' ? 'Online' : 'Walk-in';
+                const srcBg = src === 'Online' ? '#dbeafe; color:#1d4ed8' : '#e2e8f0; color:#334155';
+                return `
+                    <div style="padding:12px 14px; background:#fff; border:1.5px solid #93c5fd; border-radius:8px; margin-bottom:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                    <strong style="color:#0f172a; font-size:0.9rem;">${escapeHtmlLocal(ref)}</strong>
+                                    <span style="padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; background:${srcBg};">${escapeHtmlLocal(src)}</span>
+                                    <span style="padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; background:#fef3c7; color:#92400e;">${escapeHtmlLocal(row.status || 'Filed')}</span>
+                                </div>
+                                <div style="font-size:0.84rem; color:#1e293b; font-weight:600; margin-top:4px;">${escapeHtmlLocal(row.complaint_title || 'Untitled Complaint')}</div>
+                                <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">Parties: ${escapeHtmlLocal(row.complainant_names || 'Complainant')} vs ${escapeHtmlLocal(row.respondent_names || 'Respondent')}</div>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <a href="complaint-details.php?id=${Number(row.complaint_id)}" class="btn-secondary btn-sm" style="text-decoration:none;">View Record</a>
+                                <button type="button" class="btn-create btn-sm" data-link-existing-id="${Number(row.complaint_id)}" data-link-existing-ref="${escapeHtmlLocal(ref)}">Link Walk-in Visit</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lookupResultsEl.querySelectorAll('[data-link-existing-id]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const targetId = btn.getAttribute('data-link-existing-id');
+                    const targetRef = btn.getAttribute('data-link-existing-ref');
+                    const walkinNotes = window.prompt(`Optional walk-in verification notes for ${targetRef}:`, 'Complainant appeared in person to confirm/follow up on online submission.');
+                    if (walkinNotes === null) return;
+                    btn.disabled = true;
+                    try {
+                        const fd = new FormData();
+                        fd.append('complaint_id', String(targetId));
+                        fd.append('walkin_notes', walkinNotes);
+                        const linkResp = await fetch('../../../backend/api/complaints/link-duplicate.php', {
+                            method: 'POST',
+                            body: fd
+                        });
+                        const linkRes = await linkResp.json();
+                        if (linkRes.success) {
+                            window.agapNotify?.(linkRes.message || `Linked walk-in visit to ${targetRef}.`, 'success', 'Walk-in Linked');
+                            if (linkRes.redirect_url) {
+                                window.location.href = linkRes.redirect_url;
+                            } else {
+                                window.location.href = `complaint-details.php?id=${encodeURIComponent(String(targetId))}`;
+                            }
+                        } else {
+                            window.agapNotify?.(linkRes.message || 'Unable to link walk-in visit.', 'error', 'Walk-in Lookup');
+                            btn.disabled = false;
+                        }
+                    } catch (_) {
+                        window.agapNotify?.('Connection error while linking walk-in visit.', 'error', 'Walk-in Lookup');
+                        btn.disabled = false;
+                    }
+                });
+            });
+        } catch (_) {
+            window.agapNotify?.('Unable to search existing filings right now.', 'error', 'Walk-in Lookup');
+        } finally {
+            if (lookupBtn) lookupBtn.disabled = false;
+        }
+    }
+
+    lookupBtn?.addEventListener('click', runWalkinLookup);
+    lookupQueryInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            runWalkinLookup();
+        }
+    });
+    clearLookupBtn?.addEventListener('click', () => {
+        if (lookupQueryInput) lookupQueryInput.value = '';
+        if (lookupResultsEl) {
+            lookupResultsEl.innerHTML = '';
+            lookupResultsEl.style.display = 'none';
+        }
+        clearLookupBtn.style.display = 'none';
+    });
+
+    // ─── Stage 1 Automation: Voice-to-Salaysay (STT) ──────────────────────────
+    const voiceBtn = document.getElementById('btnComplaintVoiceRecord');
+    const voiceStatus = document.getElementById('complaintVoiceStatus');
+    const voiceNarrativeInput = document.getElementById('narrative');
+    let voiceRecorder = null;
+    let voiceChunks = [];
+    let voiceStream = null;
+    let isVoiceRecording = false;
+
+    function setVoiceUi(recording, statusText = '') {
+        isVoiceRecording = recording;
+        if (voiceBtn) {
+            voiceBtn.innerHTML = recording ? '&#9209; Stop Recording' : '&#127908; Record Voice (STT)';
+            voiceBtn.style.borderColor = recording ? '#dc2626' : '';
+            voiceBtn.style.color = recording ? '#dc2626' : '';
+        }
+        if (voiceStatus) {
+            voiceStatus.textContent = statusText;
+            voiceStatus.style.display = statusText ? 'inline' : 'none';
+        }
+    }
+
+    voiceBtn?.addEventListener('click', async () => {
+        if (isVoiceRecording && voiceRecorder) {
+            voiceRecorder.stop();
+            return;
+        }
+
+        const consentBox = document.querySelector('[data-ai-external-consent]');
+        if (!consentBox?.checked) {
+            const approved = window.confirm('Voice dictation sends audio to Google Gemini to draft an editable narrative. Check consent and start recording?');
+            if (!approved) {
+                window.agapNotify?.('Check external AI consent before recording voice dictation.', 'info', 'Voice Dictation');
+                return;
+            }
+            if (consentBox) consentBox.checked = true;
+        }
+
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+            window.agapNotify?.('Audio recording is not supported in this browser.', 'error', 'Voice Dictation');
+            return;
+        }
+
+        try {
+            voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            voiceChunks = [];
+            voiceRecorder = new MediaRecorder(voiceStream);
+            voiceRecorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
+            };
+            voiceRecorder.onstop = async () => {
+                voiceStream?.getTracks().forEach((t) => t.stop());
+                voiceStream = null;
+                setVoiceUi(false, 'Transcribing recording...');
+                if (voiceBtn) voiceBtn.disabled = true;
+                try {
+                    const mime = voiceRecorder.mimeType || 'audio/webm';
+                    const blob = new Blob(voiceChunks, { type: mime });
+                    const ext = mime.includes('ogg') ? 'ogg' : (mime.includes('mp4') ? 'm4a' : 'webm');
+                    const fd = new FormData();
+                    fd.append('audio', blob, `salaysay.${ext}`);
+                    fd.append('external_ai_consent', '1');
+                    const resp = await fetch('../../../backend/api/ai/transcribe-audio.php', {
+                        method: 'POST',
+                        body: fd
+                    });
+                    const res = await resp.json();
+                    const text = (res.text || res.transcript || '').trim();
+                    if (res.success && text) {
+                        if (voiceNarrativeInput) {
+                            const existing = voiceNarrativeInput.value.trim();
+                            voiceNarrativeInput.value = existing ? `${existing}\n${text}` : text;
+                            voiceNarrativeInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        window.agapNotify?.('Voice transcript inserted as an editable draft. Review before saving.', 'success', 'Voice Dictation');
+                    } else {
+                        window.agapNotify?.(res.message || 'Unable to transcribe audio recording.', 'error', 'Voice Dictation');
+                    }
+                } catch (_) {
+                    window.agapNotify?.('Connection error while transcribing voice recording.', 'error', 'Voice Dictation');
+                } finally {
+                    if (voiceBtn) voiceBtn.disabled = false;
+                    setVoiceUi(false, '');
+                }
+            };
+            voiceRecorder.start();
+            setVoiceUi(true, 'Listening... click Stop Recording when done.');
+        } catch (_) {
+            setVoiceUi(false, '');
+            window.agapNotify?.('Microphone permission denied or unavailable.', 'error', 'Voice Dictation');
+        }
+    });
+
+    // ─── Stage 1 Automation: 1-Click Incident Location & Party Address Presets ─
+    function applyPartyAddressToIncident(partyType) {
+        const streetEl = document.getElementById('incidentStreet');
+        const purokEl = document.getElementById('incidentPurok');
+        const statusEl = document.getElementById('incidentPresetStatus');
+        const list = partyType === 'complainant' ? (typeof complainantsList !== 'undefined' ? complainantsList : []) : (typeof respondentsList !== 'undefined' ? respondentsList : []);
+        const fallbackAddr = document.getElementById(partyType === 'complainant' ? 'complainantAddress' : 'respondentAddress')?.value?.trim() || '';
+        const fallbackPurok = document.getElementById(partyType === 'complainant' ? 'complainantPurok' : 'respondentPurok')?.value?.trim() || '';
+        const party = (Array.isArray(list) && list.length > 0) ? list[0] : { address: fallbackAddr, purok: fallbackPurok };
+        const addr = String(party?.address || fallbackAddr || '').trim();
+        const purok = String(party?.purok || fallbackPurok || '').trim();
+        const partyLabelTl = partyType === 'complainant' ? 'nagsusumbong' : 'inirereklamo';
+
+        if (!addr && !purok) {
+            window.agapNotify?.(tr(
+                `Ilagay muna ang address ng ${partyLabelTl}.`,
+                `Enter the ${partyType}'s address first.`
+            ), 'info', tr('Lokasyon ng Insidente', 'Incident Location'));
+            return;
+        }
+        if (streetEl && addr) {
+            streetEl.value = addr;
+            streetEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (purokEl && purok) {
+            const matchOpt = Array.from(purokEl.options).find((opt) => opt.value.toLowerCase() === purok.toLowerCase());
+            if (matchOpt) {
+                purokEl.value = matchOpt.value;
+            } else if (purok.toLowerCase().includes('non-resident') || purok.toLowerCase().includes('outside')) {
+                purokEl.value = 'Outside Tumana';
+            }
+            purokEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const partyLat = party?.home_latitude ?? party?.latitude ?? null;
+        const partyLng = party?.home_longitude ?? party?.longitude ?? null;
+        if (partyLat !== null && partyLat !== '' && partyLng !== null && partyLng !== '' && window.complaintMaps?.addComplaintMap?.setPoint) {
+            document.getElementById('locationMapPinbox')?.classList.add('is-open');
+            window.complaintMaps.addComplaintMap.map?.invalidateSize?.();
+            window.complaintMaps.addComplaintMap.setPoint(Number(partyLat), Number(partyLng), 'selected', false);
+        }
+        if (statusEl) {
+            statusEl.textContent = tr(
+                `Kinopya mula sa address ng ${partyLabelTl}.`,
+                `Copied from ${partyType}'s address.`
+            );
+        }
+    }
+
+    document.getElementById('btnPresetIncidentComplainant')?.addEventListener('click', () => applyPartyAddressToIncident('complainant'));
+    document.getElementById('btnPresetIncidentRespondent')?.addEventListener('click', () => applyPartyAddressToIncident('respondent'));
+    document.getElementById('btnPresetIncidentGps')?.addEventListener('click', () => {
+        const statusEl = document.getElementById('incidentPresetStatus');
+        if (!navigator.geolocation) {
+            window.agapNotify?.(tr('Hindi sinusuportahan ang GPS geolocation sa device na ito.', 'GPS geolocation is not supported on this device.'), 'error', tr('Lokasyon sa GPS', 'Location GPS'));
+            return;
+        }
+        if (statusEl) statusEl.textContent = tr('Kinukuha ang lokasyon sa GPS...', 'Detecting GPS location...');
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const { latitude, longitude } = pos.coords;
+                document.getElementById('locationMapPinbox')?.classList.add('is-open');
+                const controller = window.complaintMaps?.addComplaintMap;
+                controller?.map?.invalidateSize?.();
+                const ok = controller?.setPoint?.(latitude, longitude, 'selected', true);
+                if (statusEl) {
+                    statusEl.textContent = ok === false
+                        ? tr('Ang lokasyon ng GPS ay nasa labas ng Lungsod ng Marikina; pakibago nang mano-mano.', 'GPS point is outside Marikina City; adjust manually.')
+                        : tr('Naituro ang GPS at na-update ang address.', 'GPS pinned and address updated.');
+                }
+            },
+            () => {
+                if (statusEl) statusEl.textContent = '';
+                window.agapNotify?.(tr('Hindi makuha ang koordinado ng GPS.', 'Unable to retrieve GPS coordinates.'), 'warning', tr('Lokasyon sa GPS', 'Location GPS'));
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+
+    document.getElementById('btnModalSameAsComplainant')?.addEventListener('click', () => {
+        const comp = (Array.isArray(complainantsList) && complainantsList.length > 0) ? complainantsList[0] : null;
+        if (!comp) {
+            window.agapNotify?.(tr('Magdagdag muna ng Nagsusumbong bago kopyahin ang kanilang address.', 'Add the Complainant first before copying their address.'), 'info', tr('Detalye ng Partido', 'Party Details'));
+            return;
+        }
+        const modalPurokEl = document.getElementById('modalPurok');
+        const modalAddressEl = document.getElementById('modalAddress');
+        const modalLatEl = document.getElementById('modalLatitude');
+        const modalLngEl = document.getElementById('modalLongitude');
+        if (modalPurokEl && comp.purok) {
+            modalPurokEl.value = comp.purok;
+            modalPurokEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (modalAddressEl && comp.address) {
+            modalAddressEl.value = comp.address;
+            modalAddressEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        const compLat = comp.home_latitude ?? comp.latitude ?? '';
+        const compLng = comp.home_longitude ?? comp.longitude ?? '';
+        if (modalLatEl && compLat) modalLatEl.value = compLat;
+        if (modalLngEl && compLng) modalLngEl.value = compLng;
+        if (compLat && compLng && typeof setPartyAddressMapPoint === 'function') {
+            setPartyAddressMapPoint(Number(compLat), Number(compLng), false);
+        }
+        window.agapNotify?.(tr('Kinopya ang Purok at address ng nagsusumbong.', "Copied complainant's Purok and street address."), 'success', tr('Detalye ng Partido', 'Party Details'));
+    });
+
+    window.addEventListener('agapLanguageChanged', () => {
+        const stepIndicator = document.getElementById('wizardStepIndicator');
+        if (stepIndicator) {
+            stepIndicator.textContent = tr(`Hakbang ${currentWizardStep} sa ${totalWizardSteps}`, `Step ${currentWizardStep} of ${totalWizardSteps}`);
+        }
+        const cardTitle = document.getElementById('wizardCurrentStepTitle');
+        const cardDesc = document.getElementById('wizardCurrentStepDesc');
+        const stepMeta = getWizardStepMeta(currentWizardStep);
+        if (cardTitle && stepMeta) cardTitle.textContent = stepMeta.title;
+        if (cardDesc && stepMeta) cardDesc.textContent = stepMeta.desc;
+        if (btnTogglePaperMap && locationMapPinbox) {
+            const isOpen = locationMapPinbox.classList.contains('is-open');
+            btnTogglePaperMap.textContent = isOpen
+                ? tr('Itago ang Pin sa Mapa', 'Hide Map Pin')
+                : tr('Ituro ang Eksaktong Lokasyon sa Mapa (Opsyonal)', 'Pin Precise Map Location (Optional)');
+        }
+        document.querySelectorAll('.additional-party-row').forEach((row) => {
+            const sel = row.querySelector('.party-type-select');
+            if (sel) {
+                const map = { Witness: ['Saksi', 'Witness'], Complainant: ['Nagsusumbong', 'Complainant'], Respondent: ['Inirereklamo', 'Respondent'] };
+                Array.from(sel.options).forEach((opt) => {
+                    if (map[opt.value]) opt.textContent = tr(map[opt.value][0], map[opt.value][1]);
+                });
+            }
+            const inp = row.querySelector('.party-search-input');
+            if (inp) inp.placeholder = tr('Mag-type ng pangalan o address upang maghanap...', 'Type resident name or address to search...');
+        });
+        syncDateTimeInputs();
+        renderParties();
+        renderEvidenceQueue();
+        updateStep5ReviewSummary();
+    });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const IS_RESIDENT_PORTAL = <?php echo json_encode($isResidentPortal); ?>;
+    const tr = (tl, en) => {
+        const lang = (typeof window.getAppLanguage === 'function')
+            ? window.getAppLanguage()
+            : (document.documentElement.getAttribute('data-agap-lang') || (IS_RESIDENT_PORTAL ? 'tl' : 'en'));
+        return lang === 'tl' ? tl : en;
+    };
+
+    const hasFiveNarrative = Boolean(document.getElementById('fiveNarrative'));
+    const quick = {
+        name: document.getElementById('fiveRespondentName'),
+        alias: document.getElementById('fiveRespondentAlias'),
+        address: document.getElementById('fiveRespondentAddress'),
+        place: document.getElementById('fiveIncidentPlace'),
+        datetime: document.getElementById('fiveIncidentDateTime') || document.getElementById('incidentDateTime'),
+        narrative: document.getElementById('fiveNarrative') || document.getElementById('narrative')
+    };
+    const canonical = {
+        name: document.getElementById('respondentName'),
+        first: document.getElementById('respondentFirstName'),
+        last: document.getElementById('respondentLastName'),
+        address: document.getElementById('respondentAddress'),
+        place: document.getElementById('incidentStreet'),
+        datetime: document.getElementById('fiveIncidentDateTime') ? document.getElementById('incidentDateTime') : null,
+        narrative: hasFiveNarrative ? document.getElementById('narrative') : null,
+        title: document.getElementById('complaintTitle')
+    };
+    const status = document.getElementById('fiveSyncStatus');
+
+    const syncFiveFields = () => {
+        const rawName = quick.name?.value.trim() || '';
+        const rawAlias = quick.alias?.value.trim() || '';
+        const effectiveName = rawName || (rawAlias ? `Alyas ${rawAlias}` : '');
+        if (canonical.name) canonical.name.value = effectiveName;
+        if (canonical.address) canonical.address.value = quick.address?.value.trim() || '';
+        if (canonical.place) canonical.place.value = quick.place?.value.trim() || '';
+        if (canonical.datetime && quick.datetime?.value) canonical.datetime.value = quick.datetime.value;
+        if (canonical.narrative) {
+            canonical.narrative.value = quick.narrative?.value.trim() || '';
+            canonical.narrative.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        if (rawName) {
+            const nameParts = rawName.split(/\s+/).filter(Boolean);
+            if (canonical.first) canonical.first.value = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : (nameParts[0] || '');
+            if (canonical.last) canonical.last.value = nameParts.length > 1 ? nameParts.at(-1) : '';
+        } else if (rawAlias) {
+            if (canonical.first) canonical.first.value = 'Alyas';
+            if (canonical.last) canonical.last.value = rawAlias;
+        } else {
+            if (canonical.first) canonical.first.value = '';
+            if (canonical.last) canonical.last.value = '';
+        }
+        window.upsertFiveFieldRespondent?.(rawName, quick.address?.value || '', rawAlias);
+        if (canonical.title && !canonical.title.value.trim() && quick.narrative?.value.trim()) {
+            canonical.title.value = quick.narrative.value.trim().replace(/\s+/g, ' ').slice(0, 120);
+            canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        if (status && !IS_RESIDENT_PORTAL) status.textContent = 'Five essential details synced';
+    };
+
+    Object.values(quick).forEach((field) => field?.addEventListener('input', syncFiveFields));
+    document.getElementById('fiveSameAddress')?.addEventListener('change', (event) => {
+        if (event.target.checked && quick.place && quick.address) {
+            quick.place.value = quick.address.value;
+            quick.place.readOnly = true;
+        } else if (quick.place) {
+            quick.place.readOnly = false;
+        }
+        syncFiveFields();
+    });
+
+    document.getElementById('fiveExampleFill')?.addEventListener('click', () => {
+        if (quick.name) quick.name.value = 'Juan Dela Cruz';
+        if (quick.address) quick.address.value = 'Block 3 Lot 8, Purok 2, Tumana';
+        if (quick.place) quick.place.value = 'In front of Tumana Market, Sampaguita Street';
+        if (quick.narrative) quick.narrative.value = 'The respondent borrowed money and agreed to repay it on the stated date, but payment remains unpaid despite follow-up requests.';
+        syncFiveFields();
+    });
+
+    document.getElementById('fiveEnhanceNarrative')?.addEventListener('click', () => {
+        syncFiveFields();
+        document.querySelector('[data-enhance-narrative]')?.click();
+        const aiState = document.getElementById('fiveAiState');
+        if (aiState) aiState.textContent = 'AI review requested';
+    });
+
+    const mapPinbox = document.getElementById('locationMapPinbox');
+    const mapMount = document.getElementById('fiveMapMount');
+    if (mapPinbox && mapMount) mapMount.appendChild(mapPinbox);
+    document.getElementById('fiveToggleMap')?.addEventListener('click', () => {
+        document.getElementById('btnTogglePaperMap')?.click();
+        const open = mapPinbox?.classList.contains('is-open');
+        const toggleBtn = document.getElementById('fiveToggleMap');
+        if (toggleBtn) toggleBtn.textContent = open ? 'Close Precise Map Pinning' : 'Open Precise Map Pinning';
+    });
+
+    if (IS_RESIDENT_PORTAL) {
+        const tumanaPoly = window.tumanaBoundary || [
+            [14.6554682,121.0857081],[14.6562612,121.0859908],[14.6557911,121.0865123],[14.6566853,121.0867891],
+            [14.6573361,121.0874608],[14.6566672,121.0882081],[14.6596216,121.0912009],[14.6605249,121.0911456],
+            [14.6609324,121.0914765],[14.6617729,121.0920319],[14.6634173,121.0935248],[14.6639892,121.0936321],
+            [14.6643486,121.0936995],[14.6645004,121.0938826],[14.6649347,121.0948585],[14.6652695,121.0952371],
+            [14.6652424,121.0956829],[14.6648805,121.0961861],[14.664908,121.0963356],[14.6645002,121.0966408],
+            [14.6642299,121.0967374],[14.6637829,121.0977901],[14.6629907,121.0988145],[14.6625832,121.0991486],
+            [14.6625136,121.0996819],[14.6625395,121.100022],[14.6623861,121.1006225],[14.6621551,121.1005299],
+            [14.6614757,121.1023379],[14.6602368,121.1019108],[14.6595948,121.1016599],[14.6589154,121.1019614],
+            [14.6581343,121.1022551],[14.6574788,121.102553],[14.6569962,121.1027094],[14.6566377,121.102703],
+            [14.656158,121.1026733],[14.6559169,121.1026982],[14.6553478,121.1027577],[14.6550262,121.1027938],
+            [14.6548318,121.1027249],[14.6541841,121.1025018],[14.6534713,121.1024013],[14.6532707,121.102373],
+            [14.6510737,121.101336],[14.6508768,121.1007973],[14.6507211,121.0992879],[14.650753,121.0989571],
+            [14.6509538,121.098811],[14.6514718,121.0983827],[14.6521496,121.0978851],[14.6527322,121.0972236],
+            [14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],
+            [14.6533329,121.0942299],[14.6530062,121.0934184]
+        ];
+        const checkInTumana = (lat, lng) => (typeof window.isWithinTumana === 'function' ? window.isWithinTumana(lat, lng) : false);
+
+        const buildPinnedAddress = (result, lat, lng, existingText) => {
+            const inTumana = checkInTumana(lat, lng);
+            const addr = (result && result.address) || {};
+            let houseNo = addr.house_number || addr.building || '';
+            if (!houseNo && existingText) {
+                const m = existingText.trim().match(/^(?:(?:#|no\.?|unit|lot|blk|block)\s*[^,]+|[0-9]+[A-Za-z]?(?:\s*-\s*[0-9]+)?)\b/i);
+                if (m) houseNo = m[0].trim();
+            }
+            const road = addr.road || addr.pedestrian || addr.footway || addr.street || addr.path || '';
+            const streetPart = (houseNo && road)
+                ? (road.toLowerCase().includes(houseNo.toLowerCase()) ? road : `${houseNo} ${road}`)
+                : (houseNo || road);
+            const rawNeighbourhood = addr.neighbourhood || addr.suburb || addr.quarter || addr.residential || addr.subdivision || '';
+            const neighbourhood = rawNeighbourhood && rawNeighbourhood.toLowerCase() !== 'tumana' ? rawNeighbourhood : '';
+            const locality = inTumana
+                ? 'Barangay Tumana, Marikina City'
+                : ([addr.suburb || addr.quarter || addr.village, addr.city || addr.town || 'Marikina City'].filter(Boolean).join(', '));
+            const parts = [streetPart, neighbourhood, locality].filter((part, idx, arr) => {
+                if (!part) return false;
+                return arr.findIndex((other) => other.toLowerCase() === part.toLowerCase()) === idx;
+            });
+            return parts.length > 0
+                ? parts.join(', ')
+                : `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
+        };
+
+        const createTumanaPinMap = ({
+            mapId,
+            addressInput,
+            latInput,
+            lngInput,
+            stateInput,
+            statusEl,
+            coordsEl,
+            recenterBtn,
+            clearBtn,
+            defaultStatusTl,
+            defaultStatusEn,
+            onPinResolved
+        }) => {
+            const container = document.getElementById(mapId);
+            if (!container || typeof L === 'undefined') {
+                if (statusEl) {
+                    statusEl.textContent = tr('Hindi na-load ang mapa ng Leaflet. Maaari mong i-type ang address sa itaas.', 'Leaflet map could not load. You may type the address above.');
+                }
+                return null;
+            }
+
+            const map = L.map(container, { center: [14.6565, 121.0945], zoom: 16 });
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            const tumanaLayer = L.polygon(tumanaPoly, {
+                color: '#1d4ed8',
+                weight: 2.5,
+                fillColor: '#3b82f6',
+                fillOpacity: 0.16,
+                interactive: false
+            }).addTo(map);
+            map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+            setTimeout(() => map.invalidateSize(true), 180);
+            window.addEventListener('load', () => map.invalidateSize(true));
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => map.invalidateSize());
+                ro.observe(container);
+            }
+
+            let marker = null;
+            let lookupVersion = 0;
+
+            const setPin = async (lat, lng, options = {}) => {
+                const { reverseGeocode = true, pan = true } = options;
+                if (!marker) {
+                    marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    marker.on('dragend', (ev) => {
+                        const pos = ev.target.getLatLng();
+                        setPin(pos.lat, pos.lng, { reverseGeocode: true, pan: false });
+                    });
+                } else {
+                    marker.setLatLng([lat, lng]);
+                    if (!map.hasLayer(marker)) marker.addTo(map);
+                }
+
+                if (latInput) latInput.value = lat.toFixed(6);
+                if (lngInput) lngInput.value = lng.toFixed(6);
+                if (stateInput) stateInput.value = 'selected';
+                if (coordsEl) coordsEl.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
+                if (pan) map.panTo([lat, lng]);
+
+                const inTumana = checkInTumana(lat, lng);
+                if (!reverseGeocode) {
+                    if (statusEl) {
+                        statusEl.textContent = inTumana
+                            ? tr('Naituro sa loob ng Barangay Tumana.', 'Pinned inside Barangay Tumana.')
+                            : tr('Naituro sa labas ng hangganan ng Barangay Tumana.', 'Pinned outside Barangay Tumana boundary.');
+                        statusEl.style.color = inTumana ? '#15803d' : '#b45309';
+                    }
+                    return;
+                }
+
+                const reqVer = ++lookupVersion;
+                if (statusEl) {
+                    statusEl.textContent = tr('Hinahanap ang address mula sa pin...', 'Resolving pinned address...');
+                    statusEl.style.color = '#1d4ed8';
+                }
+
+                let resolved = `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
+                try {
+                    const resp = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`,
+                        { headers: { Accept: 'application/json' } }
+                    );
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        if (reqVer !== lookupVersion) return;
+                        resolved = buildPinnedAddress(data, lat, lng, addressInput?.value || '');
+                    }
+                } catch (_) {
+                    if (reqVer !== lookupVersion) return;
+                }
+
+                if (addressInput) {
+                    addressInput.value = resolved;
+                    addressInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                if (statusEl) {
+                    statusEl.textContent = inTumana
+                        ? tr('Naituro sa loob ng Barangay Tumana · Napunan ang address.', 'Pinned inside Barangay Tumana · Address updated.')
+                        : tr('Naituro malapit/sa labas ng Tumana · Napunan ang address.', 'Pinned near/outside Tumana boundary · Address updated.');
+                    statusEl.style.color = inTumana ? '#15803d' : '#b45309';
+                }
+                if (typeof onPinResolved === 'function') {
+                    onPinResolved({ lat, lng, address: resolved, inTumana });
+                }
+            };
+
+            const clearPin = () => {
+                if (marker && map.hasLayer(marker)) {
+                    map.removeLayer(marker);
+                }
+                marker = null;
+                if (latInput) latInput.value = '';
+                if (lngInput) lngInput.value = '';
+                if (stateInput) stateInput.value = 'none';
+                if (coordsEl) coordsEl.textContent = '14.6565° N, 121.0945° E';
+                if (statusEl) {
+                    statusEl.textContent = tr(defaultStatusTl, defaultStatusEn);
+                    statusEl.style.color = '#475569';
+                }
+                map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+            };
+
+            map.on('click', (ev) => {
+                setPin(ev.latlng.lat, ev.latlng.lng, { reverseGeocode: true, pan: false });
+            });
+            recenterBtn?.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                map.fitBounds(tumanaLayer.getBounds(), { padding: [14, 14], maxZoom: 16 });
+                map.invalidateSize(true);
+            });
+            clearBtn?.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                clearPin();
+                if (typeof onPinResolved === 'function') {
+                    onPinResolved({ lat: null, lng: null, address: addressInput?.value || '', inTumana: false, cleared: true });
+                }
+            });
+
+            if (latInput?.value && lngInput?.value) {
+                const initLat = parseFloat(latInput.value);
+                const initLng = parseFloat(lngInput.value);
+                if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
+                    setPin(initLat, initLng, { reverseGeocode: false, pan: true });
+                }
+            }
+
+            return { map, setPin, clearPin };
+        };
+
+        const respLatInput = document.getElementById('respondentLatitude');
+        const respLngInput = document.getElementById('respondentLongitude');
+        const respPurokInput = document.getElementById('respondentPurok');
+        const incLatInput = document.getElementById('locationLatitude');
+        const incLngInput = document.getElementById('locationLongitude');
+        const incStateInput = document.getElementById('mapLocationState');
+        const incPurokInput = document.getElementById('incidentPurok');
+        const sameAddressCheck = document.getElementById('fiveSameAddress');
+
+        let incidentMapCtrl = null;
+        createTumanaPinMap({
+            mapId: 'fiveRespondentMap',
+            addressInput: quick.address,
+            latInput: respLatInput,
+            lngInput: respLngInput,
+            stateInput: null,
+            statusEl: document.getElementById('fiveRespondentMapStatus'),
+            coordsEl: document.getElementById('fiveRespondentMapCoords'),
+            recenterBtn: document.getElementById('btnRecenterRespondentMap'),
+            clearBtn: document.getElementById('btnClearRespondentMap'),
+            defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).',
+            defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).',
+            onPinResolved: ({ lat, lng, address, cleared }) => {
+                if (respPurokInput) {
+                    respPurokInput.value = cleared
+                        ? ''
+                        : ((typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '') || 'Purok 1');
+                }
+                if (sameAddressCheck?.checked && quick.place) {
+                    quick.place.value = address;
+                    if (!cleared && lat !== null && lng !== null && incidentMapCtrl) {
+                        incidentMapCtrl.setPin(lat, lng, { reverseGeocode: false, pan: true });
+                    } else if (cleared && incidentMapCtrl) {
+                        incidentMapCtrl.clearPin();
+                    }
+                }
+                syncFiveFields();
+            }
+        });
+
+        incidentMapCtrl = createTumanaPinMap({
+            mapId: 'fiveIncidentMap',
+            addressInput: quick.place,
+            latInput: incLatInput,
+            lngInput: incLngInput,
+            stateInput: incStateInput,
+            statusEl: document.getElementById('fiveIncidentMapStatus'),
+            coordsEl: document.getElementById('fiveIncidentMapCoords'),
+            recenterBtn: document.getElementById('btnRecenterIncidentMap'),
+            clearBtn: document.getElementById('btnClearIncidentMap'),
+            defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.',
+            defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill where it happened.',
+            onPinResolved: ({ address, cleared }) => {
+                if (incPurokInput && !cleared) {
+                    incPurokInput.value = (typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '') || 'Tumana';
+                }
+                syncFiveFields();
+            }
+        });
+
+        sameAddressCheck?.addEventListener('change', (ev) => {
+            if (ev.target.checked) {
+                const rLat = parseFloat(respLatInput?.value || '');
+                const rLng = parseFloat(respLngInput?.value || '');
+                if (!Number.isNaN(rLat) && !Number.isNaN(rLng) && incidentMapCtrl) {
+                    incidentMapCtrl.setPin(rLat, rLng, { reverseGeocode: false, pan: true });
+                }
+                if (incPurokInput && respPurokInput?.value) {
+                    incPurokInput.value = respPurokInput.value;
+                }
+            }
+        });
+
+        const syncResidentIncidentMetadata = () => {
+            const timeUnknownHidden = document.getElementById('isTimeUnknown');
+            if (timeUnknownHidden) {
+                timeUnknownHidden.value = '0';
+            }
+            if (incPurokInput && quick.place?.value) {
+                const detectedIncPurok = typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(quick.place.value) : '';
+                if (detectedIncPurok) incPurokInput.value = detectedIncPurok;
+            }
+            if (canonical.title) {
+                const rawNarr = (quick.narrative?.value || '').trim();
+                const firstSentence = rawNarr.split(/[\r\n.!?]+/)[0].trim();
+                const fallbackSubject = quick.name?.value.trim() || quick.alias?.value.trim() || 'Sumbong';
+                const derivedTitle = firstSentence.slice(0, 90) || `Reklamo laban kay ${fallbackSubject}`;
+                if (!canonical.title.dataset.manual || !canonical.title.value.trim()) {
+                    canonical.title.value = derivedTitle;
+                }
+            }
+        };
+
+        quick.datetime?.addEventListener('change', syncResidentIncidentMetadata);
+        quick.place?.addEventListener('input', syncResidentIncidentMetadata);
+        quick.narrative?.addEventListener('input', syncResidentIncidentMetadata);
+
+        const residentForm = document.getElementById('createComplaintForm');
+        residentForm?.addEventListener('submit', (e) => {
+            syncFiveFields();
+            syncResidentIncidentMetadata();
+
+            const respNameVal = quick.name?.value?.trim() || '';
+            const respAliasVal = quick.alias?.value?.trim() || '';
+            const incPlaceVal = quick.place?.value?.trim() || '';
+            const dtVal = quick.datetime?.value?.trim() || '';
+            const narrVal = quick.narrative?.value?.trim() || '';
+            const privacyBox = document.getElementById('privacyNoticeAcknowledged');
+
+            if (!respNameVal && !respAliasVal) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
+                quick.name?.focus();
+                return;
+            }
+            if (!incPlaceVal) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Pakilagay o ituro sa mapa kung saan nangyari ang insidente.', 'Please enter or pin where the incident happened.'), 'error');
+                quick.place?.focus();
+                return;
+            }
+            if (!dtVal) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Pakilagay ang Petsa at Oras ng Insidente.', 'Please enter the Date & Time of Incident.'), 'error');
+                quick.datetime?.focus();
+                return;
+            }
+            const chosen = new Date(dtVal);
+            if (Number.isNaN(chosen.getTime()) || chosen > new Date()) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.', 'Incident date and time cannot be in the future.'), 'error');
+                quick.datetime?.focus();
+                return;
+            }
+            if (narrVal.length < 10) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Pakilahad ang nangyari sa Salaysay.', 'Please describe what happened in the Narrative.'), 'error');
+                quick.narrative?.focus();
+                return;
+            }
+            if (privacyBox && !privacyBox.checked) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(tr('Pakikumpirma ang Abiso sa Data Privacy bago magsumite.', 'Please acknowledge the Data Privacy Notice before submitting.'), 'error');
+                privacyBox.focus();
+                return;
+            }
+        }, true);
+
+        syncResidentIncidentMetadata();
+    }
+
+    document.getElementById('fiveContinue')?.addEventListener('click', () => {
+        if (!quick.name?.value.trim() && !quick.alias?.value.trim()) {
+            quick.name?.focus();
+            window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
+            return;
+        }
+        const required = [quick.address, quick.place, quick.narrative];
+        const missing = required.find((field) => !field?.value.trim());
+        if (missing) {
+            missing.focus();
+            missing.reportValidity?.();
+            return;
+        }
+        syncFiveFields();
+        const advanced = document.getElementById('intakeAdvancedDetails');
+        if (advanced) advanced.open = true;
+        document.getElementById('intakeLayoutContainer')?.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+
+    document.querySelectorAll('input[name="identity_submission_mode"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            const banner = document.getElementById('fiveResidentSummary');
+            if (!banner) return;
+            banner.style.background = radio.value === 'Withheld' && radio.checked ? '#fff7ed' : '#eff6ff';
+            banner.style.borderColor = radio.value === 'Withheld' && radio.checked ? '#fed7aa' : '#bfdbfe';
+        });
+    });
+
+    syncFiveFields();
+});
+</script>
+
+<?php
+$initialComplainant = null;
+if (!empty($old['complainant_resident_id']) || !empty($old['complainant_first_name']) || !empty($old['complainant_name'])) {
+    $initialComplainant = [
+        'resident_id' => $old['complainant_resident_id'] ?? '',
+        'first_name' => $old['complainant_first_name'] ?? '',
+        'middle_name' => $old['complainant_middle_name'] ?? '',
+        'last_name' => $old['complainant_last_name'] ?? '',
+        'suffix' => $old['complainant_suffix'] ?? '',
+        'birthdate' => $old['complainant_birthdate'] ?? '',
+        'age' => $old['complainant_age'] ?? '',
+        'gender' => $old['complainant_gender'] ?? '',
+        'civil_status' => $old['complainant_civil_status'] ?? '',
+        'occupation' => $old['complainant_occupation'] ?? '',
+        'contact_no' => $old['complainant_contact_no'] ?? '',
+        'email' => $old['complainant_email'] ?? '',
+        'preferred_contact' => $old['complainant_preferred_contact'] ?? 'SMS',
+        'purok' => $old['complainant_purok'] ?? '',
+        'is_tenant' => $old['complainant_is_tenant'] ?? '0',
+        'address' => $old['complainant_address'] ?? '',
+        'is_minor' => !empty($old['complainant_is_minor']) ? '1' : '0',
+        'guardian_name' => $old['complainant_guardian_name'] ?? '',
+        'guardian_relationship' => $old['complainant_guardian_relationship'] ?? '',
+        'guardian_contact' => $old['complainant_guardian_contact'] ?? '',
+        'guardian_address' => $old['complainant_guardian_address'] ?? ''
+    ];
+}
+$initialRespondent = null;
+if (!empty($old['respondent_resident_id']) || !empty($old['respondent_first_name']) || !empty($old['respondent_name'])) {
+    $initialRespondent = [
+        'resident_id' => $old['respondent_resident_id'] ?? '',
+        'first_name' => $old['respondent_first_name'] ?? '',
+        'middle_name' => $old['respondent_middle_name'] ?? '',
+        'last_name' => $old['respondent_last_name'] ?? '',
+        'suffix' => $old['respondent_suffix'] ?? '',
+        'birthdate' => $old['respondent_birthdate'] ?? '',
+        'age' => $old['respondent_age'] ?? '',
+        'gender' => $old['respondent_gender'] ?? '',
+        'civil_status' => $old['respondent_civil_status'] ?? '',
+        'occupation' => $old['respondent_occupation'] ?? '',
+        'contact_no' => $old['respondent_contact_no'] ?? '',
+        'email' => $old['respondent_email'] ?? '',
+        'purok' => $old['respondent_purok'] ?? '',
+        'is_tenant' => $old['respondent_is_tenant'] ?? '0',
+        'address' => $old['respondent_address'] ?? '',
+        'is_minor' => !empty($old['respondent_is_minor']) ? '1' : '0',
+        'guardian_name' => $old['respondent_guardian_name'] ?? '',
+        'guardian_relationship' => $old['respondent_guardian_relationship'] ?? '',
+        'guardian_contact' => $old['respondent_guardian_contact'] ?? '',
+        'guardian_address' => $old['respondent_guardian_address'] ?? '',
+        'contact_unknown' => !empty($old['respondent_contact_unknown']) ? '1' : '0',
+        'middle_unknown' => !empty($old['respondent_middle_name_unknown']) ? '1' : '0',
+        'birth_unknown' => !empty($old['respondent_birthdate_unknown']) ? '1' : '0'
+    ];
+}
+?>
+<?php include '../../layouts/footer.php'; ?>

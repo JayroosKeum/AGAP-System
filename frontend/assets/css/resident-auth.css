@@ -215,3 +215,10 @@
     .resident-profile-fields .resident-name-grid { grid-template-columns: 1fr; }
     .resident-profile-fields .resident-name-grid .resident-field { margin-bottom: 10px; }
 }
+
+.resident-registration-page .g_id_signin { min-height: 36px; display: flex; justify-content: center; }
+.resident-field input.is-invalid { border-color: #b91c1c; box-shadow: 0 0 0 3px rgba(185, 28, 28, .12); }
+.resident-field-hint { color: var(--resident-muted); display: block; font-size: 10px; line-height: 1.45; margin-top: 5px; }
+.resident-field-error { color: #b91c1c; display: block; font-size: 10.5px; font-weight: 650; line-height: 1.4; margin-top: 5px; min-height: 0; }
+.resident-field-error:empty { display: none; }
+.resident-field-error--full { flex-basis: 100%; margin-top: 2px; }

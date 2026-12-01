@@ -47,11 +47,12 @@ class AuthController {
         }
 
         $fullName = trim((string) ($data['full_name'] ?? ''));
-        $nameParts = preg_split('/\s+/', $fullName, 2) ?: [];
+        $fullNameNormalized = preg_replace('/\s+/', ' ', $fullName) ?? $fullName;
+        $nameParts = preg_split('/\s+/', $fullNameNormalized, 2) ?: [];
         $firstName = trim((string) ($nameParts[0] ?? ''));
         $lastName = trim((string) ($nameParts[1] ?? ''));
         $username = $this->userModel->generateResidentHandle();
-        $email = $googleMode ? (string) $identity['email'] : strtolower(trim((string) ($data['email'] ?? '')));
+        $email = $googleMode ? strtolower(trim((string) $identity['email'])) : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
         $address = trim((string) ($data['address'] ?? ''));
         // Google accounts do not expose a local password during registration,
@@ -64,17 +65,25 @@ class AuthController {
             return ['success' => false, 'code' => 'validation', 'message' => 'You must agree to the Resident Portal User Agreement.'];
         }
 
-        if ($firstName === '' || $lastName === '' || mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your first and last name.'];
+        $namePattern = "/^[\\p{L}\\p{M}]+(?:[ '.-][\\p{L}\\p{M}]+)*\\.?$/u";
+        if ($firstName === '' || $lastName === '' || mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100
+            || preg_match($namePattern, $firstName) !== 1 || preg_match($namePattern, $lastName) !== 1) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your valid full name (first and last name, letters only).'];
         }
-        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid email address.'];
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid Gmail address (e.g., juandelacruz@gmail.com).'];
         }
-        if (!preg_match('/^[0-9+() .-]{10,20}$/', $contactNo)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid contact number.'];
+        $emailLocal = explode('@', $email)[0] ?? '';
+        if (!str_ends_with($email, '@gmail.com')
+            || preg_match('/^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@gmail\.com$/', $email) !== 1
+            || str_contains($emailLocal, '..')) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Only valid @gmail.com email addresses are accepted.'];
         }
-        if ($address === '' || mb_strlen($address) > 255) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address.'];
+        if (preg_match('/^09\d{9}$/', $contactNo) !== 1) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (numbers only, e.g., 09171234567).'];
+        }
+        if (mb_strlen($address) < 5 || mb_strlen($address) > 255 || preg_match('/[\x00-\x1F\x7F]/', $address) === 1) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address (at least 5 characters).'];
         }
         if (($error = $this->passwordError($password, $confirmation)) !== null) {
             return ['success' => false, 'code' => 'validation', 'message' => $error];

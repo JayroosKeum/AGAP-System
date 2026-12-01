@@ -470,6 +470,28 @@
         return { errors, fieldIds };
     }
 
+    document.addEventListener('keydown', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLInputElement)) return;
+        const isPhoneInput = el.type === 'tel' || el.dataset.validate === 'phone';
+        if (!isPhoneInput || el.readOnly || el.disabled) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key.length === 1 && /[a-zA-Z]/.test(event.key)) {
+            event.preventDefault();
+        }
+    }, true);
+
+    document.addEventListener('input', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLInputElement)) return;
+        const isPhoneInput = el.type === 'tel' || el.dataset.validate === 'phone';
+        if (!isPhoneInput || el.readOnly || el.disabled) return;
+        const cleaned = el.value.replace(/[a-zA-Z]+/g, '');
+        if (el.value !== cleaned) {
+            el.value = cleaned;
+        }
+    }, true);
+
     window.AgapFieldValidator = {
         isValidName,
         isValidPhone,

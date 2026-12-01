@@ -4,9 +4,11 @@ declare(strict_types=1);
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-session_start();
+require_once __DIR__ . '/../../../backend/services/SecurityBootstrap.php';
+SecurityBootstrap::startSession();
+
 if (($_SESSION['role_name'] ?? '') === 'Resident') {
-    header('Location: dashboard.php', true, 303);
+    header('Location: ../complaints/complaint-create.php', true, 303);
     exit;
 }
 
@@ -17,16 +19,23 @@ require_once __DIR__ . '/../../../backend/services/GoogleResidentIdentity.php';
 $identity = $_SESSION['resident_google_registration'] ?? [];
 $googleConfigured = GoogleResidentIdentity::clientId() !== '';
 $confirmedEmail = $googleConfigured && ($identity['expires_at'] ?? 0) > time() ? $identity['email'] : null;
-$withGoogle = $googleConfigured && (($_GET['mode'] ?? '') !== 'standard');
+$googleProfile = $confirmedEmail !== null;
 
 $error = (string) ($_GET['error'] ?? '');
+$flashError = $_SESSION['register_validation_error'] ?? null;
+$oldRegister = is_array($_SESSION['register_old'] ?? null) ? $_SESSION['register_old'] : [];
+unset($_SESSION['register_validation_error'], $_SESSION['register_old']);
+
 $messages = [
-    'validation' => 'Please review the required fields and password requirements.',
-    'duplicate' => 'That email address is already registered.',
+    'validation' => 'Please review the required fields, Gmail address, Philippine mobile number, and password requirements.',
+    'duplicate' => 'That Gmail address is already registered.',
     'unavailable' => 'We could not create your account right now. Please try again later.',
-    'google_required' => 'Confirm your Gmail address with Google before registering.',
+    'google_required' => 'Confirm your Gmail address before registering.',
     'session_expired' => 'Your registration session expired. Please submit your details again.',
 ];
+$displayError = is_string($flashError) && $flashError !== ''
+    ? $flashError
+    : ($messages[$error] ?? null);
 ?>
 <!doctype html>
 <html lang="en">
@@ -56,18 +65,37 @@ $messages = [
 
         <section class="resident-auth-panel" aria-label="Create a resident account">
             <div class="resident-auth-card resident-register-card">
-                <div class="resident-registration-heading"><div><p class="resident-eyebrow">Resident Registration</p>
-                <h2>Complete your resident profile</h2></div>
-                <?php if ($googleConfigured): ?><nav class="resident-registration-tabs" aria-label="Registration method"><a href="register.php" <?= $withGoogle ? 'aria-current="page"' : '' ?>>With Google (Fast)</a><a href="register.php?mode=standard" <?= !$withGoogle ? 'aria-current="page"' : '' ?>>Without Google</a></nav><?php endif; ?></div>
+                <div class="resident-registration-heading">
+                    <div>
+                        <p class="resident-eyebrow">Resident Registration</p>
+                        <h2>Complete your resident profile</h2>
+                    </div>
+                </div>
                 <p class="resident-auth-lead">
-                    <?= $withGoogle ? 'Confirm your Gmail with Google, then complete your resident profile.' : 'Enter your details to create a resident profile.' ?>
+                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and Gmail address to create a resident profile.' ?>
                 </p>
 
-                <?php if (isset($messages[$error])): ?>
-                    <div class="resident-message error" role="alert"><?= htmlspecialchars($messages[$error], ENT_QUOTES, 'UTF-8') ?></div>
+                <?php if ($displayError !== null): ?>
+                    <div class="resident-message error" role="alert"><?= htmlspecialchars($displayError, ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
                 <?php require __DIR__ . '/profile-form.php'; ?>
+
+                <?php
+                if (!$googleProfile) {
+                    ob_start();
+                    require __DIR__ . '/google-sign-in.php';
+                    $googleSignInHtml = trim((string) ob_get_clean());
+                    if ($googleSignInHtml !== ''):
+                ?>
+                <div class="resident-login-google">
+                    <div class="resident-login-divider"><span>or</span></div>
+                    <?= $googleSignInHtml ?>
+                </div>
+                <?php
+                    endif;
+                }
+                ?>
 
                 <p class="resident-switch">Already registered? <a href="login.php">Sign in to Resident Portal</a></p>
                 <p class="resident-staff-link"><a href="../auth/login.php">Authorized personnel? Sign in to the Staff Portal</a></p>
@@ -76,5 +104,6 @@ $messages = [
     </main>
     <?php include __DIR__ . '/terms-modal.php'; ?>
     <script src="../../assets/js/resident-password-toggle.js" defer></script>
+    <script src="../../assets/js/resident-register.js?v=<?= filemtime(__DIR__ . '/../../assets/js/resident-register.js') ?>" defer></script>
 </body>
 </html>
