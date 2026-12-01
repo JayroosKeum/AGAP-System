@@ -13,7 +13,7 @@ if (!CsrfService::validateRequest()) {
 }
 
 if (($_POST['account_mode'] ?? '') === 'quick') {
-    header('Location: ../../../frontend/pages/resident/register.php?error=quick_disabled', true, 303);
+    header('Location: ../../../frontend/pages/resident/register.php?error=validation', true, 303);
     exit;
 }
 $auth = new AuthController();

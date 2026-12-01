@@ -49,14 +49,14 @@ try {
     $profile = $rawProfile ? PiiCryptoService::decryptPayload($rawProfile) : [];
 
     $complaintsStatement = $db->prepare(
-        'SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title, c.status, c.is_draft, c.assigned_queue,
+        'SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title, c.status,
                 c.bpso_status, c.bpso_blotter_no, c.bpso_rejection_reason,
                 c.screening_decision, c.created_at, c.updated_at, cc.category_name, cc.tagalog_name,
                 EXISTS (SELECT 1 FROM complaint_information_requests ir
                     WHERE ir.complaint_id = c.complaint_id AND ir.responded_at IS NULL) AS awaiting_reply
          FROM complaints c
          LEFT JOIN complaint_categories cc ON cc.category_id = c.category_id
-         WHERE c.submitted_by = ? AND c.deleted_at IS NULL
+         WHERE c.submitted_by = ? AND c.is_draft = 0 AND c.deleted_at IS NULL
          ORDER BY c.updated_at DESC, c.created_at DESC'
     );
     $complaintsStatement->execute([$userId]);
@@ -70,10 +70,6 @@ try {
 $summary = ['total' => count($complaints), 'pending' => 0, 'needs_information' => 0, 'in_progress' => 0];
 $concludedResidentStatuses = ['Settled', 'Resolved at Paanyaya / Closed', 'Arbitration Award', 'CFA Issued', 'Dismissed', 'Archived', 'Closed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Rejected'];
 foreach ($complaints as $complaint) {
-    if (!empty($complaint['is_draft'])) {
-        $summary['needs_information']++;
-        continue;
-    }
     $decision = (string) ($complaint['screening_decision'] ?? 'Pending');
     $cStatus = trim((string) ($complaint['status'] ?? ''));
     if ($decision === 'Pending') {
@@ -110,15 +106,6 @@ $translateStatusLabel = static function (string $status): string {
 };
 
 $statusDetails = static function (array $complaint) use ($translateStatusLabel): array {
-    if (!empty($complaint['is_draft'])) {
-        return [
-            'label' => 'Draft / Kailangang Kumpletuhin',
-            'label_en' => 'Draft / Needs Completion',
-            'message' => 'Hindi pa ito nakikita ng BPSO. Ipagpatuloy ang parehong rekord upang idagdag ang kulang na detalye at isumite.',
-            'message_en' => 'BPSO cannot see this yet. Continue the same record, add the missing details, and submit it when ready.',
-            'tone' => 'attention',
-        ];
-    }
     $bpsoStatus = (string) ($complaint['bpso_status'] ?? 'Endorsed to LISO');
     $decision = (string) ($complaint['screening_decision'] ?? 'Pending');
     $status = trim((string) ($complaint['status'] ?? 'Filed'));
@@ -249,13 +236,6 @@ $isPlaceholderName = strcasecmp(trim((string) ($profile['first_name'] ?? '')), '
     && strcasecmp(trim((string) ($profile['last_name'] ?? '')), 'Resident') === 0;
 $recentComplaints = array_slice($complaints, 0, 5);
 $concernLink = static function (array $complaint): array {
-    if (!empty($complaint['is_draft'])) {
-        return [
-            'url' => 'quick-grievance.php?id=' . (int) $complaint['complaint_id'],
-            'label' => 'Ipagpatuloy ang draft',
-            'label_en' => 'Continue draft',
-        ];
-    }
     $reply = $complaint['status'] === 'Needs Information' && $complaint['awaiting_reply'];
     return [
         'url' => 'complaint.php?id=' . (int) $complaint['complaint_id'] . ($reply ? '#reply' : '#timeline'),
@@ -344,7 +324,6 @@ $renderConcernRow = static function (array $complaint) use ($statusDetails, $con
                 <p class="rd-hero-sub" data-en="Submit a community concern and follow its progress.">Magsumite ng sumbong sa komunidad at subaybayan ang progreso nito.</p>
                 <div class="rd-hero-actions">
                     <a class="rd-hero-cta" href="../complaints/complaint-create.php" data-en="Submit a concern">Magsumite ng sumbong</a>
-                    <a class="rd-hero-ghost" href="quick-grievance.php" data-en="Quick Grievance Submission">Quick Grievance Submission</a>
                     <?php if ($complaints): ?>
                         <a class="rd-hero-ghost" href="#my-concerns" data-en="Track my concerns">Subaybayan ang aking mga sumbong</a>
                     <?php endif; ?>
@@ -353,15 +332,6 @@ $renderConcernRow = static function (array $complaint) use ($statusDetails, $con
             <div class="rd-hero-art" aria-hidden="true">
                 <div class="rd-hero-seal"><img src="../../assets/images/tumana_logo.jpg" alt=""></div>
             </div>
-        </section>
-
-        <section class="resident-panel" aria-labelledby="quick-grievance-title" style="margin:18px 0; padding:20px; display:flex; align-items:center; justify-content:space-between; gap:18px; border-left:4px solid #1b6553;">
-            <div>
-                <p class="resident-dashboard-eyebrow" data-en="Save and finish later">I-save at kumpletuhin sa ibang oras</p>
-                <h2 id="quick-grievance-title" style="margin:2px 0 5px; font-size:1.12rem;" data-en="Quick Grievance Submission">Quick Grievance Submission</h2>
-                <p style="margin:0; color:#58706d;" data-en="Submit the essential details now and complete supporting information later.">Isumite muna ang mahahalagang detalye at kumpletuhin ang iba pang impormasyon sa ibang oras.</p>
-            </div>
-            <a class="resident-secondary-action" href="quick-grievance.php" data-en="Start quick grievance">Magsimula ng quick grievance</a>
         </section>
 
         <section class="resident-summary-grid" aria-label="Buod ng aking mga sumbong" data-en-aria-label="My concern summary">

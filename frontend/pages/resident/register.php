@@ -21,7 +21,6 @@ $withGoogle = $googleConfigured && (($_GET['mode'] ?? '') !== 'standard');
 
 $error = (string) ($_GET['error'] ?? '');
 $messages = [
-    'quick_disabled' => 'Quick Grievance is available after signing in to an existing resident account.',
     'validation' => 'Please review the required fields and password requirements.',
     'duplicate' => 'That email address is already registered.',
     'unavailable' => 'We could not create your account right now. Please try again later.',

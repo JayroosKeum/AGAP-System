@@ -87,18 +87,6 @@ final class BpsoIntakeService
                 "SELECT c.complaint_id, c.intake_source, c.concern_type, c.intake_reference, c.complaint_title,
                         c.bpso_status, c.bpso_blotter_no, c.status, c.screening_decision,
                         c.submitted_by, c.is_draft, c.routing_route, c.assigned_queue,
-                        c.narrative, c.incident_date, c.incident_location, c.privacy_notice_acknowledged,
-                        (SELECT COUNT(*) FROM resident_user_profiles rup
-                         JOIN residents cr ON cr.resident_id = rup.resident_id
-                         WHERE rup.user_id = c.submitted_by AND cr.residency_verified = 1
-                           AND cr.contact_no IS NOT NULL AND cr.contact_no <> ''
-                           AND cr.address IS NOT NULL AND cr.address <> '') AS verified_complainant_profile,
-                        (SELECT COUNT(*) FROM complaint_parties rp
-                         JOIN residents rr ON rr.resident_id = rp.resident_id
-                         WHERE rp.complaint_id = c.complaint_id AND rp.party_type = 'Respondent'
-                           AND rr.first_name IS NOT NULL AND rr.first_name <> ''
-                           AND rr.last_name IS NOT NULL AND rr.last_name <> ''
-                           AND rr.address IS NOT NULL AND rr.address <> '') AS complete_respondent,
                         cs.case_id
                  FROM complaints c
                  LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
@@ -108,11 +96,8 @@ final class BpsoIntakeService
             $stmt->execute([$complaintId]);
             $complaint = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$complaint) {
+            if (!$complaint || !empty($complaint['is_draft']) || ($complaint['assigned_queue'] ?? '') === 'RESIDENT_DRAFT') {
                 throw new DomainException('Complaint record was not found.');
-            }
-            if (!empty($complaint['is_draft']) || ($complaint['assigned_queue'] ?? '') === 'RESIDENT_DRAFT') {
-                throw new DomainException('This Quick Grievance is still Draft / Needs Completion and cannot advance to LISO.');
             }
             if (!empty($complaint['case_id'])) {
                 throw new DomainException('This complaint is already formally docketed.');
@@ -159,16 +144,6 @@ final class BpsoIntakeService
                     throw new DomainException('Cannot record in blotter or forward to LISO while a BPSO notice or clarification request to the complainant is still pending or unfulfilled.');
                 }
 
-                if (str_starts_with((string) ($complaint['intake_reference'] ?? ''), 'QGR-')) {
-                    $quickComplete = trim((string) ($complaint['narrative'] ?? '')) !== ''
-                        && !empty($complaint['incident_date']) && trim((string) ($complaint['incident_location'] ?? '')) !== ''
-                        && !empty($complaint['privacy_notice_acknowledged'])
-                        && (int) ($complaint['verified_complainant_profile'] ?? 0) > 0
-                        && (int) ($complaint['complete_respondent'] ?? 0) > 0;
-                    if (!$quickComplete) {
-                        throw new DomainException('This Quick Grievance is incomplete. Return it to the resident for completion before LISO endorsement.');
-                    }
-                }
                 $identityVerified = !empty($payload['identity_verified']) || !empty($payload['bpso_identity_verified']);
                 $detailsVerified = array_key_exists('details_verified', $payload) ? !empty($payload['details_verified']) : true;
                 $respondentInTumana = !empty($payload['respondent_in_tumana']) || !empty($payload['bpso_respondent_in_tumana']);
