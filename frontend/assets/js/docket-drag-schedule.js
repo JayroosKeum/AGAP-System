@@ -815,8 +815,11 @@
                     .join('');
             }
 
-            if (slotMeta && data.constraints) {
-                slotMeta.textContent = `${data.constraints.duration_minutes || 45} min duration · Lunch ${formatTimeReadable(data.constraints.lunch_start)}–${formatTimeReadable(data.constraints.lunch_end)}`;
+            if (slotMeta) {
+                const duration = Number(data.constraints?.duration_minutes || data.current_item?.duration_minutes || 45);
+                slotMeta.textContent = data.constraints
+                    ? `${duration} min duration · Lunch ${formatTimeReadable(data.constraints.lunch_start)}–${formatTimeReadable(data.constraints.lunch_end)}`
+                    : `${duration} min duration · ${data.hint || data.formatted_date || ''}`;
             }
 
             if (data.valid_date === false) {
@@ -842,18 +845,24 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 const isSelected = slot.available && slot.time === modalState.selectedTime;
+                const slotLabel = slot.formatted || slot.label || formatTimeReadable(slot.time);
+                const duration = Number(data.constraints?.duration_minutes || data.current_item?.duration_minutes || 45);
+                const [slotHour, slotMinute] = String(slot.time || '00:00').split(':').map(Number);
+                const endMinutes = (slotHour * 60) + slotMinute + duration;
+                const calculatedEnd = `${String(Math.floor(endMinutes / 60) % 24).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
+                const slotEndLabel = slot.end_formatted || formatTimeReadable(calculatedEnd);
                 btn.className = `agap-slot-btn ${isSelected ? 'is-selected' : ''} ${!slot.available ? 'is-unavailable' : ''}`;
                 btn.dataset.slotTime = slot.time;
-                btn.title = slot.available ? `Available: ${slot.formatted} – ${slot.end_formatted}` : (slot.reason || 'Unavailable');
+                btn.title = slot.available ? `Available: ${slotLabel} – ${slotEndLabel}` : (slot.reason || 'Unavailable');
                 btn.innerHTML = `
-                    <span>${escapeHtml(slot.formatted)}</span>
+                    <span>${escapeHtml(slotLabel)}</span>
                     <small style="font-size:0.68rem; font-weight:600; opacity:0.85;">
-                        ${slot.available ? `Ends ${escapeHtml(slot.end_formatted)}` : escapeHtml(slot.reason || 'Unavailable')}
+                        ${slot.available ? `Ends ${escapeHtml(slotEndLabel)}` : escapeHtml(slot.reason || 'Unavailable')}
                     </small>
                 `;
                 btn.addEventListener('click', () => {
                     if (!slot.available) {
-                        setModalAlert(`Slot ${slot.formatted} cannot be used: ${slot.reason || 'Conflict detected.'}`, true);
+                        setModalAlert(`Slot ${slotLabel} cannot be used: ${slot.reason || 'Conflict detected.'}`, true);
                         return;
                     }
                     setModalAlert('');
@@ -921,6 +930,87 @@
         modal.classList.add('is-open');
         updateComparisonBoxes();
         loadRescheduleSlots();
+    };
+
+    const openReschedulePicker = (items, options = {}) => {
+        ensureStyles();
+        const candidates = (Array.isArray(items) ? items : []).filter((item) => item && Number(item.id) > 0);
+        let picker = document.getElementById('agapDocketReschedulePicker');
+        if (!picker) {
+            picker = document.createElement('div');
+            picker.id = 'agapDocketReschedulePicker';
+            picker.className = 'agap-reschedule-modal-overlay';
+            picker.setAttribute('role', 'dialog');
+            picker.setAttribute('aria-modal', 'true');
+            picker.setAttribute('aria-labelledby', 'agapReschedulePickerTitle');
+            picker.innerHTML = `
+                <div class="agap-reschedule-modal-card" style="max-width:640px;">
+                    <header class="agap-reschedule-header">
+                        <div>
+                            <span style="display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:9999px;background:#fef3c7;color:#92400e;margin-bottom:4px;">Mediation Schedule</span>
+                            <h2 id="agapReschedulePickerTitle" style="margin:0;font-size:1.08rem;color:#0f172a;">Reschedule Mediation</h2>
+                            <p style="margin:2px 0 0;font-size:.8rem;color:#64748b;">Choose the active mediation hearing whose official schedule should be changed.</p>
+                        </div>
+                        <button type="button" data-picker-close aria-label="Close modal" style="border:none;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:#64748b;">&times;</button>
+                    </header>
+                    <div class="agap-reschedule-body">
+                        <div id="agapReschedulePickerAlert" style="display:none;padding:10px 12px;border-radius:8px;font-size:.82rem;font-weight:600;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;"></div>
+                        <div>
+                            <label for="agapRescheduleHearingSelect" style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:5px;">Scheduled mediation hearing</label>
+                            <select id="agapRescheduleHearingSelect" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:.84rem;box-sizing:border-box;"></select>
+                        </div>
+                        <div id="agapReschedulePickerSummary" style="padding:11px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;font-size:.82rem;color:#475569;"></div>
+                    </div>
+                    <footer class="agap-reschedule-footer">
+                        <button type="button" data-picker-close style="padding:8px 16px;border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:6px;font-size:.84rem;font-weight:600;cursor:pointer;">Cancel</button>
+                        <button type="button" id="agapReschedulePickerContinue" style="padding:8px 18px;border:none;background:#1e40af;color:#fff;border-radius:6px;font-size:.84rem;font-weight:700;cursor:pointer;">Choose New Schedule</button>
+                    </footer>
+                </div>`;
+            document.body.appendChild(picker);
+            picker.querySelectorAll('[data-picker-close]').forEach((button) => button.addEventListener('click', () => picker.classList.remove('is-open')));
+            picker.addEventListener('click', (event) => {
+                if (event.target === picker) picker.classList.remove('is-open');
+            });
+        }
+
+        const select = picker.querySelector('#agapRescheduleHearingSelect');
+        const summary = picker.querySelector('#agapReschedulePickerSummary');
+        const alertBox = picker.querySelector('#agapReschedulePickerAlert');
+        const continueBtn = picker.querySelector('#agapReschedulePickerContinue');
+        const showSelected = () => {
+            const item = candidates.find((candidate) => String(candidate.id) === select.value);
+            if (!item) {
+                summary.textContent = 'No active mediation hearing is available to reschedule.';
+                continueBtn.disabled = true;
+                return;
+            }
+            const schedule = `${formatDateReadable(item.queue_date)} at ${formatTimeReadable(item.official_time)}`;
+            summary.textContent = `${item.title || `Hearing #${item.id}`} — ${schedule} — ${item.venue || 'Default venue'}${item.is_locked ? ` — Locked: ${item.lock_reason || 'Unavailable'}` : ''}`;
+            continueBtn.disabled = Boolean(item.is_locked);
+        };
+
+        select.replaceChildren();
+        candidates.forEach((item) => {
+            const option = document.createElement('option');
+            option.value = String(item.id);
+            option.disabled = Boolean(item.is_locked);
+            option.textContent = `${item.title || `Hearing #${item.id}`} — ${formatDateReadable(item.queue_date)} ${formatTimeReadable(item.official_time)}${item.is_locked ? ' (Locked)' : ''}`;
+            select.appendChild(option);
+        });
+        const firstAvailable = candidates.find((item) => !item.is_locked);
+        if (firstAvailable) select.value = String(firstAvailable.id);
+        alertBox.style.display = candidates.length ? 'none' : 'block';
+        alertBox.textContent = candidates.length ? '' : 'There are no active mediation hearings available to reschedule.';
+        select.onchange = showSelected;
+        continueBtn.onclick = () => {
+            const item = candidates.find((candidate) => String(candidate.id) === select.value);
+            if (!item || item.is_locked) return;
+            picker.classList.remove('is-open');
+            openRescheduleModal(item, item.queue_date, options);
+        };
+        showSelected();
+        picker.classList.add('is-open');
+        select.focus();
     };
 
     const submitRescheduleModal = async () => {
@@ -1334,6 +1424,7 @@
         attachDocketContainer,
         attachCalendarDropTargets,
         openRescheduleModal,
+        openReschedulePicker,
         persistQueueReorder
     };
 })(window, document);

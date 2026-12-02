@@ -267,10 +267,9 @@ class HearingController
         $isHoliday = ($holidayName !== null);
 
         // Stage rules for Barangay Tumana Master Operating Schedule:
-        // 1. Tuesdays (1:00 PM – 5:00 PM): Exclusively reserved for Formal Mediation.
-        // 2. Mon, Wed, Thu, Fri (8:00 AM – 12:00 PM & 1:00 PM – 5:00 PM): Available for Conciliation & Paanyaya.
-        // 3. Tuesday Mornings (8:00 AM – 12:00 PM): Available for Conciliation & Paanyaya.
-        // 4. 12:00 PM – 1:00 PM (Lunch Break) & Weekends/Holidays: Closed for all session types.
+        // 1. Designated Mediation Days (default Tuesdays): Exclusively reserved for Formal Mediation.
+        // 2. Mon, Wed, Thu, Fri (8:00 AM – 12:00 PM & 1:00 PM – 5:00 PM): Available for Conciliation.
+        // 3. 12:00 PM – 1:00 PM (Lunch Break) & Weekends/Holidays: Closed for all session types.
         $isValidDay = true;
         $ruleHint = '';
         $defaultSlots = [];
@@ -757,8 +756,8 @@ class HearingController
         }
 
         // Apply the configured mediation days and the barangay office-hours rules.
-        // 1. Mediation (Punong Barangay): Mon-Fri, 8:00 AM - 5:00 PM (any regular working day).
-        // 2. Conciliation (Pangkat): Mon, Wed, Thu, Fri, 8:00 AM - 5:00 PM & Tuesday mornings 8:00 AM - 12:00 PM. Tuesday afternoons reserved for formal mediation.
+        // 1. Mediation (Punong Barangay): Configured mediation day(s) & window (default Tuesdays).
+        // 2. Conciliation (Pangkat): Mon, Wed, Thu, Fri, 8:00 AM - 5:00 PM. Tuesdays are reserved for formal mediation.
         // 3. 12:00 PM - 1:00 PM Lunch Break & Weekends/Holidays: Closed for all session types.
         $dayOfWeek = (int) date('w', strtotime($date->format('Y-m-d H:i:s'))); // 0 = Sun, 2 = Tue, etc.
         $hour = (int) date('H', strtotime($date->format('Y-m-d H:i:s')));

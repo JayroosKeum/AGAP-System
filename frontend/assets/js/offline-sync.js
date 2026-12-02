@@ -131,6 +131,25 @@
         });
     }
 
+    async function pruneExpiredSyncedOutbox() {
+        const hours = Number(policy.offline_queue_retention_hours || 0);
+        if (!Number.isFinite(hours) || hours <= 0) return 0;
+        const cutoffMs = Date.now() - (hours * 3600 * 1000);
+        const items = await idbGetAllOutbox(getUserScope());
+        const expired = items.filter((item) => {
+            if (item.status !== 'synced') return false;
+            const refIso = item.syncedAt || item.capturedOfflineAt;
+            const ts = refIso ? Date.parse(refIso) : NaN;
+            return Number.isFinite(ts) && ts < cutoffMs;
+        });
+        for (const item of expired) {
+            try {
+                await idbDeleteOutbox(item.id);
+            } catch (_) {}
+        }
+        return expired.length;
+    }
+
     async function idbPutCache(cacheKey, value) {
         try {
             const db = await openDb();
@@ -540,6 +559,7 @@
             }
         } finally {
             flushing = false;
+            await pruneExpiredSyncedOutbox();
             await refreshUi();
             if (syncedCount > 0) {
                 window.dispatchEvent(new CustomEvent('agap:offline-synced', { detail: { syncedCount, failedCount } }));
@@ -873,9 +893,11 @@
         logoutForm?.addEventListener('submit', clearOnLogout);
         logoutBtn?.addEventListener('click', clearOnLogout);
 
+        await pruneExpiredSyncedOutbox();
         await refreshUi();
         if (isAuthenticated() && navigator.onLine !== false) {
             await refreshSessionAndPolicy();
+            await pruneExpiredSyncedOutbox();
             await flushQueue(false);
         }
     });

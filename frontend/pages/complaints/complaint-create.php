@@ -1420,6 +1420,37 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             </div>
                             <ul id="evidenceQueueList" class="evidence-queue-list"></ul>
                         </div>
+
+                        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                                <div>
+                                    <label for="scannedKp7Input" style="font-size: 0.82rem; font-weight: 700; color: #0f172a; margin: 0;">Pre-Signed Paper Form / KP Form 7 Scan <span class="optional-label">(Optional)</span></label>
+                                    <div style="font-size: 0.74rem; color: #64748b;">Index a signed physical blotter or handwritten KP Form No. 7 scan (PDF, JPG, PNG; max 25 MB).</div>
+                                </div>
+                                <span id="kp7DocStatusBadge" class="badge-doc-status badge-doc-no-scan">No Scan Uploaded</span>
+                            </div>
+                            <input type="file" id="scannedKp7Input" name="scanned_kp7" accept=".pdf,.jpg,.jpeg,.png" style="display:none;">
+                            <div id="kp7DropZone" class="kp7-upload-dropzone" style="padding: 14px 16px;">
+                                <div class="kp7-dropzone-title" style="font-size: 0.84rem; margin-bottom: 2px;">Drop pre-signed paper form scan here or click to browse</div>
+                                <div class="kp7-dropzone-hint" style="font-size: 0.74rem; margin-bottom: 8px;">Attaching a KP Form 7 scan automatically tags it to Formal Complaint track &amp; indexes the file for versioned retrieval.</div>
+                                <button type="button" id="btnBrowseKp7" class="btn-browse-files" style="padding: 5px 12px; font-size: 0.78rem;">Select Signed Scan</button>
+                            </div>
+                            <div id="kp7UploadAlert" class="evidence-alert-inline" style="display:none; margin-top:8px;"></div>
+                            <div id="kp7SelectedPreview" class="kp7-selected-preview" style="display:none;">
+                                <div class="kp7-preview-left">
+                                    <div id="kp7ThumbWrap"></div>
+                                    <div class="kp7-preview-info">
+                                        <div id="kp7FileName" class="kp7-preview-name"></div>
+                                        <div class="kp7-preview-meta"><span id="kp7FileTypeBadge"></span> &middot; <span id="kp7FileSize"></span></div>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                                    <button type="button" id="btnPreviewKp7Modal" class="btn-outline-sm" style="font-size:0.74rem;">Preview</button>
+                                    <button type="button" id="btnReplaceKp7" class="btn-outline-sm" style="font-size:0.74rem;">Replace</button>
+                                    <button type="button" id="btnRemoveKp7" class="btn-outline-sm" style="font-size:0.74rem; color:#dc2626; border-color:#fecaca;">Remove</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="duplicateComplaintBanner" class="duplicate-warning-banner" style="display:none; margin-top: 12px;">

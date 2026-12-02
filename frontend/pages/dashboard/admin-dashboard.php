@@ -47,6 +47,7 @@ include '../../layouts/header.php';
 
 </div>
 
+<script src="../../assets/js/docket-drag-schedule.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/docket-drag-schedule.js'); ?>"></script>
 <script src="../../assets/js/admin-dashboard-light.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/admin-dashboard-light.js'); ?>"></script>
 
 <?php include '../../layouts/footer.php'; ?>

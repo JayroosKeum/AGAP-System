@@ -77,7 +77,7 @@ $safeBarangayName = htmlspecialchars($barangayName ?? 'Barangay Tumana', ENT_QUO
                         <p>Cases escalated from Paanyaya awaiting your mediation &amp; settlement</p>
                     </div>
                     <div class="admin-brief__panel-actions">
-                        <a class="admin-brief__button admin-brief__button--warning" href="../hearings/schedules.php" data-guard-nav>
+                        <button type="button" id="adminRescheduleMediationBtn" class="admin-brief__button admin-brief__button--warning">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                                 <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -85,7 +85,7 @@ $safeBarangayName = htmlspecialchars($barangayName ?? 'Barangay Tumana', ENT_QUO
                                 <line x1="3" y1="10" x2="21" y2="10"></line>
                             </svg>
                             Reschedule Mediation
-                        </a>
+                        </button>
                         <a class="admin-brief__button" href="../complaints/complaint-list.php?stage=mediation" data-guard-nav>View All <span aria-hidden="true">→</span></a>
                     </div>
                 </header>

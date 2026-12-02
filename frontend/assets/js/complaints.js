@@ -3993,6 +3993,47 @@ window.loadHearingSessions = loadHearingSessions;
 window.loadHearingSessions = loadHearingSessions;
 // end loadHearingSessions
 
+function openComplaintHearingReschedule(hearingId, stageType = 'Mediation') {
+    const controller = window.AgapDocketDragSchedule;
+    if (!controller?.openRescheduleModal) {
+        window.agapNotify?.('The rescheduling controls did not load. Please refresh this page.', 'error', 'Reschedule Error');
+        return;
+    }
+    const sessions = stageType === 'Conciliation'
+        ? (window.embeddedHearingsState?.conciliation_sessions || [])
+        : (window.embeddedHearingsState?.mediation_sessions || []);
+    const session = sessions.find((item) => Number(item.hearing_id) === Number(hearingId));
+    if (!session) {
+        window.agapNotify?.('This hearing could not be found. Reload the case folder and try again.', 'warning', 'Hearing Not Found');
+        return;
+    }
+    const hearingDate = String(session.hearing_date || '');
+    controller.openRescheduleModal({
+        type: 'hearing',
+        id: Number(session.hearing_id),
+        complaint_id: Number(window.complaintData?.complaint_id || window.complaintData?.complaint?.complaint_id || 0),
+        case_id: Number(window.complaintData?.case_id || window.complaintData?.complaint?.case_id || 0),
+        queue_date: hearingDate.slice(0, 10),
+        official_time: hearingDate,
+        venue: session.venue || '',
+        presiding_officer_id: session.presiding_officer_id ? Number(session.presiding_officer_id) : null,
+        presiding_officer_name: session.presiding_officer_name || '',
+        updated_at: session.updated_at || '',
+        queue_order: Number(session.queue_order || 0),
+        title: `${session.case_number || 'Case hearing'} — ${stageType}`,
+        is_locked: false,
+        lock_reason: ''
+    }, hearingDate.slice(0, 10), {
+        apiUrl: '../../../backend/api/hearings/queue.php',
+        onRefresh: async () => {
+            await loadComplaintDetails();
+            await loadHearingSessions(stageType);
+        },
+        onToast: (message, isError) => window.agapNotify?.(message, isError ? 'error' : 'success', isError ? 'Reschedule Error' : 'Hearing Rescheduled')
+    });
+}
+window.openComplaintHearingReschedule = openComplaintHearingReschedule;
+
 function renderHearingSessionCards(sessions, containerId, badgeId, stageType, caseId) {
     const container = document.getElementById(containerId);
     const badge = document.getElementById(badgeId);
@@ -4137,7 +4178,7 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                             FORM(S)
                         </button>
                         ${!isConcluded && !window.__agapLuponReadOnly ? `
-                            <button type="button" class="btn-secondary" onclick="openEmbeddedScheduleModal('${escapeHtml(stageType)}', ${Number(s.hearing_id)})" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #d97706; color: #b45309; background: #fffbeb; font-weight: 600;" title="Reschedule this hearing date, time, or venue">
+                            <button type="button" class="btn-secondary" onclick="openComplaintHearingReschedule(${Number(s.hearing_id)}, '${escapeHtml(stageType)}')" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #d97706; color: #b45309; background: #fffbeb; font-weight: 600;" title="Reschedule this hearing date, time, or venue">
                                 Reschedule
                             </button>
                         ` : ''}

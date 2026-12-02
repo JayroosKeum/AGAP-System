@@ -3,7 +3,7 @@
     const root = document.querySelector('.admin-brief');
     if (!root) return;
 
-    const state = { loading: false, navigating: false };
+    const state = { loading: false, navigating: false, mediationHearings: [] };
     const byId = (id) => document.getElementById(id);
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (ch) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
@@ -214,6 +214,26 @@
         byId('adminBriefFocus').textContent = `Priority focus: ${num(data.mediation_cases)} mediation hearing(s) you preside over, ${num(data.cfa_cases)} CFA court endorsement(s), and ${rateLabel} settlement rate.`;
 
         const mediationItems = mergeMediationItems(data);
+        state.mediationHearings = (Array.isArray(data.calendar_hearings) ? data.calendar_hearings : [])
+            .filter((item) => String(item.record_type || 'hearing').toLowerCase() === 'hearing')
+            .filter((item) => /mediation|initial hearing/i.test(String(item.hearing_type || '')))
+            .map((item) => ({
+                type: 'hearing',
+                id: Number(item.hearing_id || 0),
+                complaint_id: Number(item.complaint_id || 0),
+                case_id: Number(item.case_id || 0),
+                queue_date: String(item.hearing_date || '').slice(0, 10),
+                official_time: String(item.hearing_date || ''),
+                venue: item.venue || '',
+                presiding_officer_id: item.presiding_officer_id ? Number(item.presiding_officer_id) : null,
+                presiding_officer_name: item.presiding_officer_name || '',
+                updated_at: item.updated_at || '',
+                queue_order: Number(item.queue_order || 0),
+                title: `${item.case_number || `Case #${item.case_id || ''}`} — ${item.complaint_title || 'Mediation'}`,
+                is_locked: Boolean(item.is_locked),
+                lock_reason: item.lock_reason || ''
+            }))
+            .filter((item) => item.id > 0);
         byId('priorityOneCount').textContent = `(${mediationItems.length})`;
         byId('adminMediationQueue').innerHTML = mediationItems.length
             ? mediationItems.slice(0, 5).map(renderPriorityOneCase).join('')
@@ -297,5 +317,21 @@
 
     byId('adminCaseFilter')?.addEventListener('change', applyFilters);
     byId('adminCaseSearch')?.addEventListener('input', applyFilters);
+    byId('adminRescheduleMediationBtn')?.addEventListener('click', () => {
+        const controller = window.AgapDocketDragSchedule;
+        if (!controller?.openReschedulePicker) {
+            byId('adminBriefMessage').textContent = 'The rescheduling controls did not load. Please refresh the dashboard.';
+            return;
+        }
+        controller.openReschedulePicker(state.mediationHearings, {
+            apiUrl: '../../../backend/api/hearings/queue.php',
+            onRefresh: loadDashboard,
+            onToast: (message, isError) => {
+                if (window.agapNotify) window.agapNotify(message, isError ? 'error' : 'success', isError ? 'Reschedule Error' : 'Mediation Rescheduled');
+                else byId('adminBriefMessage').textContent = message;
+            }
+        });
+    });
+    window.addEventListener('agap:hearing-schedule-updated', loadDashboard);
     loadDashboard();
 })();

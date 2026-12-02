@@ -321,21 +321,6 @@ if ($hearingType === 'Mediation') {
         ]);
         exit;
     }
-    if ($hearingType === 'Conciliation' && $curDayCode === 'Tue' && $time !== '') {
-        $hourCheck = (int) date('H', strtotime($time));
-        if ($hourCheck >= 12) {
-            echo json_encode([
-                'success' => false,
-                'has_conflict' => true,
-                'is_invalid_time' => true,
-                'message' => "Tuesday afternoons (1:00 PM – 5:00 PM) are exclusively reserved for Punong Barangay Formal Mediation. Conciliation on Tuesdays is permitted in the morning only (8:00 AM – 12:00 PM).",
-                'conflict' => [
-                    'message' => "Tuesday afternoons are reserved for Formal Mediation. Please select a morning time (8:00 AM – 12:00 PM) or another weekday."
-                ]
-            ]);
-            exit;
-        }
-    }
 }
 
 if (in_array($hearingType, ['Conciliation', 'Arbitration'], true)) {

@@ -74,6 +74,7 @@ function httpCall(string $base, ?array $session, string $route, ?array $postData
 
 $db = (new Database())->connect();
 $token = 'rev-' . bin2hex(random_bytes(5));
+$alphaToken = strtr(substr(bin2hex(random_bytes(4)), 0, 6), '0123456789abcdef', 'abcdefghijklmnop');
 $root = dirname(__DIR__, 2);
 $sessionDir = sys_get_temp_dir() . '/agap-rev-sessions-' . $token;
 if (!is_dir($sessionDir)) {
@@ -128,7 +129,7 @@ try {
     $resModel = new Resident($db);
     $compResId = (int) $resModel->create([
         'first_name' => 'Juan',
-        'last_name' => 'DelaCruz' . substr($token, 0, 6),
+        'last_name' => 'DelaCruz ' . $alphaToken,
         'contact_no' => '09171119876',
         'email' => "juan.{$token}@tumana.test",
         'address' => '101 Mabini St., Barangay Tumana, Marikina City',
@@ -136,7 +137,7 @@ try {
     ]);
     $respResId = (int) $resModel->create([
         'first_name' => 'Pedro',
-        'last_name' => 'Penduko' . substr($token, 0, 6),
+        'last_name' => 'Penduko ' . $alphaToken,
         'contact_no' => '09182224321',
         'email' => "pedro.{$token}@tumana.test",
         'address' => '202 Rizal St., Barangay Tumana, Marikina City',
@@ -211,7 +212,7 @@ try {
     $updatedName = $db->query("/* pii:raw */ SELECT first_name FROM residents WHERE resident_id = {$compResId}")->fetchColumn();
     assertTrue(str_starts_with($updatedName, 'name:v1:') && (new PiiCryptoService())->decrypt($updatedName) === 'Juan', 'A6: Multiline name updates and bound parameters remain encrypted');
     assertTrue($decRes['first_name'] === 'Juan', 'A6: Authorized resident reads decrypt names');
-    assertTrue(ResidentNameLookup::find($db, 'Juan', 'DelaCruz' . substr($token, 0, 6)) === $compResId, 'A6: Name matching still resolves encrypted resident names');
+    assertTrue(ResidentNameLookup::find($db, 'Juan', 'DelaCruz ' . $alphaToken) === $compResId, 'A6: Name matching still resolves encrypted resident names');
     assertTrue($decRes['contact_no'] === '09171119876' && $decRes['address'] === '101 Mabini St., Barangay Tumana, Marikina City', 'Authorized Resident::getById decrypts PII fields cleanly');
 
     // Prefix-looking user content is ordinary text, including authentic ciphertext
@@ -410,7 +411,7 @@ try {
         'incident_purok' => 'BLK 1',
         'narrative' => 'Loud karaoke past midnight. Literal reference name:v1:AAAA must remain ordinary narrative text.',
         'respondent_first_name' => 'Pedro',
-        'respondent_last_name' => 'Penduko' . substr($token, 0, 6),
+        'respondent_last_name' => 'Penduko ' . $alphaToken,
         'respondent_resident_id' => $respResId,
         'privacy_notice_acknowledged' => '1',
     ]);
