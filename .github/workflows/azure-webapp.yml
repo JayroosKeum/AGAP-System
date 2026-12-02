@@ -49,6 +49,7 @@ jobs:
           find . -path ./vendor -prune -o -path ./backend/libs -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
           find frontend/assets/js -name '*.js' -print0 | xargs -0 -n1 node --check
           node --check public/sw.js
+          node --check sw.js
           bash -n .github/scripts/verify-azure-database.sh
 
       - name: Import canonical schema and verify upgrade migrations
@@ -98,6 +99,7 @@ jobs:
         run: |
           mkdir -p release
           rsync -a --delete \
+            --exclude='/release/' \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.agents/' \
