@@ -569,20 +569,24 @@
             const data = await res.json();
             if (data?.success && data?.preload) {
                 await idbPutCache(`${getUserScope()}:snapshot`, data.preload);
-                if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-                    const roleName = data.preload.role_name || '';
-                    const pagesToWarm = [
-                        window.location.href,
-                        ...(roleName === 'Resident'
-                            ? ['../resident/dashboard.php', '../complaints/complaint-create.php']
-                            : roleName === 'Summons Server'
-                                ? ['../dashboard/server-dashboard.php', '../paanyaya/index.php']
-                                : ['../complaints/complaint-list.php', '../complaints/complaint-create.php', '../paanyaya/index.php']),
-                    ];
-                    navigator.serviceWorker.controller.postMessage({
-                        type: 'PRECACHE_URLS',
-                        urls: pagesToWarm.map((p) => new URL(p, location.href).href),
-                    });
+                if ('serviceWorker' in navigator) {
+                    const swTarget = navigator.serviceWorker.controller
+                        || (await navigator.serviceWorker.ready.catch(() => null))?.active;
+                    if (swTarget) {
+                        const roleName = data.preload.role_name || '';
+                        const pagesToWarm = [
+                            window.location.href,
+                            ...(roleName === 'Resident'
+                                ? ['../resident/dashboard.php', '../complaints/complaint-create.php']
+                                : roleName === 'Summons Server'
+                                    ? ['../dashboard/server-dashboard.php', '../paanyaya/index.php']
+                                    : ['../complaints/complaint-list.php', '../complaints/complaint-create.php', '../paanyaya/index.php', '../cases/case-list.php', '../residents/resident-list.php']),
+                        ];
+                        swTarget.postMessage({
+                            type: 'PRECACHE_URLS',
+                            urls: pagesToWarm.map((p) => new URL(p, location.href).href),
+                        });
+                    }
                 }
                 await refreshUi();
                 if (manual) notifyDrawerOrToast('Offline reference data & pages updated on this device.', 'success', 'Offline Cache Ready');

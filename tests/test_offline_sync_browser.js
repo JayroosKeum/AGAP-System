@@ -199,12 +199,32 @@ async function main() {
     const pillInitial = await evalJs(`document.getElementById('navOfflineSyncText').textContent.trim()`);
     assert.equal(pillInitial, 'Cloud Synced', 'Navbar Sync Pill shows Cloud Synced initially');
 
-    // 2. Preload Offline Cache into IndexedDB
+    // 2. Wait for Service Worker activation & Preload Offline Cache into IndexedDB + Cache Storage
+    await until(async () => await evalJs(`(async () => {
+        if (!('serviceWorker' in navigator)) return true;
+        const reg = await navigator.serviceWorker.ready;
+        return Boolean(reg && reg.active && (navigator.serviceWorker.controller || true));
+    })()`), 'Service Worker active');
+
     await evalJs(`window.agapOfflineSync.openDrawer()`);
     const preloadOk = await evalJs(`(async () => await window.agapOfflineSync.preloadCache(true))()`);
     assert.equal(preloadOk, true, 'Preload Offline Cache succeeds');
     const snapCount = await evalJs(`(async () => (await window.agapOfflineSync.getCachedSnapshot())?.canonical_blocks?.length || 0)()`);
     assert.equal(snapCount, 65, 'IndexedDB reference_cache stores all 65 canonical blocks');
+
+    // Wait briefly so PRECACHE_URLS finishes storing Paanyaya HTML + its versioned CSS/JS assets
+    await until(async () => await evalJs(`(async () => {
+        if (!('caches' in window)) return false;
+        const keys = await caches.keys();
+        const pageKey = keys.find((k) => k.startsWith('agap-pages-'));
+        const staticKey = keys.find((k) => k.startsWith('agap-static-'));
+        if (!pageKey || !staticKey) return false;
+        const pc = await caches.open(pageKey);
+        const sc = await caches.open(staticKey);
+        const pHit = await pc.match('/frontend/pages/paanyaya/index.php', { ignoreSearch: true });
+        const cssKeys = await sc.keys();
+        return Boolean(pHit && cssKeys.some((r) => r.url.includes('agap-list-layout.css')));
+    })()`), 'Service Worker cached Paanyaya HTML and agap-list-layout.css');
 
     // 3. Save Offline Policy online and verify persistence
     await evalJs(`
@@ -251,6 +271,19 @@ async function main() {
     // Verify 360 retention persisted to MySQL after offline replay
     const statusJson = await evalJs(`(async () => await (await fetch('/backend/api/sync/offline.php?action=status&_t=' + Date.now())).json())()`);
     assert.equal(statusJson.policy?.offline_queue_retention_hours, 360, 'Replayed offline setting persisted to MySQL (verified via backend API)');
+
+    // 6. Verify navigating to Paanyaya while Offline still loads all versioned CSS cleanly (no giant unstyled SVGs)
+    await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await cdp('Page.navigate', { url: `${base}/frontend/pages/paanyaya/index.php` });
+    await until(async () => await evalJs(`Boolean(document.getElementById('btnOpenScheduleModal'))`), 'Paanyaya page rendered while offline');
+    const paanyayaStyleCheck = await evalJs(`(() => {
+        const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+        const unloaded = links.filter((l) => !l.sheet).map((l) => l.getAttribute('href'));
+        const svgRect = document.querySelector('#btnOpenScheduleModal svg')?.getBoundingClientRect();
+        return { unloaded, svgWidth: svgRect ? Math.round(svgRect.width) : -1, linkCount: links.length };
+    })()`);
+    assert.equal(paanyayaStyleCheck.unloaded.length, 0, 'All stylesheets loaded offline on Paanyaya: ' + JSON.stringify(paanyayaStyleCheck));
+    assert(paanyayaStyleCheck.svgWidth > 0 && paanyayaStyleCheck.svgWidth <= 32, 'Schedule button SVG stays properly sized offline: ' + JSON.stringify(paanyayaStyleCheck));
 
     assert.equal(pageErrors.length, 0, 'Zero browser runtime errors: ' + pageErrors.join('; '));
     assert.equal(server500s.length, 0, 'Zero HTTP 500 responses');
