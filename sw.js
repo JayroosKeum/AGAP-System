@@ -1,6 +1,6 @@
 /* AGAP Offline-Resilient App Shell & Static Cache Service Worker */
-const STATIC_CACHE = 'agap-static-v4';
-const PAGE_CACHE = 'agap-pages-v4';
+const STATIC_CACHE = 'agap-static-v5';
+const PAGE_CACHE = 'agap-pages-v5';
 
 const CORE_PRECACHE_PATHS = [
   'frontend/manifest.webmanifest',

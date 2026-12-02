@@ -712,6 +712,7 @@ include '../../layouts/header.php';
     .blotter-summary-header {
         padding: 12px 14px;
     }
+}
 /* Single-form intake surface */
 .five-field-intake {
     background:#fff; border:1px solid #dbe3ee; border-radius:14px; padding:22px;
