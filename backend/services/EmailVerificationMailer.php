@@ -26,7 +26,8 @@ final class EmailVerificationMailer
         string $referenceLabel,
         string $resolutionType,
         string $rawOtp,
-        string $expiresAt
+        string $expiresAt,
+        string $rawToken = ''
     ): void {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return;
@@ -36,15 +37,29 @@ final class EmailVerificationMailer
         $safeType = htmlspecialchars($resolutionType, ENT_QUOTES, 'UTF-8');
         $safeOtp = htmlspecialchars($rawOtp, ENT_QUOTES, 'UTF-8');
         $safeExp = htmlspecialchars($expiresAt, ENT_QUOTES, 'UTF-8');
+        $verifyUrl = $rawToken !== ''
+            ? $this->verificationLink('/frontend/pages/landing/closure-verify.php', $rawToken)
+            : '';
+        $safeVerifyUrl = htmlspecialchars($verifyUrl, ENT_QUOTES, 'UTF-8');
+
+        $linkHtml = $safeVerifyUrl !== ''
+            ? "<p><a href=\"{$safeVerifyUrl}\" style=\"display:inline-block;padding:10px 18px;background:#2b6b5e;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;\">Verify or Object to Closure</a></p>"
+                . "<p style=\"font-size:12px;color:#475569;\">Or open this link: <a href=\"{$safeVerifyUrl}\">{$safeVerifyUrl}</a></p>"
+            : '';
+        $linkText = $verifyUrl !== ''
+            ? "\nVerification link: {$verifyUrl}\n"
+            : '';
 
         $html = "<p>Hello {$safeName},</p>"
             . "<p>Barangay Tumana staff requested <strong>Pending Close ({$safeType})</strong> for record <strong>{$safeRef}</strong>.</p>"
             . "<p>Your one-time verification OTP is: <strong>{$safeOtp}</strong> (valid until {$safeExp}).</p>"
-            . "<p>Log in to the AGAP Resident Portal or present this OTP only if you confirm or wish to object to final closure.</p>";
+            . $linkHtml
+            . "<p>Use the verification link above or log in to the AGAP Resident Portal to confirm final closure or submit an objection before expiry.</p>";
         $text = "Hello " . ($firstName ?: 'Complainant') . ",\n\n"
             . "Barangay Tumana staff requested Pending Close ({$resolutionType}) for {$referenceLabel}.\n"
             . "Verification OTP: {$rawOtp} (expires {$expiresAt}).\n"
-            . "Confirm or submit an objection in the AGAP Resident Portal before expiry.";
+            . $linkText
+            . "Confirm or submit an objection via the verification link or AGAP Resident Portal before expiry.";
 
         $this->dispatchMail($email, $firstName ?: 'Complainant', "Pending Close Verification ({$referenceLabel})", $html, $text);
     }

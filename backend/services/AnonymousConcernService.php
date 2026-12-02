@@ -286,8 +286,8 @@ final class AnonymousConcernService
         if ($tmpPath === '' || !is_uploaded_file($tmpPath) && !is_file($tmpPath)) {
             return ['success' => false, 'message' => 'Invalid uploaded file.'];
         }
-        if ($size <= 0 || $size > 5 * 1024 * 1024) {
-            return ['success' => false, 'message' => 'Attachment must be 5 MB or smaller.'];
+        if ($size <= 0 || $size > 25 * 1024 * 1024) {
+            return ['success' => false, 'message' => 'Attachment must be 25 MB or smaller.'];
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -298,6 +298,11 @@ final class AnonymousConcernService
         ];
         if (!isset($allowed[$mime])) {
             return ['success' => false, 'message' => 'Only JPEG or PNG images are accepted for anonymous uploads so EXIF metadata can be stripped automatically.'];
+        }
+
+        $imageInfo = @getimagesize($tmpPath);
+        if ($imageInfo === false || empty($imageInfo[0]) || empty($imageInfo[1]) || ((int) $imageInfo[0] * (int) $imageInfo[1]) > 40000000) {
+            return ['success' => false, 'message' => 'Image dimensions are invalid or exceed safe EXIF-stripping processing limits.'];
         }
 
         $ext = $allowed[$mime];

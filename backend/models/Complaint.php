@@ -241,6 +241,12 @@ class Complaint
                         if (empty($data['case_type']) && !empty($autoCat['primary']['default_case_type'])) {
                             $data['case_type'] = $autoCat['primary']['default_case_type'];
                         }
+                        $autoCatName = (string) ($autoCat['primary']['category_name'] ?? '');
+                        if ((stripos($autoCatName, 'Others') !== false || stripos($autoCatName, 'Iba pa') !== false)
+                            && trim((string) ($data['other_category_specification'] ?? '')) === ''
+                        ) {
+                            $data['other_category_specification'] = 'Walk-in General Complaint';
+                        }
                     }
                 }
                 if (empty($data['category_id'])) {
@@ -472,7 +478,7 @@ class Complaint
                 : (!empty($data['category_id']) ? (int) $data['category_id'] : null);
             $classifierConfidence = (string) ($classificationSuggestion['primary']['confidence'] ?? '');
 
-            $routingResult = ComplaintRoutingService::evaluate([
+            $routingResult = ComplaintRoutingService::evaluateWithAiAdvisory([
                 'complaint_title' => trim((string) $data['complaint_title']),
                 'description' => trim((string) $data['narrative']),
                 'category' => (string) ($classificationSuggestion['primary']['category_name'] ?? ($data['category_name'] ?? '')),
@@ -662,6 +668,20 @@ class Complaint
                 return ['success' => false, 'message' => 'Select a valid complaint to update.'];
             }
 
+            $existingIncStmt = $this->conn->prepare('SELECT complaint_id, incident_purok, status, deleted_at FROM complaints WHERE complaint_id = ? LIMIT 1');
+            $existingIncStmt->execute([$complaintId]);
+            $existingComplaint = $existingIncStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$existingComplaint || $existingComplaint['deleted_at'] !== null) {
+                return ['success' => false, 'message' => 'The complaint could not be found.'];
+            }
+            if (($existingComplaint['status'] ?? '') === 'Archived') {
+                return [
+                    'success' => false,
+                    'code' => 'ARCHIVED_READ_ONLY',
+                    'message' => 'This archived complaint is a permanent read-only record and cannot be edited.',
+                ];
+            }
+
             if (!empty($data['incident_datetime'])) {
                 $rawDt = trim((string) $data['incident_datetime']);
                 $dtObj = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $rawDt)
@@ -677,9 +697,7 @@ class Complaint
 
             $legacyIncidentPuroks = [];
             $legacyPartyPuroks = [];
-            $existingIncStmt = $this->conn->prepare('SELECT incident_purok FROM complaints WHERE complaint_id = ? LIMIT 1');
-            $existingIncStmt->execute([$complaintId]);
-            $existingIncPurok = trim((string) ($existingIncStmt->fetchColumn() ?: ''));
+            $existingIncPurok = trim((string) ($existingComplaint['incident_purok'] ?? ''));
             if ($existingIncPurok !== '') {
                 $legacyIncidentPuroks[] = $existingIncPurok;
             }
@@ -722,12 +740,6 @@ class Complaint
                     'message' => 'A possible duplicate complaint was found. Review it and confirm that this filing should proceed.',
                     'duplicates' => $duplicates,
                 ];
-            }
-
-            $exists = $this->conn->prepare('SELECT complaint_id FROM complaints WHERE complaint_id = ?');
-            $exists->execute([$complaintId]);
-            if (!$exists->fetchColumn()) {
-                return ['success' => false, 'message' => 'The complaint could not be found.'];
             }
 
             $requestedCaseType = trim((string)($data['case_type'] ?? ''));

@@ -8,6 +8,11 @@ class User {
     private PDO $db;
     private PiiCryptoService $crypto;
 
+    private static function hashPassword(string $password): string
+    {
+        return password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+    }
+
     public function __construct(?PiiCryptoService $crypto = null)
     {
         $database = new Database();
@@ -88,7 +93,7 @@ class User {
     {
         $password = (string) ($data['password'] ?? '');
         $hasPassword = trim($password) !== '';
-        $passwordHash = $hasPassword ? password_hash($password, PASSWORD_DEFAULT) : null;
+        $passwordHash = $hasPassword ? self::hashPassword($password) : null;
         $status = $hasPassword ? 'Active' : 'Inactive';
         $token = $hasPassword ? null : ($data['email_verification_token'] ?? null);
         $expires = $hasPassword ? null : ($data['email_verification_expires_at'] ?? null);
@@ -179,7 +184,7 @@ class User {
                 "UPDATE users SET password_hash = ?, status = 'Active', email_verification_token = NULL,
                  email_verification_expires_at = NULL WHERE user_id = ?"
             );
-            $update->execute([password_hash($password, PASSWORD_DEFAULT), $user['user_id']]);
+            $update->execute([self::hashPassword($password), $user['user_id']]);
             $this->db->commit();
             return ['success' => true, 'user_id' => (int) $user['user_id']];
         } catch (Throwable $exception) {
@@ -276,7 +281,7 @@ class User {
     public function updatePassword(int $userId, string $password): bool
     {
         $stmt = $this->db->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND status = \'Active\'');
-        return $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $userId]) && $stmt->rowCount() === 1;
+        return $stmt->execute([self::hashPassword($password), $userId]) && $stmt->rowCount() === 1;
     }
 
     public function createPasswordResetToken(int $userId, string $tokenHash, string $expiresAt): bool
@@ -304,7 +309,7 @@ class User {
             $token = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$token) { $this->db->rollBack(); return ['success' => false, 'message' => 'This reset link is invalid or has expired.']; }
             $update = $this->db->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND status = \'Active\'');
-            $update->execute([password_hash($password, PASSWORD_DEFAULT), $token['user_id']]);
+            $update->execute([self::hashPassword($password), $token['user_id']]);
             if ($update->rowCount() !== 1) { $this->db->rollBack(); return ['success' => false, 'message' => 'This account is no longer active.']; }
             $this->db->prepare('UPDATE password_reset_tokens SET used_at = NOW() WHERE reset_id = ?')->execute([$token['reset_id']]);
             $roleStmt = $this->db->prepare('SELECT r.role_name FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ? LIMIT 1');
@@ -465,7 +470,7 @@ class User {
                 $this->crypto->emailBlindIndex($emailRaw),
                 $this->crypto->encrypt($contactRaw),
                 $this->crypto->contactBlindIndex($contactRaw),
-                password_hash($data['password'], PASSWORD_DEFAULT),
+                self::hashPassword($data['password']),
                 $residentRoleId,
                 $data['google_subject'],
             ]);
@@ -723,7 +728,7 @@ class User {
             ];
             if ($data['password'] !== '') {
                 $sql .= ', password_hash=?, status=\'Active\', email_verification_token=NULL, email_verification_expires_at=NULL';
-                $values[] = password_hash($data['password'], PASSWORD_DEFAULT);
+                $values[] = self::hashPassword($data['password']);
             }
             $sql .= ' WHERE user_id=?';
             $values[] = $id;

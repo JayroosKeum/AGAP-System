@@ -579,8 +579,20 @@
                             ...(roleName === 'Resident'
                                 ? ['../resident/dashboard.php', '../complaints/complaint-create.php']
                                 : roleName === 'Summons Server'
-                                    ? ['../dashboard/server-dashboard.php', '../paanyaya/index.php']
-                                    : ['../complaints/complaint-list.php', '../complaints/complaint-create.php', '../paanyaya/index.php', '../cases/case-list.php', '../residents/resident-list.php']),
+                                    ? ['../dashboard/server-dashboard.php', '../paanyaya/index.php', '../gps/paanyaya-assignments.php']
+                                    : [
+                                        '../dashboard/clerk-dashboard.php',
+                                        '../dashboard/admin-dashboard.php',
+                                        '../dashboard/bpso-dashboard.php',
+                                        '../complaints/complaint-list.php',
+                                        '../complaints/complaint-create.php',
+                                        '../complaints/paanyaya-letter.php',
+                                        '../complaints/paanyaya-dialogue.php',
+                                        '../paanyaya/index.php',
+                                        '../cases/case-list.php',
+                                        '../residents/resident-list.php',
+                                        '../reports/report-list.php'
+                                    ]),
                         ];
                         swTarget.postMessage({
                             type: 'PRECACHE_URLS',
@@ -632,7 +644,7 @@
                         <h3>Local &amp; Cloud Sync Queue</h3>
                         <p>Browser IndexedDB offline storage paired with Azure cloud</p>
                     </div>
-                    <button type="button" class="agap-sync-close-btn" id="agapSyncDrawerClose" aria-label="Close Sync Queue">&times;</button>
+                    <button type="button" class="agap-sync-close-btn" id="agapSyncDrawerClose" data-agap-no-lock aria-label="Close Sync Queue">&times;</button>
                 </div>
                 <div class="agap-sync-kpis">
                     <div class="agap-sync-kpi"><span>Pending</span><strong id="agapSyncPendingCount">0</strong></div>
@@ -640,9 +652,9 @@
                     <div class="agap-sync-kpi"><span>Attention</span><strong id="agapSyncFailedCount">0</strong></div>
                 </div>
                 <div class="agap-sync-actions">
-                    <button type="button" class="agap-sync-btn primary" id="agapSyncNowBtn">Sync Now &#8635;</button>
-                    <button type="button" class="agap-sync-btn" id="agapPreloadCacheBtn">Preload Offline Cache</button>
-                    <button type="button" class="agap-sync-btn" id="agapClearSyncedBtn">Clear Synced</button>
+                    <button type="button" class="agap-sync-btn primary" id="agapSyncNowBtn" data-agap-no-lock>Sync Now &#8635;</button>
+                    <button type="button" class="agap-sync-btn" id="agapPreloadCacheBtn" data-agap-no-lock>Preload Offline Cache</button>
+                    <button type="button" class="agap-sync-btn" id="agapClearSyncedBtn" data-agap-no-lock>Clear Synced</button>
                 </div>
                 <div class="agap-sync-meta-bar">
                     <span id="agapSyncConnLabel">Status: Checking...</span>
@@ -658,9 +670,27 @@
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop) closeDrawer();
         });
-        backdrop.querySelector('#agapSyncDrawerClose')?.addEventListener('click', closeDrawer);
+        backdrop.querySelector('#agapSyncDrawerClose')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeDrawer();
+        });
         backdrop.querySelector('#agapSyncNowBtn')?.addEventListener('click', () => flushQueue(true));
-        backdrop.querySelector('#agapPreloadCacheBtn')?.addEventListener('click', () => preloadCache(true));
+        backdrop.querySelector('#agapPreloadCacheBtn')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Preloading...';
+            }
+            try {
+                await preloadCache(true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Preload Offline Cache';
+                }
+            }
+        });
         backdrop.querySelector('#agapClearSyncedBtn')?.addEventListener('click', async () => {
             const all = await idbGetAllOutbox(getUserScope());
             for (const item of all.filter((x) => x.status === 'synced')) {
@@ -668,6 +698,14 @@
             }
             await refreshUi();
         });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && drawerEls?.backdrop?.classList.contains('is-open')) {
+                closeDrawer();
+            }
+        });
+        window.addEventListener('pagehide', closeDrawer);
+        window.addEventListener('beforeunload', closeDrawer);
 
         drawerEls = { backdrop };
         return drawerEls;

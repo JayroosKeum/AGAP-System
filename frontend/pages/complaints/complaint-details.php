@@ -1083,7 +1083,8 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                 <div class="cd-action-row">
                     <div class="cd-action-left">
-                        <?php if (!$isLuponReadOnly): ?>
+                        <?php $isArchivedComplaint = ($complaintStatusVal === 'Archived'); ?>
+                        <?php if (!$isLuponReadOnly && !$isArchivedComplaint): ?>
                             <a id="editComplaintBtn" href="complaint-edit.php?id=<?php echo $complaintId; ?>" class="cd-btn-soft">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                 <span>Edit</span>
@@ -1093,6 +1094,10 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                     <span>+ Formal Docket</span>
                                 </button>
                             <?php endif; ?>
+                        <?php elseif ($isArchivedComplaint): ?>
+                            <span class="cd-btn-soft" style="cursor:default; opacity:0.85; background:#f1f5f9; color:#475569;" title="Archived records are permanent read-only records.">
+                                Permanent Read-Only Archive
+                            </span>
                         <?php endif; ?>
                         <?php $showProofServiceAction = !$isBpsoUser && $roleId !== 2 && !in_array($complaintStatusVal, ['Rejected', 'Pending BPSO Review', 'Needs Clarification'], true) && $isBpsoEndorsed; ?>
                         <?php if ($showProofServiceAction): ?>
@@ -2057,7 +2062,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             <div class="cd-overview-card">
                 <div class="cd-overview-card-head">
                     <h3 class="cd-overview-card-kicker">Involved Parties (<span id="partiesCount">0</span>)</h3>
-                    <?php if (!$isLuponReadOnly): ?>
+                    <?php if (!$isLuponReadOnly && !$isArchivedComplaint): ?>
                         <a href="complaint-edit.php?id=<?php echo $complaintId; ?>" class="cd-btn-soft" style="padding: 5px 11px; font-size: 0.76rem; font-weight: 700;">
                             + Magdagdag
                         </a>

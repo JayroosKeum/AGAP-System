@@ -53,7 +53,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 No account, name, contact number, or IP address is stored. Save the one-time follow-up token shown after submission—only its cryptographic hash is kept in the database.
                 For formal Katarungang Pambarangay mediation/summons involving named parties, please use the <a href="../resident/login.php" style="color:#2b6b5e; font-weight:700;">Resident Portal</a>.
             </p>
-            <form id="anonSubmitForm" method="post" action="anonymous-concern.php" style="display:grid; gap:12px;">
+            <form id="anonSubmitForm" method="post" action="anonymous-concern.php" enctype="multipart/form-data" style="display:grid; gap:12px;">
                 <div>
                     <label for="anonTitle" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Concern Title *</label>
                     <input id="anonTitle" name="concern_title" type="text" required maxlength="255" placeholder="e.g., Street lighting or late-night disturbance" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
@@ -73,6 +73,11 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 <div>
                     <label for="anonNarrative" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Concern Details *</label>
                     <textarea id="anonNarrative" name="narrative" rows="4" required minlength="10" placeholder="Describe the concern without including personal identifying details..." style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;"></textarea>
+                </div>
+                <div>
+                    <label for="anonAttachment" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Optional Evidence Photo (JPEG or PNG, max 25 MB)</label>
+                    <input id="anonAttachment" name="attachment" type="file" accept="image/jpeg,image/png" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;">
+                    <small style="display:block; margin-top:4px; color:#64748b; font-size:0.8rem;">EXIF GPS, camera, and device metadata are stripped automatically before storage.</small>
                 </div>
                 <div>
                     <button type="submit" id="anonSubmitBtn" style="padding:11px 22px; background:#2b6b5e; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Submit Anonymous Concern</button>
@@ -123,16 +128,35 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
             out.style.color = '#334155';
             out.textContent = 'Submitting anonymously...';
             try {
-                const payload = {
-                    concern_title: document.getElementById('anonTitle').value.trim(),
-                    category_hint: document.getElementById('anonCategory').value.trim(),
-                    barangay_area: document.getElementById('anonArea').value.trim(),
-                    narrative: document.getElementById('anonNarrative').value.trim()
-                };
+                const fileInput = document.getElementById('anonAttachment');
+                const file = fileInput?.files?.[0] || null;
+                if (file) {
+                    if (file.size > 25 * 1024 * 1024) {
+                        out.style.background = '#fef2f2';
+                        out.style.color = '#991b1b';
+                        out.textContent = 'Attachment must be 25 MB or smaller.';
+                        return;
+                    }
+                    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+                        out.style.background = '#fef2f2';
+                        out.style.color = '#991b1b';
+                        out.textContent = 'Only JPEG or PNG images are accepted for anonymous uploads.';
+                        return;
+                    }
+                }
+
+                const formData = new FormData();
+                formData.append('concern_title', document.getElementById('anonTitle').value.trim());
+                formData.append('category_hint', document.getElementById('anonCategory').value.trim());
+                formData.append('barangay_area', document.getElementById('anonArea').value.trim());
+                formData.append('narrative', document.getElementById('anonNarrative').value.trim());
+                if (file) {
+                    formData.append('attachment', file);
+                }
+
                 const res = await fetch('../../../backend/api/public/anonymous-submit.php', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: formData
                 });
                 const data = await res.json();
                 if (data.success) {

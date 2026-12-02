@@ -126,11 +126,11 @@ $request = $timeline['request'] ?? null;
             <?php if ($pendingClosure): ?>
                 <section id="closure-verification" class="resident-panel resident-concerns-panel" aria-labelledby="closure-verify-title">
                     <h2 id="closure-verify-title">Pending Close Verification</h2>
-                    <p class="resident-message">
-                        <strong>Proposed Resolution:</strong> <?= $escape($pendingClosure['resolution_type']) ?><br>
-                        <strong>Reason:</strong> <?= $escape($pendingClosure['request_reason']) ?><br>
-                        <strong>Response Deadline:</strong> <?= $escape(date('M j, Y · g:i A', strtotime((string) $pendingClosure['expires_at']))) ?>
-                    </p>
+                    <div style="display:grid;gap:4px;margin:0 0 12px;line-height:1.5;">
+                        <div><strong>Proposed Resolution:</strong> <?= $escape($pendingClosure['resolution_type']) ?></div>
+                        <div><strong>Reason:</strong> <?= $escape($pendingClosure['request_reason']) ?></div>
+                        <div><strong>Response Deadline:</strong> <?= $escape(date('M j, Y · g:i A', strtotime((string) $pendingClosure['expires_at']))) ?></div>
+                    </div>
                     <form method="post" action="complaint.php?id=<?= $id ?>#closure-verification" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
                         <input type="hidden" name="csrf_token" value="<?= $escape(CsrfService::token()) ?>">
                         <input type="hidden" name="closure_action" value="confirm">

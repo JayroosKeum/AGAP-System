@@ -30,7 +30,22 @@ if ($complaintId && !agapCanAccessComplaint($conn, (int) $complaintId, agapSessi
     http_response_code(403);
     exit('Unauthorized access to this complaint.');
 }
-$formCode = trim((string) ($_GET['form_code'] ?? 'KP Form 10'));
+$rawFormCode = trim((string) ($_GET['form_code'] ?? ($_GET['form'] ?? '')));
+if (!$documentId && $rawFormCode === '') {
+    http_response_code(400);
+    exit('Specify a valid KP form_code or document_id.');
+}
+$formCode = $rawFormCode !== '' ? $rawFormCode : 'KP Form 10';
+$allowedExplicitFormCodes = [
+    'KP Form 7', 'KP Form 8', 'KP Form 9', 'KP Form 10', 'KP Form 11', 'KP Form 12',
+    'KP Form 13', 'KP Form 14', 'KP Form 15', 'KP Form 16', 'KP Form 17', 'KP Form 18',
+    'KP Form 19', 'KP Form 20', 'KP Form 20-A', 'KP Form 20-B', 'KP Form 21', 'KP Form 22',
+    'KP Form 23', 'KP Form 24', 'KP Form 25', "Officer's Return", 'Officers Return'
+];
+if (!$documentId && $rawFormCode !== '' && !in_array($rawFormCode, $allowedExplicitFormCodes, true)) {
+    http_response_code(400);
+    exit('Unsupported or invalid KP form_code.');
+}
 $asPdf = isset($_GET['pdf']) && $_GET['pdf'] == '1';
 $isPreview = isset($_GET['preview']) && in_array((string) $_GET['preview'], ['1', 'true'], true);
 

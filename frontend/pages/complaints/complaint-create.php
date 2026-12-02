@@ -415,332 +415,7 @@ include '../../layouts/header.php';
     border-color: #4ade80;
 }
 
-/* 2-Column Wizard Layout */
-.wizard-layout-container {
-    display: grid;
-    grid-template-columns: 290px minmax(0, 1fr);
-    gap: 28px;
-    align-items: start;
-}
-@media (max-width: 1024px) {
-    .wizard-layout-container {
-        grid-template-columns: 1fr;
-        gap: 20px;
-    }
-}
-
-/* Left Sidebar Stepper */
-.wizard-sidebar-col {
-    position: static;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-.wizard-stepper-card {
-    background: transparent;
-    padding: 0;
-}
-.wizard-stepper-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 8px;
-}
-.wizard-stepper-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.01em;
-}
-.wizard-stepper-counter {
-    font-size: 0.82rem;
-    color: #64748b;
-    font-weight: 500;
-}
-.wizard-progress-track {
-    width: 100%;
-    height: 4px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 16px;
-}
-.wizard-progress-bar {
-    height: 100%;
-    background: #2563eb;
-    border-radius: 999px;
-    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Steps List */
-.wizard-steps-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.wizard-step-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1.5px solid transparent;
-    background: transparent;
-    text-align: left;
-    width: 100%;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    outline: none;
-    font-family: inherit;
-}
-.wizard-step-item:hover {
-    background: #ffffff;
-    border-color: #e2e8f0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-}
-.wizard-step-badge {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    color: #64748b;
-    font-size: 0.84rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: all 0.2s ease;
-}
-.wizard-step-meta {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-.wizard-step-name {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #334155;
-    line-height: 1.3;
-}
-.wizard-step-desc {
-    font-size: 0.74rem;
-    color: #94a3b8;
-    line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Active Step */
-.wizard-step-item.is-active {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
-}
-.wizard-step-item.is-active .wizard-step-badge {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
-}
-.wizard-step-item.is-active .wizard-step-name {
-    color: #1e40af;
-    font-weight: 700;
-}
-.wizard-step-item.is-active .wizard-step-desc {
-    color: #3b82f6;
-}
-
-/* Completed Step */
-.wizard-step-item.is-completed .wizard-step-badge {
-    background: #dcfce7;
-    border-color: #86efac;
-    color: #166534;
-}
-
-/* Need Assistance Card */
-.wizard-assist-card {
-    background: #f0f7ff;
-    border: 1px solid #dbeafe;
-    border-radius: 14px;
-    padding: 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 10px;
-}
-.wizard-assist-icon {
-    flex-shrink: 0;
-    margin-top: 1px;
-}
-.wizard-assist-title {
-    display: block;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: #1e40af;
-    margin-bottom: 3px;
-}
-.wizard-assist-desc {
-    font-size: 0.76rem;
-    color: #2563eb;
-    line-height: 1.45;
-    margin: 0;
-}
-
-/* Right Column: Main Wizard Card */
-.wizard-card-container {
-    background: #ffffff;
-    border-radius: 20px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 25px -4px rgba(0, 0, 0, 0.05);
-    padding: 34px 38px;
-    min-height: 620px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-@media (max-width: 768px) {
-    .wizard-card-container {
-        padding: 24px 20px;
-        border-radius: 16px;
-    }
-}
-.wizard-card-header {
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
-}
-.wizard-card-title {
-    font-size: 1.35rem !important;
-    font-weight: 700 !important;
-    color: #0f172a !important;
-    margin: 0 0 6px 0 !important;
-    letter-spacing: -0.01em !important;
-}
-.wizard-card-desc {
-    font-size: 0.88rem !important;
-    color: #64748b !important;
-    margin: 0 !important;
-    line-height: 1.45 !important;
-}
-
-/* Step Panels */
-.wizard-step-panel {
-    display: none;
-}
-.wizard-step-panel.is-active {
-    display: block;
-    animation: fadeInStep 0.22s ease-out;
-}
-@keyframes fadeInStep {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Flatten nested section card visuals inside panels */
-.wizard-step-panel .intake-section-card {
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    background: transparent !important;
-    margin-bottom: 0 !important;
-    border-radius: 0 !important;
-}
-.wizard-step-panel .intake-section-header {
-    display: none !important;
-}
-
-/* Wizard Footer */
-.wizard-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 36px;
-    padding-top: 24px;
-    border-top: 1px solid #f1f5f9;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.btn-wizard-draft {
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    color: #334155;
-    font-size: 0.88rem;
-    font-weight: 600;
-    padding: 11px 22px;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-.btn-wizard-draft:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
-    color: #0f172a;
-}
-.wizard-footer-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.btn-wizard-prev {
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    color: #475569;
-    font-size: 0.88rem;
-    font-weight: 600;
-    padding: 11px 20px;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-.btn-wizard-prev:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #0f172a;
-}
-.btn-wizard-next {
-    background: #0284c7;
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    border: none;
-    color: #ffffff;
-    font-size: 0.9rem;
-    font-weight: 700;
-    padding: 11px 26px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
-    transition: all 0.15s ease;
-}
-.btn-wizard-next:hover {
-    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
-    transform: translateY(-1px);
-}
-.btn-wizard-submit {
-    background: #16a34a;
-    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-    border: none;
-    color: #ffffff;
-    font-size: 0.92rem;
-    font-weight: 700;
-    padding: 11px 28px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.28);
-    transition: all 0.15s ease;
-}
-.btn-wizard-submit:hover {
-    box-shadow: 0 6px 18px rgba(22, 163, 74, 0.38);
-    transform: translateY(-1px);
-}
+/* Review summary styling */
 
 /* Pre-filing Review Summary Card in Step 5 */
 .wizard-review-summary {
@@ -1038,45 +713,7 @@ include '../../layouts/header.php';
     .blotter-summary-header {
         padding: 12px 14px;
     }
-    .wizard-card-container {
-        padding: 16px !important;
-    }
-    .wizard-nav-actions {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-}
-
-/* Enhanced Modern Input Styling inside Wizard Card */
-.wizard-card-container input[type="text"],
-.wizard-card-container input[type="number"],
-.wizard-card-container input[type="date"],
-.wizard-card-container input[type="datetime-local"],
-.wizard-card-container select,
-.wizard-card-container textarea {
-    border-radius: 10px !important;
-    border: 1.5px solid #cbd5e1 !important;
-    padding: 10px 14px !important;
-    font-size: 0.92rem !important;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-    background: #ffffff !important;
-}
-.wizard-card-container input:focus,
-.wizard-card-container select:focus,
-.wizard-card-container textarea:focus {
-    border-color: #2563eb !important;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
-    outline: none !important;
-}
-.wizard-card-container label {
-    font-size: 0.86rem !important;
-    font-weight: 600 !important;
-    color: #334155 !important;
-    margin-bottom: 6px !important;
-}
-
-/* Five-field intake surface. The full case wizard remains available below for
-   supporting evidence, classification, and staff-only verification. */
+/* Single-form intake surface */
 .five-field-intake {
     background:#fff; border:1px solid #dbe3ee; border-radius:14px; padding:22px;
     margin-bottom:18px; box-shadow:0 8px 24px rgba(15,23,42,.06);
@@ -1104,11 +741,6 @@ include '../../layouts/header.php';
 .five-helper-btn { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:8px 11px; color:#334155; cursor:pointer; font-weight:700; font-size:.78rem; }
 .five-primary-btn { border:0; background:#2563eb; color:#fff; border-radius:8px; padding:10px 16px; cursor:pointer; font-weight:800; }
 .five-ai-state { color:#2563eb; font-size:.74rem; font-weight:700; }
-.intake-advanced-details { border:1px solid #dbe3ee; border-radius:12px; background:#f8fafc; overflow:hidden; }
-.intake-advanced-details > summary { cursor:pointer; list-style:none; padding:13px 16px; font-weight:800; color:#334155; }
-.intake-advanced-details > summary::after { content:' +'; float:right; color:#2563eb; }
-.intake-advanced-details[open] > summary::after { content:' −'; }
-.intake-advanced-details .wizard-layout-container { padding:0 12px 12px; }
 @media (max-width:760px) { .five-field-grid,.identity-mode-grid { grid-template-columns:1fr; } .five-field-head { display:block; } }
 .five-field-item select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:10px 11px; font:inherit; color:#0f172a; background:#fff; box-sizing:border-box; }
 .five-map-card { margin-top:10px; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:#f8fafc; }
@@ -1456,6 +1088,354 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                         </div>
                     </div>
 
+                    <?php if (!$isResidentPortal): ?>
+                    <?php if (!empty($escalatePaanyaya)): ?>
+                    <div id="paanyayaSideBySideRef" style="margin: 14px 0; padding: 14px 16px; border: 1.5px solid #93c5fd; border-radius: 12px; background: #f8fafc;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                            <strong style="font-size:0.88rem; color:#1e3a8a;">Stage 0 Paanyaya Reference &amp; 1st Mediation Schedule</strong>
+                            <span style="font-size:0.74rem; font-weight:700; background:#dbeafe; color:#1d4ed8; padding:2px 9px; border-radius:9999px;">
+                                <?php echo htmlspecialchars((string)($old['tracking_reference'] ?? ('PA-' . $escalatePaanyaya['paanyaya_id']))); ?>
+                            </span>
+                        </div>
+                        <div style="font-size:0.8rem; color:#334155; display:grid; gap:6px; line-height:1.45;">
+                            <div><strong>Complainant:</strong> <?php echo htmlspecialchars($escalatePaanyaya['complainant_name'] ?? '—'); ?> <span style="color:#16a34a;">(<?php echo htmlspecialchars($escalatePaanyaya['complainant_attended'] ?? 'Present'); ?>)</span> &middot; <strong>Respondent:</strong> <?php echo htmlspecialchars($escalatePaanyaya['invitee_name'] ?? '—'); ?> <span style="color:#dc2626;">(<?php echo htmlspecialchars($escalatePaanyaya['invitee_attended'] ?? 'Absent'); ?>)</span></div>
+                            <?php if (!empty($escalatePaanyaya['salaysay'])): ?>
+                            <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px;">
+                                <div style="font-size:0.7rem; font-weight:700; color:#475569; text-transform:uppercase;">Original Salaysay (Inherited)</div>
+                                <div style="font-size:0.78rem; color:#0f172a; margin-top:2px;"><?php echo nl2br(htmlspecialchars((string)$escalatePaanyaya['salaysay'])); ?></div>
+                            </div>
+                            <?php endif; ?>
+                            <?php if (!empty($escalatePaanyaya['dialogue_notes'])): ?>
+                            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px;">
+                                <div style="font-size:0.7rem; font-weight:700; color:#92400e; text-transform:uppercase;">Session Notes</div>
+                                <div style="font-size:0.78rem; color:#78350f; margin-top:2px;"><?php echo nl2br(htmlspecialchars((string)$escalatePaanyaya['dialogue_notes'])); ?></div>
+                            </div>
+                            <?php endif; ?>
+                            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; margin-top:4px; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+                                <div>
+                                    <label for="escSideMedDate" style="font-size:0.75rem; font-weight:600; color:#1e3a8a; display:block; margin-bottom:4px;">1st Formal Mediation Date</label>
+                                    <input type="date" id="escSideMedDate" name="mediation_date" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars((string)($old['mediation_date'] ?? date('Y-m-d', strtotime('next tuesday')))); ?>" style="width:100%; font-size:0.84rem; padding:6px 8px; border:1px solid #93c5fd; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label for="escSideMedTime" style="font-size:0.75rem; font-weight:600; color:#1e3a8a; display:block; margin-bottom:4px;">Target Call Time</label>
+                                    <input type="time" id="escSideMedTime" name="mediation_time" min="08:00" max="17:00" value="<?php echo htmlspecialchars((string)($old['mediation_time'] ?? '13:00')); ?>" style="width:100%; font-size:0.84rem; padding:6px 8px; border:1px solid #93c5fd; border-radius:6px;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <?php else: ?>
+                    <?php
+                        $initTrack = ($isBpsoPortal || ($old['filing_track'] ?? '') === 'bpso_to_liso')
+                            ? 'bpso_to_liso'
+                            : (($old['filing_track'] ?? '') === 'formal_mediation' ? 'formal_mediation' : 'paanyaya_intake');
+                    ?>
+                    <div id="filingTrackCard" style="margin: 14px 0; padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                            <div>
+                                <strong style="font-size:0.9rem; color:#0f172a;"><?= $isBpsoPortal ? 'BPSO Desk Validation &amp; LISO Endorsement' : 'Filing Track (Intake vs. Formal Complaint)' ?></strong>
+                                <div style="font-size:0.78rem; color:#64748b;"><?= $isBpsoPortal ? 'Validate complainant identity and respondent Barangay Tumana residency, log the blotter, and endorse directly to LISO.' : 'Choose whether this enters LISO screening first, Stage 0 Paanyaya, or proceeds directly as a Formal Complaint.' ?></div>
+                            </div>
+                            <span id="kp7AutoTrackBadge" style="display:none; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:9999px; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;">Auto-selected (KP Form 7 Scan Attached)</span>
+                        </div>
+                        <?php if ($isBpsoPortal): ?>
+                            <div style="display:grid; grid-template-columns:1fr; gap:10px;">
+                                <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid #0f766e; border-radius:10px; background:#f0fdfa; cursor:pointer;">
+                                    <input type="radio" name="filing_track" value="bpso_to_liso" checked style="margin-top:3px; accent-color:#0f766e;">
+                                    <div>
+                                        <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Desk Blotter &rarr; Endorse to LISO Screening (<code>bpso_to_liso</code>)</div>
+                                        <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Validate complainant identity &amp; Tumana residency, log official barangay blotter (BLT), and endorse directly to LISO.</div>
+                                    </div>
+                                </label>
+                            </div>
+                        <?php else: ?>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                            <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'bpso_to_liso' ? '#0f766e' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'bpso_to_liso' ? '#f0fdfa' : '#ffffff' ?>; cursor:pointer;">
+                                <input type="radio" name="filing_track" value="bpso_to_liso" <?= $initTrack === 'bpso_to_liso' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#0f766e;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Blotter &rarr; LISO Screening</div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Validate details &amp; Tumana residency, log blotter, and endorse to LISO for Step 2 jurisdiction review.</div>
+                                </div>
+                            </label>
+                            <label id="cardTrackPaanyaya" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'paanyaya_intake' ? '#1b6553' : '#cbd5e1' ?>; border-radius:10px; background:#ffffff; cursor:pointer;">
+                                <input type="radio" name="filing_track" value="paanyaya_intake" <?= $initTrack === 'paanyaya_intake' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1b6553;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">Preliminary Intake (Stage 0 Paanyaya)</div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Standard walk-in intake for Paanyaya invitation and informal dialogue before formal docketing.</div>
+                                </div>
+                            </label>
+                            <label id="cardTrackFormal" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'formal_mediation' ? '#1d4ed8' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'formal_mediation' ? '#eff6ff' : '#ffffff' ?>; cursor:pointer;">
+                                <input type="radio" name="filing_track" value="formal_mediation" <?= $initTrack === 'formal_mediation' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1d4ed8;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:700; color:#1e3a8a;">Formal Complaint (Direct to Mediation)</div>
+                                    <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Skips Paanyaya, immediately dockets a formal Case Number (KP Form 7), and enters Stage 1 Mediation.</div>
+                                </div>
+                            </label>
+                        </div>
+                        <?php endif; ?>
+
+                        <div id="bpsoValidationChecklistBox" style="display:<?= $initTrack === 'bpso_to_liso' ? 'grid' : 'none' ?>; gap:10px; margin-top:12px; padding:12px 14px; border:1.5px solid #99f6e4; border-radius:10px; background:#ffffff;">
+                            <div style="font-size:0.84rem; font-weight:700; color:#115e59;">BPSO Desk Validation Checklist (Required before forwarding to LISO)</div>
+                            <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <span><strong>Complainant Identity &amp; Details Verified:</strong> Walk-in complainant personally narrated the grievance and details are complete.</span>
+                            </label>
+                            <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_respondent_in_tumana'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <span><strong>Respondent is a Barangay Tumana Resident:</strong> Confirmed that the respondent resides or is situated within Barangay Tumana.</span>
+                            </label>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                                <div>
+                                    <label for="bpsoAssignLisoSelect" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Assign On-Duty LISO (Optional)</label>
+                                    <select id="bpsoAssignLisoSelect" name="liso_assigned_to" class="form-control" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
+                                        <option value="">Any Available On-Duty LISO (Queue)</option>
+                                        <?php foreach ($activeLisos as $liso): ?>
+                                            <option value="<?= (int) $liso['user_id'] ?>">
+                                                <?= htmlspecialchars(trim(($liso['first_name'] ?? '') . ' ' . ($liso['last_name'] ?? '')), ENT_QUOTES, 'UTF-8') ?> (On Duty)
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="bpsoPrivateNotesInput" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Private BPSO Desk Notes (Staff Only)</label>
+                                    <input type="text" id="bpsoPrivateNotesInput" name="bpso_private_notes" maxlength="2000" value="<?= htmlspecialchars((string) ($old['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Internal BPSO notes..." style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="formalMediationScheduleBox" style="display:<?= $initTrack === 'formal_mediation' ? 'block' : 'none' ?>; margin-top:12px; padding:10px 12px; border:1px dashed #93c5fd; border-radius:8px; background:#ffffff;">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:600; color:#1e40af; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chkDirectMedSchedule" <?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'checked' : '' ?>>
+                                <span>Schedule 1st Formal Mediation Hearing now (optional — otherwise schedule on Mediation tab)</span>
+                            </label>
+                            <div id="directMedScheduleFields" style="display:<?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                                <div>
+                                    <label for="directMedDate" style="font-size:0.75rem; font-weight:600; color:#334155;">1st Mediation Date</label>
+                                    <input type="date" id="directMedDate" name="mediation_date" class="form-control" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= htmlspecialchars((string) ($old['mediation_date'] ?? '')) ?>" disabled>
+                                </div>
+                                <div>
+                                    <label for="directMedTime" style="font-size:0.75rem; font-weight:600; color:#334155;">Target Call Time</label>
+                                    <input type="time" id="directMedTime" name="mediation_time" class="form-control" min="08:00" max="17:00" value="<?= htmlspecialchars((string) ($old['mediation_time'] ?? '13:00')) ?>" disabled>
+                                </div>
+                            </div>
+                            <?php
+                                $initDirectFeeStatus = trim((string) ($old['filing_fee_status'] ?? ($strictFilingFee ? 'Paid' : '')));
+                            ?>
+                            <input type="hidden" id="directFilingFeeEnforce" name="enforce_filing_fee" value="<?= $strictFilingFee ? '1' : '0' ?>">
+                            <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+                                <div style="font-size:0.78rem; font-weight:700; color:#1e3a8a; margin-bottom:6px;">
+                                    Official KP Form No. 7 Filing Fee <?= $strictFilingFee ? '(Required before Docketing)' : '(Optional unless Paid/Exempt)' ?>
+                                </div>
+                                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                                    <?php if (!$strictFilingFee): ?>
+                                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer;">
+                                            <input type="radio" name="filing_fee_status" value="" <?= $initDirectFeeStatus === '' ? 'checked' : '' ?>>
+                                            <span>Record Later / Unpaid</span>
+                                        </label>
+                                    <?php endif; ?>
+                                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#065f46;">
+                                        <input type="radio" name="filing_fee_status" value="Paid" <?= $initDirectFeeStatus === 'Paid' ? 'checked' : '' ?>>
+                                        <span>Paid (Official Receipt Issued)</span>
+                                    </label>
+                                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#1e40af;">
+                                        <input type="radio" name="filing_fee_status" value="Exempt / Indigent" <?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'checked' : '' ?>>
+                                        <span>Exempt / Indigent (Barangay Waiver)</span>
+                                    </label>
+                                </div>
+                                <div id="directFeePaidRow" style="display:<?= $initDirectFeeStatus === 'Paid' ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px;">
+                                    <div>
+                                        <label for="directFilingFeeOr" style="font-size:0.75rem; font-weight:600; color:#334155;">Official Receipt (OR) No. <span style="color:#dc2626;">*</span></label>
+                                        <input type="text" id="directFilingFeeOr" name="filing_fee_or_number" class="form-control" maxlength="64" placeholder="e.g. OR-2026-00142" value="<?= htmlspecialchars((string) ($old['filing_fee_or_number'] ?? '')) ?>">
+                                    </div>
+                                    <div>
+                                        <label for="directFilingFeeAmount" style="font-size:0.75rem; font-weight:600; color:#334155;">Filing Fee Amount (PHP)</label>
+                                        <input type="number" step="0.01" min="0" id="directFilingFeeAmount" name="filing_fee_amount" class="form-control" value="<?= htmlspecialchars((string) ($old['filing_fee_amount'] ?? $defaultFilingFeeAmount)) ?>">
+                                    </div>
+                                </div>
+                                <div id="directFeeWaiverRow" style="display:<?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'block' : 'none' ?>;">
+                                    <label for="directFilingFeeWaiver" style="font-size:0.75rem; font-weight:600; color:#334155;">Indigency / Exemption Basis <span style="color:#dc2626;">*</span></label>
+                                    <input type="text" id="directFilingFeeWaiver" name="filing_fee_waiver_reason" class="form-control" maxlength="255" placeholder="e.g. Barangay Indigency Cert #2026-014" value="<?= htmlspecialchars((string) ($old['filing_fee_waiver_reason'] ?? '')) ?>">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <div id="staffExtraDetailsCard" style="margin: 14px 0; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                            <strong style="font-size:0.88rem; color:#0f172a;">Classification, Blotter Ref &amp; Evidence <span style="font-weight:500; font-size:0.76rem; color:#64748b;">(Category required only for Formal Mediation / Paanyaya Escalation)</span></strong>
+                        </div>
+                        <div class="form-row-2" style="margin-top: 6px;">
+                            <div class="form-group">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
+                                    <label for="primaryCategoryInput" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Complaint Category <span class="optional-label">(Optional for Walk-In / BPSO)</span></label>
+                                    <button type="button" id="btnStaffSuggestCategory" class="btn-outline-sm" style="font-size: 0.72rem; padding: 3px 9px;" title="Auto-suggest category and Civil/Criminal type from the Salaysay">Auto-Classify from Salaysay</button>
+                                </div>
+                                <div style="position: relative;">
+                                    <input type="text"
+                                           id="primaryCategoryInput"
+                                           name="category_name"
+                                           list="categoriesList"
+                                           class="form-control"
+                                           placeholder="Search KP category or leave blank for auto-classification..."
+                                           autocomplete="off"
+                                           value="<?php
+                                               $oldCatName = '';
+                                               if (!empty($old['category_id'])) {
+                                                   foreach ($categories as $cat) {
+                                                       if ((string)$cat['category_id'] === (string)$old['category_id']) {
+                                                           $oldCatName = $cat['category_name'];
+                                                           break;
+                                                       }
+                                                   }
+                                               }
+                                               if (empty($oldCatName) && !empty($old['other_category_specification'])) {
+                                                   $oldCatName = $old['other_category_specification'];
+                                               }
+                                               echo htmlspecialchars($oldCatName);
+                                           ?>"
+                                           style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 9px 12px; font-size: 0.88rem;">
+                                    <select id="categoryId" name="category_id" style="display: none;">
+                                        <option value="">Select Category</option>
+                                        <?php foreach ($categories as $cat): ?>
+                                            <option value="<?php echo (int)$cat['category_id']; ?>"
+                                                    data-case-type="<?php echo htmlspecialchars((string)($cat['default_case_type'] ?? 'Civil')); ?>"
+                                                    data-is-other="<?php echo !empty($cat['is_other']) ? '1' : '0'; ?>"
+                                                    <?php echo ((string)($old['category_id'] ?? '') === (string)$cat['category_id']) ? 'selected' : ''; ?>>
+                                                 <?php echo htmlspecialchars($cat['category_name']); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="caseType" style="font-size: 0.82rem; font-weight: 600;">Case Type (Auto-Mapped)</label>
+                                <div class="agap-segmented-group" data-seg-target="caseType" role="group" aria-label="Case type">
+                                    <button type="button" class="agap-seg-btn" data-seg-value="Civil">Civil</button>
+                                    <button type="button" class="agap-seg-btn" data-seg-value="Criminal">Criminal</button>
+                                </div>
+                                <select id="caseType" name="case_type" required>
+                                    <option value="Civil" <?php echo (($old['case_type'] ?? 'Civil') === 'Civil') ? 'selected' : ''; ?>>Civil</option>
+                                    <option value="Criminal" <?php echo (($old['case_type'] ?? '') === 'Criminal') ? 'selected' : ''; ?>>Criminal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="otherCategoryWrapper" style="display: none; margin-top: 8px; margin-bottom: 10px;">
+                            <label for="otherCategorySpecification" style="font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                                <span>Specify Complaint Category / Pakitukoy ang Kategorya</span>
+                                <span class="required-mark">*</span>
+                            </label>
+                            <input type="text" id="otherCategorySpecification" name="other_category_specification" maxlength="255" placeholder="Pakitukoy ang partikular na alitan o kategorya..." value="<?php echo htmlspecialchars($old['other_category_specification'] ?? ''); ?>" style="border: 1.5px solid #3b82f6; background: #f8fafc; border-radius: 6px; padding: 9px 12px; font-size: 0.88rem;">
+                        </div>
+
+                        <?php
+                            $hasSecondCategory = !empty($old['secondary_category_id']) || !empty($old['secondary_other_category_specification']) || !empty($old['secondary_category_name']);
+                            $oldSecName = $old['secondary_category_name'] ?? '';
+                            if (empty($oldSecName) && !empty($old['secondary_category_id'])) {
+                                foreach ($categories as $cat) {
+                                    if ((string)$cat['category_id'] === (string)$old['secondary_category_id']) {
+                                        $oldSecName = $cat['category_name'];
+                                        break;
+                                    }
+                                }
+                            }
+                            if (empty($oldSecName) && !empty($old['secondary_other_category_specification'])) {
+                                $oldSecName = $old['secondary_other_category_specification'];
+                            }
+                        ?>
+                        <div style="margin-top: 6px; margin-bottom: 10px;">
+                            <button type="button" class="btn-outline-sm" id="btnAddSecondCategory" style="display: <?php echo $hasSecondCategory ? 'none' : 'inline-flex'; ?>; align-items: center; gap: 6px; font-weight: 600; color: #0284c7; border: 1.5px dashed #0284c7; background: #f0f9ff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">
+                                <span>+ Add 2nd Complaint (Optional)</span>
+                            </button>
+                            <div id="secondCategoryContainer" style="display: <?php echo $hasSecondCategory ? 'block' : 'none'; ?>; margin-top: 8px; padding: 12px 14px; background: #f8fafc; border: 1.5px dashed #0284c7; border-radius: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <label for="secondaryCategoryInput" style="font-weight: 700; color: #0369a1; font-size: 0.84rem; margin: 0;">Second Complaint Category (Optional)</label>
+                                    <button type="button" id="btnRemoveSecondCategory" style="background: none; border: none; color: #ef4444; font-size: 0.8rem; font-weight: 600; cursor: pointer;">&times; Remove</button>
+                                </div>
+                                <input type="text" id="secondaryCategoryInput" name="secondary_category_name" list="categoriesList" class="form-control" placeholder="Search or type 2nd complaint category..." autocomplete="off" value="<?php echo htmlspecialchars($oldSecName); ?>" style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 0.88rem;">
+                                <input type="hidden" id="secondaryCategoryId" name="secondary_category_id" value="<?php echo htmlspecialchars($old['secondary_category_id'] ?? ''); ?>">
+                                <input type="hidden" id="secondaryOtherSpecification" name="secondary_other_category_specification" value="<?php echo htmlspecialchars($old['secondary_other_category_specification'] ?? ''); ?>">
+                            </div>
+                        </div>
+
+                        <datalist id="categoriesList">
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?php echo htmlspecialchars($cat['category_name']); ?>"
+                                        data-category-id="<?php echo (int) $cat['category_id']; ?>"
+                                        data-case-type="<?php echo htmlspecialchars((string) ($cat['default_case_type'] ?? 'Civil')); ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+
+                        <div class="safe-spaces-offense-box" id="safeSpacesOffenseWrapper" style="display: none; margin-bottom: 10px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                <label style="margin: 0; font-weight: 700; font-size: 0.88rem; color: #1e293b;">Safe Spaces Act (R.A. 11313) Offense Tier Verification <span class="required-mark">*</span></label>
+                                <span style="background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px;">RA 11313 §11(a)</span>
+                            </div>
+                            <div class="safe-spaces-toggle-row">
+                                <label class="safe-spaces-option-card" id="cardFirstOffenseCatcalling">
+                                    <input type="checkbox" id="chkFirstOffenseCatcalling" name="is_first_offense_catcalling" value="1" <?php echo !empty($old['is_first_offense_catcalling']) ? 'checked' : ''; ?> style="margin-top: 3px; width: 16px; height: 16px; accent-color: #16a34a;">
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 0.84rem; color: #14532d;">1st Offense Only (Catcalling/Whistling) <span class="required-mark">*</span></div>
+                                        <div style="font-size: 0.76rem; color: #166534;">Verified 1st offense eligible for Barangay handling.</div>
+                                    </div>
+                                </label>
+                                <label class="safe-spaces-option-card" id="cardRepeatOffenseVawc">
+                                    <input type="checkbox" id="chkRepeatOffenseVawc" name="is_repeat_offense_vawc" value="1" <?php echo !empty($old['is_repeat_offense_vawc']) ? 'checked' : ''; ?> style="margin-top: 3px; width: 16px; height: 16px; accent-color: #dc2626;">
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 0.84rem; color: #7f1d1d;">2nd / 3rd Offense (Route to VAWC / PNP)</div>
+                                        <div style="font-size: 0.76rem; color: #991b1b;">Repeat offender — outside Lupon conciliation.</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div id="vawcPnpRoutingBanner" class="vawc-pnp-routing-banner" style="display: none;">
+                                <div style="font-weight: 700; font-size: 0.86rem; margin-bottom: 4px;">Mandatory VAWC / PNP Referral — Outside KP Jurisdiction</div>
+                                <p style="margin: 0; font-size: 0.8rem;">Route repeat Safe Spaces offenses directly to the Barangay VAWC Desk or PNP WCPD.</p>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; align-items:start;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="blotterRefNo" style="font-size: 0.82rem; font-weight: 600;">Barangay Blotter Ref No. <span class="optional-label">(Optional)</span></label>
+                                <input type="text" id="blotterRefNo" name="blotter_ref_no" placeholder="e.g. BLT-<?php echo date('Y'); ?>-000108" value="<?php echo htmlspecialchars($old['blotter_ref_no'] ?? ''); ?>">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="evidenceFiles" style="font-size: 0.82rem; font-weight: 600;">Supporting Evidence <span class="optional-label">(Optional, max 25 MB each)</span></label>
+                                <div class="evidence-upload-zone" id="evidenceDropZone" style="padding: 10px 12px; margin-top: 0;">
+                                    <input type="file" id="evidenceFiles" name="evidence[]" multiple accept="image/*,video/*,.pdf,.doc,.docx" class="evidence-file-input">
+                                    <div class="upload-zone-body" style="flex-direction: row; justify-content: space-between; gap: 10px;">
+                                        <div class="upload-zone-text" style="text-align: left;">
+                                            <p class="upload-primary-text" style="margin:0; font-size:0.8rem;"><strong>Choose files</strong> or drop here</p>
+                                            <p class="upload-secondary-text" style="margin:0; font-size:0.72rem;">Images, video, PDF, Word</p>
+                                        </div>
+                                        <button type="button" class="btn-browse-files" id="btnBrowseEvidence" style="padding:5px 10px; font-size:0.76rem;">Browse Files</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="evidenceValidationAlert" class="evidence-alert-inline" style="display: none; margin-top:8px;"></div>
+                        <div id="evidenceQueueContainer" class="evidence-queue-container" style="display: none; margin-top: 10px;">
+                            <div class="evidence-queue-header">
+                                <span class="evidence-queue-title">Attached Files (<span id="evidenceCount">0</span>)</span>
+                                <button type="button" id="clearAllEvidenceBtn" class="btn-clear-evidence">Clear All</button>
+                            </div>
+                            <ul id="evidenceQueueList" class="evidence-queue-list"></ul>
+                        </div>
+                    </div>
+
+                    <div id="duplicateComplaintBanner" class="duplicate-warning-banner" style="display:none; margin-top: 12px;">
+                        <div class="duplicate-warning-header">
+                            <span>Potential Duplicate Complaint Detected</span>
+                            <button type="button" class="btn-clear-evidence" id="dismissDuplicateBanner" style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:#9a3412;">&times;</button>
+                        </div>
+                        <p style="margin:0;font-size:0.83rem;">The system found active complaint record(s) involving the same complainant and respondent:</p>
+                        <ul class="duplicate-warning-list" id="duplicateComplaintList"></ul>
+                        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:0.8rem;color:#7c2d12;font-weight:600;">
+                            <input type="checkbox" name="duplicate_acknowledged" id="duplicateAcknowledged" value="1" style="margin-top:2px;">
+                            <span>I reviewed the possible duplicate record(s) and confirm that this filing should proceed.</span>
+                        </label>
+                    </div>
+                    <?php endif; ?>
+
                     <div class="five-privacy-box">
                         <label>
                             <input type="checkbox" name="privacy_notice_acknowledged" id="privacyNoticeAcknowledged" value="1" <?= !empty($old['privacy_notice_acknowledged']) ? 'checked' : '' ?> required style="margin-top:3px;">
@@ -1478,1179 +1458,30 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     </div>
                 </section>
 
-                <?php if (!$isResidentPortal): ?>
-                <details class="intake-advanced-details" id="intakeAdvancedDetails">
-                    <summary>Additional verification, classification, evidence, and review</summary>
-
-                <div class="wizard-layout-container" id="intakeLayoutContainer">
-
-                    <!-- LEFT PANEL COLUMN: Stepper Progress in Digital mode; Document Viewer in Pre-Signed Paper mode -->
-                    <div class="wizard-sidebar-col" id="intakeLeftPanel">
-                        <?php if (!empty($escalatePaanyaya)): ?>
-                        <div class="wizard-stepper-card" id="paanyayaSideBySideRef" style="margin-bottom: 14px; border: 1.5px solid #93c5fd; background: #f8fafc;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
-                                <strong style="font-size:0.84rem; color:#1e3a8a;">📋 Stage 0 Paanyaya Reference</strong>
-                                <span style="font-size:0.72rem; font-weight:700; background:#dbeafe; color:#1d4ed8; padding:2px 7px; border-radius:9999px;">
-                                    <?php echo htmlspecialchars((string)($old['tracking_reference'] ?? ('PA-' . $escalatePaanyaya['paanyaya_id']))); ?>
-                                </span>
-                            </div>
-                            <div style="font-size:0.78rem; color:#334155; display:flex; flex-direction:column; gap:6px; line-height:1.4;">
-                                <div><strong>Complainant:</strong> <?php echo htmlspecialchars($escalatePaanyaya['complainant_name'] ?? '—'); ?> <span style="color:#16a34a;">(<?php echo htmlspecialchars($escalatePaanyaya['complainant_attended'] ?? 'Present'); ?>)</span></div>
-                                <div><strong>Respondent:</strong> <?php echo htmlspecialchars($escalatePaanyaya['invitee_name'] ?? '—'); ?> <span style="color:#dc2626;">(<?php echo htmlspecialchars($escalatePaanyaya['invitee_attended'] ?? 'Absent'); ?>)</span></div>
-                                <?php if (!empty($escalatePaanyaya['salaysay'])): ?>
-                                <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px;">
-                                    <div style="font-size:0.7rem; font-weight:700; color:#475569; text-transform:uppercase;">Original Salaysay (Inherited)</div>
-                                    <div style="font-size:0.76rem; color:#0f172a; margin-top:2px;"><?php echo nl2br(htmlspecialchars((string)$escalatePaanyaya['salaysay'])); ?></div>
-                                </div>
-                                <?php endif; ?>
-                                <?php if (!empty($escalatePaanyaya['dialogue_notes'])): ?>
-                                <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px;">
-                                    <div style="font-size:0.7rem; font-weight:700; color:#92400e; text-transform:uppercase;">Session Notes (Separate History)</div>
-                                    <div style="font-size:0.76rem; color:#78350f; margin-top:2px;"><?php echo nl2br(htmlspecialchars((string)$escalatePaanyaya['dialogue_notes'])); ?></div>
-                                </div>
-                                <?php endif; ?>
-                                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px; margin-top:4px;">
-                                    <div style="font-size:0.72rem; font-weight:700; color:#1e40af; margin-bottom:6px;">🗓️ 1st Formal Mediation Schedule</div>
-                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                                        <div>
-                                            <label for="escSideMedDate" style="font-size:0.7rem; color:#334155; display:block;">Date (Tue)</label>
-                                            <input type="date" id="escSideMedDate" name="mediation_date" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars((string)($old['mediation_date'] ?? date('Y-m-d', strtotime('next tuesday')))); ?>" style="width:100%; font-size:0.76rem; padding:4px 6px; border:1px solid #93c5fd; border-radius:5px;">
-                                        </div>
-                                        <div>
-                                            <label for="escSideMedTime" style="font-size:0.7rem; color:#334155; display:block;">Time (1:00 PM+)</label>
-                                            <input type="time" id="escSideMedTime" name="mediation_time" min="08:00" max="17:00" value="<?php echo htmlspecialchars((string)($old['mediation_time'] ?? '13:00')); ?>" style="width:100%; font-size:0.76rem; padding:4px 6px; border:1px solid #93c5fd; border-radius:5px;">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-                        <!-- PROGRESS STEPPER SIDEBAR (Matching Modern Reference UI, Narrative-First Order) -->
-                        <div class="wizard-stepper-card" id="intakeQuickNav">
-                            <div class="wizard-stepper-header">
-                                <div class="wizard-stepper-title"<?= $rEnAttr('Filing Progress') ?>><?= $rOut('Daloy ng Pagsusumite', 'Filing Progress') ?></div>
-                                <div class="wizard-stepper-counter" id="wizardStepIndicator"<?= $rEnAttr('Step 1 of 5') ?>><?= $rOut('Hakbang 1 sa 5', 'Step 1 of 5') ?></div>
-                            </div>
-                            <div class="wizard-progress-track">
-                                <div class="wizard-progress-bar" id="wizardProgressBar" style="width: 20%;"></div>
-                            </div>
-
-                            <div class="wizard-steps-list" role="tablist" aria-label="<?= $rOut('Nabigasyon ng mga Hakbang', 'Filing Step Navigation') ?>"<?= $rEnAttr('Filing Step Navigation', 'data-en-aria-label') ?>>
-                                <button type="button" class="wizard-step-item is-active" data-step="1" id="wizardStepBtn1">
-                                    <span class="wizard-step-badge">1</span>
-                                    <div class="wizard-step-meta">
-                                        <span class="wizard-step-name"<?= $rEnAttr('Narrative') ?>><?= $rOut('Salaysay', 'Narrative') ?></span>
-                                        <span class="wizard-step-desc"<?= $rEnAttr($isResidentPortal ? 'Subject, facts & AI help' : 'Facts & AI suggestions') ?>><?= $isResidentPortal ? 'Paksa, salaysay at tulong ng AI' : 'Facts & AI suggestions' ?></span>
-                                    </div>
-                                </button>
-                                <button type="button" class="wizard-step-item" data-step="2" id="wizardStepBtn2">
-                                    <span class="wizard-step-badge">2</span>
-                                    <div class="wizard-step-meta">
-                                        <span class="wizard-step-name"<?= $rEnAttr('When and where') ?>><?= $rOut('Kailan at saan', 'When and where') ?></span>
-                                        <span class="wizard-step-desc"<?= $rEnAttr('Date, address & map pin') ?>><?= $rOut('Petsa, address at pin sa mapa', 'Date, address & map pin') ?></span>
-                                    </div>
-                                </button>
-                                <button type="button" class="wizard-step-item" data-step="3" id="wizardStepBtn3">
-                                    <span class="wizard-step-badge">3</span>
-                                    <div class="wizard-step-meta">
-                                        <span class="wizard-step-name"<?= $rEnAttr('People involved') ?>><?= $rOut('Mga taong sangkot', 'People involved') ?></span>
-                                        <span class="wizard-step-desc"<?= $rEnAttr('Complainants & respondents') ?>><?= $rOut('Nagsusumbong at inirereklamo', 'Complainants & respondents') ?></span>
-                                    </div>
-                                </button>
-                                <button type="button" class="wizard-step-item" data-step="4" id="wizardStepBtn4">
-                                    <span class="wizard-step-badge">4</span>
-                                    <div class="wizard-step-meta">
-                                        <span class="wizard-step-name"<?= $rEnAttr($isResidentPortal ? 'Damages & evidence' : 'Outcome & evidence') ?>><?= $isResidentPortal ? 'Halaga at ebidensya' : 'Outcome & evidence' ?></span>
-                                        <span class="wizard-step-desc"<?= $rEnAttr($isResidentPortal ? 'Monetary claim & attachments' : 'Relief sought & attachments') ?>><?= $isResidentPortal ? 'Tinatayang halaga at mga kalakip' : 'Relief sought & attachments' ?></span>
-                                    </div>
-                                </button>
-                                <button type="button" class="wizard-step-item" data-step="5" id="wizardStepBtn5">
-                                    <span class="wizard-step-badge">5</span>
-                                    <div class="wizard-step-meta">
-                                        <span class="wizard-step-name"<?= $rEnAttr('Review and submit') ?>><?= $rOut('Suriin at isumite', 'Review and submit') ?></span>
-                                        <span class="wizard-step-desc"<?= $rEnAttr($isResidentPortal ? 'Summary & concern submission' : 'Classification & submission') ?>><?= $rOut('Buod at pagsusumite ng sumbong', 'Classification & submission') ?></span>
-                                    </div>
-                                </button>
-                            </div>
-
-                            <!-- NEED ASSISTANCE? HELP CARD (Matching Reference UI) -->
-                            <div class="wizard-assist-card">
-                                <div class="wizard-assist-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                                </div>
-                                <div class="wizard-assist-body">
-                                    <strong class="wizard-assist-title"<?= $rEnAttr('Need Assistance?') ?>><?= $rOut('Kailangan ng Tulong?', 'Need Assistance?') ?></strong>
-                                    <p class="wizard-assist-desc"<?= $rEnAttr('Barangay Tumana Lupon Secretariat is available during office hours (8AM - 5PM) to assist with filing rules and KP procedures.') ?>><?= $rOut('Bukas ang Lupon Secretariat ng Barangay Tumana tuwing oras ng opisina (8AM - 5PM) upang tumulong sa mga tuntunin at proseso ng KP.', 'Barangay Tumana Lupon Secretariat is available during office hours (8AM - 5PM) to assist with filing rules and KP procedures.') ?></p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- DOCUMENT VIEWER (Pre-Signed Paper Form Mode) -->
-                        <div class="paper-doc-viewer" id="paperDocViewer" style="display: none;">
-                            <div class="doc-viewer-card">
-                                <div class="doc-viewer-header">
-                                    <div class="doc-viewer-title-group">
-                                        <span class="doc-viewer-icon">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #38bdf8; display: block;">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                <polyline points="10 9 9 9 8 9"></polyline>
-                                            </svg>
-                                        </span>
-                                        <div>
-                                            <div class="doc-viewer-title">Document Viewer</div>
-                                            <div class="doc-viewer-subtitle" id="docViewerStatusText">No document loaded</div>
-                                        </div>
-                                    </div>
-                                    <div class="doc-viewer-toolbar">
-                                        <button type="button" class="btn-viewer-tool btn-viewer-scan" id="btnScanDocViewer" <?= !$aiOcrEnabled ? 'disabled style="opacity:0.5;cursor:not-allowed;" title="AI OCR Extraction is disabled in System Settings"' : 'title="Scan document using AI OCR and auto-fill form fields"' ?>>
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="9" x2="12" y2="3"/></svg>
-                                            <span style="font-weight: 700;">Scan &amp; Auto-Fill</span>
-                                        </button>
-                                        <button type="button" class="btn-viewer-tool" id="btnDocZoomIn" title="Zoom In">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
-                                            <span>Zoom In</span>
-                                        </button>
-                                        <button type="button" class="btn-viewer-tool" id="btnDocZoomOut" title="Zoom Out">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
-                                            <span>Zoom Out</span>
-                                        </button>
-                                        <button type="button" class="btn-viewer-tool" id="btnDocRotate" title="Rotate 90 degrees">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                                            <span>Rotate</span>
-                                        </button>
-                                        <button type="button" class="btn-viewer-tool" id="btnDocReset" title="Reset View">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                                            <span>Reset</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="doc-viewer-viewport" id="docViewerViewport">
-                                    <!-- Empty State -->
-                                    <div class="doc-viewer-empty" id="docViewerEmpty">
-                                        <div class="doc-empty-icon">
-                                            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                <polyline points="10 9 9 9 8 9"></polyline>
-                                            </svg>
-                                        </div>
-                                        <h4>Scanned Form Viewer</h4>
-                                        <p>Upload a scanned handwritten KP Form No. 7 on the right panel to read, transcribe, or auto-fill dispute fields.</p>
-                                        <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
-                                            <button type="button" class="btn-outline-sm" id="btnTriggerUploadFromViewer">
-                                                Select Document
-                                            </button>
-                                            <?php if ($aiOcrEnabled): ?><button type="button" class="btn-outline-sm btn-viewer-scan" id="btnTriggerScanFromViewer" style="color: #ffffff;"><?php else: ?><button type="button" class="btn-outline-sm btn-viewer-scan" id="btnTriggerScanFromViewer" disabled style="color: #ffffff; opacity: 0.5; cursor: not-allowed;" title="AI OCR Extraction is disabled in System Settings"><?php endif; ?>
-                                                ⚡ Auto-Scan &amp; Fill Form
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Laser Scanner Beam & Status Overlay -->
-                                    <div class="doc-scanner-beam" id="docScannerBeam" style="display: none;"></div>
-                                    <div class="doc-scanner-status" id="docScannerStatus" style="display: none;">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
-                                        <span id="docScannerStatusLabel">AI OCR Scanner analyzing document &amp; reading fields...</span>
-                                    </div>
-
-                                    <!-- Floating Quick-Scan Bar when document is loaded -->
-                                    <div class="doc-floating-scan-bar" id="docFloatingScanBar" style="display: none;">
-                                        <span class="floating-scan-text">⚡ Document loaded</span>
-                                        <?php if ($aiOcrEnabled): ?><button type="button" class="btn-floating-scan" id="btnFloatingScanDoc"><?php else: ?><button type="button" class="btn-floating-scan" id="btnFloatingScanDoc" disabled style="opacity:0.5;cursor:not-allowed;" title="AI OCR Extraction is disabled in System Settings"><?php endif; ?>
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
-                                            Auto-Fill Fields
-                                        </button>
-                                    </div>
-
-                                    <!-- PDF Viewer Container -->
-                                    <iframe id="docViewerPdf" style="display: none; width: 100%; height: 100%; min-height: 560px; border: none; background: #525659;"></iframe>
-
-                                    <!-- Image Viewer Container -->
-                                    <div id="docViewerImgWrapper" style="display: none; width: 100%; height: 100%; min-height: 560px; overflow: auto; align-items: center; justify-content: center; background: #1e293b; padding: 20px;">
-                                        <img id="docViewerImg" alt="KP Form 7 Scan" style="max-width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 4px; transition: transform 0.15s ease-out; transform-origin: center center;" />
-                                    </div>
-                                </div>
-
-                                <div class="doc-viewer-footer">
-                                    <span id="docViewerFileName" style="font-size: 0.76rem; color: #94a3b8; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 250px;">Waiting for document...</span>
-                                    <span id="docViewerZoomDisplay" style="font-size: 0.76rem; color: #cbd5e1; font-weight: 700;">100%</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- RIGHT MAIN WIZARD CARD -->
-                    <div class="wizard-main-col" id="intakeSectionsContainer">
-                        <div class="wizard-card-container">
-                            <div class="wizard-card-header">
-                                <h2 class="wizard-card-title" id="wizardCurrentStepTitle"<?= $rEnAttr('Narrative') ?>><?= $rOut('Salaysay', 'Narrative') ?></h2>
-                                <p class="wizard-card-desc" id="wizardCurrentStepDesc"<?= $rEnAttr($isResidentPortal ? 'Describe what happened in your own words.' : 'Record what happened in the resident’s own words.') ?>><?= $isResidentPortal ? 'Ilahad ang nangyari gamit ang iyong sariling mga salita.' : 'Record what happened in the resident’s own words.' ?></p>
-                            </div>
-
-                            <!-- STEP 1 PANEL: NARRATIVE -->
-                            <div class="wizard-step-panel is-active" id="wizardPanel1" data-panel-step="1">
-                                <!-- Section 1: Narrative -->
-                                <section id="section-narrative" class="intake-section-card">
-                            <div class="intake-section-header">
-                                <div class="section-header-left">
-                                    <span class="section-badge-num">1</span>
-                                    <div class="section-title-wrap">
-                                        <h3<?= $rEnAttr('Narrative') ?>><?= $rOut('Salaysay', 'Narrative') ?></h3>
-                                        <p<?= $rEnAttr($isResidentPortal ? 'Describe what happened in your own words.' : 'Record what happened in the resident’s own words.') ?>><?= $isResidentPortal ? 'Ilahad ang nangyari gamit ang iyong sariling mga salita.' : 'Record what happened in the resident’s own words.' ?></p>
-                                    </div>
-                                </div>
-                                <span class="section-step-indicator"<?= $rEnAttr('Section 1 of 5') ?>><?= $rOut('Bahagi 1 sa 5', 'Section 1 of 5') ?></span>
-                            </div>
-
-                            <div class="form-group">
-                                <p class="field-hint" style="margin:0 0 10px;">The incident narrative (<em>5. Salaysay ng Pangyayari</em>) and Gemini voice dictation are active in Field 5 above. You may optionally refine the narrative with AI below.</p>
-                                <div class="ai-narrative-actions">
-                                    <div class="ai-narrative-tools">
-                                        <?php if ($aiNarrativeEnabled): ?><button type="button" class="btn-outline-sm" data-enhance-narrative<?= $rEnAttr('Enhance with AI') ?>><?= $rOut('Pahusayin gamit ang AI', 'Enhance with AI') ?></button><?php else: ?><span class="field-hint">AI Narrative Assistant is currently disabled in System Settings.</span><?php endif; ?>
-                                        <small class="field-hint"<?= $rEnAttr('Keep statements chronological, clear, and focused on key incident details.') ?>><?= $rOut('Panatilihing sunod-sunod, malinaw, at nakatuon sa mahahalagang detalye ng insidente.', 'Keep statements chronological, clear, and focused on key incident details.') ?></small>
-                                    </div>
-                                    <label class="ai-consent-checkbox-label">
-                                        <input type="checkbox" data-ai-external-consent>
-                                        <span<?= $rEnAttr('I understand this narrative will be sent to Google Gemini for AI processing.') ?>><?= $rOut('Nauunawaan kong ipapadala ang salaysay na ito sa Google Gemini para sa pagproseso ng AI.', 'I understand this narrative will be sent to Google Gemini for AI processing.') ?></span>
-                                    </label>
-                                </div>
-                                <div class="ai-narrative-preview" data-narrative-preview hidden>
-                                    <strong<?= $rEnAttr('AI suggestion') ?>><?= $rOut('Mungkahi ng AI', 'AI suggestion') ?></strong>
-                                    <p data-narrative-suggestion></p>
-                                    <div class="ai-narrative-preview-actions">
-                                        <button type="button" class="btn-create btn-sm" data-apply-narrative<?= $rEnAttr('Apply suggestion') ?>><?= $rOut('Gamitin ang mungkahi', 'Apply suggestion') ?></button>
-                                        <button type="button" class="btn-secondary btn-sm" data-discard-narrative<?= $rEnAttr('Keep my original') ?>><?= $rOut('Panatilihin ang akin', 'Keep my original') ?></button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <?php if ($isResidentPortal): ?>
-                            <div class="form-group subject-what-group" id="residentSubjectGroup" style="margin-bottom: 0;">
-                                <div class="subject-label-row">
-                                    <label for="complaintTitle">
-                                        <span class="blotter-what-pill" data-en="WHAT · Blotter Subject">ANO · Paksa sa Blotter</span>
-                                        <span data-en="Concern Subject / Brief Title"><?= $rOut('Paksa ng Sumbong / Maikling Pamagat', 'Concern Subject / Brief Title') ?></span>
-                                        <span class="required-mark">*</span>
-                                    </label>
-                                    <span id="aiTitleStatus" class="ai-title-status" aria-live="polite"></span>
-                                </div>
-                                <div class="ai-title-input-row">
-                                    <input
-                                        type="text"
-                                        id="complaintTitle"
-                                        name="complaint_title"
-                                        maxlength="255"
-                                        required
-                                        placeholder="hal. Malakas na ingay sa gabi, Hindi nabayarang utang, Alitan sa hangganan ng lupa"
-                                        data-en-placeholder="e.g. Loud noise late at night, Unpaid loan, Property boundary issue"
-                                        value="<?php echo htmlspecialchars($old['complaint_title'] ?? ''); ?>"
-                                    >
-                                    <button type="button" id="btnSuggestComplaintTitle" class="btn-ai-suggest-title" data-en="Auto-Suggest Title">Imungkahi gamit ang AI</button>
-                                </div>
-                                <small class="field-hint" data-en="Automatically suggested from your narrative above to represent the &quot;WHAT&quot; of the blotter entry. You may freely edit or customize it.">
-                                    Awtomatikong iminumungkahi mula sa iyong salaysay sa itaas para sa bahaging &ldquo;ANO&rdquo; ng blotter. Maaari mo itong i-edit o baguhin anumang oras.
-                                </small>
-                            </div>
-                            <?php endif; ?>
-
-                        </section>
-                            </div><!-- /#wizardPanel1 -->
-
-                            <!-- STEP 2 PANEL: WHEN AND WHERE -->
-                            <div class="wizard-step-panel" id="wizardPanel2" data-panel-step="2" style="display: none;">
-                                <!-- Section 2: When and where -->
-                                <section id="section-location" class="intake-section-card">
-                            <div class="intake-section-header">
-                                <div class="section-header-left">
-                                    <span class="section-badge-num">2</span>
-                                    <div class="section-title-wrap">
-                                        <h3<?= $rEnAttr('When and where') ?>><?= $rOut('Kailan at saan', 'When and where') ?></h3>
-                                        <p<?= $rEnAttr('Provide the date, time, and location of the incident.') ?>><?= $rOut('Ilagay ang petsa, oras, at lugar kung saan nangyari ang insidente.', 'Provide the date, time, and location of the incident.') ?></p>
-                                    </div>
-                                </div>
-                                <span class="section-step-indicator"<?= $rEnAttr('Section 2 of 5') ?>><?= $rOut('Bahagi 2 sa 5', 'Section 2 of 5') ?></span>
-                            </div>
-
-                            <div class="form-group">
-                                <?php
-                                $isTimeUnknownOld = !empty($old['is_time_unknown']);
-                                $defaultDt = $old['incident_datetime'] ?? '';
-                                if (!$defaultDt && !empty($old['incident_date'])) {
-                                    $defaultDt = $old['incident_date'] . ((!$isTimeUnknownOld && !empty($old['incident_time'])) ? 'T' . substr($old['incident_time'], 0, 5) : '');
-                                }
-                                if ($isTimeUnknownOld && str_contains($defaultDt, 'T')) {
-                                    $defaultDt = explode('T', $defaultDt)[0];
-                                }
-                                ?>
-                                <p class="field-hint" style="margin:0 0 8px;">Incident date and time are captured in Field 4 above. Use the optional time flags below if exact time is approximate or unknown.</p>
-                                <div class="time-options-row">
-                                    <label class="time-option-label">
-                                        <input type="checkbox" name="is_time_approximate" value="1" id="isTimeApproximate" <?php echo !empty($old['is_time_approximate']) ? 'checked' : ''; ?> <?php echo $isTimeUnknownOld ? 'disabled' : ''; ?>>
-                                        <span<?= $rEnAttr('Approximate time') ?>><?= $rOut('Tinatayang oras', 'Approximate time') ?></span>
-                                    </label>
-                                    <label class="time-option-label">
-                                        <input type="checkbox" name="is_time_unknown" value="1" id="isTimeUnknown" <?php echo $isTimeUnknownOld ? 'checked' : ''; ?>>
-                                        <span<?= $rEnAttr('Exact time unknown') ?>><?= $rOut('Hindi alam ang eksaktong oras', 'Exact time unknown') ?></span>
-                                    </label>
-                                </div>
-                                <span id="futureDateNotice" class="future-date-hint" style="display:none; color:#dc2626; font-weight:600;"<?= $rEnAttr('Incident date and time cannot be in the future.') ?>><?= $rOut('Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.', 'Incident date and time cannot be in the future.') ?></span>
-                            </div>
-
-                            <div class="location-split-layout">
-                                <!-- Left Column: Address Fields -->
-                                <div>
-                                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
-                                        <span style="font-size:0.76rem; font-weight:700; color:#475569; margin-right:4px;"<?= $rEnAttr('Quick Fill Location:') ?>><?= $rOut('Mabilisang Punan ang Lugar:', 'Quick Fill Location:') ?></span>
-                                        <button type="button" id="btnPresetIncidentComplainant" class="btn-secondary btn-sm" style="padding:4px 9px; font-size:0.74rem;"<?= $rEnAttr("At Complainant's Address") ?>><?= $rOut('Sa Address ng Nagsusumbong', "At Complainant's Address") ?></button>
-                                        <button type="button" id="btnPresetIncidentRespondent" class="btn-secondary btn-sm" style="padding:4px 9px; font-size:0.74rem;"<?= $rEnAttr("At Respondent's Address") ?>><?= $rOut('Sa Address ng Inirereklamo', "At Respondent's Address") ?></button>
-                                        <button type="button" id="btnPresetIncidentGps" class="btn-secondary btn-sm" style="padding:4px 9px; font-size:0.74rem;"<?= $rEnAttr('📍 Use Current GPS') ?>><?= $rOut('📍 Gamitin ang Kasalukuyang GPS', '&#128205; Use Current GPS') ?></button>
-                                        <span id="incidentPresetStatus" style="font-size:0.74rem; color:#64748b; margin-left:auto;"></span>
-                                    </div>
-                                    <input type="hidden" id="incidentStreet" value="<?php echo htmlspecialchars($old['incident_street'] ?? $old['incident_location'] ?? ''); ?>">
-
-                                    <div class="detail-info-grid">
-                                        <div class="form-group">
-                                            <label for="incidentPurok"><?= $rText('Bloke / Lugar (Tumana)', 'Block / Area (Tumana)') ?></label>
-                                            <?php $currPurok = $old['incident_purok'] ?? ''; ?>
-                                            <select name="incident_purok" id="incidentPurok">
-                                                <?= BlockOptions::renderSelectOptions((string) $currPurok, [
-                                                    'placeholder' => $rOut('Pumili ng Bloke / Lugar...', BlockOptions::PLACEHOLDER),
-                                                    'placeholderEnAttr' => BlockOptions::PLACEHOLDER,
-                                                    'includeOutsideTumana' => true,
-                                                    'outsideTumanaLabel' => $rOut('Labas ng Tumana', 'Outside Tumana'),
-                                                    'outsideTumanaEnAttr' => 'Outside Tumana',
-                                                    'allowLegacy' => true,
-                                                ]) ?>
-                                            </select>
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label for="incidentBarangay">Barangay</label>
-                                            <input type="text" id="incidentBarangay" name="incident_barangay" value="Tumana" readonly style="background:#f1f5f9; color:#475569; cursor:not-allowed;">
-                                        </div>
-                                    </div>
-
-                                    <div class="detail-info-grid">
-                                        <div class="form-group">
-                                            <label for="incidentCity"><?= $rText('Lungsod / Munisipyo', 'City / Municipality') ?></label>
-                                            <input type="text" id="incidentCity" name="incident_city" value="Marikina City" readonly style="background:#f1f5f9; color:#475569; cursor:not-allowed;">
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="incidentProvince"><?= $rText('Lalawigan / Rehiyon', 'Province / Region') ?></label>
-                                            <input type="text" id="incidentProvince" value="Metro Manila" readonly style="background:#f1f5f9; color:#475569; cursor:not-allowed;">
-                                        </div>
-                                    </div>
-
-
-                                    <div class="form-group" style="margin-bottom:0;">
-                                        <label for="incidentLocationDetails"><?= $rText('Tiyak na Detalye ng Lugar / Palatandaan', 'Specific Location / Landmark Details') ?> <span class="optional-label"<?= $rEnAttr('Optional') ?>><?= $rOut('Opsyonal', 'Optional') ?></span></label>
-                                        <textarea id="incidentLocationDetails" name="incident_location_details" rows="2" maxlength="1000" placeholder="<?= $rOut('Palapag, unit number, kanto, direksyon, o karagdagang palatandaan...', 'Floor, unit number, corner, access directions, or additional boundary notes...') ?>"<?= $rEnAttr('Floor, unit number, corner, access directions, or additional boundary notes...', 'data-en-placeholder') ?>><?php echo htmlspecialchars($old['incident_location_details'] ?? ''); ?></textarea>
-                                    </div>
-                                </div>
-
-                                <div style="padding:14px; border:1px dashed #bfdbfe; border-radius:10px; background:#eff6ff; font-size:0.82rem; color:#1e3a8a; line-height:1.45;">
-                                    <strong>Barangay Tumana Map Pinning Active Above</strong><br>
-                                    Use the interactive Barangay Tumana maps in Fields 2 &amp; 3 above to pin the respondent residence and incident location.
-                                </div>
-                            </div>
-                        </section>
-                            </div><!-- /#wizardPanel2 -->
-
-                            <!-- STEP 3 PANEL: PEOPLE INVOLVED -->
-                            <div class="wizard-step-panel" id="wizardPanel3" data-panel-step="3" style="display: none;">
-                                <!-- Section 3: People involved -->
-                                <section id="section-parties" class="intake-section-card">
-                            <div class="intake-section-header">
-                                <div class="section-header-left">
-                                    <span class="section-badge-num">3</span>
-                                    <div class="section-title-wrap">
-                                        <h3<?= $rEnAttr('People involved') ?>><?= $rOut('Mga taong sangkot', 'People involved') ?></h3>
-                                        <p<?= $rEnAttr('Add or verify the complainants, respondents, and any witnesses.') ?>><?= $rOut('Magdagdag o tiyakin ang mga nagsusumbong, inirereklamo, at mga saksi.', 'Add or verify the complainants, respondents, and any witnesses.') ?></p>
-                                    </div>
-                                </div>
-                                <span class="section-step-indicator"<?= $rEnAttr('Section 3 of 5') ?>><?= $rOut('Bahagi 3 sa 5', 'Section 3 of 5') ?></span>
-                            </div>
-
-                            <div id="partyDistinctError" class="alert alert-danger" style="display:none; margin: 0 0 16px; padding: 10px 14px; font-size: 0.88rem; border-radius: 6px; background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;"<?= $rEnAttr('The complainant and respondent cannot be the same profile. Please select or enter different individuals.') ?>>
-                                <?= $rOut('Hindi maaaring magkaparehong tao ang nagsusumbong at inirereklamo. Pumili o maglagay ng ibang tao.', 'The complainant and respondent cannot be the same profile. Please select or enter different individuals.') ?>
-                            </div>
-
-                            <!-- Checkbox options if there are multiple complainants or respondents -->
-                            <div class="party-multiple-toggles">
-                                <label class="time-option-label" style="font-weight:600; font-size:0.85rem; color:#1e293b; display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
-                                    <input type="checkbox" id="chkMultipleComplainants" name="has_multiple_complainants" value="1">
-                                    <span<?= $rEnAttr('Multiple Complainants') ?>><?= $rOut('Maraming Nagsusumbong', 'Multiple Complainants (Maraming Nagrereklamo)') ?></span>
-                                </label>
-                                <label class="time-option-label" style="font-weight:600; font-size:0.85rem; color:#1e293b; display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
-                                    <input type="checkbox" id="chkMultipleRespondents" name="has_multiple_respondents" value="1">
-                                    <span<?= $rEnAttr('Multiple Respondents') ?>><?= $rOut('Maraming Inirereklamo', 'Multiple Respondents (Maraming Ipinagrereklamo)') ?></span>
-                                </label>
-                            </div>
-
-                            <div class="parties-fast-grid">
-                                <!-- COMPLAINANTS SUB-SECTION -->
-                                <div class="party-group-section" id="complainantsGroupSection">
-                                    <div class="party-group-header">
-                                        <div class="party-group-title-wrap">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                            <h4 class="party-group-title"><?= $rText('Mga Nagsusumbong', 'Complainants (Nagrereklamo)') ?> <span class="required-mark">*</span></h4>
-                                        </div>
-                                        <button type="button" class="btn-create btn-sm" id="btnAddComplainantModal" style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; padding:6px 14px;"<?= $rEnAttr('+ Add Complainant') ?>>
-                                            <?= $rOut('+ Magdagdag ng Nagsusumbong', '+ Add Complainant') ?>
-                                        </button>
-                                    </div>
-                                    <div id="complainantsSummaryList" class="party-summary-list"></div>
-                                </div>
-
-                                <!-- RESPONDENTS SUB-SECTION -->
-                                <div class="party-group-section" id="respondentsGroupSection" style="padding-top:16px; border-top:1px solid #e2e8f0;">
-                                    <div class="party-group-header">
-                                        <div class="party-group-title-wrap">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="14"/><line x1="23" y1="8" x2="17" y2="14"/></svg>
-                                            <h4 class="party-group-title"><?= $rText('Mga Inirereklamo', 'Respondents (Ipinagrereklamo)') ?> <span class="required-mark">*</span></h4>
-                                        </div>
-                                        <button type="button" class="btn-secondary btn-sm" id="btnAddRespondentModal" style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; padding:6px 14px; border-color:#fca5a5; color:#be123c; background:#fff1f2;"<?= $rEnAttr('+ Add Respondent') ?>>
-                                            <?= $rOut('+ Magdagdag ng Inirereklamo', '+ Add Respondent') ?>
-                                        </button>
-                                    </div>
-                                    <div id="respondentsSummaryList" class="party-summary-list"></div>
-                                </div>
-                            </div>
-
-                            <!-- WITNESSES SUB-SECTION -->
-                            <div class="party-group-section" id="witnessesGroupSection" style="padding-top:16px; border-top:1px solid #e2e8f0; margin-bottom:0;">
-                                <div class="party-group-header">
-                                    <div class="party-group-title-wrap">
-                                        <span class="party-badge" style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; font-size:0.75rem;"<?= $rEnAttr('Witness(es) & Additional Parties (Optional)') ?>><?= $rOut('Mga Saksi at Karagdagang Partido (Opsyonal)', 'Witness(es) &amp; Additional Parties (Optional)') ?></span>
-                                    </div>
-                                    <button type="button" id="addPartyBtn" class="btn-outline-sm" style="font-size:0.78rem;"<?= $rEnAttr('+ Add Witness') ?>>
-                                        <?= $rOut('+ Magdagdag ng Saksi', '+ Add Witness') ?>
-                                    </button>
-                                </div>
-                                <div id="additionalPartiesContainer" class="additional-parties-container"></div>
-                            </div>
-
-                            <!-- Hidden Inputs for Primary Complainant -->
-                            <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?php echo htmlspecialchars((string)($old['complainant_resident_id'] ?? '')); ?>">
-                            <input type="hidden" id="complainantName" name="complainant_name" value="<?php echo htmlspecialchars($old['complainant_name'] ?? ''); ?>">
-                            <input type="hidden" id="complainantFirstName" name="complainant_first_name" value="<?php echo htmlspecialchars($old['complainant_first_name'] ?? ''); ?>">
-                            <input type="hidden" id="complainantMiddleName" name="complainant_middle_name" value="<?php echo htmlspecialchars($old['complainant_middle_name'] ?? ''); ?>">
-                            <input type="hidden" id="complainantLastName" name="complainant_last_name" value="<?php echo htmlspecialchars($old['complainant_last_name'] ?? ''); ?>">
-                            <input type="hidden" id="complainantSuffix" name="complainant_suffix" value="<?php echo htmlspecialchars($old['complainant_suffix'] ?? ''); ?>">
-                            <input type="hidden" id="complainantBirthdate" name="complainant_birthdate" value="<?php echo htmlspecialchars($old['complainant_birthdate'] ?? ''); ?>">
-                            <input type="hidden" id="complainantAge" name="complainant_age" value="<?php echo htmlspecialchars((string)($old['complainant_age'] ?? '')); ?>">
-                            <input type="hidden" id="complainantGender" name="complainant_gender" value="<?php echo htmlspecialchars($old['complainant_gender'] ?? ''); ?>">
-                            <input type="hidden" id="complainantCivilStatus" name="complainant_civil_status" value="<?php echo htmlspecialchars($old['complainant_civil_status'] ?? ''); ?>">
-                            <input type="hidden" id="complainantOccupation" name="complainant_occupation" value="<?php echo htmlspecialchars($old['complainant_occupation'] ?? ''); ?>">
-                            <input type="hidden" id="complainantContactNo" name="complainant_contact_no" value="<?php echo htmlspecialchars($old['complainant_contact_no'] ?? ''); ?>">
-                            <input type="hidden" id="complainantEmail" name="complainant_email" value="<?php echo htmlspecialchars($old['complainant_email'] ?? ''); ?>">
-                            <input type="hidden" id="complainantPreferredContact" name="complainant_preferred_contact" value="<?php echo htmlspecialchars($old['complainant_preferred_contact'] ?? 'SMS'); ?>">
-                            <input type="hidden" id="complainantPurok" name="complainant_purok" value="<?php echo htmlspecialchars($old['complainant_purok'] ?? ''); ?>">
-                            <input type="hidden" id="complainantIsTenant" name="complainant_is_tenant" value="<?php echo htmlspecialchars((string)($old['complainant_is_tenant'] ?? '0')); ?>">
-                            <input type="hidden" id="complainantAddress" name="complainant_address" value="<?php echo htmlspecialchars($old['complainant_address'] ?? ''); ?>">
-                            <input type="hidden" id="complainantLatitude" name="complainant_latitude" value="<?php echo htmlspecialchars((string)($old['complainant_latitude'] ?? '')); ?>">
-                            <input type="hidden" id="complainantLongitude" name="complainant_longitude" value="<?php echo htmlspecialchars((string)($old['complainant_longitude'] ?? '')); ?>">
-                            <input type="hidden" id="complainantIsMinor" name="complainant_is_minor" value="<?php echo !empty($old['complainant_is_minor']) ? '1' : '0'; ?>">
-                            <input type="hidden" id="complainantGuardianName" name="complainant_guardian_name" value="<?php echo htmlspecialchars($old['complainant_guardian_name'] ?? ''); ?>">
-                            <input type="hidden" id="complainantGuardianRelationship" name="complainant_guardian_relationship" value="<?php echo htmlspecialchars($old['complainant_guardian_relationship'] ?? ''); ?>">
-                            <input type="hidden" id="complainantGuardianContact" name="complainant_guardian_contact" value="<?php echo htmlspecialchars($old['complainant_guardian_contact'] ?? ''); ?>">
-                            <input type="hidden" id="complainantGuardianAddress" name="complainant_guardian_address" value="<?php echo htmlspecialchars($old['complainant_guardian_address'] ?? ''); ?>">
-
-                            <!-- Hidden Inputs for Primary Respondent -->
-                            <input type="hidden" id="respondentResidentId" name="respondent_resident_id" value="<?php echo htmlspecialchars((string)($old['respondent_resident_id'] ?? '')); ?>">
-                            <input type="hidden" id="respondentName" name="respondent_name" value="<?php echo htmlspecialchars($old['respondent_name'] ?? ''); ?>">
-                            <input type="hidden" id="respondentFirstName" name="respondent_first_name" value="<?php echo htmlspecialchars($old['respondent_first_name'] ?? ''); ?>">
-                            <input type="hidden" id="respondentMiddleName" name="respondent_middle_name" value="<?php echo htmlspecialchars($old['respondent_middle_name'] ?? ''); ?>">
-                            <input type="hidden" id="respondentLastName" name="respondent_last_name" value="<?php echo htmlspecialchars($old['respondent_last_name'] ?? ''); ?>">
-                            <input type="hidden" id="respondentSuffix" name="respondent_suffix" value="<?php echo htmlspecialchars($old['respondent_suffix'] ?? ''); ?>">
-                            <input type="hidden" id="respondentBirthdate" name="respondent_birthdate" value="<?php echo htmlspecialchars($old['respondent_birthdate'] ?? ''); ?>">
-                            <input type="hidden" id="respondentAge" name="respondent_age" value="<?php echo htmlspecialchars((string)($old['respondent_age'] ?? '')); ?>">
-                            <input type="hidden" id="respondentGender" name="respondent_gender" value="<?php echo htmlspecialchars($old['respondent_gender'] ?? ''); ?>">
-                            <input type="hidden" id="respondentCivilStatus" name="respondent_civil_status" value="<?php echo htmlspecialchars($old['respondent_civil_status'] ?? ''); ?>">
-                            <input type="hidden" id="respondentOccupation" name="respondent_occupation" value="<?php echo htmlspecialchars($old['respondent_occupation'] ?? ''); ?>">
-                            <input type="hidden" id="respondentContactNo" name="respondent_contact_no" value="<?php echo htmlspecialchars($old['respondent_contact_no'] ?? ''); ?>">
-                            <input type="hidden" id="respondentEmail" name="respondent_email" value="<?php echo htmlspecialchars($old['respondent_email'] ?? ''); ?>">
-                            <input type="hidden" id="respondentPurok" name="respondent_purok" value="<?php echo htmlspecialchars($old['respondent_purok'] ?? ''); ?>">
-                            <input type="hidden" id="respondentIsTenant" name="respondent_is_tenant" value="<?php echo htmlspecialchars((string)($old['respondent_is_tenant'] ?? '0')); ?>">
-                            <input type="hidden" id="respondentAddress" name="respondent_address" value="<?php echo htmlspecialchars($old['respondent_address'] ?? ''); ?>">
-                            <input type="hidden" id="respondentLatitude" name="respondent_latitude" value="<?php echo htmlspecialchars((string)($old['respondent_latitude'] ?? '')); ?>">
-                            <input type="hidden" id="respondentLongitude" name="respondent_longitude" value="<?php echo htmlspecialchars((string)($old['respondent_longitude'] ?? '')); ?>">
-                            <input type="hidden" id="respondentIsMinor" name="respondent_is_minor" value="<?php echo !empty($old['respondent_is_minor']) ? '1' : '0'; ?>">
-                            <input type="hidden" id="respondentGuardianName" name="respondent_guardian_name" value="<?php echo htmlspecialchars($old['respondent_guardian_name'] ?? ''); ?>">
-                            <input type="hidden" id="respondentGuardianRelationship" name="respondent_guardian_relationship" value="<?php echo htmlspecialchars($old['respondent_guardian_relationship'] ?? ''); ?>">
-                            <input type="hidden" id="respondentGuardianContact" name="respondent_guardian_contact" value="<?php echo htmlspecialchars($old['respondent_guardian_contact'] ?? ''); ?>">
-                            <input type="hidden" id="respondentGuardianAddress" name="respondent_guardian_address" value="<?php echo htmlspecialchars($old['respondent_guardian_address'] ?? ''); ?>">
-                            <input type="hidden" id="respContactUnknown" name="respondent_contact_unknown" value="<?php echo !empty($old['respondent_contact_unknown']) ? '1' : '0'; ?>">
-                            <input type="hidden" id="respMiddleUnknown" name="respondent_middle_name_unknown" value="<?php echo !empty($old['respondent_middle_name_unknown']) ? '1' : '0'; ?>">
-                            <input type="hidden" id="respBirthUnknown" name="respondent_birthdate_unknown" value="<?php echo !empty($old['respondent_birthdate_unknown']) ? '1' : '0'; ?>">
-
-                            <!-- Container for dynamic additional parties hidden inputs -->
-                            <div id="additionalPartiesHiddenContainer"></div>
-                        </section>
-                            </div><!-- /#wizardPanel3 -->
-
-                            <!-- STEP 4 PANEL: REQUESTED OUTCOME & EVIDENCE -->
-                            <div class="wizard-step-panel" id="wizardPanel4" data-panel-step="4" style="display: none;">
-                                <!-- Section 4: Monetary claim / Requested outcome &amp; evidence -->
-                                <section id="section-evidence" class="intake-section-card">
-                            <div class="intake-section-header">
-                                <div class="section-header-left">
-                                    <span class="section-badge-num">4</span>
-                                    <div class="section-title-wrap">
-                                        <h3<?= $rEnAttr($isResidentPortal ? 'Damages & evidence' : 'Requested outcome & evidence') ?>><?= $isResidentPortal ? 'Tinatayang Halaga at Ebidensya' : 'Requested outcome &amp; evidence' ?></h3>
-                                        <p<?= $rEnAttr($isResidentPortal ? 'Enter any estimated monetary claim and attach supporting evidence.' : 'Record what the resident is asking for and attach any available evidence.') ?>><?= $isResidentPortal ? 'Ilagay ang tinatayang halaga kung mayroon at maglakip ng anumang sumusuportang ebidensya.' : 'Record what the resident is asking for and attach any available evidence.' ?></p>
-                                    </div>
-                                </div>
-                                <span class="section-step-indicator"<?= $rEnAttr('Section 4 of 5') ?>><?= $rOut('Bahagi 4 sa 5', 'Section 4 of 5') ?></span>
-                            </div>
-
-                            <?php if (!$isResidentPortal): ?>
-                            <div class="form-group" id="prayerForReliefGroup" style="margin-bottom:0;">
-                                <label for="requestedResolution"><?= $rText('Nais na Solusyon / Kasunduan ng Nagsusumbong', 'Relief / Settlement Desired by Complainant') ?> <span class="optional-label"<?= $rEnAttr('Optional') ?>><?= $rOut('Opsyonal', 'Optional') ?></span></label>
-                                <textarea id="requestedResolution" name="requested_resolution" rows="3" maxlength="5000" placeholder="<?= $rOut('Ilahad ang nais na solusyon (hal. pagbabayad ng utang, pag-aayos ng pader, paumanhin, pagtigil ng istorbo)...', 'Specify desired resolution (e.g., payment of debt, boundary wall restoration, public apology, cessation of nuisance)...') ?>"<?= $rEnAttr('Specify desired resolution (e.g., payment of debt, boundary wall restoration, public apology, cessation of nuisance)...', 'data-en-placeholder') ?>><?php echo htmlspecialchars($old['requested_resolution'] ?? ''); ?></textarea>
-                            </div>
-                            <?php endif; ?>
-                            <div class="form-group" id="claimAmountGroup" style="margin-top: <?= $isResidentPortal ? '0' : '14px' ?>; margin-bottom: 0;">
-                                <label for="offenseFineMax" style="display:flex; justify-content:space-between; align-items:center;">
-                                    <span><?= $rText('Tinatayang Pinsala / Halaga ng Ari-arian o Halagang Hinihingi (₱)', 'Estimated Damages / Property Value or Monetary Claim (₱)') ?> <span class="optional-label"<?= $rEnAttr('Optional') ?>><?= $rOut('Opsyonal', 'Optional') ?></span></span>
-                                    <span class="threshold-pill" style="font-size:0.75rem; color:#64748b; font-weight:600; background:#f1f5f9; padding:2px 8px; border-radius:4px; border:1px solid #e2e8f0;"<?= $rEnAttr('KP Statutory Limit: ₱5,000.00') ?>><?= $rOut('Hangganan sa Batas ng KP: ₱5,000.00', 'KP Statutory Limit: ₱5,000.00') ?></span>
-                                </label>
-                                <div style="position:relative;">
-                                    <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-weight:700; color:#64748b; font-size:0.95rem; pointer-events:none; z-index:2;">₱</span>
-                                    <input type="number" step="0.01" min="0" id="offenseFineMax" name="offense_fine_max" style="padding-left: 34px !important;" placeholder="0.00" value="<?php echo htmlspecialchars($old['offense_fine_max'] ?? ''); ?>">
-                                </div>
-                                <small class="field-hint"<?= $rEnAttr('Specify total estimated value of property damaged, unpaid money/debt, or compensation claimed.') ?>><?= $rOut('Ilagay ang kabuuang tinatayang halaga ng nasirang ari-arian, hindi nabayarang utang, o hinihinging danyos.', 'Specify total estimated value of property damaged, unpaid money/debt, or compensation claimed.') ?></small>
-                            </div>
-
-                            <!-- Real-time Damages / Statutory Jurisdiction Warning Banner -->
-                            <div id="damagesJurisdictionWarning" class="damages-jurisdiction-banner" style="display:none;">
-                                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                                    <div style="font-size: 1.4rem; line-height: 1; color: #d97706; flex-shrink: 0; margin-top: 2px;">⚠️</div>
-                                    <div style="flex: 1;">
-                                        <div class="banner-header">
-                                            <span<?= $rEnAttr('Police / Court Jurisdiction — Issue Blotter Reference Only') ?>><?= $rOut('Hurisdiksyon ng Pulisya / Korte — Para sa Barangay Blotter Lamang', 'Police / Court Jurisdiction — Issue Blotter Reference Only') ?></span>
-                                            <span class="banner-statute-badge">RA 7160 §408(c)</span>
-                                        </div>
-                                        <p class="banner-desc"<?= $rEnAttr('The estimated damages, claim, or property value exceeds the statutory threshold of ₱5,000.00. Under Katarungang Pambarangay guidelines and Section 408(c) of R.A. 7160, disputes exceeding this limit are outside the compulsory conciliation jurisdiction of the Lupon Tagapamayapa.', 'data-en') ?>>
-                                            <?php if ($isResidentPortal): ?>
-                                                Ang tinatayang pinsala o halagang hinihingi (<strong id="damagesDisplayAmount">₱0.00</strong>) ay lumampas sa hangganan ng batas na <strong>₱5,000.00</strong>. Ayon sa Seksyon 408(c) ng R.A. 7160, ang mga alitang lampas sa halagang ito ay maaaring mangailangan ng tulong ng pulisya o korte.
-                                            <?php else: ?>
-                                                The estimated damages, claim, or property value (<strong id="damagesDisplayAmount">₱0.00</strong>) exceeds the statutory threshold of <strong>₱5,000.00</strong>. Under Katarungang Pambarangay guidelines and Section 408(c) of R.A. 7160, disputes exceeding this limit are <strong>outside the compulsory conciliation jurisdiction of the Lupon Tagapamayapa</strong>.
-                                            <?php endif; ?>
-                                        </p>
-                                        <?php if (!$isResidentPortal): ?>
-                                        <div class="banner-protocol-box">
-                                            <div style="font-size: 0.82rem; color: #78350f; line-height: 1.4; flex: 1;">
-                                                <strong>Mandatory Protocol:</strong> Do not issue a conciliation summons/Paanyaya. Issue an official <em>Barangay Blotter Reference Number</em> and advise the parties to seek direct police assistance or court action.
-                                            </div>
-                                            <button type="button" id="btnFocusBlotterRef" class="btn-blotter-jump">
-                                                <span>Assign / Focus Blotter Ref No.</span> &rarr;
-                                            </button>
-                                        </div>
-                                        <label class="banner-ack-label">
-                                            <input type="checkbox" name="blotter_only_acknowledged" id="blotterOnlyAcknowledged" value="1" <?php echo !empty($old['blotter_only_acknowledged']) ? 'checked' : ''; ?> style="margin-top: 2px;">
-                                            <span>I confirm that this case exceeds ₱5,000 and is recorded strictly as a Blotter Reference (Police / Court Jurisdiction).</span>
-                                        </label>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Evidence attachments -->
-                            <div class="evidence-upload-zone" id="evidenceDropZone" style="margin-top: 16px;">
-                                <input type="file" id="evidenceFiles" name="evidence[]" multiple accept="image/*,video/*,.pdf,.doc,.docx" class="evidence-file-input">
-                                <div class="upload-zone-body">
-                                    <div class="upload-zone-icon">
-                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                            <polyline points="17 8 12 3 7 8"/>
-                                            <line x1="12" y1="3" x2="12" y2="15"/>
-                                        </svg>
-                                    </div>
-                                    <div class="upload-zone-text">
-                                        <p class="upload-primary-text"<?= $rEnAttr('<strong>Choose files</strong> or drag &amp; drop here', 'data-en-html') ?>><?= $isResidentPortal ? '<strong>Pumili ng mga file</strong> o i-drag at i-drop dito' : '<strong>Choose files</strong> or drag &amp; drop here' ?></p>
-                                        <p class="upload-secondary-text"<?= $rEnAttr('Images, videos, PDF, and Word documents up to 25 MB each') ?>><?= $rOut('Mga larawan, video, PDF, at Word na dokumento hanggang 25 MB bawat isa', 'Images, videos, PDF, and Word documents up to 25 MB each') ?></p>
-                                    </div>
-                                    <button type="button" class="btn-browse-files" id="btnBrowseEvidence"<?= $rEnAttr('Browse Files') ?>><?= $rOut('Maghanap ng mga File', 'Browse Files') ?></button>
-                                </div>
-                            </div>
-
-                            <div id="evidenceValidationAlert" class="evidence-alert-inline" style="display: none;"></div>
-
-                            <!-- Selected files queue preview with Tag Selection -->
-                            <div id="evidenceQueueContainer" class="evidence-queue-container" style="display: none; margin-top: 14px;">
-                                <div class="evidence-queue-header">
-                                    <span class="evidence-queue-title"><span<?= $rEnAttr('Attached Files') ?>><?= $rOut('Mga Kalakip na File', 'Attached Files') ?></span> (<span id="evidenceCount">0</span>)</span>
-                                    <button type="button" id="clearAllEvidenceBtn" class="btn-clear-evidence"<?= $rEnAttr('Clear All') ?>><?= $rOut('Alisin Lahat', 'Clear All') ?></button>
-                                </div>
-                                <ul id="evidenceQueueList" class="evidence-queue-list"></ul>
-                            </div>
-
-                        </section>
-                            </div><!-- /#wizardPanel4 -->
-
-                            <!-- STEP 5 PANEL: REVIEW, CLASSIFICATION, LISO SCREENING & SUBMIT -->
-                            <div class="wizard-step-panel" id="wizardPanel5" data-panel-step="5" style="display: none;">
-                                <!-- PRE-FILING COMPLAINT REVIEW SUMMARY -->
-                                <?php if ($isResidentPortal): ?>
-                                <div class="blotter-summary-card" id="step5ReviewSummary">
-                                    <div class="blotter-summary-header">
-                                        <div class="blotter-header-title-wrap">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                <polyline points="10 9 9 9 8 9"></polyline>
-                                            </svg>
-                                            <div>
-                                                <strong data-en="Barangay Blotter Summary">Buod ng Barangay Blotter</strong>
-                                                <span class="blotter-header-sub" data-en="Verify your blotter entry before submitting to Barangay Tumana Lupon">Suriin ang iyong blotter entry bago isumite sa Lupon ng Barangay Tumana</span>
-                                            </div>
-                                        </div>
-                                        <span class="review-summary-badge" data-en="Pre-Filing Check">Paunang Pagsusuri</span>
-                                    </div>
-                                    <div class="blotter-entry-grid">
-                                        <div class="blotter-cell is-full">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag is-what" data-en="WHAT">ANO</span>
-                                                    <span class="blotter-field-name" data-en="Concern Subject">Paksa ng Sumbong</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(1)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-value" id="revCategoryTitle">—</div>
-                                        </div>
-
-                                        <div class="blotter-cell is-full">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag is-who" data-en="WHO">SINO</span>
-                                                    <span class="blotter-field-name" data-en="Parties Involved">Mga Taong Sangkot</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(3)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-parties-pair">
-                                                <div>
-                                                    <span class="blotter-party-sublabel" data-en="Complainant(s)">Nagsusumbong</span>
-                                                    <div class="review-value is-comp" id="revComplainants">—</div>
-                                                </div>
-                                                <div>
-                                                    <span class="blotter-party-sublabel" data-en="Respondent(s)">Inirereklamo</span>
-                                                    <div class="review-value is-resp" id="revRespondents">—</div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="blotter-cell is-full">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag is-whenwhere" data-en="WHEN &amp; WHERE">KAILAN AT SAAN</span>
-                                                    <span class="blotter-field-name" data-en="Incident Date, Time &amp; Place">Petsa, Oras at Lugar</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(2)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-value" id="revIncidentInfo">—</div>
-                                        </div>
-
-                                        <div class="blotter-cell is-full">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag" data-en="NARRATIVE">SALAYSAY</span>
-                                                    <span class="blotter-field-name" data-en="Statement of Facts">Salaysay ng Pangyayari</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(1)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-narrative-box" id="revBlotterNarrative">—</div>
-                                        </div>
-
-                                        <div class="blotter-cell">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag" data-en="MONETARY CLAIM">HALAGA</span>
-                                                    <span class="blotter-field-name" data-en="Estimated Damages / Claim">Hinihinging Halaga</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(4)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-value" id="revBlotterClaim">—</div>
-                                        </div>
-
-                                        <div class="blotter-cell">
-                                            <div class="blotter-cell-head">
-                                                <span class="blotter-cell-label-group">
-                                                    <span class="blotter-tag" data-en="EVIDENCE">EBIDENSYA</span>
-                                                    <span class="blotter-field-name" data-en="Attached Supporting Files">Mga Kalakip na File</span>
-                                                </span>
-                                                <button type="button" class="blotter-step-edit-btn" onclick="window.setWizardStep?.(4)" data-en="Edit">I-edit</button>
-                                            </div>
-                                            <div class="blotter-value" id="revBlotterEvidence">—</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php else: ?>
-                                <div class="wizard-review-summary" id="step5ReviewSummary">
-                                    <div class="review-summary-header">
-                                        <div class="review-summary-title-wrap">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                <polyline points="10 9 9 9 8 9"></polyline>
-                                            </svg>
-                                            <strong<?= $rEnAttr('Complaint Summary Review') ?>><?= $rOut('Buod ng Pagsusuri ng Sumbong', 'Complaint Summary Review') ?></strong>
-                                        </div>
-                                        <span class="review-summary-badge"<?= $rEnAttr('Pre-Filing Check') ?>><?= $rOut('Paunang Pagsusuri', 'Pre-Filing Check') ?></span>
-                                    </div>
-                                    <div class="review-summary-grid">
-                                        <div class="review-summary-item">
-                                            <span class="review-label"<?= $rEnAttr('Category & Case Type') ?>>Category &amp; Case Type</span>
-                                            <span class="review-value" id="revCategoryTitle">—</span>
-                                        </div>
-                                        <div class="review-summary-item">
-                                            <span class="review-label"<?= $rEnAttr('Incident Schedule & Place') ?>><?= $rOut('Petsa at Lugar ng Insidente', 'Incident Schedule &amp; Place') ?></span>
-                                            <span class="review-value" id="revIncidentInfo">—</span>
-                                        </div>
-                                        <div class="review-summary-item">
-                                            <span class="review-label"<?= $rEnAttr('Complainant(s)') ?>><?= $rOut('Mga Nagsusumbong', 'Complainant(s)') ?></span>
-                                            <span class="review-value is-comp" id="revComplainants">—</span>
-                                        </div>
-                                        <div class="review-summary-item">
-                                            <span class="review-label"<?= $rEnAttr('Respondent(s)') ?>><?= $rOut('Mga Inirereklamo', 'Respondent(s)') ?></span>
-                                            <span class="review-value is-resp" id="revRespondents">—</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php endif; ?>
-
-                                <!-- Section 5: Review and submit -->
-                                <section id="section-ingestion" class="intake-section-card">
-                            <div class="intake-section-header">
-                                <div class="section-header-left">
-                                    <span class="section-badge-num">5</span>
-                                    <div class="section-title-wrap">
-                                        <h3<?= $rEnAttr('Review and submit') ?>><?= $rOut('Suriin at isumite', 'Review and submit') ?></h3>
-                                        <p<?= $rEnAttr($isResidentPortal ? 'Review your barangay blotter summary above before submitting.' : 'Check the details and record a provisional classification (final category & Civil/Criminal type are confirmed by LISO).') ?>><?= $isResidentPortal ? 'Suriin ang iyong buod ng barangay blotter sa itaas bago isumite.' : 'Check the details and record a provisional classification (final category &amp; Civil/Criminal type are confirmed by LISO).' ?></p>
-                                    </div>
-                                </div>
-                                <span class="section-step-indicator"<?= $rEnAttr('Section 5 of 5') ?>><?= $rOut('Bahagi 5 sa 5', 'Section 5 of 5') ?></span>
-                            </div>
-
-
-                            <?php if (!$isResidentPortal): ?>
-                            <dl class="intake-review-summary" id="intakeReviewSummary" hidden>
-                                <div><dt><a href="#section-narrative"<?= $rEnAttr('Narrative') ?>><?= $rOut('Salaysay', 'Narrative') ?></a></dt><dd data-review="narrative"></dd></div>
-                                <div><dt><a href="#section-location"<?= $rEnAttr('When and where') ?>><?= $rOut('Kailan at saan', 'When and where') ?></a></dt><dd data-review="incident"></dd></div>
-                                <div><dt><a href="#section-parties"<?= $rEnAttr('Complainants') ?>><?= $rOut('Mga Nagsusumbong', 'Complainants') ?></a></dt><dd data-review="complainants"></dd></div>
-                                <div><dt><a href="#section-parties"<?= $rEnAttr('Respondents') ?>><?= $rOut('Mga Inirereklamo', 'Respondents') ?></a></dt><dd data-review="respondents"></dd></div>
-                                <div><dt><a href="#section-evidence"<?= $rEnAttr('Requested outcome') ?>><?= $rOut('Hinihinging aksyon', 'Requested outcome') ?></a></dt><dd data-review="outcome"></dd></div>
-                                <div><dt><a href="#section-evidence"<?= $rEnAttr('Evidence') ?>><?= $rOut('Ebidensya', 'Evidence') ?></a></dt><dd data-review="evidence"></dd></div>
-                            </dl>
-                            <?php endif; ?>
-
-                            <!-- Filing Method Hidden: Default to Digital Intake -->
-                            <input type="hidden" name="filing_method" id="filingMethod" value="digital">
-
-                            <?php if ($isResidentPortal): ?>
-                                <?php
-                                    $residentFallbackCatId = (int) ($categories[0]['category_id'] ?? 51);
-                                    foreach ($categories as $cat) {
-                                        $cname = (string) ($cat['category_name'] ?? '');
-                                        if (stripos($cname, 'Others') !== false || stripos($cname, 'Iba pa') !== false) {
-                                            $residentFallbackCatId = (int) $cat['category_id'];
-                                            break;
-                                        }
-                                    }
-                                ?>
-                                <input type="hidden" id="categoryId" name="category_id" value="<?= $residentFallbackCatId ?>">
-                                <input type="hidden" id="otherCategorySpecification" name="other_category_specification" value="Pending Barangay LISO Classification">
-                                <input type="hidden" id="caseType" name="case_type" value="Civil">
-                                <div style="margin: 10px 0 6px; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 0.84rem; color: #1e3a8a; line-height: 1.5;" data-en-html="<strong>Legal Classification by Barangay Lupon (LISO):</strong> You do not need to decide whether your concern is Civil or Criminal or pick a legal category. Review your blotter summary above—the assigned Lupon Member (LISO) will handle formal legal classification and verify Barangay Tumana jurisdiction during screening.">
-                                    <strong>Legal na Pag-uuri ng Barangay Lupon (LISO):</strong> Hindi mo kailangang magpasya kung Sibil o Kriminal ang iyong sumbong o pumili ng legal na kategorya. Suriin ang iyong buod ng blotter sa itaas—ang itinalagang Miyembro ng Lupon (LISO) ang mangangasiwa sa pormal na legal na pag-uuri at susuri sa hurisdiksyon ng Barangay Tumana sa panahon ng pagsusuri.
-                                </div>
-                            <?php else: ?>
-                            <?php if (empty($escalatePaanyaya)): ?>
-                            <?php
-                                $initTrack = ($isBpsoPortal || ($old['filing_track'] ?? '') === 'bpso_to_liso')
-                                    ? 'bpso_to_liso'
-                                    : (($old['filing_track'] ?? '') === 'formal_mediation' ? 'formal_mediation' : 'paanyaya_intake');
-                            ?>
-                            <div id="filingTrackCard" style="margin: 8px 0 14px; padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc;">
-                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                                    <div>
-                                        <strong style="font-size:0.9rem; color:#0f172a;"><?= $isBpsoPortal ? 'BPSO Step 1 · Walk-in Blotter &amp; Validation' : 'Filing Track (Intake vs. Formal Complaint)' ?></strong>
-                                        <div style="font-size:0.78rem; color:#64748b;"><?= $isBpsoPortal ? 'Validate complainant identity and respondent Barangay Tumana residency, log the blotter, and endorse directly to LISO.' : 'Choose whether this enters LISO screening first, Stage 0 Paanyaya, or proceeds directly as a Formal Complaint.' ?></div>
-                                    </div>
-                                    <span id="kp7AutoTrackBadge" style="display:none; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:9999px; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;">Auto-selected (KP Form 7 Scan Attached)</span>
-                                </div>
-                                <?php if ($isBpsoPortal): ?>
-                                    <div style="display:grid; grid-template-columns:1fr; gap:10px;">
-                                        <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid #0f766e; border-radius:10px; background:#f0fdfa; cursor:pointer;">
-                                            <input type="radio" name="filing_track" value="bpso_to_liso" checked style="margin-top:3px; accent-color:#0f766e;">
-                                            <div>
-                                                <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Desk Blotter &rarr; Endorse to LISO Screening (<code>bpso_to_liso</code>)</div>
-                                                <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Validate complainant identity &amp; Tumana residency, log official barangay blotter (BLT), and endorse directly to LISO.</div>
-                                            </div>
-                                        </label>
-                                    </div>
-                                <?php else: ?>
-                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-                                    <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'bpso_to_liso' ? '#0f766e' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'bpso_to_liso' ? '#f0fdfa' : '#ffffff' ?>; cursor:pointer;">
-                                        <input type="radio" name="filing_track" value="bpso_to_liso" <?= $initTrack === 'bpso_to_liso' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#0f766e;">
-                                        <div>
-                                            <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Blotter &rarr; LISO Screening</div>
-                                            <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Validate details &amp; Tumana residency, log blotter, and endorse to LISO for Step 2 jurisdiction review.</div>
-                                        </div>
-                                    </label>
-                                    <label id="cardTrackPaanyaya" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'paanyaya_intake' ? '#1b6553' : '#cbd5e1' ?>; border-radius:10px; background:#ffffff; cursor:pointer;">
-                                        <input type="radio" name="filing_track" value="paanyaya_intake" <?= $initTrack === 'paanyaya_intake' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1b6553;">
-                                        <div>
-                                            <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">Preliminary Intake (Stage 0 Paanyaya)</div>
-                                            <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Standard walk-in intake for Paanyaya invitation and informal dialogue before formal docketing.</div>
-                                        </div>
-                                    </label>
-                                    <label id="cardTrackFormal" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'formal_mediation' ? '#1d4ed8' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'formal_mediation' ? '#eff6ff' : '#ffffff' ?>; cursor:pointer;">
-                                        <input type="radio" name="filing_track" value="formal_mediation" <?= $initTrack === 'formal_mediation' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1d4ed8;">
-                                        <div>
-                                            <div style="font-size:0.84rem; font-weight:700; color:#1e3a8a;">Formal Complaint (Direct to Mediation)</div>
-                                            <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Skips Paanyaya, immediately dockets a formal Case Number (KP Form 7), and enters Stage 1 Mediation.</div>
-                                        </div>
-                                    </label>
-                                </div>
-                                <?php endif; ?>
-
-                                <div id="bpsoValidationChecklistBox" style="display:<?= $initTrack === 'bpso_to_liso' ? 'grid' : 'none' ?>; gap:10px; margin-top:12px; padding:12px 14px; border:1.5px solid #99f6e4; border-radius:10px; background:#ffffff;">
-                                    <div style="font-size:0.84rem; font-weight:700; color:#115e59;">BPSO Desk Validation Checklist (Required before forwarding to LISO)</div>
-                                    <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                        <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
-                                        <span><strong>Complainant Identity &amp; Details Verified:</strong> Walk-in complainant personally narrated the grievance and details are complete.</span>
-                                    </label>
-                                    <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                        <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_respondent_in_tumana'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
-                                        <span><strong>Respondent is a Barangay Tumana Resident:</strong> Confirmed that the respondent resides or is situated within Barangay Tumana.</span>
-                                    </label>
-                                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-                                        <div>
-                                            <label for="bpsoAssignLisoSelect" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Assign On-Duty LISO (Optional)</label>
-                                            <select id="bpsoAssignLisoSelect" name="liso_assigned_to" class="form-control" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
-                                                <option value="">Any Available On-Duty LISO (Queue)</option>
-                                                <?php foreach ($activeLisos as $liso): ?>
-                                                    <option value="<?= (int) $liso['user_id'] ?>">
-                                                        <?= htmlspecialchars(trim(($liso['first_name'] ?? '') . ' ' . ($liso['last_name'] ?? '')), ENT_QUOTES, 'UTF-8') ?> (On Duty)
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label for="bpsoPrivateNotesInput" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Private BPSO Desk Notes (Staff Only)</label>
-                                            <input type="text" id="bpsoPrivateNotesInput" name="bpso_private_notes" maxlength="2000" value="<?= htmlspecialchars((string) ($old['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Internal BPSO notes..." style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
-                                        </div>
-                                    </div>
-                                </div>
-                                <div id="formalMediationScheduleBox" style="display:<?= $initTrack === 'formal_mediation' ? 'block' : 'none' ?>; margin-top:12px; padding:10px 12px; border:1px dashed #93c5fd; border-radius:8px; background:#ffffff;">
-                                    <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:600; color:#1e40af; cursor:pointer; margin:0;">
-                                        <input type="checkbox" id="chkDirectMedSchedule" <?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'checked' : '' ?>>
-                                        <span>Schedule 1st Formal Mediation Hearing now (optional — otherwise schedule on Mediation tab)</span>
-                                    </label>
-                                    <div id="directMedScheduleFields" style="display:<?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                                        <div>
-                                            <label for="directMedDate" style="font-size:0.75rem; font-weight:600; color:#334155;">1st Mediation Date</label>
-                                            <input type="date" id="directMedDate" name="mediation_date" class="form-control" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= htmlspecialchars((string) ($old['mediation_date'] ?? '')) ?>" disabled>
-                                        </div>
-                                        <div>
-                                            <label for="directMedTime" style="font-size:0.75rem; font-weight:600; color:#334155;">Target Call Time</label>
-                                            <input type="time" id="directMedTime" name="mediation_time" class="form-control" min="08:00" max="17:00" value="<?= htmlspecialchars((string) ($old['mediation_time'] ?? '13:00')) ?>" disabled>
-                                        </div>
-                                    </div>
-                                    <?php
-                                        $initDirectFeeStatus = trim((string) ($old['filing_fee_status'] ?? ($strictFilingFee ? 'Paid' : '')));
-                                    ?>
-                                    <input type="hidden" id="directFilingFeeEnforce" name="enforce_filing_fee" value="<?= $strictFilingFee ? '1' : '0' ?>">
-                                    <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-                                        <div style="font-size:0.78rem; font-weight:700; color:#1e3a8a; margin-bottom:6px;">
-                                            Step 5 · Official KP Form No. 7 Filing Fee <?= $strictFilingFee ? '(Required before Docketing)' : '(Optional unless Paid/Exempt)' ?>
-                                        </div>
-                                        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                                            <?php if (!$strictFilingFee): ?>
-                                                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer;">
-                                                    <input type="radio" name="filing_fee_status" value="" <?= $initDirectFeeStatus === '' ? 'checked' : '' ?>>
-                                                    <span>Record Later / Unpaid</span>
-                                                </label>
-                                            <?php endif; ?>
-                                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#065f46;">
-                                                <input type="radio" name="filing_fee_status" value="Paid" <?= $initDirectFeeStatus === 'Paid' ? 'checked' : '' ?>>
-                                                <span>Paid (Official Receipt Issued)</span>
-                                            </label>
-                                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#1e40af;">
-                                                <input type="radio" name="filing_fee_status" value="Exempt / Indigent" <?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'checked' : '' ?>>
-                                                <span>Exempt / Indigent (Barangay Waiver)</span>
-                                            </label>
-                                        </div>
-                                        <div id="directFeePaidRow" style="display:<?= $initDirectFeeStatus === 'Paid' ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px;">
-                                            <div>
-                                                <label for="directFilingFeeOr" style="font-size:0.75rem; font-weight:600; color:#334155;">Official Receipt (OR) No. <span style="color:#dc2626;">*</span></label>
-                                                <input type="text" id="directFilingFeeOr" name="filing_fee_or_number" class="form-control" maxlength="64" placeholder="e.g. OR-2026-00142" value="<?= htmlspecialchars((string) ($old['filing_fee_or_number'] ?? '')) ?>">
-                                            </div>
-                                            <div>
-                                                <label for="directFilingFeeAmount" style="font-size:0.75rem; font-weight:600; color:#334155;">Filing Fee Amount (PHP)</label>
-                                                <input type="number" step="0.01" min="0" id="directFilingFeeAmount" name="filing_fee_amount" class="form-control" value="<?= htmlspecialchars((string) ($old['filing_fee_amount'] ?? $defaultFilingFeeAmount)) ?>">
-                                            </div>
-                                        </div>
-                                        <div id="directFeeWaiverRow" style="display:<?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'block' : 'none' ?>;">
-                                            <label for="directFilingFeeWaiver" style="font-size:0.75rem; font-weight:600; color:#334155;">Indigency / Exemption Basis <span style="color:#dc2626;">*</span></label>
-                                            <input type="text" id="directFilingFeeWaiver" name="filing_fee_waiver_reason" class="form-control" maxlength="255" placeholder="e.g. Barangay Indigency Cert #2026-014" value="<?= htmlspecialchars((string) ($old['filing_fee_waiver_reason'] ?? '')) ?>">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <?php endif; ?>
-
-                            <!-- Dispute Classification Grid -->
-                            <div class="form-row-2" style="margin-top: 10px;">
-                                <div class="form-group">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-                                        <label for="primaryCategoryInput" style="margin: 0;">Complaint Category <span class="required-mark">*</span></label>
-                                        <button type="button" id="btnStaffSuggestCategory" class="btn-outline-sm" style="font-size: 0.72rem; padding: 3px 9px;" title="Auto-suggest category and Civil/Criminal type from the Salaysay">Auto-Classify from Salaysay</button>
-                                    </div>
-                                    <div style="position: relative;">
-                                        <input type="text"
-                                               id="primaryCategoryInput"
-                                               name="category_name"
-                                               list="categoriesList"
-                                               class="form-control"
-                                               placeholder="Search KP category or type Other / Custom..."
-                                               autocomplete="off"
-                                               value="<?php
-                                                   $oldCatName = '';
-                                                   if (!empty($old['category_id'])) {
-                                                       foreach ($categories as $cat) {
-                                                           if ((string)$cat['category_id'] === (string)$old['category_id']) {
-                                                               $oldCatName = $cat['category_name'];
-                                                               break;
-                                                           }
-                                                       }
-                                                   }
-                                                   if (empty($oldCatName) && !empty($old['other_category_specification'])) {
-                                                       $oldCatName = $old['other_category_specification'];
-                                                   }
-                                                   echo htmlspecialchars($oldCatName);
-                                               ?>"
-                                               style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 9px 12px; font-size: 0.92rem;">
-
-                                        <!-- Synchronized select for backward-compatibility with scripts and form post -->
-                                        <select id="categoryId" name="category_id" style="display: none;">
-                                            <option value="">Select Category</option>
-                                            <?php foreach ($categories as $cat): ?>
-                                                <option value="<?php echo (int)$cat['category_id']; ?>"
-                                                        data-case-type="<?php echo htmlspecialchars((string)($cat['default_case_type'] ?? 'Civil')); ?>"
-                                                        data-is-other="<?php echo !empty($cat['is_other']) ? '1' : '0'; ?>"
-                                                        <?php echo ((string)($old['category_id'] ?? '') === (string)$cat['category_id']) ? 'selected' : ''; ?>>
-                                                     <?php echo htmlspecialchars($cat['category_name']); ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 4px;">Searchable KP categories with "Other / Custom" fallback (editable by LISO / Clerk).</small>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="caseType">Case Type (Auto-Mapped) <span class="required-mark">*</span></label>
-                                    <div class="agap-segmented-group" data-seg-target="caseType" role="group" aria-label="Case type">
-                                        <button type="button" class="agap-seg-btn" data-seg-value="Civil">Civil</button>
-                                        <button type="button" class="agap-seg-btn" data-seg-value="Criminal">Criminal</button>
-                                    </div>
-                                    <select id="caseType" name="case_type" required>
-                                        <option value="Civil" <?php echo (($old['case_type'] ?? 'Civil') === 'Civil') ? 'selected' : ''; ?>>Civil</option>
-                                        <option value="Criminal" <?php echo (($old['case_type'] ?? '') === 'Criminal') ? 'selected' : ''; ?>>Criminal</option>
-                                    </select>
-                                    <small id="caseTypeAutoHint" style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 4px;">Auto-mapped from selected category; LISO determines final Civil/Criminal classification.</small>
-                                </div>
-                            </div>
-
-                            <!-- "Others Please Specify" Input (Dynamically shown when explicitly selected/customized) -->
-                            <div class="form-group" id="otherCategoryWrapper" style="display: none; margin-top: 8px; margin-bottom: 12px;">
-                                <label for="otherCategorySpecification" style="font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 6px;">
-                                    <span>Specify Complaint Category / Pakitukoy ang Kategorya</span>
-                                    <span class="required-mark">*</span>
-                                </label>
-                                <input type="text" id="otherCategorySpecification" name="other_category_specification" maxlength="255" placeholder="Pakitukoy ang partikular na alitan o kategorya (e.g. Alitan sa bintana, ingay ng aircon)..." value="<?php echo htmlspecialchars($old['other_category_specification'] ?? ''); ?>" style="border: 1.5px solid #3b82f6; background: #f8fafc; border-radius: 6px; padding: 9px 12px; font-size: 0.9rem;">
-                                <small style="color: #64748b; font-size: 0.8rem; display: block; margin-top: 4px;">Specify the dispute details covered under Katarungang Pambarangay jurisdiction.</small>
-                            </div>
-
-                            <?php
-                                $hasSecondCategory = !empty($old['secondary_category_id']) || !empty($old['secondary_other_category_specification']) || !empty($old['secondary_category_name']);
-                                $oldSecName = $old['secondary_category_name'] ?? '';
-                                if (empty($oldSecName) && !empty($old['secondary_category_id'])) {
-                                    foreach ($categories as $cat) {
-                                        if ((string)$cat['category_id'] === (string)$old['secondary_category_id']) {
-                                            $oldSecName = $cat['category_name'];
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (empty($oldSecName) && !empty($old['secondary_other_category_specification'])) {
-                                    $oldSecName = $old['secondary_other_category_specification'];
-                                }
-                            ?>
-
-                            <!-- SECOND COMPLAINT CATEGORY (Takes 1 or 2 different complaints) -->
-                            <div style="margin-top: 8px; margin-bottom: 14px;">
-                                <button type="button" class="btn-outline-sm" id="btnAddSecondCategory" style="display: <?php echo $hasSecondCategory ? 'none' : 'inline-flex'; ?>; align-items: center; gap: 6px; font-weight: 600; color: #0284c7; border: 1.5px dashed #0284c7; background: #f0f9ff; padding: 7px 14px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                    <span>Add 2nd Complaint / Ikalawang Reklamo (Optional)</span>
-                                </button>
-
-                                <div id="secondCategoryContainer" style="display: <?php echo $hasSecondCategory ? 'block' : 'none'; ?>; margin-top: 10px; padding: 14px 16px; background: #f8fafc; border: 1.5px dashed #0284c7; border-radius: 8px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <label for="secondaryCategoryInput" style="font-weight: 700; color: #0369a1; font-size: 0.88rem; display: flex; align-items: center; gap: 6px; margin: 0;">
-                                            <span style="background: #0284c7; color: #fff; border-radius: 50%; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800;">2</span>
-                                            <span>Second Complaint Category / Ikalawang Reklamo (Optional)</span>
-                                        </label>
-                                        <button type="button" id="btnRemoveSecondCategory" style="background: none; border: none; color: #ef4444; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px;">
-                                            &times; Remove 2nd Complaint
-                                        </button>
-                                    </div>
-                                    <input type="text"
-                                           id="secondaryCategoryInput"
-                                           name="secondary_category_name"
-                                           list="categoriesList"
-                                           class="form-control"
-                                           placeholder="Search or type 2nd complaint category (e.g. Slander, Unjust Vexation, Paninira ng Ari-arian)..."
-                                           autocomplete="off"
-                                           value="<?php echo htmlspecialchars($oldSecName); ?>"
-                                           style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 9px 12px; font-size: 0.92rem;">
-                                    <input type="hidden" id="secondaryCategoryId" name="secondary_category_id" value="<?php echo htmlspecialchars($old['secondary_category_id'] ?? ''); ?>">
-                                    <input type="hidden" id="secondaryOtherSpecification" name="secondary_other_category_specification" value="<?php echo htmlspecialchars($old['secondary_other_category_specification'] ?? ''); ?>">
-                                    <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 4px;">Pumili o mag-type kung may ikalawang reklamong isinasampa.</small>
-                                </div>
-                            </div>
-
-                            <!-- Shared HTML5 Datalist for Categories Autocomplete -->
-                            <datalist id="categoriesList">
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?php echo htmlspecialchars($cat['category_name']); ?>"
-                                            data-category-id="<?php echo (int) $cat['category_id']; ?>"
-                                            data-case-type="<?php echo htmlspecialchars((string) ($cat['default_case_type'] ?? 'Civil')); ?>"></option>
-                                <?php endforeach; ?>
-                            </datalist>
-
-                            <!-- Safe Spaces Act (RA 11313) Mandatory 1st Offense Toggle & VAWC/PNP Routing -->
-                            <div class="safe-spaces-offense-box" id="safeSpacesOffenseWrapper" style="display: none;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                                    <label style="margin: 0; font-weight: 700; font-size: 0.92rem; color: #1e293b; display: flex; align-items: center; gap: 6px;">
-                                        <span>Safe Spaces Act (R.A. 11313) Offense Tier Verification</span>
-                                        <span class="required-mark">*</span>
-                                    </label>
-                                    <span style="background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase;">RA 11313 §11(a)</span>
-                                </div>
-                                <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: #475569;">
-                                    Barangay jurisdiction covers <strong>1st Offense Only (Catcalling / Wolf-Whistling)</strong>. Repeat (2nd/3rd) offenses or severe harassment must be routed to the <strong>VAWC Desk / PNP</strong>.
-                                </p>
-                                <div class="safe-spaces-toggle-row">
-                                    <label class="safe-spaces-option-card" id="cardFirstOffenseCatcalling">
-                                        <input type="checkbox" id="chkFirstOffenseCatcalling" name="is_first_offense_catcalling" value="1" <?php echo !empty($old['is_first_offense_catcalling']) ? 'checked' : ''; ?> style="margin-top: 3px; width: 16px; height: 16px; accent-color: #16a34a;">
-                                        <div>
-                                            <div style="font-weight: 700; font-size: 0.86rem; color: #14532d;">1st Offense Only (Catcalling/Whistling) <span class="required-mark">*</span></div>
-                                            <div style="font-size: 0.78rem; color: #166534; margin-top: 2px;">Verified 1st offense light street harassment eligible for Barangay handling.</div>
-                                        </div>
-                                    </label>
-                                    <label class="safe-spaces-option-card" id="cardRepeatOffenseVawc">
-                                        <input type="checkbox" id="chkRepeatOffenseVawc" name="is_repeat_offense_vawc" value="1" <?php echo !empty($old['is_repeat_offense_vawc']) ? 'checked' : ''; ?> style="margin-top: 3px; width: 16px; height: 16px; accent-color: #dc2626;">
-                                        <div>
-                                            <div style="font-weight: 700; font-size: 0.86rem; color: #7f1d1d;">2nd / 3rd Offense (Route to VAWC / PNP)</div>
-                                            <div style="font-size: 0.78rem; color: #991b1b; margin-top: 2px;">Repeat offender or escalated harassment — outside Lupon conciliation.</div>
-                                        </div>
-                                    </label>
-                                </div>
-                                <div id="vawcPnpRoutingBanner" class="vawc-pnp-routing-banner" style="display: none;">
-                                    <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span>🚨 Mandatory VAWC / PNP Referral — 2nd / 3rd Offense Outside KP Jurisdiction</span>
-                                        <span style="background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 0.7rem; padding: 1px 6px; border-radius: 4px;">DO NOT DOCKET FOR MEDIATION</span>
-                                    </div>
-                                    <p style="margin: 0;">
-                                        Under <strong>R.A. 11313 Sec. 11</strong>, 2nd and 3rd offenses of gender-based street harassment carry higher penalties (imprisonment of 6–30 days and fines up to ₱10,000) and cannot be conciliated by the Lupon. Endorse and route this complainant directly to the <strong>Barangay VAWC Desk</strong> or <strong>PNP Women and Children Protection Desk (WCPD)</strong>.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- Criminal jurisdiction warnings removed; defaults kept for server compatibility -->
-                            <input type="hidden" name="offense_imprisonment_max" value="0">
-                            <input type="hidden" name="has_private_offended_party" value="1">
-                            <?php endif; ?>
-
-                            <?php if (!$isResidentPortal): ?>
-                            <div class="form-group" style="margin-bottom: 0;">
-                                <label for="blotterRefNo">Barangay Blotter Ref No. <span class="optional-label">Optional</span></label>
-                                <input type="text" id="blotterRefNo" name="blotter_ref_no" placeholder="e.g. BLT-<?php echo date('Y'); ?>-000108" value="<?php echo htmlspecialchars($old['blotter_ref_no'] ?? ''); ?>">
-                                <small class="field-hint">Record internal or physical blotter reference number if applicable (Clerk / desk entry).</small>
-                                <div id="blotterJurisdictionNotice" class="field-hint" style="display:none; color:#b45309; font-weight:600; margin-top:5px; background:#fef3c7; padding:4px 8px; border-radius:4px; border:1px solid #fde68a;">
-                                    ⚠️ Required for damages > ₱5,000 (Police / Court Jurisdiction — Issue Blotter Reference Only).
-                                </div>
-                            </div>
-                            <?php endif; ?>
-
-                            <!-- Real-time Duplicate Warning Banner -->
-                            <div id="duplicateComplaintBanner" class="duplicate-warning-banner" style="display:none;">
-                                <div class="duplicate-warning-header">
-                                    <span<?= $rEnAttr('Potential Duplicate Complaint Detected') ?>><?= $rOut('Posibleng Kaparehong Reklamo ang Natagpuan', 'Potential Duplicate Complaint Detected') ?></span>
-                                    <button type="button" class="btn-clear-evidence" id="dismissDuplicateBanner" style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:#9a3412;">&times;</button>
-                                </div>
-                                <p style="margin:0;font-size:0.83rem;"<?= $rEnAttr('The system found active complaint record(s) involving the same complainant and respondent:') ?>><?= $rOut('Nakahanap ang system ng aktibong reklamo na may parehong nagsusumbong at inirereklamo:', 'The system found active complaint record(s) involving the same complainant and respondent:') ?></p>
-                                <ul class="duplicate-warning-list" id="duplicateComplaintList"></ul>
-                                <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:0.8rem;color:#7c2d12;font-weight:600;">
-                                    <input type="checkbox" name="duplicate_acknowledged" id="duplicateAcknowledged" value="1" style="margin-top:2px;">
-                                    <span<?= $rEnAttr('I reviewed the possible duplicate record(s) and confirm that this filing should proceed.') ?>><?= $rOut('Nasuri ko ang posibleng kaparehong rekord at kinukumpirma kong dapat magpatuloy ang paghahain na ito.', 'I reviewed the possible duplicate record(s) and confirm that this filing should proceed.') ?></span>
-                                </label>
-                            </div>
-
-                            <input type="hidden" name="jurisdiction_screened" id="jurisdictionScreened" value="1">
-                        </section>
-                        </div><!-- /#wizardPanel5 -->
-
-                            <!-- Modern Wizard Footer (Matching Reference UI) -->
-                            <div class="wizard-card-footer">
-                                <div class="wizard-footer-left" style="display:flex;align-items:center;gap:8px;">
-                                    <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : ($isBpsoPortal ? 'bpso-validation-queue.php' : 'complaint-list.php') ?>" class="btn-wizard-prev" style="text-decoration:none;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
-                                </div>
-                                <div class="wizard-footer-right">
-                                    <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display: none;"<?= $rEnAttr('← Previous Step') ?>>
-                                        <?= $rOut('← Nakaraang Hakbang', '&larr; Previous Step') ?>
-                                    </button>
-                                    <button type="button" class="btn-wizard-next" id="btnNextStep"<?= $rEnAttr('Next Step →') ?>>
-                                        <?= $rOut('Susunod na Hakbang →', 'Next Step &rarr;') ?>
-                                    </button>
-                                </div>
-                            </div>
-                        </div><!-- /.wizard-card-container -->
-                    </div><!-- /.wizard-main-col -->
-                </div><!-- /.wizard-layout-container -->
-
-                </details>
-                <?php else: ?>
-                <!-- Canonical hidden fields for streamlined Resident submission -->
-                <input type="hidden" name="filing_method" value="digital">
+                <input type="hidden" name="filing_method" id="filingMethod" value="digital">
                 <input type="hidden" name="concern_type" value="Complaint">
+                <input type="hidden" name="offense_imprisonment_max" value="0">
+                <input type="hidden" name="has_private_offended_party" value="1">
+                <?php if ($isResidentPortal): ?>
                 <input type="hidden" name="category_id" id="categoryId" value="">
                 <input type="hidden" name="other_category_specification" value="Pending Barangay LISO Classification">
                 <input type="hidden" name="case_type" id="caseType" value="Civil">
+                <?php endif; ?>
                 <input type="hidden" id="complaintTitle" name="complaint_title" value="<?= htmlspecialchars((string)($old['complaint_title'] ?? '')) ?>">
                 <input type="hidden" name="is_time_unknown" id="isTimeUnknown" value="0">
                 <input type="hidden" name="is_time_approximate" id="isTimeApproximate" value="0">
+                <input type="hidden" id="incidentStreet" value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>">
                 <input type="hidden" id="incidentPurok" name="incident_purok" value="<?= htmlspecialchars((string)($old['incident_purok'] ?? '')) ?>">
                 <input type="hidden" id="incidentBarangay" name="incident_barangay" value="Tumana">
                 <input type="hidden" id="incidentCity" name="incident_city" value="Marikina City">
+                <input type="hidden" id="incidentLocationDetails" name="incident_location_details" value="<?= htmlspecialchars((string)($old['incident_location_details'] ?? '')) ?>">
                 <input type="hidden" name="jurisdiction_screened" id="jurisdictionScreened" value="1">
 
                 <?php
-                $resCompAddress = trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City';
-                $resCompPurok = trim((string)($old['complainant_purok'] ?? ''));
-                $resCompAddress = trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City';
+                $initCompAddress = $isResidentPortal
+                    ? (trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City')
+                    : trim((string)($old['complainant_address'] ?? ''));
+                $initCompPurok = trim((string)($old['complainant_purok'] ?? ''));
                 ?>
                 <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?= htmlspecialchars((string)($old['complainant_resident_id'] ?? '')) ?>">
                 <input type="hidden" id="complainantName" name="complainant_name" value="<?= htmlspecialchars((string)($old['complainant_name'] ?? '')) ?>">
@@ -2666,9 +1497,9 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                 <input type="hidden" id="complainantContactNo" name="complainant_contact_no" value="<?= htmlspecialchars((string)($old['complainant_contact_no'] ?? '')) ?>">
                 <input type="hidden" id="complainantEmail" name="complainant_email" value="<?= htmlspecialchars((string)($old['complainant_email'] ?? '')) ?>">
                 <input type="hidden" id="complainantPreferredContact" name="complainant_preferred_contact" value="<?= htmlspecialchars((string)($old['complainant_preferred_contact'] ?? 'SMS')) ?>">
-                <input type="hidden" id="complainantPurok" name="complainant_purok" value="<?= htmlspecialchars($resCompPurok) ?>">
+                <input type="hidden" id="complainantPurok" name="complainant_purok" value="<?= htmlspecialchars($initCompPurok) ?>">
                 <input type="hidden" id="complainantIsTenant" name="complainant_is_tenant" value="<?= htmlspecialchars((string)($old['complainant_is_tenant'] ?? '0')) ?>">
-                <input type="hidden" id="complainantAddress" name="complainant_address" value="<?= htmlspecialchars($resCompAddress) ?>">
+                <input type="hidden" id="complainantAddress" name="complainant_address" value="<?= htmlspecialchars($initCompAddress) ?>">
                 <input type="hidden" id="complainantLatitude" name="complainant_latitude" value="<?= htmlspecialchars((string)($old['complainant_latitude'] ?? '')) ?>">
                 <input type="hidden" id="complainantLongitude" name="complainant_longitude" value="<?= htmlspecialchars((string)($old['complainant_longitude'] ?? '')) ?>">
                 <input type="hidden" id="complainantIsMinor" name="complainant_is_minor" value="<?= !empty($old['complainant_is_minor']) ? '1' : '0' ?>">
@@ -2704,7 +1535,6 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                 <input type="hidden" id="respMiddleUnknown" name="respondent_middle_name_unknown" value="1">
                 <input type="hidden" id="respBirthUnknown" name="respondent_birthdate_unknown" value="1">
                 <div id="additionalPartiesHiddenContainer"></div>
-                <?php endif; ?>
 
             </form>
         </div>
@@ -4014,58 +2844,14 @@ document.addEventListener('DOMContentLoaded', () => {
         field => [field.dataset.review, field]
     ));
 
-    function updateIntakeReview() {
-        if (!reviewSummary) return;
-
-        const value = id => document.getElementById(id)?.value.trim() ?? '';
-        const shortText = (text, fallback) => {
-            if (!text) return fallback;
-            const excerpt = Array.from(text);
-            return excerpt.length > 180 ? excerpt.slice(0, 177).join('') + '…' : text;
-        };
-
-        const rawDate = value('incidentDateTime');
-        const date = rawDate ? new Date(rawDate.includes('T') ? rawDate : rawDate + 'T00:00') : null;
-        let when = tr('Hindi pa nailalagay ang petsa', 'Date not entered');
-        if (date && !Number.isNaN(date.getTime())) {
-            when = date.toLocaleDateString(isTlLang() ? 'fil-PH' : 'en-PH', { dateStyle: 'medium' });
-            if (document.getElementById('isTimeUnknown')?.checked) {
-                when += tr(' (hindi alam ang oras)', ' (time unknown)');
-            } else if (rawDate.includes('T')) {
-                when += ' · ' + date.toLocaleTimeString('en-PH', { timeStyle: 'short' });
-                if (document.getElementById('isTimeApproximate')?.checked) when += tr(' (tinatayang oras)', ' (approximate)');
-            }
-        }
-        const street = value('incidentStreet');
-        const place = [street, value('incidentPurok'), value('incidentBarangay'), value('incidentCity')]
-            .filter(Boolean).join(', ');
-        const fileCount = document.getElementById('evidenceFiles')?.files?.length ?? 0;
-        const summary = {
-            narrative: shortText(value('narrative'), tr('Hindi pa nailalagay ang salaysay', 'Narrative not entered')),
-            incident: when + ' — ' + (street ? place : tr('Hindi pa nailalagay ang lugar', 'Location not entered')),
-            complainants: partyNamesList(complainantsList, value('complainantFirstName'), value('complainantLastName'), tr('Walang nakatalang nagsusumbong', 'No complainant added')),
-            respondents: partyNamesList(respondentsList, value('respondentFirstName'), value('respondentLastName'), tr('Walang nakatalang inirereklamo', 'No respondent added')),
-            outcome: shortText(value('requestedResolution'), tr('Walang tinukoy na solusyon', 'No outcome specified')),
-            evidence: fileCount
-                ? tr(`${fileCount} ${fileCount === 1 ? 'file' : 'mga file'} ang nakalakip`, `${fileCount} ${fileCount === 1 ? 'file' : 'files'} attached`)
-                : tr('Walang kalakip', 'No attachments'),
-        };
-        reviewFields.forEach((field, key) => {
-            field.textContent = summary[key];
-        });
-        reviewSummary.hidden = false;
-    }
-
     function evaluateComplaintCompleteness(isDraft = false) {
         const missing = [];
         let firstEl = null;
-        let step = null;
         let onBlocked = null;
-        const addMissing = (label, el = null, wizardStep = null, action = null) => {
+        const addMissing = (label, el = null, action = null) => {
             missing.push(label);
             if (!firstEl && !onBlocked) {
                 firstEl = el;
-                step = wizardStep;
                 onBlocked = action;
             }
         };
@@ -4101,7 +2887,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (privacyBox && !privacyBox.checked) {
                 addMissing(tr('Kumpirmasyon sa Abiso sa Data Privacy', 'Data Privacy Notice Acknowledgement'), privacyBox);
             }
-            return { valid: missing.length === 0, missing, firstEl, step, onBlocked };
+            return { valid: missing.length === 0, missing, firstEl, onBlocked };
         }
 
         const narrEl = document.getElementById('narrative');
@@ -4127,28 +2913,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (isDraft) {
             if (!narrVal && !compId && !compFirst && !respId && !respFirst && !respAlias) {
-                addMissing('At least a party name or incident narrative to save a draft', narrEl, 1);
+                addMissing('At least a party name or incident narrative to save a draft', narrEl);
             }
-            return { valid: missing.length === 0, missing, firstEl, step, onBlocked };
+            return { valid: missing.length === 0, missing, firstEl, onBlocked };
         }
 
         if (narrVal.length < 10) {
-            addMissing('Incident Narrative (min. 10 characters)', narrEl, 1);
+            addMissing('Incident Narrative (min. 10 characters)', narrEl);
         }
         if (!dtVal) {
-            addMissing('Incident Date & Time', dtEl, 2);
+            addMissing('Incident Date & Time', dtEl);
         } else {
             const parsedDt = new Date(isUnknownTime && !dtVal.includes('T') ? dtVal + 'T00:00' : dtVal);
             if (Number.isNaN(parsedDt.getTime()) || parsedDt > new Date()) {
-                addMissing('Valid Incident Date & Time (not in future)', dtEl, 2);
+                addMissing('Valid Incident Date & Time (not in future)', dtEl);
             }
         }
         if (streetVal.length < 3) {
-            addMissing('Incident Location / Street (min. 3 characters)', streetEl, 2);
+            addMissing('Incident Location / Street (min. 3 characters)', streetEl);
         }
         const cityInput = document.getElementById('incidentCity');
         if (cityInput && (!cityInput.value || !cityInput.value.toLowerCase().includes('marikina'))) {
-            addMissing('Incident City (must be within Marikina City)', cityInput, 2);
+            addMissing('Incident City (must be within Marikina City)', cityInput);
         }
         const mapStateInput = document.querySelector('[data-map-state]');
         const mapLatInput = document.querySelector('[data-map-latitude]');
@@ -4157,7 +2943,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const latVal = parseFloat(mapLatInput.value);
             const lngVal = parseFloat(mapLngInput.value);
             if (isNaN(latVal) || isNaN(lngVal) || latVal < 14.610 || latVal > 14.690 || lngVal < 121.075 || lngVal > 121.155) {
-                addMissing('Map Pin within Marikina City', null, 2);
+                addMissing('Map Pin within Marikina City', null);
             }
         }
 
@@ -4180,18 +2966,10 @@ document.addEventListener('DOMContentLoaded', () => {
             addMissing('Respondent Name or Alias (1. Pangalan / Alyas)', document.getElementById('fiveRespondentName'));
         }
 
-        const fullComp = `${compFirst || ''} ${compLast || ''}`.trim().toLowerCase();
+        const fullComp = `${effectiveCompFirst || ''} ${effectiveCompLast || ''}`.trim().toLowerCase();
         const fullResp = `${respFirst || ''} ${respLast || ''}`.trim().toLowerCase();
         if ((compId && respId && compId === respId) || (fullComp && fullResp && fullComp === fullResp)) {
-            addMissing('Distinct Complainant and Respondent', null, 3, () => window.validateDistinctParties?.());
-        }
-
-        if (document.getElementById('complainantIsMinor')?.value === '1') {
-            const gName = document.getElementById('complainantGuardianName')?.value?.trim();
-            const gRel  = document.getElementById('complainantGuardianRelationship')?.value?.trim();
-            if (!gName || !gRel) {
-                addMissing('Legal Guardian Name & Relationship (minor complainant)', null, 3, () => window.openPartyModal?.('complainant', 'edit', 0));
-            }
+            addMissing('Distinct Complainant and Respondent', document.getElementById('fiveRespondentName'));
         }
 
         <?php if (!$isResidentPortal): ?>
@@ -4199,48 +2977,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const isFormalOrHandoff = <?= $isFromPaanyaya ? 'true' : 'false' ?>
             || ((document.querySelector('input[name="filing_track"]:checked')?.value || '') === 'formal_mediation');
         if (isFormalOrHandoff && primaryCatInputEl && !primaryCatInputEl.value.trim()) {
-            addMissing('Complaint Category', primaryCatInputEl, 5);
+            addMissing('Complaint Category', primaryCatInputEl);
         }
         <?php endif; ?>
-        const titleEl = document.getElementById('complaintTitle');
-        if (titleEl && !titleEl.value.trim()) {
-            addMissing('Complaint Title / Specific Nature', titleEl, 5);
-        }
         if (window.isSafeSpacesCategorySelected && window.isSafeSpacesCategorySelected()) {
             if (document.getElementById('chkRepeatOffenseVawc')?.checked) {
-                addMissing('VAWC / PNP Routing (2nd/3rd Safe Spaces offense cannot use Lupon mediation)', null, 5);
+                addMissing('VAWC / PNP Routing (2nd/3rd Safe Spaces offense cannot use Lupon mediation)', document.getElementById('chkRepeatOffenseVawc'));
             } else if (!document.getElementById('chkFirstOffenseCatcalling')?.checked) {
-                addMissing('Safe Spaces 1st Offense Confirmation', document.getElementById('chkFirstOffenseCatcalling'), 5);
-            }
-        }
-        const fineVal = parseFloat(document.getElementById('offenseFineMax')?.value) || 0;
-        if (fineVal > 5000) {
-            if (!document.getElementById('blotterRefNo')?.value?.trim()) {
-                addMissing('Barangay Blotter Reference Number (damages > ₱5,000)', document.getElementById('blotterRefNo'), 5);
-            }
-            if (!document.getElementById('blotterOnlyAcknowledged')?.checked) {
-                addMissing('Blotter Jurisdiction Acknowledgement', document.getElementById('blotterOnlyAcknowledged'), 5);
+                addMissing('Safe Spaces 1st Offense Confirmation', document.getElementById('chkFirstOffenseCatcalling'));
             }
         }
         <?php if (!$isResidentPortal): ?>
         const selectedTrack = document.querySelector('input[name="filing_track"]:checked')?.value || 'paanyaya_intake';
         if (selectedTrack === 'bpso_to_liso') {
             if (!document.getElementById('chkBpsoIdentityVerified')?.checked) {
-                addMissing('BPSO Identity Verification Checkbox', document.getElementById('chkBpsoIdentityVerified'), 5);
+                addMissing('BPSO Identity Verification Checkbox', document.getElementById('chkBpsoIdentityVerified'));
             }
             if (!document.getElementById('chkBpsoRespondentTumana')?.checked) {
-                addMissing('BPSO Respondent Tumana Residency Checkbox', document.getElementById('chkBpsoRespondentTumana'), 5);
+                addMissing('BPSO Respondent Tumana Residency Checkbox', document.getElementById('chkBpsoRespondentTumana'));
             }
         }
         if (selectedTrack === 'formal_mediation') {
             const feeChoice = document.querySelector('input[name="filing_fee_status"]:checked')?.value || '';
             const strictFeePolicy = <?= $strictFilingFee ? 'true' : 'false' ?>;
             if (strictFeePolicy && feeChoice === '') {
-                addMissing('KP Form No. 7 Filing Fee Status', null, 5);
+                addMissing('KP Form No. 7 Filing Fee Status', document.getElementById('filingTrackCard'));
             } else if (feeChoice === 'Paid' && !document.getElementById('directFilingFeeOr')?.value?.trim()) {
-                addMissing('Official Receipt (OR) Number', document.getElementById('directFilingFeeOr'), 5);
+                addMissing('Official Receipt (OR) Number', document.getElementById('directFilingFeeOr'));
             } else if (feeChoice === 'Exempt / Indigent' && !document.getElementById('directFilingFeeWaiver')?.value?.trim()) {
-                addMissing('Fee Exemption / Indigency Basis', document.getElementById('directFilingFeeWaiver'), 5);
+                addMissing('Fee Exemption / Indigency Basis', document.getElementById('directFilingFeeWaiver'));
             }
         }
         <?php endif; ?>
@@ -4249,10 +3014,10 @@ document.addEventListener('DOMContentLoaded', () => {
             addMissing('Data Privacy Notice Acknowledgement', privacyBoxStaff);
         }
         if (potentialDuplicatesDetected && !document.getElementById('duplicateAcknowledged')?.checked) {
-            addMissing('Duplicate Filing Acknowledgement', document.getElementById('duplicateAcknowledged'), 5);
+            addMissing('Duplicate Filing Acknowledgement', document.getElementById('duplicateAcknowledged'));
         }
 
-        return { valid: missing.length === 0, missing, firstEl, step, onBlocked };
+        return { valid: missing.length === 0, missing, firstEl, onBlocked };
     }
 
     let intakeSummaryRevealed = false;
@@ -4283,8 +3048,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.agapSyncComplaintSubmitLock = syncSubmitButtonLock;
 
     if (createForm) {
-        createForm.addEventListener('input', () => { intakeSummaryRevealed = true; updateIntakeReview(); syncSubmitButtonLock(true); });
-        createForm.addEventListener('change', () => { intakeSummaryRevealed = true; updateIntakeReview(); syncSubmitButtonLock(true); });
+        createForm.addEventListener('input', () => { intakeSummaryRevealed = true; syncSubmitButtonLock(true); });
+        createForm.addEventListener('change', () => { intakeSummaryRevealed = true; syncSubmitButtonLock(true); });
         window.setTimeout(() => syncSubmitButtonLock(false), 120);
         createForm.addEventListener('submit', (e) => {
             if (createForm.dataset.submitting === '1') {
@@ -4299,11 +3064,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.stopImmediatePropagation();
                 intakeSummaryRevealed = true;
                 syncSubmitButtonLock(true);
-                if (!IS_RESIDENT_PORTAL && checkRes.step) {
-                    const adv = document.getElementById('intakeAdvancedDetails');
-                    if (adv) adv.open = true;
-                    window.setWizardStep?.(checkRes.step);
-                }
                 if (typeof checkRes.onBlocked === 'function') {
                     checkRes.onBlocked();
                 } else {
@@ -4326,7 +3086,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isFirstOffense = document.getElementById('chkFirstOffenseCatcalling')?.checked;
                 if (isRepeatVawc) {
                     e.preventDefault();
-                    window.setWizardStep?.(1);
                     window.agapNotify?.(tr(
                         'Hurisdiksyon ng VAWC / PNP: Ang ika-2 at ika-3 paglabag sa ilalim ng Safe Spaces Act (R.A. 11313) ay hindi maaaring i-docket sa mediation ng Lupon. Direktang idulog ito sa Barangay VAWC Desk o PNP WCPD.',
                         'VAWC / PNP Jurisdiction: 2nd and 3rd offenses under the Safe Spaces Act (R.A. 11313) cannot be docketed for Lupon mediation. Route this case directly to the Barangay VAWC Desk or PNP WCPD.'
@@ -4336,7 +3095,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (!isFirstOffense) {
                     e.preventDefault();
-                    window.setWizardStep?.(1);
                     window.agapNotify?.(tr(
                         'Kinakailangang Kumpirmasyon: Kumpirmahin ang "1st Offense Only (Catcalling/Whistling)" upang magpatuloy, o ilipat sa VAWC/PNP.',
                         'Mandatory Verification Required: Confirm "1st Offense Only (Catcalling/Whistling)" to proceed, or route 2nd/3rd offenses to VAWC/PNP.'
@@ -4344,31 +3102,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const firstBox = document.getElementById('chkFirstOffenseCatcalling');
                     firstBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     firstBox?.focus();
-                    return;
-                }
-            }
-            // Check statutory damages jurisdiction (> ₱5,000) for staff desk entry
-            const fineVal = parseFloat(document.getElementById('offenseFineMax')?.value) || 0;
-            if (!IS_RESIDENT_PORTAL && fineVal > 5000) {
-                const blotterVal = document.getElementById('blotterRefNo')?.value?.trim();
-                const blotterAck = document.getElementById('blotterOnlyAcknowledged')?.checked;
-
-                if (!blotterVal) {
-                    e.preventDefault();
-                    window.setWizardStep?.(1);
-                    window.agapNotify?.('Police / Court Jurisdiction: Estimated damages exceed ₱5,000. Under Katarungang Pambarangay guidelines (R.A. 7160 §408), please issue and record an official Barangay Blotter Reference Number.', 'error');
-                    const bInput = document.getElementById('blotterRefNo');
-                    bInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    bInput?.focus();
-                    bInput?.classList.add('blotter-highlight-pulse');
-                    setTimeout(() => bInput?.classList.remove('blotter-highlight-pulse'), 3000);
-                    return;
-                }
-
-                if (!blotterAck) {
-                    e.preventDefault();
-                    window.agapNotify?.('Please confirm the acknowledgment checkbox: "I confirm that this case exceeds ₱5,000 and is recorded strictly as a Blotter Reference (Police / Court Jurisdiction)."', 'warning');
-                    document.getElementById('blotterOnlyAcknowledged')?.focus();
                     return;
                 }
             }
@@ -4393,18 +3126,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!compId && (!compFirst || !compLast)) {
                 e.preventDefault();
-                window.setWizardStep?.(3);
                 window.agapNotify?.(tr('Pakilagay ang Unang Pangalan at Apelyido ng nagsusumbong.', 'Please provide the complainant\'s First Name and Last Name.'), 'error');
-                window.openPartyModal('complainant', complainantsList.length > 0 ? 'edit' : 'add', 0);
+                document.getElementById('staffCompFirstName')?.focus();
                 return;
             }
 
             const respAlias = document.getElementById('fiveRespondentAlias')?.value?.trim() || '';
             if (!respId && !respFirst && !respLast && !respAlias) {
                 e.preventDefault();
-                window.setWizardStep?.(3);
                 window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please provide the respondent\'s Name or Alias.'), 'error');
-                window.openPartyModal('respondent', respondentsList.length > 0 ? 'edit' : 'add', 0);
+                document.getElementById('fiveRespondentName')?.focus();
                 return;
             }
 
@@ -4413,7 +3144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!compPurok || !compAddress) {
                 e.preventDefault();
                 window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
-                window.openPartyModal('complainant', complainantsList.length > 0 ? 'edit' : 'add', 0);
+                (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
                 return;
             }
 
@@ -4435,25 +3166,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const fullResp = `${respFirst || ''} ${respLast || ''}`.trim().toLowerCase();
             if ((compId && respId && compId === respId) || (fullComp && fullResp && fullComp === fullResp)) {
                 e.preventDefault();
-                window.validateDistinctParties();
                 window.agapNotify?.(tr('Hindi maaaring maging iisang tao ang nagsusumbong at inirereklamo.', 'The complainant and respondent cannot be the exact same person.'), 'error');
+                document.getElementById('fiveRespondentName')?.focus();
                 return;
-            }
-
-            // Check if complainant is a minor and require guardian details
-            const compIsMinor = document.getElementById('complainantIsMinor')?.value === '1';
-            if (compIsMinor) {
-                const gName = document.getElementById('complainantGuardianName')?.value?.trim();
-                const gRel  = document.getElementById('complainantGuardianRelationship')?.value?.trim();
-                if (!gName || !gRel) {
-                    e.preventDefault();
-                    window.agapNotify?.(tr(
-                        'Dahil menor de edad ang nagsusumbong, kailangan ang buong pangalan at relasyon ng legal guardian.',
-                        'Since the complainant is a minor, the legal guardian\'s full name and relationship are required.'
-                    ), 'error');
-                    window.openPartyModal('complainant', 'edit', 0);
-                    return;
-                }
             }
 
             <?php if (!$isResidentPortal): ?>
@@ -4463,7 +3178,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const strictFeePolicy = <?= $strictFilingFee ? 'true' : 'false' ?>;
                 if (strictFeePolicy && feeChoice === '') {
                     e.preventDefault();
-                    window.setWizardStep?.(5);
                     window.agapNotify?.('Official KP Form No. 7 filing fee payment (OR Number) or Indigency exemption is required before direct formal docketing.', 'error');
                     return;
                 }
@@ -4471,7 +3185,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const orInput = document.getElementById('directFilingFeeOr');
                     if (!orInput || !orInput.value.trim()) {
                         e.preventDefault();
-                        window.setWizardStep?.(5);
                         window.agapNotify?.('Enter the Official Receipt (OR) Number for the formal KP filing fee.', 'error');
                         orInput?.focus();
                         return;
@@ -4480,7 +3193,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const waiverInput = document.getElementById('directFilingFeeWaiver');
                     if (!waiverInput || !waiverInput.value.trim()) {
                         e.preventDefault();
-                        window.setWizardStep?.(5);
                         window.agapNotify?.('Specify the indigency / fee exemption basis (waiver reason).', 'error');
                         waiverInput?.focus();
                         return;
@@ -4492,7 +3204,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const cityInput = document.getElementById('incidentCity');
             if (cityInput && (!cityInput.value || !cityInput.value.toLowerCase().includes('marikina'))) {
                 e.preventDefault();
-                window.setWizardStep?.(2);
                 window.agapNotify?.(tr('Ang lugar ng insidente ay dapat nasa loob ng Lungsod ng Marikina.', 'Incident location must be within Marikina City.'), 'error');
                 return;
             }
@@ -4507,20 +3218,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     e.preventDefault();
                     window.agapNotify?.(tr('Ang lugar ng insidente ay dapat nasa loob ng Lungsod ng Marikina.', 'Incident location must be within Marikina City.'), 'error');
                     return;
-                }
-            }
-
-            const selectedMethod = document.querySelector('input[name="filing_method"]:checked')?.value || 'digital';
-            if (selectedMethod !== 'digital') {
-                if (!currentKp7File && !kp7Input?.files?.length) {
-                    const proceed = confirm(tr(
-                        'Walang nakalakip na na-scan na dokumentong sulat-kamay. Nais mo pa rin bang isumite ito?',
-                        'No scanned handwritten document file has been attached. Do you still wish to submit this complaint as a paper filing?'
-                    ));
-                    if (!proceed) {
-                        e.preventDefault();
-                        return;
-                    }
                 }
             }
 
@@ -6155,7 +4852,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderParties() {
         renderComplainants();
         renderRespondents();
-        updateIntakeReview();
     }
 
     function renderComplainants() {
@@ -6817,417 +5513,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ── Modern Stepper Controller (Matching Reference UI, Narrative-First Order) ──
-    function getWizardStepMeta(step) {
-        const meta = {
-            1: {
-                title: tr('Salaysay', 'Narrative'),
-                desc: tr(
-                    IS_RESIDENT_PORTAL ? 'Ilahad ang nangyari gamit ang iyong sariling mga salita at kumpirmahin ang paksa ng sumbong.' : 'Record what happened in the order it occurred so AI can assist with classification.',
-                    IS_RESIDENT_PORTAL ? 'Describe what happened in your own words and confirm the concern subject.' : 'Record what happened in the order it occurred so AI can assist with classification.'
-                )
-            },
-            2: {
-                title: tr('Kailan at saan', 'When and where'),
-                desc: tr('Kumpirmahin ang petsa, oras, at lugar na binanggit sa salaysay.', 'Confirm the date, time, and place described in the narrative.')
-            },
-            3: {
-                title: tr('Mga taong sangkot', 'People involved'),
-                desc: tr('Magdagdag o tiyakin ang mga nagsusumbong, inirereklamo, at mga saksi.', 'Add and manage all dispute participants cleanly without cluttering the screen.')
-            },
-            4: {
-                title: IS_RESIDENT_PORTAL
-                    ? tr('Halaga at ebidensya', 'Damages & evidence')
-                    : tr('Hinihinging aksyon at ebidensya', 'Requested outcome & evidence'),
-                desc: IS_RESIDENT_PORTAL
-                    ? tr('Ilagay ang tinatayang halaga kung mayroon at maglakip ng anumang sumusuportang ebidensya.', 'Enter any estimated monetary claim and attach supporting evidence.')
-                    : tr('Sabihin sa amin kung anong solusyon ang hinihingi mo at maglakip ng anumang ebidensya.', 'Record what outcome is requested and attach any available supporting evidence.')
-            },
-            5: {
-                title: tr('Suriin at isumite', 'Review and submit'),
-                desc: tr(
-                    IS_RESIDENT_PORTAL ? 'Suriin ang iyong buod ng barangay blotter bago isumite.' : 'Check the details, select the complaint classification, and submit the walk-in complaint.',
-                    IS_RESIDENT_PORTAL ? 'Review your barangay blotter summary before submitting.' : 'Check the details, select the complaint classification, and submit the walk-in complaint.'
-                )
-            }
-        };
-        return meta[step] || null;
-    }
-
-    let currentWizardStep = 1;
-    const totalWizardSteps = 5;
-
-    function validateStep(step) {
-        if (step === 1) {
-            const narrative = (document.getElementById('narrative')?.value || '').trim();
-            if (!narrative || narrative.length < 10) {
-                window.agapNotify?.(tr('Pakilagay ang salaysay ng pangyayari (hindi bababa sa 10 letra).', 'Please provide the incident narrative (at least 10 characters).'), 'error');
-                document.getElementById('narrative')?.focus();
-                return false;
-            }
-            if (IS_RESIDENT_PORTAL) {
-                const titleInputEl = document.getElementById('complaintTitle');
-                let title = (titleInputEl?.value || '').trim();
-                if (!title && typeof buildLocalBlotterTitle === 'function' && narrative.length >= 15 && !isTitleUserCustomized) {
-                    const quickTitle = buildLocalBlotterTitle(narrative);
-                    if (quickTitle && typeof applySuggestedTitleValue === 'function') {
-                        applySuggestedTitleValue(
-                            quickTitle,
-                            'local',
-                            tr('⚡ Awtomatikong binuo mula sa salaysay', '⚡ Auto-labeled from narrative')
-                        );
-                        title = quickTitle;
-                    }
-                }
-                if (!title) {
-                    window.agapNotify?.(tr('Pakilagay ang Paksa o Maikling Pamagat ng iyong sumbong.', 'Please enter a Concern Subject / Brief Title for your concern.'), 'error');
-                    titleInputEl?.focus();
-                    return false;
-                }
-            }
-            return true;
-        } else if (step === 2) {
-            const dt = document.getElementById('incidentDateTime')?.value;
-            if (!dt) {
-                window.agapNotify?.(tr('Pakilagay ang petsa at oras ng insidente.', 'Please provide the incident date and time.'), 'error');
-                document.getElementById('incidentDateTime')?.focus();
-                return false;
-            }
-            if (!checkFutureDate()) {
-                window.agapNotify?.(tr('Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.', 'Incident date and time cannot be in the future.'), 'error');
-                document.getElementById('incidentDateTime')?.focus();
-                return false;
-            }
-            const street = (document.getElementById('incidentStreet')?.value || '').trim();
-            if (!street) {
-                window.agapNotify?.(tr('Pakilagay ang kalye / palatandaan ng insidente.', 'Please provide the street address / landmark of the incident.'), 'error');
-                document.getElementById('incidentStreet')?.focus();
-                return false;
-            }
-            return true;
-        } else if (step === 3) {
-            if (!complainantsList || complainantsList.length === 0) {
-                window.agapNotify?.(tr('Magdagdag ng kahit isang nagsusumbong.', 'Please add at least one complainant.'), 'error');
-                window.openPartyModal('complainant', 'add');
-                return false;
-            }
-            syncHiddenPartyInputs();
-            const compPurokVal = (document.getElementById('complainantPurok')?.value || '').trim();
-            const compAddrVal = (document.getElementById('complainantAddress')?.value || '').trim();
-            if (!compPurokVal || !compAddrVal) {
-                window.agapNotify?.(tr(
-                    'Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).',
-                    'Please complete the complainant residence details (Purok/Area and Street Address).'
-                ), 'error');
-                window.openPartyModal('complainant', 'edit', 0);
-                return false;
-            }
-            if (!respondentsList || respondentsList.length === 0) {
-                window.agapNotify?.(tr('Magdagdag ng kahit isang inirereklamo.', 'Please add at least one respondent.'), 'error');
-                window.openPartyModal('respondent', 'add');
-                return false;
-            }
-            return true;
-        } else if (step === 4) {
-            return true;
-        } else if (step === 5) {
-            const primaryCatInputEl = document.getElementById('primaryCategoryInput');
-            if (primaryCatInputEl) {
-                const cat = (primaryCatInputEl.value || '').trim();
-                if (!cat) {
-                    window.agapNotify?.(tr('Pumili o maglagay ng Kategorya ng Reklamo.', 'Please enter or select a Complaint Category.'), 'error');
-                    primaryCatInputEl.focus();
-                    return false;
-                }
-            }
-            if (window.isSafeSpacesCategorySelected && window.isSafeSpacesCategorySelected()) {
-                if (document.getElementById('chkRepeatOffenseVawc')?.checked) {
-                    window.agapNotify?.(tr(
-                        'Hurisdiksyon ng VAWC / PNP: Ang ika-2 at ika-3 paglabag sa ilalim ng Safe Spaces Act (R.A. 11313) ay hindi maaaring i-docket sa mediation ng Lupon. Direktang idulog ito sa Barangay VAWC Desk o PNP WCPD.',
-                        'VAWC / PNP Jurisdiction: 2nd and 3rd offenses under the Safe Spaces Act (R.A. 11313) cannot be docketed for Lupon mediation. Route this case directly to the Barangay VAWC Desk or PNP WCPD.'
-                    ), 'error');
-                    return false;
-                }
-                if (!document.getElementById('chkFirstOffenseCatcalling')?.checked) {
-                    window.agapNotify?.(tr(
-                        'Kinakailangang Kumpirmasyon: Kumpirmahin ang "1st Offense Only (Catcalling/Whistling)" upang magpatuloy, o ilipat sa VAWC/PNP.',
-                        'Mandatory Verification Required: Confirm "1st Offense Only (Catcalling/Whistling)" to proceed, or route 2nd/3rd offenses to VAWC/PNP.'
-                    ), 'error');
-                    document.getElementById('chkFirstOffenseCatcalling')?.focus();
-                    return false;
-                }
-            }
-            const titleEl = document.getElementById('complaintTitle');
-            const title = (titleEl?.value || '').trim();
-            if (titleEl && !title) {
-                if (IS_RESIDENT_PORTAL) {
-                    window.setWizardStep?.(1);
-                }
-                window.agapNotify?.(tr('Pakilagay ang Paksa o Pamagat ng Sumbong.', 'Please enter the Complaint Title / Specific Nature.'), 'error');
-                titleEl.focus();
-                return false;
-            }
-            return true;
-        }
-        return true;
-    }
-
-    function updateStep5ReviewSummary() {
-        const primaryCatEl = document.getElementById('primaryCategoryInput');
-        const cat = primaryCatEl?.value?.trim() || '—';
-        const type = document.getElementById('caseType')?.value || 'Civil';
-        const title = document.getElementById('complaintTitle')?.value?.trim() || '';
-        const catEl = document.getElementById('revCategoryTitle');
-        if (catEl) {
-            catEl.textContent = primaryCatEl
-                ? `${cat} • ${type}${title ? ' — "' + title + '"' : ''}`
-                : (title || tr('Wala pang nakalagay na paksa', 'No concern subject entered'));
-        }
-
-        const dt = document.getElementById('incidentDateTime')?.value || '';
-        const street = document.getElementById('incidentStreet')?.value?.trim() || '';
-        const purok = document.getElementById('incidentPurok')?.value || '';
-        const incEl = document.getElementById('revIncidentInfo');
-        if (incEl) {
-            const parsedDt = dt ? new Date(dt.includes('T') ? dt : dt + 'T00:00') : null;
-            let formattedDt = dt ? dt.replace('T', ' ') : tr('Hindi nakasaad', 'Not specified');
-            if (parsedDt && !Number.isNaN(parsedDt.getTime())) {
-                formattedDt = parsedDt.toLocaleDateString(isTlLang() ? 'fil-PH' : 'en-PH', { dateStyle: 'medium' });
-                if (document.getElementById('isTimeUnknown')?.checked) {
-                    formattedDt += tr(' (hindi alam ang oras)', ' (time unknown)');
-                } else if (dt.includes('T')) {
-                    formattedDt += ' · ' + parsedDt.toLocaleTimeString('en-PH', { timeStyle: 'short' });
-                    if (document.getElementById('isTimeApproximate')?.checked) {
-                        formattedDt += tr(' (tinatayang oras)', ' (approximate)');
-                    }
-                }
-            }
-            const rawParts = [street, purok, 'Tumana, Marikina City'].filter(Boolean);
-            const locParts = [];
-            rawParts.forEach((seg) => {
-                const cleanSeg = String(seg).trim().replace(/^,+|,+$/g, '');
-                if (!cleanSeg) return;
-                const curJoined = locParts.join(', ').toLowerCase();
-                if (!curJoined.includes(cleanSeg.toLowerCase())) {
-                    locParts.push(cleanSeg);
-                }
-            });
-            incEl.textContent = `${formattedDt} — ${locParts.join(', ')}`;
-        }
-
-        const compEl = document.getElementById('revComplainants');
-        if (compEl) {
-            if (complainantsList && complainantsList.length > 0) {
-                compEl.innerHTML = complainantsList.map((c) => {
-                    const name = [c.first_name, c.middle_name, c.last_name, c.suffix].filter(Boolean).join(' ');
-                    const pill = (typeof getResidencyPillHtml === 'function') ? getResidencyPillHtml(c) : '';
-                    return `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;"><span>${escapeHtmlLocal(name)}</span>${pill}</div>`;
-                }).join('');
-            } else {
-                compEl.textContent = tr('Walang nakatala', 'None recorded');
-            }
-        }
-
-        const respEl = document.getElementById('revRespondents');
-        if (respEl) {
-            if (respondentsList && respondentsList.length > 0) {
-                respEl.innerHTML = respondentsList.map((r) => {
-                    const name = [r.first_name, r.middle_name, r.last_name, r.suffix].filter(Boolean).join(' ');
-                    const pill = (typeof getResidencyPillHtml === 'function') ? getResidencyPillHtml(r) : '';
-                    return `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;"><span>${escapeHtmlLocal(name)}</span>${pill}</div>`;
-                }).join('');
-            } else {
-                respEl.textContent = tr('Walang nakatala', 'None recorded');
-            }
-        }
-
-        const narrativeRevEl = document.getElementById('revBlotterNarrative');
-        if (narrativeRevEl) {
-            const narrativeTxt = (document.getElementById('narrative')?.value || '').trim();
-            narrativeRevEl.textContent = narrativeTxt || tr('Walang nakalagay na salaysay', 'No narrative entered');
-        }
-
-        const claimRevEl = document.getElementById('revBlotterClaim');
-        if (claimRevEl) {
-            const rawClaim = document.getElementById('offenseFineMax')?.value?.trim() || '';
-            const numClaim = parseFloat(rawClaim);
-            if (rawClaim !== '' && !Number.isNaN(numClaim) && numClaim > 0) {
-                const formattedAmt = '₱' + numClaim.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                claimRevEl.textContent = numClaim > 5000
-                    ? `${formattedAmt} (${tr('Lampas sa ₱5,000 KP limit', 'Exceeds ₱5,000 KP limit')})`
-                    : formattedAmt;
-            } else {
-                claimRevEl.textContent = tr('Walang tinukoy na halaga', 'No monetary claim specified');
-            }
-        }
-
-        const evidenceRevEl = document.getElementById('revBlotterEvidence');
-        if (evidenceRevEl) {
-            const attached = Array.from(document.getElementById('evidenceFiles')?.files || []);
-            if (attached.length === 0) {
-                evidenceRevEl.textContent = tr('Walang kalakip na ebidensya', 'No attachments');
-            } else {
-                const countLabel = tr(
-                    `${attached.length} ${attached.length === 1 ? 'file ang nakalakip' : 'mga file ang nakalakip'}`,
-                    `${attached.length} ${attached.length === 1 ? 'file attached' : 'files attached'}`
-                );
-                const namesPreview = attached.slice(0, 3).map(f => f.name).join(', ')
-                    + (attached.length > 3 ? ` (+${attached.length - 3})` : '');
-                evidenceRevEl.textContent = `${countLabel}: ${namesPreview}`;
-            }
-        }
-    }
-
-    function setWizardStep(step, validateCurrent = false) {
-        if (step < 1 || step > totalWizardSteps) return;
-
-        if (validateCurrent && step > currentWizardStep) {
-            if (!validateStep(currentWizardStep)) {
-                return;
-            }
-        }
-
-        currentWizardStep = step;
-
-        // Update Progress Header & Bar
-        const stepIndicator = document.getElementById('wizardStepIndicator');
-        if (stepIndicator) stepIndicator.textContent = tr(`Hakbang ${step} sa ${totalWizardSteps}`, `Step ${step} of ${totalWizardSteps}`);
-
-        const progressBar = document.getElementById('wizardProgressBar');
-        if (progressBar) progressBar.style.width = `${(step / totalWizardSteps) * 100}%`;
-
-        // Update Stepper List
-        const stepItems = document.querySelectorAll('.wizard-step-item');
-        stepItems.forEach(item => {
-            const itemStep = parseInt(item.getAttribute('data-step'), 10);
-            item.classList.remove('is-active', 'is-completed');
-            const badge = item.querySelector('.wizard-step-badge');
-            if (itemStep === step) {
-                item.classList.add('is-active');
-                if (badge) badge.textContent = itemStep;
-            } else if (itemStep < step) {
-                item.classList.add('is-completed');
-                if (badge) badge.innerHTML = '&#10003;';
-            } else {
-                if (badge) badge.textContent = itemStep;
-            }
-        });
-
-        // Update Card Header
-        const cardTitle = document.getElementById('wizardCurrentStepTitle');
-        const cardDesc = document.getElementById('wizardCurrentStepDesc');
-        const stepMeta = getWizardStepMeta(step);
-        if (cardTitle && stepMeta) cardTitle.textContent = stepMeta.title;
-        if (cardDesc && stepMeta) cardDesc.textContent = stepMeta.desc;
-
-        // Show/Hide Panels
-        for (let s = 1; s <= totalWizardSteps; s++) {
-            const panel = document.getElementById(`wizardPanel${s}`);
-            if (panel) {
-                if (s === step) {
-                    panel.style.display = 'block';
-                    panel.classList.add('is-active');
-                } else {
-                    panel.style.display = 'none';
-                    panel.classList.remove('is-active');
-                }
-            }
-        }
-
-        // Update Action Buttons
-        const prevBtn = document.getElementById('btnPrevStep');
-        const nextBtn = document.getElementById('btnNextStep');
-        if (prevBtn) prevBtn.style.display = step > 1 ? 'inline-flex' : 'none';
-        if (nextBtn) nextBtn.style.display = step < totalWizardSteps ? 'inline-flex' : 'none';
-
-        // Step-specific hooks
-        if (step === 2) {
-            setTimeout(() => {
-                window.complaintMaps?.addComplaintMap?.map?.invalidateSize?.();
-            }, 180);
-        }
-        if (step === 5) {
-            updateStep5ReviewSummary();
-            updateIntakeReview();
-        }
-
-        // Scroll to top of wizard card smoothly
-        const wizardCard = document.querySelector('.wizard-card-container');
-        if (wizardCard) {
-            const cardTop = wizardCard.getBoundingClientRect().top + window.pageYOffset - 80;
-            window.scrollTo({ top: Math.max(0, cardTop), behavior: 'smooth' });
-        }
-    }
-
-    document.querySelectorAll('.wizard-step-item').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const targetStep = parseInt(btn.getAttribute('data-step'), 10);
-            setWizardStep(targetStep, targetStep > currentWizardStep);
-        });
-    });
-
-    document.getElementById('btnNextStep')?.addEventListener('click', () => {
-        setWizardStep(currentWizardStep + 1, true);
-    });
-    document.getElementById('btnPrevStep')?.addEventListener('click', () => {
-        setWizardStep(currentWizardStep - 1, false);
-    });
-
-    [
-        'primaryCategoryInput', 'caseType', 'complaintTitle',
-        'narrative', 'incidentDateTime', 'incidentStreet', 'incidentPurok', 'offenseFineMax',
-        'isTimeUnknown', 'isTimeApproximate'
-    ].forEach((fieldId) => {
-        document.getElementById(fieldId)?.addEventListener('input', updateStep5ReviewSummary);
-        document.getElementById(fieldId)?.addEventListener('change', updateStep5ReviewSummary);
-    });
-
-    window.setWizardStep = setWizardStep;
-
-    // ── Resident Portal Draft State Persistence Across Steps & Accidental Reloads ──
+    // ── Resident Portal Draft State Persistence Across Accidental Reloads ──
     if (IS_RESIDENT_PORTAL && window.sessionStorage) {
         const draftStorageKey = 'agap_resident_complaint_draft_<?php echo (int) ($_SESSION['user_id'] ?? 0); ?>';
         const submittedFlagKey = `${draftStorageKey}_submitted`;
         const hasServerFlashError = <?php echo json_encode(!empty($complaintFlash)); ?>;
         const draftFieldIds = [
-            'narrative', 'complaintTitle', 'incidentDateTime', 'incidentStreet',
-            'incidentPurok', 'incidentLocationDetails', 'offenseFineMax',
-            'requestedResolution', 'primaryCategoryInput', 'caseType'
-        ];
-        const draftCheckboxIds = [
-            'isTimeApproximate', 'isTimeUnknown',
-            'chkMultipleComplainants', 'chkMultipleRespondents'
+            'narrative', 'complaintTitle', 'incidentDateTime', 'fiveIncidentPlace',
+            'fiveRespondentName', 'fiveRespondentAlias', 'fiveRespondentAddress'
         ];
 
-        function saveResidentWizardDraft() {
+        function saveResidentIntakeDraft() {
             try {
-                const payload = {
-                    step: currentWizardStep,
-                    titleCustomized: Boolean(isTitleUserCustomized),
-                    titleSource: titleSuggestionSource || 'empty',
-                    respondents: Array.isArray(respondentsList) ? respondentsList : [],
-                    extraComplainants: (Array.isArray(complainantsList) && complainantsList.length > 1)
-                        ? complainantsList.slice(1)
-                        : []
-                };
+                const payload = {};
                 draftFieldIds.forEach((id) => {
                     const el = document.getElementById(id);
                     if (el) payload[id] = el.value;
                 });
-                draftCheckboxIds.forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el) payload[`chk_${id}`] = Boolean(el.checked);
-                });
                 window.sessionStorage.setItem(draftStorageKey, JSON.stringify(payload));
             } catch (e) {}
         }
-        window.saveResidentWizardDraft = saveResidentWizardDraft;
-
-        const origSetWizardStep = setWizardStep;
-        setWizardStep = function(step, validateCurrent = false) {
-            origSetWizardStep(step, validateCurrent);
-            saveResidentWizardDraft();
-        };
-        window.setWizardStep = setWizardStep;
 
         if (!hasServerFlashError) {
             try {
@@ -7235,15 +5540,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rawDraft = window.sessionStorage.getItem(draftStorageKey);
                 if (rawDraft) {
                     const saved = JSON.parse(rawDraft);
-                    draftCheckboxIds.forEach((id) => {
-                        const el = document.getElementById(id);
-                        if (el && typeof saved[`chk_${id}`] === 'boolean') {
-                            el.checked = saved[`chk_${id}`];
-                            if (id === 'isTimeUnknown' || id === 'chkMultipleComplainants' || id === 'chkMultipleRespondents') {
-                                el.dispatchEvent(new Event('change', { bubbles: true }));
-                            }
-                        }
-                    });
                     const isRawCiphertext = (v) => typeof v === 'string' && /^(enc|name):v1:/.test(v.trim());
                     draftFieldIds.forEach((id) => {
                         const el = document.getElementById(id);
@@ -7251,50 +5547,13 @@ document.addEventListener('DOMContentLoaded', () => {
                             el.value = saved[id];
                         }
                     });
-                    const stripCiphertextFields = (party) => {
-                        if (!party || typeof party !== 'object') return party;
-                        ['contact_no', 'email', 'address', 'guardian_name', 'guardian_contact', 'guardian_address'].forEach((k) => {
-                            if (isRawCiphertext(party[k])) party[k] = '';
-                        });
-                        return party;
-                    };
-                    if (Array.isArray(saved.respondents) && saved.respondents.length > 0 && typeof respondentsList !== 'undefined' && respondentsList.length === 0) {
-                        respondentsList.push(...saved.respondents.map(stripCiphertextFields));
-                    }
-                    if (Array.isArray(saved.extraComplainants) && saved.extraComplainants.length > 0 && typeof complainantsList !== 'undefined' && complainantsList.length <= 1) {
-                        complainantsList.push(...saved.extraComplainants.map(stripCiphertextFields));
-                    }
-                    if (typeof syncHiddenPartyInputs === 'function') syncHiddenPartyInputs();
-                    if (typeof renderParties === 'function') renderParties();
-
-                    if (typeof saved.titleCustomized === 'boolean' && complaintTitleInputEl?.value?.trim() !== '') {
-                        isTitleUserCustomized = saved.titleCustomized;
-                        titleSuggestionSource = saved.titleSource || (saved.titleCustomized ? 'manual' : 'local');
-                        if (!isTitleUserCustomized && saved.titleSource === 'ai') {
-                            setAiTitleStatus('ai', tr('✨ Iminungkahi ng AI', '✨ Suggested by AI'));
-                        } else if (!isTitleUserCustomized && saved.titleSource === 'local') {
-                            setAiTitleStatus('manual', tr('⚡ Awtomatikong binuo mula sa salaysay', '⚡ Auto-labeled from narrative'));
-                        }
-                    }
-                    const restoredStep = parseInt(saved.step, 10);
-                    if (Number.isFinite(restoredStep) && restoredStep > 1 && restoredStep <= totalWizardSteps) {
-                        origSetWizardStep(restoredStep, false);
-                    }
-                    setTimeout(() => {
-                        checkDamagesJurisdiction?.();
-                        updateStep5ReviewSummary();
-                        updateIntakeReview();
-                    }, 0);
                 }
             } catch (e) {}
         }
 
-        [...draftFieldIds, ...draftCheckboxIds].forEach((id) => {
-            document.getElementById(id)?.addEventListener('input', saveResidentWizardDraft);
-            document.getElementById(id)?.addEventListener('change', saveResidentWizardDraft);
-        });
-        document.getElementById('btnSavePartyModal')?.addEventListener('click', () => {
-            setTimeout(saveResidentWizardDraft, 40);
+        draftFieldIds.forEach((id) => {
+            document.getElementById(id)?.addEventListener('input', saveResidentIntakeDraft);
+            document.getElementById(id)?.addEventListener('change', saveResidentIntakeDraft);
         });
 
         createForm?.addEventListener('submit', (e) => {
@@ -7318,65 +5577,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Filing Method Dynamic Selector ──
-    const methodRadios = document.querySelectorAll('input[name="filing_method"]');
-    const cardDigital = document.getElementById('labelMethodDigital');
-    const cardPaper = document.getElementById('labelMethodPaper');
-    const paperUploadBox = document.getElementById('paperUploadBox');
-    const narrativeInput = document.getElementById('narrative');
-    const narrativeReqStar = document.getElementById('narrativeRequiredStar');
-
-    function syncFilingMethod() {
-        const selected = document.querySelector('input[name="filing_method"]:checked')?.value || 'digital';
-        const mainWrapper = document.querySelector('.intake-main-wrapper');
-        const layoutContainer = document.getElementById('intakeLayoutContainer');
-        const quickNav = document.getElementById('intakeQuickNav');
-        const docViewer = document.getElementById('paperDocViewer');
-
-        if (selected === 'paper') {
-            cardDigital?.classList.remove('is-selected');
-            cardPaper?.classList.add('is-selected');
-            if (paperUploadBox) paperUploadBox.style.display = 'block';
-
-            if (mainWrapper) mainWrapper.classList.add('paper-mode-active');
-            if (layoutContainer) layoutContainer.classList.add('paper-mode-layout');
-            if (quickNav) quickNav.style.display = 'none';
-            if (docViewer) docViewer.style.display = 'block';
-
-            if (narrativeInput) {
-                narrativeInput.removeAttribute('required');
-                if (!narrativeInput.value.trim() || narrativeInput.dataset.autoFilled === 'true') {
-                    narrativeInput.value = 'See attached scanned KP Form 7';
-                    narrativeInput.dataset.autoFilled = 'true';
-                }
-            }
-            if (narrativeReqStar) narrativeReqStar.style.display = 'none';
-
-            if (currentKp7File && currentKp7Url) {
-                renderDocumentInLeftViewer(currentKp7File, currentKp7Url);
-            }
-        } else {
-            cardDigital?.classList.add('is-selected');
-            cardPaper?.classList.remove('is-selected');
-            if (paperUploadBox) paperUploadBox.style.display = 'none';
-
-            if (mainWrapper) mainWrapper.classList.remove('paper-mode-active');
-            if (layoutContainer) layoutContainer.classList.remove('paper-mode-layout');
-            if (quickNav) quickNav.style.display = 'block';
-            if (docViewer) docViewer.style.display = 'none';
-
-            if (narrativeInput) {
-                narrativeInput.setAttribute('required', 'required');
-                if (narrativeInput.dataset.autoFilled === 'true' && narrativeInput.value.trim() === 'See attached scanned KP Form 7') {
-                    narrativeInput.value = '';
-                    delete narrativeInput.dataset.autoFilled;
-                }
-            }
-            if (narrativeReqStar) narrativeReqStar.style.display = 'inline';
-        }
-    }
-    methodRadios.forEach(r => r.addEventListener('change', syncFilingMethod));
-    syncFilingMethod();
+    // Digital intake is the unified single-form entry across all roles.
 
     <?php if (!$isResidentPortal): ?>
     // ── Staff Filing Track (Stage 0 Paanyaya vs. Direct Formal Complaint to Mediation) ──
@@ -7616,8 +5817,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderEvidenceQueue() {
-        updateIntakeReview();
-        updateStep5ReviewSummary();
         if (!queueContainer || !queueList || !countDisplay) return;
         const files = Array.from(evidenceDataTransfer.files);
         countDisplay.textContent = files.length;
@@ -8742,15 +6941,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('agapLanguageChanged', () => {
-        const stepIndicator = document.getElementById('wizardStepIndicator');
-        if (stepIndicator) {
-            stepIndicator.textContent = tr(`Hakbang ${currentWizardStep} sa ${totalWizardSteps}`, `Step ${currentWizardStep} of ${totalWizardSteps}`);
-        }
-        const cardTitle = document.getElementById('wizardCurrentStepTitle');
-        const cardDesc = document.getElementById('wizardCurrentStepDesc');
-        const stepMeta = getWizardStepMeta(currentWizardStep);
-        if (cardTitle && stepMeta) cardTitle.textContent = stepMeta.title;
-        if (cardDesc && stepMeta) cardDesc.textContent = stepMeta.desc;
         if (btnTogglePaperMap && locationMapPinbox) {
             const isOpen = locationMapPinbox.classList.contains('is-open');
             btnTogglePaperMap.textContent = isOpen
@@ -8771,7 +6961,6 @@ document.addEventListener('DOMContentLoaded', () => {
         syncDateTimeInputs();
         renderParties();
         renderEvidenceQueue();
-        updateStep5ReviewSummary();
     });
 });
 </script>

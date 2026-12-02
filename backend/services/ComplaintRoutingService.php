@@ -320,4 +320,78 @@ final class ComplaintRoutingService
         }
         return null;
     }
+
+    /**
+     * Hybrid intake routing: runs deterministic statutory rules first and optionally enriches
+     * KP-eligible or ambiguous narratives with Gemini AI advisory triage when online and configured.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function evaluateWithAiAdvisory(array $data): array
+    {
+        $base = self::evaluate($data);
+        if (PHP_SAPI === 'cli' && empty($data['force_ai_advisory'])) {
+            return $base;
+        }
+        $narrative = trim((string) ($data['description'] ?? $data['narrative'] ?? ''));
+        if (mb_strlen($narrative) < 20 || !in_array($base['route'], ['KP_ELIGIBLE'], true)) {
+            return $base;
+        }
+
+        try {
+            $settingPath = __DIR__ . '/../models/Setting.php';
+            $geminiPath = __DIR__ . '/GeminiService.php';
+            if (!is_file($settingPath) || !is_file($geminiPath)) {
+                return $base;
+            }
+            require_once $settingPath;
+            require_once $geminiPath;
+
+            if (Setting::getSetting('ai_classification_enabled', '1') !== '1') {
+                return $base;
+            }
+            $gemini = new GeminiService();
+            if ($gemini->getApiKey() === '') {
+                return $base;
+            }
+
+            $prompt = "Classify this Barangay Tumana complaint intake strictly for Katarungang Pambarangay (RA 7160) jurisdictional triage.\n"
+                . "Return JSON ONLY: {\"suggested_route\":\"KP_ELIGIBLE|VAWC|BCPC|PNP|OVER_LIMIT\",\"confidence\":\"High|Medium|Low\",\"reason\":\"short 1-sentence note\"}.\n"
+                . "Narrative: " . mb_substr($narrative, 0, 1500);
+            $res = $gemini->generate($prompt, [
+                'temperature' => 0.1,
+                'maxOutputTokens' => 160,
+                'responseMimeType' => 'application/json',
+            ]);
+            if (empty($res['success'])) {
+                return $base;
+            }
+            $rawText = (string) ($res['data']['candidates'][0]['content']['parts'][0]['text'] ?? '');
+            $parsed = GeminiService::extractJson($rawText);
+            if (!is_array($parsed)) {
+                return $base;
+            }
+            $aiRoute = strtoupper(trim((string) ($parsed['suggested_route'] ?? '')));
+            $aiConf = trim((string) ($parsed['confidence'] ?? 'Medium'));
+            $aiReason = trim((string) ($parsed['reason'] ?? ''));
+            if (in_array($aiRoute, ['VAWC', 'BCPC', 'PNP', 'OVER_LIMIT'], true) && $aiConf === 'High') {
+                $base['ambiguous'] = true;
+                $base['assigned_queue'] = 'REVIEW_EXCEPTION_QUEUE';
+                $base['assigned_queue_label'] = self::APPROVED_QUEUES['REVIEW_EXCEPTION_QUEUE'];
+                $base['external_referral_status'] = 'Pending Exception Review';
+                $base['reasons'][] = 'Gemini AI Advisory (' . $aiRoute . '): ' . ($aiReason !== '' ? $aiReason : 'Flagged for LISO jurisdiction verification.');
+            }
+            $base['ai_advisory'] = [
+                'suggested_route' => $aiRoute ?: 'KP_ELIGIBLE',
+                'confidence' => $aiConf,
+                'reason' => $aiReason,
+                'model_used' => $res['model_used'] ?? $gemini->getModel(),
+            ];
+        } catch (Throwable $e) {
+            error_log('ComplaintRoutingService AI advisory fallback: ' . $e->getMessage());
+        }
+
+        return $base;
+    }
 }

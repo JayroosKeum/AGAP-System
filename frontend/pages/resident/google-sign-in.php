@@ -47,4 +47,4 @@ if (($googleAttempt['expires_at'] ?? 0) <= time()) {
         form.submit();
     }
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://accounts.google.com/gsi/client?hl=en" async defer></script>

@@ -2068,9 +2068,11 @@ function renderCaseWorkspace(workspace, complaint) {
         complaint?.status === 'Closed' ||
         complaint?.status === 'Completed' ||
         complaint?.status === 'Resolved' ||
+        complaint?.status === 'Archived' ||
         caseData?.case_status === 'Closed' ||
         caseData?.case_status === 'Completed' ||
-        caseData?.case_status === 'Resolved'
+        caseData?.case_status === 'Resolved' ||
+        caseData?.case_status === 'Archived'
     );
 
     // A completed disposition closes the workflow record. Keep its session history
@@ -2423,7 +2425,7 @@ function renderOfficialKpForms(workspace, complaint) {
                             <button type="button" class="btn-small-link" onclick="openScanHistoryModal(${Number(complaintId)})" title="View version history">
                                 Version History
                             </button>
-                        ` : (window.__agapLuponReadOnly ? '' : `
+                        ` : ((window.__agapLuponReadOnly || window.__agapCaseOutcomeLocked || complaint?.status === 'Archived' || workspace?.case?.case_status === 'Archived') ? '' : `
                             <button type="button" class="btn-small-link" onclick="openUploadScanModal()" style="color: #64748b; border-color: #cbd5e1;">
                                 + Upload Scan
                             </button>
@@ -2913,6 +2915,44 @@ function renderOfficialKpForms(workspace, complaint) {
         if (isRespondentBarred) {
             appendCfaVariant('KP Form 20-B', 'Pormularyo ng KP Blg. 20-B (Katibayan Upang Hadlangan ang Ganting-Sakdal)', cfaElig.reason || 'Certificate to Bar Counterclaim — Respondent barred after verified show-cause nonappearance.');
         }
+    }
+
+    // 2.5 Execution Forms (KP Form 23, KP Form 24, KP Form 25) from KpFormService::getEligibleForms()
+    if (activeCaseId > 0 && Array.isArray(workspace?.eligible_forms)) {
+        const execForms = workspace.eligible_forms.filter((ef) =>
+            ['KP Form 23', 'KP Form 24', 'KP Form 25'].includes(String(ef?.code || ''))
+            && !hasDocTpl(String(ef.code))
+        );
+        execForms.forEach((ef) => {
+            const code = String(ef.code);
+            const encodedCode = encodeURIComponent(code);
+            rowsHtml += `
+                <div class="kp-form-item-row" style="background: #fffbeb; border-left: 4px solid #d97706;">
+                    <div class="kp-form-info-left" style="display: flex; flex-direction: row; align-items: center; gap: 14px;">
+                        <div>
+                            <div class="kp-form-name-text" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span style="font-weight: 700; color: #78350f;">${escapeHtml(ef.title || code)}</span>
+                                <span style="display: inline-block; padding: 1px 7px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
+                                    EXECUTION
+                                </span>
+                            </div>
+                            <div class="kp-form-meta-text">
+                                <span>${escapeHtml(ef.description || 'Official Katarungang Pambarangay execution form.')}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn-small-link" onclick="openKpFormModal(${Number(activeCaseId)}, '${code}')" style="color: #b45309; border-color: #fde68a; font-weight: 600;" title="Preview / Print ${escapeHtml(code)}">
+                            Preview / Print
+                        </button>
+                        <a href="../../../backend/api/documents/kp-form.php?case_id=${encodeURIComponent(activeCaseId)}&form_code=${encodedCode}&pdf=1" class="btn-pdf-chip" download title="Download official PDF">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>PDF</span>
+                        </a>
+                    </div>
+                </div>
+            `;
+        });
     }
 
     // 3. Official Printable Blank Minutes Sheet
@@ -4182,6 +4222,10 @@ function applyOutcomeReadOnlyLock(isLocked) {
         control.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
         if (id === 'cdPrimaryStageBtn' || id === 'openPendingCloseBtn') {
             control.style.display = isLocked ? 'none' : '';
+            control.disabled = Boolean(isLocked);
+        }
+        if (id === 'statusTrackerButton') {
+            control.style.pointerEvents = isLocked ? 'none' : '';
             control.disabled = Boolean(isLocked);
         }
     });

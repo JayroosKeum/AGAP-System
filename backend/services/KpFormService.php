@@ -1319,7 +1319,7 @@ class KpFormService
 
 
 
-        // Check Motion for Execution (KP Form 23)
+        // Check Motion for Execution (KP Form 23) & Execution Forms (KP Form 24, KP Form 25)
         if ($isSettled && !$isRepudiated) {
             $forms[] = [
                 'code' => 'KP Form 23',
@@ -1328,6 +1328,30 @@ class KpFormService
                 'status' => 'Available',
                 'description' => 'Motion for execution of final and executory amicable settlement.'
             ];
+
+            $execStmt = $this->conn->prepare("SELECT execution_status FROM execution_proceedings WHERE case_id = ? ORDER BY execution_id DESC LIMIT 1");
+            $execStmt->execute([$caseId]);
+            $execStatus = (string) ($execStmt->fetchColumn() ?: '');
+
+            if (in_array($execStatus, ['Hearing Scheduled', 'Grace Period Active', 'Notice of Execution Issued', 'Enforced / Complied'], true)) {
+                $forms[] = [
+                    'code' => 'KP Form 24',
+                    'title' => 'Pormularyo ng KP Blg. 24 (Paabiso ng Pagdinig - Pagpapatupad)',
+                    'category' => 'Execution',
+                    'status' => 'Available',
+                    'description' => 'Notice of hearing on the filed Motion for Execution.'
+                ];
+            }
+
+            if ($execStatus === 'Notice of Execution Issued') {
+                $forms[] = [
+                    'code' => 'KP Form 25',
+                    'title' => 'Pormularyo ng KP Blg. 25 (Abiso ng Pagpapatupad / Notice of Execution)',
+                    'category' => 'Execution',
+                    'status' => 'Available',
+                    'description' => 'Notice / Writ of Execution issued after unfulfilled grace period.'
+                ];
+            }
         }
 
         // Check CFA & Consequence Forms (KP Form 20, 20-A, 20-B, 21, 22) via authoritative CFA eligibility
@@ -1890,6 +1914,36 @@ class KpFormService
                 ];
             }
             return ['eligible' => true, 'reason' => 'Settlement is eligible for execution upon expiration of repudiation period.', 'prerequisite' => 'Met'];
+        }
+
+        // KP Form 24: Notice of Hearing (Motion for Execution)
+        if (str_contains($code, '24')) {
+            $execStmt = $this->conn->prepare("SELECT execution_status FROM execution_proceedings WHERE case_id = ? ORDER BY execution_id DESC LIMIT 1");
+            $execStmt->execute([$caseId]);
+            $execStatus = (string) ($execStmt->fetchColumn() ?: '');
+            if (!in_array($execStatus, ['Hearing Scheduled', 'Grace Period Active', 'Notice of Execution Issued', 'Enforced / Complied'], true)) {
+                return [
+                    'eligible' => false,
+                    'reason' => 'KP Form 24 requires a filed Motion for Execution (KP Form 23) with a scheduled hearing.',
+                    'prerequisite' => 'Motion for Execution Filed'
+                ];
+            }
+            return ['eligible' => true, 'reason' => 'Execution hearing scheduled for Motion for Execution.', 'prerequisite' => 'Met'];
+        }
+
+        // KP Form 25: Notice / Writ of Execution
+        if (str_contains($code, '25')) {
+            $execStmt = $this->conn->prepare("SELECT execution_status FROM execution_proceedings WHERE case_id = ? ORDER BY execution_id DESC LIMIT 1");
+            $execStmt->execute([$caseId]);
+            $execStatus = (string) ($execStmt->fetchColumn() ?: '');
+            if ($execStatus !== 'Notice of Execution Issued') {
+                return [
+                    'eligible' => false,
+                    'reason' => 'KP Form 25 requires KP Form 24 hearing minutes, an expired grace period, and Notice of Execution issuance.',
+                    'prerequisite' => 'Notice of Execution Issued'
+                ];
+            }
+            return ['eligible' => true, 'reason' => 'Notice of Execution issued after expired grace period.', 'prerequisite' => 'Met'];
         }
 
         // KP Form 20: Certificate to File Action

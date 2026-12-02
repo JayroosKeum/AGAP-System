@@ -1089,7 +1089,7 @@ include '../../layouts/header.php';
                                         <div class="form-grid-2">
                                             <div class="form-group">
                                                 <label class="form-label">Session Inactivity Timeout (Minutes)</label>
-                                                <input type="number" name="session_inactivity_timeout_min" class="form-control" value="<?php echo htmlspecialchars($settings['session_inactivity_timeout_min'] ?? '30'); ?>" min="5" max="240">
+                                                <input type="number" name="session_inactivity_timeout_min" class="form-control" value="<?php echo htmlspecialchars($settings['session_inactivity_timeout_min'] ?? '15'); ?>" min="5" max="240">
                                                 <div class="form-help">Auto-logout inactive sessions to protect sensitive resident records.</div>
                                             </div>
                                             <div class="form-group">

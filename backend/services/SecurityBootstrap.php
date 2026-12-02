@@ -63,15 +63,15 @@ final class SecurityBootstrap
             return;
         }
 
-        $timeoutMin = 30;
+        $timeoutMin = 15;
         try {
             require_once __DIR__ . '/../models/Setting.php';
-            $configured = (int) Setting::getSetting('session_inactivity_timeout_min', 30);
+            $configured = (int) Setting::getSetting('session_inactivity_timeout_min', 15);
             if ($configured >= 5 && $configured <= 240) {
                 $timeoutMin = $configured;
             }
         } catch (Throwable) {
-            // Keep default 30-minute timeout when DB is unavailable
+            // Keep default 15-minute timeout when DB is unavailable
         }
 
         $now = time();

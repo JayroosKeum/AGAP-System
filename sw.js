@@ -1,9 +1,11 @@
 /* AGAP Offline-Resilient App Shell & Static Cache Service Worker */
-const STATIC_CACHE = 'agap-static-v3';
-const PAGE_CACHE = 'agap-pages-v3';
+const STATIC_CACHE = 'agap-static-v4';
+const PAGE_CACHE = 'agap-pages-v4';
 
 const CORE_PRECACHE_PATHS = [
   'frontend/manifest.webmanifest',
+  'frontend/pages/landing/closure-verify.php',
+  'frontend/pages/landing/anonymous-concern.php',
   'frontend/assets/css/app.css',
   'frontend/assets/css/connectivity.css',
   'frontend/assets/css/offline-sync.css',
@@ -197,6 +199,13 @@ self.addEventListener('fetch', (event) => {
         return exact;
       }
 
+      const cachedFallback = (await cache.match(stripQueryUrl(request.url)))
+        || (await cache.match(request, { ignoreSearch: true }));
+
+      if (isOffline && cachedFallback) {
+        return cachedFallback;
+      }
+
       if (!isOffline) {
         try {
           const netRes = await fetch(request);
@@ -207,9 +216,7 @@ self.addEventListener('fetch', (event) => {
         } catch (_) {}
       }
 
-      const fallback = (await cache.match(stripQueryUrl(request.url)))
-        || (await cache.match(request, { ignoreSearch: true }));
-      return fallback || Response.error();
+      return cachedFallback || Response.error();
     })());
     return;
   }

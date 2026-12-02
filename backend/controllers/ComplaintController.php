@@ -837,10 +837,23 @@ class ComplaintController
         return null;
     }
 
+    private function isArchivedComplaint(int $complaintId): bool
+    {
+        if ($complaintId < 1) {
+            return false;
+        }
+        $stmt = $this->conn->prepare('SELECT status FROM complaints WHERE complaint_id = ? LIMIT 1');
+        $stmt->execute([$complaintId]);
+        return (string) ($stmt->fetchColumn() ?: '') === 'Archived';
+    }
+
     public function addAttachment(int $complaintId, array $file): array
     {
         if (!$this->attachment->complaintExists($complaintId)) {
             return ['success' => false, 'message' => 'Complaint not found.'];
+        }
+        if ($this->isArchivedComplaint($complaintId)) {
+            return ['success' => false, 'message' => 'This archived complaint is a permanent read-only record and attachments cannot be modified.'];
         }
 
         $error = $this->validateAttachmentFile($file);
@@ -900,6 +913,9 @@ class ComplaintController
         $attachment = $this->attachment->getById($attachmentId);
         if (!$attachment) {
             return ['success' => false, 'message' => 'Attachment not found.'];
+        }
+        if ($this->isArchivedComplaint((int) ($attachment['complaint_id'] ?? 0))) {
+            return ['success' => false, 'message' => 'This archived complaint is a permanent read-only record and attachments cannot be deleted.'];
         }
         if (!$this->attachment->delete($attachmentId)) {
             return ['success' => false, 'message' => 'Unable to delete the attachment.'];

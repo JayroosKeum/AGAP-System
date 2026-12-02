@@ -308,7 +308,8 @@ final class ClosureWorkflowService
                         (string) $refLabel,
                         $resolutionType,
                         $rawOtp,
-                        $expiresAt
+                        $expiresAt,
+                        $rawToken
                     );
                     $deliveryChannel[] = 'email_otp';
                 }

@@ -317,13 +317,22 @@ include __DIR__ . '/../../layouts/header.php';
                     </div>
                 </div>
                 <div class="intake-header-actions">
-                    <a href="complaint-details.php?id=<?php echo $complaintId; ?>" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Cancel</a>
-                    <button type="submit" form="editComplaintForm" class="btn-create" id="btnSubmitComplaint" style="display:inline-flex; align-items:center; gap:6px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                        Save Changes
-                    </button>
+                    <?php $isArchivedComplaint = (strcasecmp((string) ($complaint['status'] ?? ''), 'Archived') === 0); ?>
+                    <a href="complaint-details.php?id=<?php echo $complaintId; ?>" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;"><?= $isArchivedComplaint ? 'Back to Details' : 'Cancel' ?></a>
+                    <?php if (!$isArchivedComplaint): ?>
+                        <button type="submit" form="editComplaintForm" class="btn-create" id="btnSubmitComplaint" style="display:inline-flex; align-items:center; gap:6px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                            Save Changes
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
+
+            <?php if ($isArchivedComplaint): ?>
+                <div style="margin: 0 0 16px; padding: 14px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 0.9rem; font-weight: 600;">
+                    Permanent Read-Only Archive: This complaint has been archived and can no longer be edited or have attachments modified.
+                </div>
+            <?php endif; ?>
 
             <?php if ($complaintFlash && !empty($complaintFlash['message'])): ?>
                 <script>
@@ -1094,11 +1103,39 @@ include __DIR__ . '/../../layouts/header.php';
 
 
                         <div class="intake-bottom-actions" style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 20px; padding: 18px 24px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);">
-                            <a href="complaint-details.php?id=<?php echo $complaintId; ?>" class="btn-secondary" style="text-decoration: none; padding: 10px 22px;">Cancel</a>
-                            <button type="submit" form="editComplaintForm" class="btn-create" style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 700;">Save Complaint Changes</button>
+                            <a href="complaint-details.php?id=<?php echo $complaintId; ?>" class="btn-secondary" style="text-decoration: none; padding: 10px 22px;"><?= $isArchivedComplaint ? 'Back to Details' : 'Cancel' ?></a>
+                            <?php if (!$isArchivedComplaint): ?>
+                                <button type="submit" form="editComplaintForm" class="btn-create" style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 700;">Save Complaint Changes</button>
+                            <?php endif; ?>
                         </div>
 
             </form>
+            <?php if ($isArchivedComplaint): ?>
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const form = document.getElementById('editComplaintForm');
+                if (!form) return;
+                const lockArchivedEdit = () => {
+                    form.querySelectorAll('input, select, textarea, button').forEach((el) => {
+                        el.disabled = true;
+                    });
+                    document.querySelectorAll('.btn-summary-action, #addPartyModalBtn, #btnBrowseKp7, #btnScanKp7Doc, #btnVoiceDictate, #kp7DropZone button').forEach((el) => {
+                        el.disabled = true;
+                        if (el.classList.contains('btn-summary-action')) {
+                            el.style.display = 'none';
+                        }
+                    });
+                };
+                lockArchivedEdit();
+                const obs = new MutationObserver(lockArchivedEdit);
+                obs.observe(form, { childList: true, subtree: true });
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }, true);
+            });
+            </script>
+            <?php endif; ?>
         </div>
 
         <!-- Modal for KP Form 7 document preview -->

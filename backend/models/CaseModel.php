@@ -622,6 +622,14 @@ class CaseModel
         $mediationShowCauseHearings = $stageModel->getShowCauseHearings($id, 'Mediation');
         $conciliationShowCauseHearings = $stageModel->getShowCauseHearings($id, 'Conciliation');
 
+        require_once __DIR__ . '/../services/KpFormService.php';
+        $eligibleForms = [];
+        try {
+            $eligibleForms = (new KpFormService($this->conn))->getEligibleForms($id);
+        } catch (Throwable $e) {
+            error_log('Workspace eligible forms load warning: ' . $e->getMessage());
+        }
+
         return PiiCryptoService::decryptPayload([
             'case' => $case,
             'concurrent_disputes' => $concurrentDisputes,
@@ -640,6 +648,7 @@ class CaseModel
             'cfa' => $cfaRecord ?: null,
             'cfa_records' => $cfaRecords,
             'cfa_eligibility' => $cfaEligibility,
+            'eligible_forms' => $eligibleForms,
             'mediation_show_cause_hearings' => $mediationShowCauseHearings,
             'conciliation_show_cause_hearings' => $conciliationShowCauseHearings
         ]);
@@ -725,6 +734,9 @@ class CaseModel
             $caseQuery->execute([$caseId]);
             $currentCase = $caseQuery->fetch(PDO::FETCH_ASSOC);
             if (!$currentCase || $currentCase['deleted_at'] !== null) throw new InvalidArgumentException('Case not found.');
+            if (($currentCase['case_status'] ?? '') === 'Archived') {
+                throw new InvalidArgumentException('This archived case is a permanent read-only record and cannot be edited.');
+            }
             $complaintId = (int) ($currentCase['complaint_id'] ?? 0);
             if ($caseStatus !== (string) $currentCase['case_status'] && in_array($caseStatus, ['Settled', 'Dismissed'], true)) {
                 $closureGate = new ClosureWorkflowService($this->conn);

@@ -639,8 +639,21 @@ class PDFService
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
 
-        $wrapperStart = $forPdf ? '' : '<div class="preview-outer" style="background: #f1f5f9; padding: 14px 10px; min-height: 100%; display: flex; justify-content: center; box-sizing: border-box;"><div class="preview-sheet" style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
+        $wrapperStart = $forPdf ? '' : '<div class="preview-outer" style="background: #f1f5f9; padding: 14px 10px; min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; box-sizing: border-box;"><div class="preview-sheet" style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
+        $page2Open = $forPdf
+            ? '<div style="page-break-before: always;"></div>'
+            : '</div><div class="preview-sheet page-break-sheet" style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
+        $reverseOfficerReturnHtml = $this->officersReturnSheetHtml(array_merge($data, [
+            'form_type' => $data['form_type'] ?? 'KP Form 9 (Summons / Patawag)',
+            'party_type' => $data['party_type'] ?? 'Respondent',
+            'recipient_name' => $data['recipient_name'] ?? ($addressees[0] ?? '—'),
+            'delivery_status' => $data['delivery_status'] ?? 'Pending / For Service',
+            'service_method' => $data['service_method'] ?? '________________',
+            'served_at' => $data['served_at'] ?? '',
+            'serving_officer_name' => $data['serving_officer_name'] ?? '',
+            'remarks' => $data['remarks'] ?? ($data['officer_return'] ?? 'I hereby certify that this Summons (KP Form 9) was served upon the named Respondent(s) on the date and manner stated above.'),
+        ]), true);
 
         return '<!DOCTYPE html>
 <html lang="fil">
@@ -656,10 +669,13 @@ class PDFService
         .header-table td { vertical-align: middle; }
         .header-center { text-align: center; font-size: 10pt; line-height: 1.25; }
         .offices { text-align: center; font-weight: bold; font-size: 11pt; margin-top: 10px; margin-bottom: 14px; letter-spacing: 0.3px; line-height: 1.35; }
+        ' . $this->officersReturnCss() . '
+        .reverse-side-note { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; margin-bottom: 8px; text-align: right; }
         @media print {
             html, body { background: #fff !important; width: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
             .preview-outer { background: transparent !important; padding: 0 !important; display: block !important; min-height: 0 !important; }
             .preview-sheet { width: 100% !important; max-width: 100% !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+            .page-break-sheet { page-break-before: always; break-before: page; }
         }
     </style>
 </head>
@@ -745,6 +761,9 @@ class PDFService
             <div style="font-size: 10pt; margin-top: 2px;">Punong Barangay / Tagapangulo ng Lupon</div>
         </div>
     </div>
+' . $page2Open . '
+    <div class="reverse-side-note">Reverse Side of KP Form No. 9 &middot; Officer\'s Return</div>
+    ' . $reverseOfficerReturnHtml . '
 ' . $wrapperEnd . '
 </body>
 </html>';
@@ -3471,10 +3490,22 @@ class PDFService
         $title = $this->escape((string) ($data['complaint_title'] ?? '__________'));
         $movingParty = $this->escape((string) ($data['moving_party_name'] ?? $data['target_party_name'] ?? '______________________________'));
         $opposingParty = $this->escape((string) ($data['opposing_party_name'] ?? '______________________________'));
-        $hearingDate = $this->escape((string) ($data['hearing_date'] ?? '________________'));
-        $hearingTime = $this->escape((string) ($data['hearing_time'] ?? '________________'));
+        $rawHearingDate = trim((string) ($data['hearing_date'] ?? ''));
+        $rawHearingTime = trim((string) ($data['hearing_time'] ?? ''));
+        $hearingTs = $rawHearingDate !== '' ? strtotime($rawHearingDate) : false;
+        if ($hearingTs !== false) {
+            $hearingDate = $this->escape(date('F j, Y', $hearingTs));
+            if ($rawHearingTime === '' && preg_match('/\b\d{1,2}:\d{2}/', $rawHearingDate) === 1 && date('H:i:s', $hearingTs) !== '00:00:00') {
+                $rawHearingTime = date('g:i A', $hearingTs);
+            }
+        } else {
+            $hearingDate = $this->escape($rawHearingDate !== '' ? $rawHearingDate : '________________');
+        }
+        $hearingTime = $this->escape($rawHearingTime !== '' ? $rawHearingTime : '________________');
         $venue = $this->escape((string) ($data['venue'] ?? 'Tanggapan ng Lupong Tagapamayapa'));
-        $noticeDate = $this->escape((string) ($data['notice_date'] ?? $data['date_today'] ?? date('F j, Y')));
+        $rawNoticeDate = trim((string) ($data['notice_date'] ?? $data['date_today'] ?? ''));
+        $noticeTs = $rawNoticeDate !== '' ? strtotime($rawNoticeDate) : false;
+        $noticeDate = $this->escape($noticeTs !== false ? date('F j, Y', $noticeTs) : ($rawNoticeDate !== '' ? $rawNoticeDate : date('F j, Y')));
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
         $wrapperStart = $forPdf ? '' : '<div style="background:#f1f5f9;padding:24px 12px;min-height:100vh;display:flex;justify-content:center"><div style="background:#fff;width:100%;max-width:760px;min-height:960px;padding:14mm 16mm;box-shadow:0 4px 15px rgba(0,0,0,.08);box-sizing:border-box">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -3638,11 +3669,11 @@ class PDFService
         </p>
 
         <p style="text-indent: 40px; margin: 0 0 14px 0;">
-            SAPAGKAT, ang natalong panig na si <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 200px; font-weight: bold; text-align: center;">' . $defeatedParty . '</span>(pangalan) ay hindi tumupad nang kusang-loob sa nasabing matiwasay na pag-aayos/gawad ng paghahatol sa loob ng limang (5) araw mula sa petsa ng pagdinig ng mosyon ng pagpapatupad;
+            SAPAGKAT, ang natalong panig na si <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 200px; font-weight: bold; text-align: center;">' . $defeatedParty . '</span> (pangalan) ay hindi tumupad nang kusang-loob sa nasabing matiwasay na pag-aayos/gawad ng paghahatol sa loob ng limang (5) araw mula sa petsa ng pagdinig ng mosyon ng pagpapatupad;
         </p>
 
         <p style="text-indent: 40px; margin: 0 0 14px 0;">
-            DAHIL DITO, sa ngalan ng Lupong Tagapamayapa at sa pamamagitan ng mga kapangyarihang ibinigay sa akin ng Lupon sa pamamagitan ng Batas at mga Patakaran ng Katarungang Pambarangay aking gagawin upang maisakatuparan mula sa mga kalakal at ari-ariang personal ni <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 200px; font-weight: bold; text-align: center;">' . $defeatedParty . '</span>(pangalan ng natalong panig) ang halagang <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 180px; font-weight: bold; text-align: center;">' . $amountWords . '</span>(₱<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 90px; font-weight: bold; text-align: center;">' . $amountNumbers . '</span>) (isaad ang halaga ng pag-aayos o hatol) na pinagkasunduan sa nasabing matiwasay na pag-aayos (o inihatol sa nasabing gawad ng paghahatol), maliban kung kusang-loob na tinupad ang nasabing pag-aayos o hatol ay ginawa sa sandaling matanggap ito.
+            DAHIL DITO, sa ngalan ng Lupong Tagapamayapa at sa pamamagitan ng mga kapangyarihang ibinigay sa akin ng Lupon sa pamamagitan ng Batas at mga Patakaran ng Katarungang Pambarangay aking gagawin upang maisakatuparan mula sa mga kalakal at ari-ariang personal ni <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 200px; font-weight: bold; text-align: center;">' . $defeatedParty . '</span> (pangalan ng natalong panig) ang halagang <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 180px; font-weight: bold; text-align: center;">' . $amountWords . '</span> (₱<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 90px; font-weight: bold; text-align: center;">' . $amountNumbers . '</span>) (isaad ang halaga ng pag-aayos o hatol) na pinagkasunduan sa nasabing matiwasay na pag-aayos (o inihatol sa nasabing gawad ng paghahatol), maliban kung kusang-loob na tinupad ang nasabing pag-aayos o hatol ay ginawa sa sandaling matanggap ito.
         </p>
 
         <p style="text-indent: 40px; margin: 0;">
@@ -5207,36 +5238,9 @@ class PDFService
 </html>';
     }
 
-    /**
-     * Renders an official Officer's Return (Patotoo ng Paghahatid) HTML document.
-     */
-    public function renderOfficersReturnHtml(array $data, bool $forPdf = false): string
+    private function officersReturnCss(): string
     {
-        $caseNumber = $this->escape((string) ($data['case_number'] ?? '—'));
-        $formServed = $this->escape((string) ($data['form_type'] ?? ($data['template_name'] ?? 'KP Form 9 (Summons)')));
-        $partyType = $this->escape((string) ($data['party_type'] ?? 'Respondent'));
-        $recipientName = $this->escape((string) ($data['recipient_name'] ?? '—'));
-        $recipientRelation = $this->escape((string) ($data['relationship'] ?? 'Self'));
-        $serviceStatus = $this->escape((string) ($data['delivery_status'] ?? ($data['service_result'] ?? 'Served')));
-        $serviceMethod = $this->escape((string) ($data['service_method'] ?? 'Personal'));
-        $servedAtRaw = trim((string) ($data['served_at'] ?? date('Y-m-d H:i:s')));
-        $servedAtDisplay = $this->escape(date('F j, Y g:i A', strtotime($servedAtRaw) ?: time()));
-        $officerName = $this->escape((string) ($data['serving_officer_name'] ?? ($data['served_by'] ?? 'Summons Server')));
-        $remarks = $this->escape(trim((string) ($data['remarks'] ?? ($data['officer_return'] ?? 'Process served in accordance with Katarungang Pambarangay rules.'))));
-        $complainantsStr = $this->escape(implode(', ', $this->partyLines($data['complainants'] ?? [])) ?: '—');
-        $respondentsStr = $this->escape(implode(', ', $this->partyLines($data['respondents'] ?? [])) ?: '—');
-        $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? null));
-        $marginCss = $forPdf ? '18mm 20mm' : '18mm 20mm';
-
-        return '<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Officer\'s Return — ' . $caseNumber . '</title>
-    <style>
-        @page { size: A4 portrait; margin: ' . $marginCss . '; }
-        body { font-family: "Times New Roman", "DejaVu Serif", Georgia, serif; font-size: 11pt; color: #111827; line-height: 1.5; margin: 0; background: ' . ($forPdf ? '#ffffff' : '#e2e8f0') . '; }
-        .sheet { ' . ($forPdf ? '' : 'max-width: 210mm; margin: 18px auto; padding: 20mm; background: #ffffff; box-shadow: 0 4px 16px rgba(15,23,42,0.18);') . ' }
+        return '
         .hdr { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px; }
         .hdr-sub { font-size: 9.5pt; letter-spacing: 0.03em; }
         .hdr-office { font-size: 11.5pt; font-weight: bold; margin-top: 3px; }
@@ -5249,11 +5253,36 @@ class PDFService
         .sigs { width: 100%; margin-top: 28px; border-collapse: collapse; }
         .sigs td { width: 50%; vertical-align: bottom; text-align: center; padding: 0 14px; }
         .sig-line { border-top: 1px solid #0f172a; margin-top: 38px; padding-top: 4px; font-weight: bold; font-size: 10.5pt; text-transform: uppercase; }
-        .sig-role { font-size: 9.5pt; color: #475569; }
-    </style>
-</head>
-<body>
-    <div class="sheet">
+        .sig-role { font-size: 9.5pt; color: #475569; }';
+    }
+
+    private function officersReturnSheetHtml(array $data, bool $embeddedReverse = false): string
+    {
+        $caseNumber = $this->escape((string) ($data['case_number'] ?? '—'));
+        $formServed = $this->escape((string) ($data['form_type'] ?? ($data['template_name'] ?? 'KP Form 9 (Summons)')));
+        $partyType = $this->escape((string) ($data['party_type'] ?? 'Respondent'));
+        $recipientName = $this->escape((string) ($data['recipient_name'] ?? '—'));
+        $recipientRelation = $this->escape((string) ($data['relationship'] ?? ($embeddedReverse ? '________________' : 'Self')));
+        $serviceStatus = $this->escape((string) ($data['delivery_status'] ?? ($data['service_result'] ?? 'Served')));
+        $serviceMethod = $this->escape((string) ($data['service_method'] ?? 'Personal'));
+        $servedAtRaw = trim((string) ($data['served_at'] ?? ''));
+        $servedAtDisplay = $servedAtRaw !== ''
+            ? $this->escape(date('F j, Y g:i A', strtotime($servedAtRaw) ?: time()))
+            : ($embeddedReverse ? '____________________' : $this->escape(date('F j, Y g:i A')));
+        $rawOfficerName = trim((string) ($data['serving_officer_name'] ?? ($data['served_by'] ?? '')));
+        $officerNameHtml = $rawOfficerName !== ''
+            ? $this->escape($rawOfficerName)
+            : ($embeddedReverse ? '&nbsp;' : $this->escape('Summons Server'));
+        $remarks = $this->escape(trim((string) ($data['remarks'] ?? ($data['officer_return'] ?? 'Process served in accordance with Katarungang Pambarangay rules.'))));
+        $complainantsHtml = (!empty($data['complainants']) && is_array($data['complainants']))
+            ? $this->partyLines($data['complainants'])
+            : '—';
+        $respondentsHtml = (!empty($data['respondents']) && is_array($data['respondents']))
+            ? $this->partyLines($data['respondents'])
+            : '—';
+        $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? null));
+
+        return '
         <div class="hdr">
             <div class="hdr-sub">Republic of the Philippines &middot; City of Marikina &middot; Barangay Tumana</div>
             <div class="hdr-office">OFFICE OF THE LUPONG TAGAPAMAYAPA</div>
@@ -5262,20 +5291,20 @@ class PDFService
         <div class="doc-sub">Patotoo ng Paghahatid ng Opisyal na Proseso ng Katarungang Pambarangay</div>
         <table class="meta">
             <tr><td class="lbl">Barangay Case No.</td><td>' . $caseNumber . '</td></tr>
-            <tr><td class="lbl">Complainant(s)</td><td>' . $complainantsStr . '</td></tr>
-            <tr><td class="lbl">Respondent(s)</td><td>' . $respondentsStr . '</td></tr>
+            <tr><td class="lbl">Complainant(s)</td><td>' . $complainantsHtml . '</td></tr>
+            <tr><td class="lbl">Respondent(s)</td><td>' . $respondentsHtml . '</td></tr>
             <tr><td class="lbl">Process / Form Served</td><td>' . $formServed . '</td></tr>
             <tr><td class="lbl">Recipient (' . $partyType . ')</td><td>' . $recipientName . ' (' . $recipientRelation . ')</td></tr>
             <tr><td class="lbl">Service Outcome / Result</td><td><strong>' . $serviceStatus . '</strong> &middot; Method: ' . $serviceMethod . '</td></tr>
-            <tr><td class="lbl">Date &amp; Time Recorded</td><td>' . $servedAtDisplay . '</td></tr>
-            <tr><td class="lbl">Serving Officer</td><td>' . $officerName . ' (Summons Server)</td></tr>
+            <tr><td class="lbl">Date &amp; Time Served</td><td>' . $servedAtDisplay . '</td></tr>
+            <tr><td class="lbl">Serving Officer</td><td>' . ($rawOfficerName !== '' ? $officerNameHtml . ' (Summons Server)' : '________________________ (Summons Server)') . '</td></tr>
         </table>
         <div style="font-weight:bold; font-size:10.5pt; margin-bottom:6px;">Certification / Return Remarks:</div>
         <div class="narr-box">' . nl2br($remarks) . '</div>
         <table class="sigs">
             <tr>
                 <td>
-                    <div class="sig-line">' . $officerName . '</div>
+                    <div class="sig-line">' . $officerNameHtml . '</div>
                     <div class="sig-role">Summons Server / Serving Officer</div>
                 </td>
                 <td>
@@ -5283,7 +5312,33 @@ class PDFService
                     <div class="sig-role">Punong Barangay / Lupon Chairman</div>
                 </td>
             </tr>
-        </table>
+        </table>';
+    }
+
+    /**
+     * Renders an official Officer's Return (Patotoo ng Paghahatid) HTML document.
+     */
+    public function renderOfficersReturnHtml(array $data, bool $forPdf = false): string
+    {
+        $caseNumber = $this->escape((string) ($data['case_number'] ?? '—'));
+        $marginCss = '18mm 20mm';
+        $sheetHtml = $this->officersReturnSheetHtml($data, false);
+
+        return '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Officer\'s Return — ' . $caseNumber . '</title>
+    <style>
+        @page { size: A4 portrait; margin: ' . $marginCss . '; }
+        body { font-family: "Times New Roman", "DejaVu Serif", Georgia, serif; font-size: 11pt; color: #111827; line-height: 1.5; margin: 0; background: ' . ($forPdf ? '#ffffff' : '#e2e8f0') . '; }
+        .sheet { ' . ($forPdf ? '' : 'max-width: 210mm; margin: 18px auto; padding: 20mm; background: #ffffff; box-shadow: 0 4px 16px rgba(15,23,42,0.18);') . ' }
+        ' . $this->officersReturnCss() . '
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        ' . $sheetHtml . '
     </div>
 </body>
 </html>';
