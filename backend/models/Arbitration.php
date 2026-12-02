@@ -109,7 +109,11 @@ class Arbitration
             return ['success' => false, 'message' => 'The written Agreement for Arbitration (KP Form 14) must be signed by the parties.'];
         }
 
+        require_once __DIR__ . '/../services/ValidationService.php';
         $remarks = trim((string) ($data['remarks'] ?? $data['agreement_notes'] ?? ''));
+        if ($remarks !== '' && !ValidationService::freeText($remarks, 1, 5000, false, true)) {
+            return ['success' => false, 'message' => 'Arbitration agreement remarks must be 5,000 characters or fewer with valid text characters.'];
+        }
         $repudiationDeadline = date('Y-m-d', strtotime($agreementDate . ' +5 days'));
         $awardDeadline = date('Y-m-d', strtotime($agreementDate . ' +15 days'));
 

@@ -374,11 +374,11 @@ include '../../layouts/header.php';
             <div class="grid">
                 <div class="form-group">
                     <label>First Name</label>
-                    <input id="firstName" name="first_name" maxlength="100" required>
+                    <input id="firstName" name="first_name" data-validate="name" maxlength="100" required>
                 </div>
                 <div class="form-group">
                     <label>Last Name</label>
-                    <input id="lastName" name="last_name" maxlength="100" required>
+                    <input id="lastName" name="last_name" data-validate="name" maxlength="100" required>
                 </div>
             </div>
 
@@ -405,8 +405,8 @@ include '../../layouts/header.php';
                 </div>
                 <div class="form-group">
                     <label for="contactNo">Contact Number</label>
-                    <input id="contactNo" type="tel" name="contact_no" maxlength="20" pattern="[0-9\+\(\) .\-]{10,20}" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX or +639XXXXXXXXX" aria-describedby="contactNoHelp" required>
-                    <small id="contactNoHelp">Required. Philippine mobile or landline.</small>
+                    <input id="contactNo" type="tel" name="contact_no" data-validate="phone" minlength="11" maxlength="11" pattern="^09\d{9}$" inputmode="numeric" autocomplete="tel" placeholder="09XXXXXXXXX" aria-describedby="contactNoHelp" required>
+                    <small id="contactNoHelp">Required. 11-digit Philippine mobile number starting with 09.</small>
                 </div>
             </div>
 

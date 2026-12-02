@@ -377,7 +377,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         <h2><span data-en="Good day,">Magandang araw,</span> <?= htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8') ?>.</h2>
                         <p class="rd-hero-sub" data-en="Submit a community concern and follow its progress.">Magsumite ng sumbong sa komunidad at subaybayan ang progreso nito.</p>
                         <div class="rd-hero-actions">
-                            <a class="rd-hero-cta" href="../complaints/complaint-create.php" data-en="Submit a concern">Magsumite ng sumbong</a>
                             <a class="rd-hero-ghost" href="#my-concerns" data-en="Track my concerns">Subaybayan ang aking mga sumbong</a>
                         </div>
                     </div>
@@ -480,18 +479,28 @@ document.addEventListener('DOMContentLoaded', function() {
                             <p style="margin:0 0 12px; font-size:0.84rem; color:#92400e; line-height:1.45;" data-en="Your account is currently Unverified / Pending Verification. Provide your legal name and Barangay Tumana address so BPSO can validate your grievance remotely without requiring a personal visit.">
                                 Ang iyong account (<strong><?= htmlspecialchars($residentHandle, ENT_QUOTES, 'UTF-8') ?></strong>) ay kasalukuyang <strong>Hindi pa Beripikado / Naghihintay ng Beripikasyon</strong>. Ilagay ang iyong buong pangalan at tirahan sa Barangay Tumana upang masuri ng BPSO ang iyong sumbong nang hindi na kailangang pumunta nang personal.
                             </p>
-                            <form id="residentProfileCompleteForm" style="display:grid; gap:8px;">
+                            <form id="residentProfileCompleteForm" style="display:grid; gap:8px;" novalidate>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                                    <input type="text" name="first_name" required maxlength="100" placeholder="Pangalan *" data-en-placeholder="First Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
-                                    <input type="text" name="last_name" required maxlength="100" placeholder="Apelyido *" data-en-placeholder="Last Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <div class="form-group" style="margin:0;">
+                                        <input type="text" name="first_name" data-validate="name" required maxlength="100" placeholder="Pangalan *" data-en-placeholder="First Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    </div>
+                                    <div class="form-group" style="margin:0;">
+                                        <input type="text" name="last_name" data-validate="name" required maxlength="100" placeholder="Apelyido *" data-en-placeholder="Last Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    </div>
                                 </div>
-                                <input type="tel" name="contact_no" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." placeholder="Numero ng Telepono (hal. 09171234567)" data-en-placeholder="Mobile Number (e.g. 09171234567)" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,11)" value="<?= htmlspecialchars((string) ($profile['contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
-                                <input type="email" name="email" maxlength="150" placeholder="Gmail Address (hal. pangalan@gmail.com)" data-en-placeholder="Gmail Address (e.g. name@gmail.com)" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <div class="form-group" style="margin:0;">
+                                    <input type="tel" name="contact_no" data-validate="phone" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." placeholder="Numero ng Telepono (hal. 09171234567)" data-en-placeholder="Mobile Number (e.g. 09171234567)" value="<?= htmlspecialchars((string) ($profile['contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <input type="email" name="email" maxlength="150" placeholder="Gmail Address (hal. pangalan@gmail.com)" data-en-placeholder="Gmail Address (e.g. name@gmail.com)" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                                     <select name="purok" id="residentProfilePurok" aria-label="Block / Area" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#fff; color:#0f172a;">
                                         <?= BlockOptions::renderSelectOptions((string) ($profile['purok'] ?? ''), ['includeNonResident' => true, 'allowLegacy' => true]) ?>
                                     </select>
-                                    <input type="text" name="address" maxlength="255" placeholder="Kalye / Numero ng Bahay *" data-en-placeholder="Street / House No. *" value="<?= htmlspecialchars((string) ($profile['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <div class="form-group" style="margin:0;">
+                                        <input type="text" name="address" data-validate="address" minlength="3" maxlength="255" placeholder="Kalye / Numero ng Bahay *" data-en-placeholder="Street / House No. *" value="<?= htmlspecialchars((string) ($profile['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    </div>
                                 </div>
                                 <button type="submit" id="btnSaveResidentProfile" class="rd-hero-cta" style="border:none; cursor:pointer; justify-content:center; padding:9px 14px; font-size:0.86rem;" data-en="Save Details for Verification">I-save ang mga Detalye para sa Beripikasyon</button>
                             </form>
@@ -501,6 +510,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             document.getElementById('residentProfileCompleteForm')?.addEventListener('submit', async (e) => {
                                 e.preventDefault();
                                 const form = e.currentTarget;
+                                if (window.AgapFieldValidator && !window.AgapFieldValidator.validateForm(form)) {
+                                    return;
+                                }
+                                if (form.dataset.submitting === '1') return;
+                                form.dataset.submitting = '1';
                                 const btn = document.getElementById('btnSaveResidentProfile');
                                 const msg = document.getElementById('residentProfileMsg');
                                 const payload = Object.fromEntries(new FormData(form).entries());
@@ -532,6 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         msg.textContent = err.message || 'Unable to update profile.';
                                     }
                                 } finally {
+                                    delete form.dataset.submitting;
                                     if (btn) btn.disabled = false;
                                 }
                             });

@@ -266,9 +266,10 @@ class Settlement
             return ['success' => false, 'message' => 'Settlement signing date cannot be in the future.'];
         }
 
+        require_once __DIR__ . '/../services/ValidationService.php';
         $agreementDetails = trim((string) ($data['agreement_details'] ?? ''));
-        if ($agreementDetails === '') {
-            return ['success' => false, 'message' => 'Detailed settlement agreement terms are required.'];
+        if (!ValidationService::freeText($agreementDetails, 10, 15000, true, true)) {
+            return ['success' => false, 'message' => 'Detailed non-blank settlement agreement terms (10 to 15,000 characters) are required.'];
         }
 
         $termsRead = !empty($data['terms_read_to_parties']) ? 1 : 0;
@@ -309,7 +310,11 @@ class Settlement
         $caseFolder = !empty($data['original_in_case_folder']) ? 1 : 0;
         $copiesIssued = !empty($data['certified_copies_issued']) ? 1 : 0;
 
-        $totalAmount = !empty($data['total_amount']) ? (float) $data['total_amount'] : 0.00;
+        $rawTotalAmount = trim((string) ($data['total_amount'] ?? ''));
+        if ($rawTotalAmount !== '' && !ValidationService::positiveNumber($rawTotalAmount, 0.0, 10000000.0, false)) {
+            return ['success' => false, 'message' => 'Total settlement amount must be a valid non-negative number up to 10,000,000.'];
+        }
+        $totalAmount = $rawTotalAmount !== '' ? (float) $rawTotalAmount : 0.00;
         $responsibleParty = in_array($data['responsible_party'] ?? '', ['Respondent', 'Complainant', 'Both'], true) ? $data['responsible_party'] : 'Respondent';
         $hasInstallment = !empty($data['has_installment']) ? 1 : 0;
         $complianceDueDate = !empty($data['compliance_due_date']) ? date('Y-m-d', strtotime($data['compliance_due_date'])) : null;
@@ -555,9 +560,10 @@ class Settlement
             return ['success' => false, 'message' => 'Valid case ID is required.'];
         }
 
+        require_once __DIR__ . '/../services/ValidationService.php';
         $agreementDetails = trim((string) ($data['agreement_details'] ?? ''));
-        if ($agreementDetails === '') {
-            return ['success' => false, 'message' => 'Detailed settlement agreement terms are required.'];
+        if (!ValidationService::freeText($agreementDetails, 10, 15000, true, true)) {
+            return ['success' => false, 'message' => 'Detailed non-blank settlement agreement terms (10 to 15,000 characters) are required.'];
         }
 
         $rawDate = trim((string) ($data['settlement_date'] ?? ''));
@@ -762,9 +768,10 @@ class Settlement
             return ['success' => false, 'message' => 'Settlement record not found.'];
         }
 
+        require_once __DIR__ . '/../services/ValidationService.php';
         $reason = trim((string) ($data['repudiation_reason'] ?? ''));
-        if ($reason === '') {
-            return ['success' => false, 'message' => 'A sworn narrative alleging fraud, violence, or intimidation is required.'];
+        if (!ValidationService::freeText($reason, 10, 5000, true, true)) {
+            return ['success' => false, 'message' => 'A non-blank sworn narrative (10 to 5,000 characters) alleging fraud, violence, or intimidation is required.'];
         }
 
         $rawGround = trim((string) ($data['repudiation_ground'] ?? ''));

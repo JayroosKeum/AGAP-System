@@ -2498,15 +2498,15 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             <div class="form-row-3" style="margin-bottom: 14px;">
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedComplainantFirstName">First Name</label>
-                                    <input type="text" id="schedComplainantFirstName" name="complainant_first_name" class="form-control" placeholder="First name" required>
+                                    <input type="text" id="schedComplainantFirstName" name="complainant_first_name" data-validate="name" maxlength="100" class="form-control" placeholder="First name" required>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedComplainantMiddleName">Middle Name</label>
-                                    <input type="text" id="schedComplainantMiddleName" name="complainant_middle_name" class="form-control" placeholder="Middle name (optional)">
+                                    <input type="text" id="schedComplainantMiddleName" name="complainant_middle_name" data-validate="name" maxlength="100" class="form-control" placeholder="Middle name (optional)">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedComplainantLastName">Last Name</label>
-                                    <input type="text" id="schedComplainantLastName" name="complainant_last_name" class="form-control" placeholder="Last name" required>
+                                    <input type="text" id="schedComplainantLastName" name="complainant_last_name" data-validate="name" maxlength="100" class="form-control" placeholder="Last name" required>
                                 </div>
                             </div>
 
@@ -2533,7 +2533,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     <label for="schedComplainantAddress" style="margin-bottom:0;">House No. / Street Address</label>
                                     <button type="button" id="btnPinCompAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">📍 Pin on Map</button>
                                 </div>
-                                <input type="text" id="schedComplainantAddress" name="complainant_address" class="form-control" placeholder="e.g. Blk 4 Lot 12 Champagne St." required>
+                                <input type="text" id="schedComplainantAddress" name="complainant_address" data-validate="address" minlength="3" maxlength="255" class="form-control" placeholder="e.g. Blk 4 Lot 12 Champagne St." required>
                             </div>
 
                             <div class="form-row" style="margin-bottom: 0;">
@@ -2544,7 +2544,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                             <input type="checkbox" id="chkCompNoContact"> No contact no.
                                         </label>
                                     </div>
-                                    <input type="tel" id="schedComplainantContact" name="complainant_contact_no" class="form-control" inputmode="tel" maxlength="20" data-validate="phone" placeholder="09XX-XXX-XXXX" required>
+                                    <input type="tel" id="schedComplainantContact" name="complainant_contact_no" class="form-control" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" data-validate="phone" placeholder="09XXXXXXXXX" required>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedComplainantEmail">Email Address <span style="font-size: 0.74rem; color: #64748b; font-weight: normal;">(Optional)</span></label>
@@ -2610,15 +2610,15 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             <div class="form-row-3" style="margin-bottom: 10px;">
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeFirstName">1. Pangalan ng Inirereklamo — First Name <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal kung may alyas)</span></label>
-                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" class="form-control" placeholder="hal. Juan">
+                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" data-validate="name" maxlength="100" class="form-control" placeholder="hal. Juan">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeMiddleName">Middle Name</label>
-                                    <input type="text" id="schedInviteeMiddleName" name="invitee_middle_name" class="form-control" placeholder="Middle name (optional)">
+                                    <input type="text" id="schedInviteeMiddleName" name="invitee_middle_name" data-validate="name" maxlength="100" class="form-control" placeholder="Middle name (optional)">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeLastName">Last Name</label>
-                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" class="form-control" placeholder="hal. Dela Cruz">
+                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" data-validate="name" maxlength="100" class="form-control" placeholder="hal. Dela Cruz">
                                 </div>
                             </div>
                             <div class="form-group" style="margin-bottom: 14px;">
@@ -2649,7 +2649,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     <label for="schedInviteeAddress" style="margin-bottom:0;">2. Tirahan ng Inirereklamo <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal)</span></label>
                                     <button type="button" id="btnPinInvAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">📍 Pin on Map</button>
                                 </div>
-                                <input type="text" id="schedInviteeAddress" name="invitee_address" class="form-control" placeholder="hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)">
+                                <input type="text" id="schedInviteeAddress" name="invitee_address" data-validate="address" maxlength="255" class="form-control" placeholder="hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)">
                             </div>
 
                             <div class="form-row" style="margin-bottom: 0;">
@@ -2660,7 +2660,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                             <input type="checkbox" id="chkInvNoContact"> Unknown / None
                                         </label>
                                     </div>
-                                    <input type="tel" id="schedInviteeContact" name="invitee_contact_no" class="form-control" inputmode="tel" maxlength="20" data-validate="phone" placeholder="09XX-XXX-XXXX" required>
+                                    <input type="tel" id="schedInviteeContact" name="invitee_contact_no" class="form-control" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" data-validate="phone" placeholder="09XXXXXXXXX" required>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeEmail">Email Address <span style="font-size: 0.74rem; color: #64748b; font-weight: normal;">(Optional)</span></label>
@@ -2712,7 +2712,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                         <input type="checkbox" id="schedSameAddress"> Kapareho ng Tirahan ng Inirereklamo
                                     </label>
                                 </div>
-                                <input type="text" id="schedIncidentPlace" name="incident_location" class="form-control" maxlength="255" placeholder="hal. Sa harap ng Tumana Market" required>
+                                <input type="text" id="schedIncidentPlace" name="incident_location" data-validate="address" class="form-control" minlength="3" maxlength="255" placeholder="hal. Sa harap ng Tumana Market" required>
                                 <div class="wiz-map-box" style="margin-top:8px;">
                                     <input type="hidden" id="schedIncidentLat" name="incident_latitude" value="">
                                     <input type="hidden" id="schedIncidentLng" name="incident_longitude" value="">
@@ -2752,7 +2752,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="form-group">
                                 <label for="schedVenue">Venue / Tanggapan</label>
-                                <input type="text" id="schedVenue" name="venue" class="form-control" value="Tanggapan ng Barangay Tumana" required>
+                                <input type="text" id="schedVenue" name="venue" data-validate="address" minlength="3" maxlength="255" class="form-control" value="Tanggapan ng Barangay Tumana" required>
                             </div>
 
                             <div class="form-group" style="margin-bottom: 14px;">
@@ -3657,43 +3657,69 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentWizStep = 1;
 
     const validateWizStep = (step) => {
+        const fv = window.AgapFieldValidator;
         if (step === 1) {
             const compFirst = document.getElementById('schedComplainantFirstName').value.trim();
+            const compMiddle = document.getElementById('schedComplainantMiddleName')?.value.trim() || '';
             const compLast = document.getElementById('schedComplainantLastName').value.trim();
             const compAddr = document.getElementById('schedComplainantAddress').value.trim();
             const compPurok = document.getElementById('schedComplainantPurok').value.trim();
             const compContact = document.getElementById('schedComplainantContact').value.trim();
+            const compEmail = document.getElementById('schedComplainantEmail')?.value.trim() || '';
             const compNoContact = document.getElementById('chkCompNoContact')?.checked;
             if (!compFirst || !compLast) {
                 agapAlert('Please enter both First Name and Last Name of the complainant (nagpaanyaya).', 'warning');
                 return false;
             }
-            if (!compAddr || !compPurok) {
-                agapAlert('Please enter the Street Address and Purok/Zone of the complainant (nagpaanyaya).', 'warning');
+            if (fv && (!fv.isValidName(compFirst) || !fv.isValidName(compLast) || (compMiddle && !fv.isValidName(compMiddle)))) {
+                agapAlert('Complainant name must use letters, spaces, hyphens, apostrophes, or periods only.', 'warning');
+                return false;
+            }
+            if (!compAddr || !compPurok || (fv && !fv.isValidAddress(compAddr, 3, 255))) {
+                agapAlert('Please enter a valid Street Address (min. 3 chars) and Purok/Zone of the complainant.', 'warning');
                 return false;
             }
             if (!compNoContact && !compContact) {
                 agapAlert('Please enter the Contact Number of the complainant or check "No contact no.".', 'warning');
                 return false;
             }
-            if (!compNoContact && compContact && !/^\+?[0-9 .()\-]{7,20}$/.test(compContact)) {
-                agapAlert('Please enter a valid numeric contact number for the complainant.', 'warning');
+            if (!compNoContact && compContact && !(fv ? fv.isValidPhone(compContact, false) : /^09\d{9}$/.test(compContact))) {
+                agapAlert('Please enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).', 'warning');
+                return false;
+            }
+            if (compEmail && fv && !fv.isValidEmail(compEmail)) {
+                agapAlert('Please enter a valid email address for the complainant.', 'warning');
                 return false;
             }
             return true;
         }
         if (step === 2) {
             const invFirst = document.getElementById('schedInviteeFirstName').value.trim();
+            const invMiddle = document.getElementById('schedInviteeMiddleName')?.value.trim() || '';
             const invLast = document.getElementById('schedInviteeLastName').value.trim();
             const invAlias = document.getElementById('schedInviteeAlias')?.value.trim() || '';
+            const invAddr = document.getElementById('schedInviteeAddress')?.value.trim() || '';
             const invContact = document.getElementById('schedInviteeContact').value.trim();
+            const invEmail = document.getElementById('schedInviteeEmail')?.value.trim() || '';
             const invNoContact = document.getElementById('chkInvNoContact')?.checked;
             if ((!invFirst || !invLast) && !invAlias) {
                 agapAlert('Please enter the Respondent Name (First & Last) or Alias (Alyas).', 'warning');
                 return false;
             }
-            if (!invNoContact && invContact && !/^\+?[0-9 .()\-]{7,20}$/.test(invContact)) {
-                agapAlert('Please enter a valid numeric contact number for the invitee.', 'warning');
+            if (fv && ((invFirst && !fv.isValidName(invFirst)) || (invLast && !fv.isValidName(invLast)) || (invMiddle && !fv.isValidName(invMiddle)))) {
+                agapAlert('Invitee name must use letters, spaces, hyphens, apostrophes, or periods only.', 'warning');
+                return false;
+            }
+            if (invAddr && fv && !fv.isValidAddress(invAddr, 1, 255)) {
+                agapAlert('Please enter valid address characters for the invitee address.', 'warning');
+                return false;
+            }
+            if (!invNoContact && invContact && !(fv ? fv.isValidPhone(invContact, false) : /^09\d{9}$/.test(invContact))) {
+                agapAlert('Please enter a valid 11-digit Philippine mobile number starting with 09 for the invitee.', 'warning');
+                return false;
+            }
+            if (invEmail && fv && !fv.isValidEmail(invEmail)) {
+                agapAlert('Please enter a valid email address for the invitee.', 'warning');
                 return false;
             }
             return true;
@@ -3703,10 +3729,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const incDt = document.getElementById('schedIncidentDateTime')?.value.trim() || '';
             const date = schedDateInput?.value || '';
             const time = schedTimeInput?.value || '';
+            const venue = document.getElementById('schedVenue')?.value.trim() || '';
             const salaysay = document.getElementById('schedSalaysay')?.value.trim() || '';
             const privacyAck = document.getElementById('schedPrivacyNoticeAcknowledged')?.checked;
-            if (incPlace.length < 3) {
-                agapAlert('Please enter or pin where the incident happened (min. 3 characters).', 'warning');
+            if (incPlace.length < 3 || (fv && !fv.isValidAddress(incPlace, 3, 255))) {
+                agapAlert('Please enter a valid incident location (min. 3 characters, standard address characters only).', 'warning');
+                return false;
+            }
+            if (!venue || (fv && !fv.isValidAddress(venue, 3, 255))) {
+                agapAlert('Please enter a valid dialogue venue (min. 3 characters).', 'warning');
                 return false;
             }
             if (!incDt) {

@@ -38,7 +38,10 @@ $medStartLabel = date('g:i A', strtotime($medStartVal));
 $medRuleBadge = implode('/', $medDaysArr) . ' ' . $medStartLabel . '+ Rule';
 
 // Compute next allowed 1st Mediation date strictly after max(today, Paanyaya scheduled date)
+// that is a non-holiday allowed mediation day with remaining daily capacity.
 require_once __DIR__ . '/../../../../backend/services/MediationDeadlineService.php';
+require_once __DIR__ . '/../../../../backend/models/Summons.php';
+require_once __DIR__ . '/../../../../backend/models/Setting.php';
 $baseAnchorDate = date('Y-m-d');
 if ($scheduledTs !== false) {
     $schedDayStr = date('Y-m-d', $scheduledTs);
@@ -46,20 +49,55 @@ if ($scheduledTs !== false) {
         $baseAnchorDate = $schedDayStr;
     }
 }
+$dailyCapSetting = max(1, (int) Setting::getSetting('daily_hearing_capacity', 8));
+$medDefaultDur = max(15, (int) Setting::getSetting('mediation_default_duration_min', 45));
+$summonsSchedHelper = new Summons();
 $medCursor = new DateTimeImmutable($baseAnchorDate . ' +1 day');
 $defaultMedDate = $medCursor->format('Y-m-d');
-for ($i = 0; $i < 45; $i++) {
+$defaultMedTime = substr($medStartVal, 0, 5);
+for ($i = 0; $i < 60; $i++) {
     $dow = (int) $medCursor->format('w');
     if (in_array($dow, $medDayNums, true) && !MediationDeadlineService::isNonWorkingDay($medCursor)) {
-        $defaultMedDate = $medCursor->format('Y-m-d');
-        break;
+        $candDateStr = $medCursor->format('Y-m-d');
+        $existingOnCand = $summonsSchedHelper->getScheduledHearingsForDate($candDateStr, 'Mediation');
+        if (count($existingOnCand) < $dailyCapSetting) {
+            $defaultMedDate = $candDateStr;
+            // Find first open non-conflicting time slot on this mediation day
+            $sMin = ((int) substr($medStartVal, 0, 2)) * 60 + ((int) substr($medStartVal, 3, 2));
+            $eMin = ((int) substr($medEndVal, 0, 2)) * 60 + ((int) substr($medEndVal, 3, 2));
+            $bookedMins = [];
+            foreach ($existingOnCand as $exItem) {
+                $t24 = (string) ($exItem['time_24'] ?? '');
+                if (preg_match('/^(\d{2}):(\d{2})/', $t24, $tm)) {
+                    $bookedMins[] = ((int) $tm[1]) * 60 + ((int) $tm[2]);
+                }
+            }
+            for ($m = $sMin; $m <= $eMin; $m += $medDefaultDur) {
+                if ($m >= 720 && $m < 780) {
+                    $m = 780 - $medDefaultDur;
+                    continue;
+                }
+                $conflictFound = false;
+                foreach ($bookedMins as $bm) {
+                    if (abs($m - $bm) < $medDefaultDur) {
+                        $conflictFound = true;
+                        break;
+                    }
+                }
+                if (!$conflictFound) {
+                    $defaultMedTime = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+                    break;
+                }
+            }
+            break;
+        }
     }
     $medCursor = $medCursor->modify('+1 day');
 }
 
 $pendingMedSess = $_SESSION['paanyaya_pending_mediation'][$complaintId] ?? [];
 $initMedDate = (string) ($formValues['mediation_date'] ?? ($pendingMedSess['mediation_date'] ?? $defaultMedDate));
-$initMedTime = (string) ($formValues['mediation_time'] ?? ($pendingMedSess['mediation_time'] ?? substr($medStartVal, 0, 5)));
+$initMedTime = (string) ($formValues['mediation_time'] ?? ($pendingMedSess['mediation_time'] ?? $defaultMedTime));
 $initCompAtt = in_array($formValues['complainant_attended'] ?? '', ['Present', 'Absent'], true)
     ? $formValues['complainant_attended']
     : 'Present';
@@ -283,6 +321,7 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
                           name="discussion_summary"
                           class="att-clean-textarea"
                           rows="4"
+                          minlength="5"
                           maxlength="10000"
                           required
                           placeholder="Record dialogue minutes, agreements, party explanations, or attendance remarks..."><?= $escapePrep($formValues['discussion_summary'] ?? '') ?></textarea>
@@ -490,12 +529,21 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
         outcomeSelect?.addEventListener('change', syncDrawers);
 
         form.addEventListener('submit', function (event) {
+            const notesField = form.querySelector('textarea[name="discussion_summary"]');
+            if (notesField && notesField.value.trim().length < 5) {
+                event.preventDefault();
+                notesField.focus();
+                window.AgapFieldValidator?.validateElement(notesField, true);
+                window.agapNotify?.('Enter at least 5 characters of dialogue minutes before saving.', 'error', 'Minutes Required');
+                return false;
+            }
             const out = outcomeSelect?.value || '';
-            if (out === 'Settled' && termsInput && !termsInput.value.trim()) {
+            if (out === 'Settled' && termsInput && termsInput.value.trim().length < 5) {
                 event.preventDefault();
                 termsInput.required = true;
                 termsInput.focus();
-                window.agapNotify?.('Enter the Agreed terms before saving an Agreement reached (Settled) outcome.', 'error', 'Agreed Terms Required');
+                window.AgapFieldValidator?.validateElement(termsInput, true);
+                window.agapNotify?.('Enter the Agreed terms (min. 5 characters) before saving an Agreement reached (Settled) outcome.', 'error', 'Agreed Terms Required');
                 return false;
             }
             if (out === 'Escalate_Mediation' && isFutureSchedule && earlyEscCheck && !earlyEscCheck.checked) {

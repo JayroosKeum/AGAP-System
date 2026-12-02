@@ -905,15 +905,20 @@ async function saveUser(event) {
     const form = event.currentTarget;
     if (form.dataset.submitting === '1') return;
     showMessage('');
+    const fv = window.AgapFieldValidator;
     for (const field of form.querySelectorAll('input:not([type="hidden"]):not([type="password"])')) {
-        field.value = field.value.trim();
+        field.value = fv?.normalizeWhitespace ? fv.normalizeWhitespace(field.value) : field.value.trim();
         field.setCustomValidity('');
         if (['first_name', 'last_name'].includes(field.name)
-            && !/^[\p{L}\p{M}0-9]+(?:[ '-][\p{L}\p{M}0-9]+)*\.?$/u.test(field.value)) {
-            field.setCustomValidity('Please enter a valid name using letters, numbers, spaces, hyphens, or apostrophes.');
+            && !(fv ? fv.isValidName(field.value) : /^(?=.*\p{L})[\p{L}\p{M}]+(?:\.?[ '-][\p{L}\p{M}]+|\.(?=[\p{L}\p{M}]))*\.?$/u.test(field.value))) {
+            const msg = 'Please enter a valid name using letters, spaces, hyphens, apostrophes, or periods only (no numbers or symbols).';
+            field.setCustomValidity(msg);
+            fv?.renderFieldError?.(field, msg);
         }
         if (field.name === 'contact_no' && !validPhilippinePhone(field.value)) {
-            field.setCustomValidity('Enter a valid Philippine mobile or telephone number, such as 09171234567 or +639171234567.');
+            const msg = 'Enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).';
+            field.setCustomValidity(msg);
+            fv?.renderFieldError?.(field, msg);
         }
     }
     const password = document.getElementById('password');
@@ -926,6 +931,7 @@ async function saveUser(event) {
             passwordConfirmation.setCustomValidity('Password confirmation must match the password.');
         }
     }
+    if (fv && !fv.validateForm(form)) return;
     if (!form.reportValidity()) return;
 
     const submitBtn = form.querySelector('button[type="submit"], button:not([type])');
@@ -954,15 +960,7 @@ async function saveUser(event) {
 }
 
 function validPhilippinePhone(value) {
-    if (!/^\+?[0-9 .()\-]+$/.test(value)) return false;
-    let digits = value.replace(/\D/g, '');
-    if (value.startsWith('+') || digits.startsWith('63')) {
-        if (!digits.startsWith('63')) return false;
-        digits = digits.slice(2);
-    } else if (digits.startsWith('0')) {
-        digits = digits.slice(1);
-    }
-    return /^9\d{9}$/.test(digits) || /^(?:2\d{8}|[3-8]\d{8,9})$/.test(digits);
+    return /^(?:09\d{9}|\+639\d{9})$/.test(String(value || '').trim());
 }
 
 async function toggleUserStatus(id, targetStatus) {

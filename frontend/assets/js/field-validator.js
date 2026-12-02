@@ -8,10 +8,24 @@
         : document.documentElement.getAttribute('data-agap-lang') === 'tl');
     const msgTxt = (tl, en) => (isTl() ? tl : en);
 
-    const NAME_REGEX = /^(?=.{1,150}$)[\p{L}\p{M}.]+(?:[ '-][\p{L}\p{M}.]+)*$/u;
+    const NAME_REGEX = /^(?=.{1,150}$)(?=.*\p{L})[\p{L}\p{M}]+(?:\.?[ '-][\p{L}\p{M}]+|\.(?=[\p{L}\p{M}]))*\.?$/u;
+    const ADDRESS_REGEX = /^[\p{L}\p{M}0-9\s.,\-#\/'()&]+$/u;
     const USERNAME_REGEX = /^[A-Za-z0-9_.-]+$/;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+    const PH_MOBILE_STRICT_REGEX = /^(?:09\d{9}|\+639\d{9})$/;
+
+    function normalizeWhitespace(value) {
+        return String(value ?? '').trim().replace(/\s+/g, ' ');
+    }
+
+    function normalizePhMobile(raw) {
+        let digits = String(raw || '').replace(/\D+/g, '');
+        if (digits.startsWith('639') && digits.length >= 12) {
+            digits = '0' + digits.slice(2);
+        }
+        return digits.slice(0, 11);
+    }
 
     function todayIsoDate() {
         const d = new Date();
@@ -21,15 +35,29 @@
         return `${y}-${m}-${day}`;
     }
 
-    function isValidName(value) {
-        const v = String(value || '').trim();
-        if (!v) return true;
-        return NAME_REGEX.test(v) && /\p{L}/u.test(v);
+    function nowIsoMinute() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    function isValidPhone(value) {
+    function isValidName(value) {
+        const v = normalizeWhitespace(value);
+        if (!v) return true;
+        return NAME_REGEX.test(v);
+    }
+
+    function isValidAddress(value, minLen = 1, maxLen = 255) {
+        const v = normalizeWhitespace(value);
+        if (!v) return true;
+        return v.length >= minLen && v.length <= maxLen && /[\p{L}0-9]/u.test(v) && ADDRESS_REGEX.test(v);
+    }
+
+    function isValidPhone(value, allowLandline = false) {
         const v = String(value || '').trim();
         if (!v) return true;
+        if (PH_MOBILE_STRICT_REGEX.test(v)) return true;
+        if (!allowLandline) return false;
         if (!/^\+?[0-9 .()\-]+$/.test(v) || v.length > 20) return false;
         let digits = v.replace(/\D/g, '');
         if (v.startsWith('+')) {
@@ -40,7 +68,6 @@
         } else if (digits.startsWith('0')) {
             digits = digits.slice(1);
         }
-        if (/^9[0-9]{9}$/.test(digits)) return true;
         return /^(?:2[0-9]{8}|[3-8][0-9]{8,9})$/.test(digits);
     }
 
@@ -164,7 +191,7 @@
             return msgTxt(`Dapat hindi hihigit sa ${maxLen} karakter.`, `Must be ${maxLen} characters or fewer.`);
         }
 
-        if (el.type === 'number') {
+        if (el.type === 'number' || validateHint === 'amount') {
             if (el.validity && el.validity.badInput) {
                 return msgTxt('Maglagay ng wastong numero.', 'Enter a valid numeric value.');
             }
@@ -172,11 +199,26 @@
             if (!Number.isFinite(num)) {
                 return msgTxt('Maglagay ng wastong numero.', 'Enter a valid numeric value.');
             }
+            if (validateHint === 'amount' && num < 0) {
+                return msgTxt('Ang halaga ay hindi maaaring negatibo.', 'Amount cannot be negative.');
+            }
             if (el.min !== '' && num < Number(el.min)) {
                 return msgTxt(`Ang halaga ay dapat hindi bababa sa ${el.min}.`, `Value must be at least ${el.min}.`);
             }
             if (el.max !== '' && num > Number(el.max)) {
                 return msgTxt(`Ang halaga ay hindi dapat lumampas sa ${el.max}.`, `Value must not exceed ${el.max}.`);
+            }
+            if (name === 'mediation_max_duration_min' && form) {
+                const defEl = form.querySelector('[name="mediation_default_duration_min"]');
+                if (defEl && defEl.value && num < Number(defEl.value)) {
+                    return msgTxt('Ang max duration ay dapat mas malaki o katumbas ng default.', 'Max mediation duration must be at least the default duration.');
+                }
+            }
+            if (name === 'conciliation_max_duration_min' && form) {
+                const defEl = form.querySelector('[name="conciliation_default_duration_min"]');
+                if (defEl && defEl.value && num < Number(defEl.value)) {
+                    return msgTxt('Ang max duration ay dapat mas malaki o katumbas ng default.', 'Max conciliation duration must be at least the default duration.');
+                }
             }
         }
 
@@ -186,21 +228,29 @@
             }
         }
 
+        const allowLandline = el.dataset.allowLandline === '1' || /^barangay_contact$/i.test(name);
         if (validateHint === 'phone' || el.type === 'tel'
             || (/(?:contact|phone|mobile|recipient)(?:_no)?$/i.test(name) && !/unknown/i.test(name))) {
-            if (!isValidPhone(trimmed)) {
-                return msgTxt('Maglagay ng wastong Philippine mobile (09XXXXXXXXX / +639XXXXXXXXX) o landline number.', 'Enter a valid Philippine mobile (09XXXXXXXXX / +639XXXXXXXXX) or landline number.');
+            if (!isValidPhone(trimmed, allowLandline)) {
+                return allowLandline
+                    ? msgTxt('Maglagay ng wastong Philippine mobile (09XXXXXXXXX) o landline number.', 'Enter a valid Philippine mobile (09XXXXXXXXX) or landline number.')
+                    : msgTxt('Maglagay ng wastong 11-digit Philippine mobile number na nagsisimula sa 09 (hal. 09171234567).', 'Enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).');
             }
         }
 
-        const allowNameDigits = Boolean(form && (form.id === 'userForm' || form.dataset?.allowNameDigits === '1'));
-        const isNameField = validateHint === 'name'
-            || (/^(?:complainant_|respondent_|guardian_)?(?:first_name|middle_name|last_name)$/i.test(name) && !formAllowsEntityNames(form))
-            || /^(?:captain_name|barangay_secretary_name|lupon_secretary_name|legal_officer_name)$/i.test(name);
-        if (isNameField && !(allowNameDigits
-            ? (/^(?=.{1,150}$)[\p{L}\p{M}0-9.]+(?:[ '-][\p{L}\p{M}0-9.]+)*$/u.test(trimmed) && /\p{L}/u.test(trimmed))
-            : isValidName(trimmed))) {
-            return msgTxt('Maglagay ng wastong pangalan gamit lamang ang mga letra, espasyo, gitling, kudlit, o tuldok.', 'Enter a valid name using letters, spaces, hyphens, apostrophes, or periods only.');
+        const isPersonNameField = (validateHint === 'name'
+            || (/^(?:complainant_|respondent_|invitee_|guardian_)?(?:first_name|middle_name|last_name|full_name|guardian_name|name)$/i.test(name) && !formAllowsEntityNames(form))
+            || /^(?:fiveRespondentName|schedComplainantFirstName|schedComplainantMiddleName|schedComplainantLastName|schedInviteeFirstName|schedInviteeMiddleName|schedInviteeLastName|staffCompFirstName|staffCompMiddleName|staffCompLastName|modalFirstName|modalMiddleName|modalLastName|modalGuardianName|firstName|lastName)$/i.test(id)
+            || /^(?:captain_name|mayor_name|barangay_secretary_name|lupon_secretary_name|legal_officer_name|received_by|signatory_name)$/i.test(name));
+        if (isPersonNameField && !isValidName(trimmed)) {
+            return msgTxt('Maglagay ng wastong pangalan gamit lamang ang mga letra, espasyo, gitling, kudlit, o tuldok (walang numero o simbolo).', 'Enter a valid name using letters, spaces, hyphens, apostrophes, or periods only (no numbers or symbols).');
+        }
+
+        const isAddressField = (validateHint === 'address'
+            || /^(?:address|house_street|complainant_address|respondent_address|invitee_address|guardian_address|incident_street|incident_location|venue|barangay_hall_address|mediation_venue|default_hearing_venue)$/i.test(name)
+            || /^(?:fiveRespondentAddress|fiveIncidentPlace|staffCompAddress|schedComplainantAddress|schedInviteeAddress|schedIncidentPlace|schedVenue)$/i.test(id));
+        if (isAddressField && !isValidAddress(trimmed, Number(minLen || 1), Number(maxLen || 255))) {
+            return msgTxt('Maglagay ng wastong address gamit ang mga letra, numero, espasyo, at karaniwang bantas (., -, #, /, \').', 'Enter a valid address using letters, numbers, spaces, and standard punctuation (., -, #, /, \').');
         }
 
         const isLoginForm = Boolean(form && /auth\/login\.php/i.test(form.getAttribute('action') || ''));
@@ -245,14 +295,38 @@
             if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
                 return msgTxt('Maglagay ng wastong petsa (YYYY-MM-DD).', 'Enter a valid date (YYYY-MM-DD).');
             }
+            const parsedCheck = new Date(`${trimmed}T12:00:00`);
+            if (Number.isNaN(parsedCheck.getTime()) || trimmed < '1900-01-01') {
+                return msgTxt('Maglagay ng makatotohanang petsa.', 'Enter a valid realistic date.');
+            }
             if (el.min && trimmed < el.min) {
                 return msgTxt(`Hindi maaaring mas maaga sa ${el.min} ang petsa.`, `Date cannot be earlier than ${el.min}.`);
             }
-            const maxDate = el.max || (/birth/i.test(name || id) ? todayIsoDate() : '');
+            const maxDate = el.max || (/birth|incident|execution|repudiation|award|dialogue/i.test(name || id) ? todayIsoDate() : '');
             if (maxDate && trimmed > maxDate) {
                 return /birth/i.test(name || id)
                     ? msgTxt('Ang petsa ng kapanganakan ay hindi maaaring nasa hinaharap.', 'Birth date cannot be in the future.')
                     : msgTxt(`Hindi maaaring lumampas sa ${maxDate} ang petsa.`, `Date cannot be later than ${maxDate}.`);
+            }
+        }
+
+        if (el.type === 'datetime-local') {
+            if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(trimmed)) {
+                return msgTxt('Maglagay ng wastong petsa at oras.', 'Enter a valid date and time.');
+            }
+            const chosenDt = new Date(trimmed);
+            if (Number.isNaN(chosenDt.getTime()) || trimmed < '1900-01-01T00:00') {
+                return msgTxt('Maglagay ng wastong petsa at oras.', 'Enter a valid date and time.');
+            }
+            if (el.min && trimmed < el.min) {
+                return msgTxt('Hindi maaaring mas maaga sa itinakdang limitasyon ang petsa at oras.', 'Date and time cannot be earlier than the allowed minimum.');
+            }
+            if (/incident|dialogue/i.test(name || id)) {
+                if (chosenDt > new Date()) {
+                    return msgTxt('Ang petsa at oras ay hindi maaaring nasa hinaharap.', 'Date and time cannot be in the future.');
+                }
+            } else if (el.max && trimmed > el.max) {
+                return msgTxt('Ang petsa at oras ay lampas sa pinapayagang limitasyon.', 'Date and time exceed the allowed maximum.');
             }
         }
 
@@ -306,7 +380,7 @@
         if (typeof el.setCustomValidity === 'function') {
             el.setCustomValidity(message || '');
         }
-        const host = el.closest('.form-group, .party-field-col') || el.parentElement;
+        const host = el.closest('.form-group, .party-field-col, .staff-comp-field, .five-field-item, .att-field-group, .resident-field') || el.parentElement;
         if (!host) return;
         let msgEl = host.querySelector(':scope > .agap-field-error');
         if (message) {
@@ -473,35 +547,118 @@
         return { errors, fieldIds };
     }
 
+    function isMobileOnlyField(el) {
+        if (!(el instanceof HTMLInputElement)) return false;
+        const allowLandline = el.dataset.allowLandline === '1' || /^barangay_contact$/i.test(String(el.name || ''));
+        if (allowLandline) return false;
+        return el.type === 'tel' || el.dataset.validate === 'phone'
+            || (/(?:contact|phone|mobile)(?:_no)?$/i.test(String(el.name || el.id || '')) && !/unknown/i.test(String(el.name || el.id || '')));
+    }
+
+    function isStrictNameInput(el) {
+        if (!(el instanceof HTMLInputElement)) return false;
+        const form = el.form || el.closest('form');
+        if (form && formAllowsEntityNames(form)) return false;
+        const name = String(el.name || '');
+        const id = String(el.id || '');
+        return String(el.dataset.validate || '').toLowerCase() === 'name'
+            || /^(?:complainant_|respondent_|invitee_|guardian_)?(?:first_name|middle_name|last_name|full_name|guardian_name)$/i.test(name)
+            || /^(?:fiveRespondentName|schedComplainantFirstName|schedComplainantMiddleName|schedComplainantLastName|schedInviteeFirstName|schedInviteeMiddleName|schedInviteeLastName|staffCompFirstName|staffCompMiddleName|staffCompLastName|modalFirstName|modalMiddleName|modalLastName|modalGuardianName|firstName|lastName)$/i.test(id)
+            || /^(?:captain_name|mayor_name|barangay_secretary_name|lupon_secretary_name|legal_officer_name)$/i.test(name);
+    }
+
+    function applyNumericMobileAttrs(el) {
+        if (isMobileOnlyField(el)) {
+            el.setAttribute('inputmode', 'numeric');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('input').forEach(applyNumericMobileAttrs);
+    });
+
+    document.addEventListener('focusin', (event) => {
+        if (event.target instanceof HTMLInputElement) {
+            applyNumericMobileAttrs(event.target);
+        }
+    }, true);
+
     document.addEventListener('keydown', (event) => {
         const el = event.target;
-        if (!(el instanceof HTMLInputElement)) return;
-        const isPhoneInput = el.type === 'tel' || el.dataset.validate === 'phone';
-        if (!isPhoneInput || el.readOnly || el.disabled) return;
+        if (!(el instanceof HTMLInputElement) || el.readOnly || el.disabled) return;
         if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key.length === 1 && /[a-zA-Z]/.test(event.key)) {
+        if (isMobileOnlyField(el)) {
+            applyNumericMobileAttrs(el);
+            if (event.key.length === 1 && !/^\d$/.test(event.key)) {
+                event.preventDefault();
+            }
+            return;
+        }
+        const allowLandline = el.dataset.allowLandline === '1' || /^barangay_contact$/i.test(String(el.name || ''));
+        if (allowLandline && event.key.length === 1 && /[a-zA-Z]/.test(event.key)) {
+            event.preventDefault();
+            return;
+        }
+        if (isStrictNameInput(el) && event.key.length === 1 && /[0-9]/.test(event.key)) {
             event.preventDefault();
         }
     }, true);
 
+    document.addEventListener('paste', (event) => {
+        const el = event.target;
+        if (!isMobileOnlyField(el) || el.readOnly || el.disabled) return;
+        const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+        if (!pasted) return;
+        event.preventDefault();
+        el.value = normalizePhMobile(pasted);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, true);
+
     document.addEventListener('input', (event) => {
         const el = event.target;
-        if (!(el instanceof HTMLInputElement)) return;
-        const isPhoneInput = el.type === 'tel' || el.dataset.validate === 'phone';
-        if (!isPhoneInput || el.readOnly || el.disabled) return;
-        const cleaned = el.value.replace(/[a-zA-Z]+/g, '');
-        if (el.value !== cleaned) {
-            el.value = cleaned;
+        if (!(el instanceof HTMLInputElement) || el.readOnly || el.disabled) return;
+        if (isMobileOnlyField(el)) {
+            applyNumericMobileAttrs(el);
+            const cleaned = normalizePhMobile(el.value);
+            if (el.value !== cleaned) {
+                el.value = cleaned;
+            }
+            return;
+        }
+        const allowLandline = el.dataset.allowLandline === '1' || /^barangay_contact$/i.test(String(el.name || ''));
+        if (allowLandline) {
+            const cleaned = el.value.replace(/[a-zA-Z]+/g, '');
+            if (el.value !== cleaned) el.value = cleaned;
+            return;
+        }
+        if (isStrictNameInput(el)) {
+            const cleaned = el.value.replace(/[0-9]+/g, '');
+            if (el.value !== cleaned) el.value = cleaned;
+        }
+    }, true);
+
+    document.addEventListener('blur', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLInputElement) || el.readOnly || el.disabled) return;
+        if (isStrictNameInput(el) || String(el.dataset.validate || '').toLowerCase() === 'address') {
+            const collapsed = normalizeWhitespace(el.value);
+            if (el.value !== collapsed) {
+                el.value = collapsed;
+            }
         }
     }, true);
 
     window.AgapFieldValidator = {
         isValidName,
+        isValidAddress,
         isValidPhone,
         isValidEmail,
         isValidPassword,
         isValidTime: (v) => !v || TIME_REGEX.test(String(v).trim()),
         isControlCharFree,
+        normalizeWhitespace,
+        normalizePhMobile,
+        nowIsoMinute,
         validateElement,
         validateForm,
         renderFieldError,

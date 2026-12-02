@@ -92,6 +92,7 @@ class SettingsController
             ];
         }
 
+        require_once __DIR__ . '/../services/ValidationService.php';
         // Filter and prepare settings array
         $toUpdate = [];
 
@@ -104,7 +105,28 @@ class SettingsController
         ];
         foreach ($infoKeys as $k) {
             if (isset($data[$k])) {
-                $toUpdate[$k] = trim((string)$data[$k]);
+                $val = ValidationService::normalizeWhitespace((string) $data[$k]);
+                if (in_array($k, ['barangay_name', 'city_name', 'province_name'], true)
+                    && !ValidationService::addressStrict($val, 2, 255, true)) {
+                    return ['success' => false, 'message' => 'LGU identity fields (Barangay, City, Province) must be valid non-blank names.'];
+                }
+                if ($k === 'barangay_hall_address' && $val !== '' && !ValidationService::addressStrict($val, 3, 255, false)) {
+                    return ['success' => false, 'message' => 'Barangay Hall address contains invalid characters.'];
+                }
+                if ($k === 'barangay_contact' && $val !== '' && !ValidationService::phone($val, true)) {
+                    return ['success' => false, 'message' => 'Barangay Hotline must be a valid Philippine mobile (09XXXXXXXXX) or landline number.'];
+                }
+                if ($k === 'barangay_email' && $val !== '' && (mb_strlen($val) > 150 || !ValidationService::email($val))) {
+                    return ['success' => false, 'message' => 'Official Correspondence Email must be a valid email address.'];
+                }
+                if ($k === 'captain_name' && !ValidationService::name($val, 150, true, false)) {
+                    return ['success' => false, 'message' => 'Punong Barangay / Lupon Chairman name must use letters, spaces, hyphens, apostrophes, or periods only.'];
+                }
+                if (in_array($k, ['mayor_name', 'barangay_secretary_name', 'lupon_secretary_name', 'legal_officer_name'], true)
+                    && $val !== '' && !ValidationService::name($val, 150, false, false)) {
+                    return ['success' => false, 'message' => 'Signatory names must use letters, spaces, hyphens, apostrophes, or periods only (no numbers or symbols).'];
+                }
+                $toUpdate[$k] = $val;
             }
         }
 
@@ -141,18 +163,23 @@ class SettingsController
         ];
 
         foreach ($numericLimits as $k => $range) {
-            if (isset($data[$k])) {
-                $val = (int)$data[$k];
-                if ($val < $range[0]) $val = $range[0];
-                if ($val > $range[1]) $val = $range[1];
-                $toUpdate[$k] = (string)$val;
+            if (isset($data[$k]) && trim((string) $data[$k]) !== '') {
+                if (!ValidationService::positiveNumber($data[$k], (float) $range[0], (float) $range[1], true)) {
+                    return [
+                        'success' => false,
+                        'message' => ucwords(str_replace('_', ' ', $k)) . " must be a whole number between {$range[0]} and {$range[1]}."
+                    ];
+                }
+                $toUpdate[$k] = (string) ((int) trim((string) $data[$k]));
             }
         }
 
         // Keep summons_max_attempts (up to 6) distinct from paanyaya_max_attempts (up to 2)
-        if (isset($data['formal_kp_filing_fee_amount']) && is_numeric($data['formal_kp_filing_fee_amount'])) {
-            $feeVal = max(0.0, min(100000.0, round((float) $data['formal_kp_filing_fee_amount'], 2)));
-            $toUpdate['formal_kp_filing_fee_amount'] = number_format($feeVal, 2, '.', '');
+        if (isset($data['formal_kp_filing_fee_amount']) && trim((string) $data['formal_kp_filing_fee_amount']) !== '') {
+            if (!ValidationService::positiveNumber($data['formal_kp_filing_fee_amount'], 0.0, 100000.0, false)) {
+                return ['success' => false, 'message' => 'Formal KP filing fee must be a valid non-negative amount up to PHP 100,000.00.'];
+            }
+            $toUpdate['formal_kp_filing_fee_amount'] = number_format(round((float) $data['formal_kp_filing_fee_amount'], 2), 2, '.', '');
         }
         if (isset($data['require_filing_fee_before_docket'])) {
             $toUpdate['require_filing_fee_before_docket'] = !empty($data['require_filing_fee_before_docket']) ? '1' : '0';
@@ -183,8 +210,36 @@ class SettingsController
         ];
         foreach ($miscKeys as $k) {
             if (isset($data[$k])) {
-                $toUpdate[$k] = trim((string)$data[$k]);
+                $val = trim((string) $data[$k]);
+                if (in_array($k, ['working_hours_start', 'working_hours_end', 'mediation_hours_start', 'mediation_hours_end'], true) && $val !== '') {
+                    if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $val) !== 1) {
+                        return ['success' => false, 'message' => 'Time settings must use valid 24-hour HH:MM format.'];
+                    }
+                }
+                if (in_array($k, ['mediation_venue', 'default_hearing_venue'], true) && $val !== ''
+                    && !ValidationService::addressStrict($val, 2, 255, false)) {
+                    return ['success' => false, 'message' => 'Hearing venue contains invalid characters.'];
+                }
+                $toUpdate[$k] = $val;
             }
+        }
+        $wStart = $toUpdate['working_hours_start'] ?? '';
+        $wEnd = $toUpdate['working_hours_end'] ?? '';
+        if ($wStart !== '' && $wEnd !== '' && substr($wEnd, 0, 5) <= substr($wStart, 0, 5)) {
+            return ['success' => false, 'message' => 'Barangay closing time must be later than opening time.'];
+        }
+        $mStart = $toUpdate['mediation_hours_start'] ?? '';
+        $mEnd = $toUpdate['mediation_hours_end'] ?? '';
+        if ($mStart !== '' && $mEnd !== '' && substr($mEnd, 0, 5) <= substr($mStart, 0, 5)) {
+            return ['success' => false, 'message' => 'Mediation session end time must be later than start time.'];
+        }
+        if (isset($toUpdate['mediation_default_duration_min'], $toUpdate['mediation_max_duration_min'])
+            && (int) $toUpdate['mediation_max_duration_min'] < (int) $toUpdate['mediation_default_duration_min']) {
+            return ['success' => false, 'message' => 'Max mediation duration must be greater than or equal to default duration.'];
+        }
+        if (isset($toUpdate['conciliation_default_duration_min'], $toUpdate['conciliation_max_duration_min'])
+            && (int) $toUpdate['conciliation_max_duration_min'] < (int) $toUpdate['conciliation_default_duration_min']) {
+            return ['success' => false, 'message' => 'Max conciliation duration must be greater than or equal to default duration.'];
         }
 
         // API keys (only update if not empty and not masked placeholder)

@@ -280,28 +280,69 @@ class Paanyaya
             }
         }
 
-        $venue = trim((string) ($data['venue'] ?? 'Tanggapan ng Barangay Tumana'));
+        require_once __DIR__ . '/../services/ValidationService.php';
+        $venue = ValidationService::normalizeWhitespace((string) ($data['venue'] ?? 'Tanggapan ng Barangay Tumana'));
         if ($venue === '') {
             $venue = 'Tanggapan ng Barangay Tumana';
+        }
+        if (!ValidationService::addressStrict($venue, 3, 255, true)) {
+            return ['success' => false, 'message' => 'Please enter a valid dialogue venue using standard address characters.'];
         }
 
         $hasESignature = isset($data['has_e_signature']) ? (int) ((bool) $data['has_e_signature']) : 1;
 
         $compResidentId = filter_var($data['complainant_resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
-        $compAddress = trim((string) ($data['complainant_address'] ?? ''));
+        $compAddress = ValidationService::normalizeWhitespace((string) ($data['complainant_address'] ?? ''));
         $compPurok = trim((string) ($data['complainant_purok'] ?? ''));
         $compContact = trim((string) ($data['complainant_contact_no'] ?? ''));
-        $compEmail = trim((string) ($data['complainant_email'] ?? ''));
+        $compEmail = strtolower(trim((string) ($data['complainant_email'] ?? '')));
 
         $invResidentId = filter_var($data['invitee_resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
-        $invAddress = trim((string) ($data['invitee_address'] ?? ''));
+        $invAddress = ValidationService::normalizeWhitespace((string) ($data['invitee_address'] ?? ''));
         $invPurok = trim((string) ($data['invitee_purok'] ?? ''));
         $invContact = trim((string) ($data['invitee_contact_no'] ?? ''));
-        $invEmail = trim((string) ($data['invitee_email'] ?? ''));
+        $invEmail = strtolower(trim((string) ($data['invitee_email'] ?? '')));
         $salaysayCheck = trim((string) ($data['salaysay'] ?? ''));
-        $incidentLocation = trim((string) ($data['incident_location'] ?? ($data['incident_street'] ?? '')));
+        $incidentLocation = ValidationService::normalizeWhitespace((string) ($data['incident_location'] ?? ($data['incident_street'] ?? '')));
         $incidentDatetime = trim((string) ($data['incident_datetime'] ?? ''));
         $privacyAck = !empty($data['privacy_notice_acknowledged']) ? 1 : 0;
+
+        if (($compFirst !== '' && !ValidationService::name($compFirst, 100, true, false))
+            || ($compMiddle !== '' && !ValidationService::name($compMiddle, 100, false, false))
+            || ($compLast !== '' && !ValidationService::name($compLast, 100, true, false))) {
+            return ['success' => false, 'message' => 'Complainant name must use letters, spaces, hyphens, apostrophes, or periods only.'];
+        }
+        if (($inviteeFirst !== '' && !ValidationService::name($inviteeFirst, 100, true, false))
+            || ($inviteeMiddle !== '' && !ValidationService::name($inviteeMiddle, 100, false, false))
+            || ($inviteeLast !== '' && !ValidationService::name($inviteeLast, 100, true, false))) {
+            return ['success' => false, 'message' => 'Invitee name must use letters, spaces, hyphens, apostrophes, or periods only.'];
+        }
+        if ($compContact !== '' && !ValidationService::mobile($compContact, false)) {
+            return ['success' => false, 'message' => 'Complainant contact number must be a valid 11-digit Philippine mobile number starting with 09.'];
+        }
+        if ($compContact !== '') $compContact = ValidationService::normalizeMobile($compContact);
+        if ($invContact !== '' && !ValidationService::mobile($invContact, false)) {
+            return ['success' => false, 'message' => 'Invitee contact number must be a valid 11-digit Philippine mobile number starting with 09.'];
+        }
+        if ($invContact !== '') $invContact = ValidationService::normalizeMobile($invContact);
+        if ($compEmail !== '' && (mb_strlen($compEmail) > 150 || !ValidationService::email($compEmail))) {
+            return ['success' => false, 'message' => 'Complainant email address is invalid.'];
+        }
+        if ($invEmail !== '' && (mb_strlen($invEmail) > 150 || !ValidationService::email($invEmail))) {
+            return ['success' => false, 'message' => 'Invitee email address is invalid.'];
+        }
+        if ($compAddress !== '' && !ValidationService::addressStrict($compAddress, 3, 255, false)) {
+            return ['success' => false, 'message' => 'Complainant address must use valid address characters (min. 3 characters).'];
+        }
+        if ($invAddress !== '' && !ValidationService::addressStrict($invAddress, 1, 255, false)) {
+            return ['success' => false, 'message' => 'Invitee address contains unsupported characters.'];
+        }
+        if ($incidentLocation !== '' && !ValidationService::addressStrict($incidentLocation, 3, 255, false)) {
+            return ['success' => false, 'message' => 'Incident location must be 3–255 characters using valid address characters.'];
+        }
+        if ($salaysayCheck !== '' && !ValidationService::freeText($salaysayCheck, 10, 15000, false, true)) {
+            return ['success' => false, 'message' => 'Salaysay narrative must be between 10 and 15,000 characters.'];
+        }
 
         if ($incidentDatetime !== '') {
             $incDtObj = DateTimeImmutable::createFromFormat('Y-m-d\\TH:i', $incidentDatetime)
@@ -1853,9 +1894,38 @@ class Paanyaya
                     throw new RuntimeException('Unable to save the docketing audit entry.');
                 }
             }
+            $scheduledHearingId = null;
+            $scheduledDocumentId = null;
+            $medDate = trim((string) ($feeData['mediation_date'] ?? ''));
+            $medTime = trim((string) ($feeData['mediation_time'] ?? ''));
+            if ($medDate !== '' && $medTime !== '') {
+                require_once __DIR__ . '/Summons.php';
+                $summonRes = (new Summons($this->conn))->issueFirstSummon($complaintId, $userId, [
+                    'mediation_date' => $medDate,
+                    'mediation_time' => $medTime,
+                    'venue' => $feeData['venue'] ?? null,
+                ]);
+                if (empty($summonRes['success'])) {
+                    throw new DomainException((string) ($summonRes['message'] ?? 'Unable to schedule the 1st Formal Mediation session for that date and time.'));
+                }
+                $scheduledHearingId = !empty($summonRes['hearing_id']) ? (int) $summonRes['hearing_id'] : null;
+                $scheduledDocumentId = !empty($summonRes['document_id']) ? (int) $summonRes['document_id'] : null;
+            }
+
             $this->conn->commit();
-            return ['success' => true, 'case_id' => (int) $case['case_id'], 'case_number' => $case['case_number'],
-                'message' => 'Formal case ' . $case['case_number'] . ' is ready for mediation scheduling.'];
+            $successMsg = 'Formal case ' . $case['case_number'] . ' is ready for mediation scheduling.';
+            if ($scheduledHearingId) {
+                $successMsg = 'Formal case ' . $case['case_number'] . ' created and 1st Formal Mediation scheduled for '
+                    . date('M j, Y', strtotime($medDate)) . ' at ' . date('g:i A', strtotime($medTime)) . ' (KP Forms 8 & 9 issued).';
+            }
+            return [
+                'success' => true,
+                'case_id' => (int) $case['case_id'],
+                'case_number' => $case['case_number'],
+                'hearing_id' => $scheduledHearingId,
+                'document_id' => $scheduledDocumentId,
+                'message' => $successMsg,
+            ];
         } catch (Throwable $exception) {
             $this->conn->rollBack();
             if ($exception instanceof DomainException) {
@@ -2675,8 +2745,12 @@ require_once __DIR__ . '/../services/BlockOptions.php';
                     return ['success' => false, 'message' => 'Minutes and agreed terms can contain up to 10,000 characters each.'];
                 }
             }
-            if (trim($data['discussion_summary'] ?? '') === '') {
-                return ['success' => false, 'message' => 'Enter the minutes or attendance notes.'];
+            require_once __DIR__ . '/../services/ValidationService.php';
+            if (!ValidationService::freeText($data['discussion_summary'] ?? '', 5, 10000, true, true)) {
+                return ['success' => false, 'message' => 'Enter non-blank dialogue minutes or attendance notes (at least 5 characters).'];
+            }
+            if ($outcomeInput === 'Settled' && !ValidationService::freeText($data['agreed_terms'] ?? '', 5, 10000, true, true)) {
+                return ['success' => false, 'message' => 'Enter the agreed settlement terms (at least 5 characters) before saving a Settled outcome.'];
             }
             $data = [
                 'document_version' => $data['document_version'] ?? null,

@@ -417,9 +417,8 @@ final class BpsoIntakeService
                     throw new DomainException('Clarification messages can only be sent to online resident accounts. Use Reject with walk-in instructions instead.');
                 }
                 $requestMessage = trim((string) ($payload['request_message'] ?? $payload['notice_message'] ?? ($holdMeta['default_message'] ?? '')));
-                if ($requestMessage === '' || !ValidationService::maxLength($requestMessage, ComplaintInformationService::REQUEST_LIMIT)
-                    || !ValidationService::text($requestMessage, true)) {
-                    throw new DomainException('Provide a clear notice for the complainant (up to 2,000 characters).');
+                if (!ValidationService::freeText($requestMessage, 5, ComplaintInformationService::REQUEST_LIMIT, true, true)) {
+                    throw new DomainException('Provide a clear non-blank notice for the complainant (5 to 2,000 characters).');
                 }
                 if (!empty($complaint['submitted_by'])) {
                     $pending = $this->db->prepare('SELECT request_id FROM complaint_information_requests WHERE complaint_id = ? AND responded_at IS NULL ORDER BY request_id DESC LIMIT 1');
@@ -485,8 +484,8 @@ final class BpsoIntakeService
 
             // reject
             $reason = trim((string) ($payload['rejection_reason'] ?? $payload['reason'] ?? $payload['notice_message'] ?? ($holdMeta['default_message'] ?? '')));
-            if ($reason === '' || mb_strlen($reason) > self::MAX_NOTES_LENGTH || !ValidationService::text($reason, true)) {
-                throw new DomainException('Provide a clear rejection note explaining what is missing or why the complaint cannot proceed online (up to 2,000 characters).');
+            if (!ValidationService::freeText($reason, 5, self::MAX_NOTES_LENGTH, true, true)) {
+                throw new DomainException('Provide a clear non-blank rejection note explaining what is missing or why the complaint cannot proceed online (5 to 2,000 characters).');
             }
 
             $respTumanaFlag = array_key_exists('respondent_in_tumana', $payload) || array_key_exists('bpso_respondent_in_tumana', $payload)

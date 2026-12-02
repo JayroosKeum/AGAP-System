@@ -12,7 +12,8 @@
     const addressEl = document.getElementById('address');
     const termsEl = document.getElementById('terms_agreed');
 
-    const NAME_REGEX = /^[\p{L}\p{M}]+(?:[ '.\-][\p{L}\p{M}]+)*\.?$/u;
+    const NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M}]+(?:\.?[ '-][\p{L}\p{M}]+|\.(?=[\p{L}\p{M}]))*\.?$/u;
+    const ADDRESS_REGEX = /^[\p{L}\p{M}0-9\s.,\-#\/'()&]+$/u;
     const GMAIL_REGEX = /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@gmail\.com$/i;
     const PH_MOBILE_REGEX = /^09\d{9}$/;
 
@@ -53,6 +54,13 @@
                 validateContact();
             }
         });
+        contactEl.addEventListener('paste', (event) => {
+            const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+            if (!pasted) return;
+            event.preventDefault();
+            contactEl.value = normalizePhMobile(pasted);
+            validateContact();
+        });
         contactEl.addEventListener('blur', validateContact);
     }
 
@@ -72,7 +80,10 @@
                 validateFullName();
             }
         });
-        fullNameEl.addEventListener('blur', validateFullName);
+        fullNameEl.addEventListener('blur', () => {
+            fullNameEl.value = fullNameEl.value.trim().replace(/\s+/g, ' ');
+            validateFullName();
+        });
     }
 
     if (emailEl && !emailEl.readOnly) {
@@ -180,9 +191,13 @@
 
     function validateAddress() {
         if (!addressEl) return true;
-        const val = addressEl.value.trim();
+        const val = addressEl.value.trim().replace(/\s+/g, ' ');
+        addressEl.value = val;
         if (val.length < 5 || val.length > 255) {
             return setError('address', 'Enter your complete Barangay Tumana address (at least 5 characters).');
+        }
+        if (!/[\p{L}0-9]/u.test(val) || !ADDRESS_REGEX.test(val)) {
+            return setError('address', 'Address may only use letters, numbers, spaces, and standard punctuation (., -, #, /, \').');
         }
         return setError('address', '');
     }
@@ -196,6 +211,10 @@
     }
 
     form.addEventListener('submit', (event) => {
+        if (form.dataset.submitting === '1') {
+            event.preventDefault();
+            return;
+        }
         const checks = [
             [fullNameEl, validateFullName()],
             [emailEl, validateEmail()],
@@ -209,6 +228,13 @@
         if (firstInvalid) {
             event.preventDefault();
             firstInvalid.focus();
+            return;
+        }
+        form.dataset.submitting = '1';
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving Profile...';
         }
     });
 })();

@@ -126,23 +126,24 @@ class UserController {
 
     private function validate(array $data, bool $passwordRequired, ?int $exceptUserId = null): array
     {
-        $firstName = trim((string) ($data['first_name'] ?? ''));
-        $lastName = trim((string) ($data['last_name'] ?? ''));
+        $firstName = ValidationService::normalizeWhitespace((string) ($data['first_name'] ?? ''));
+        $lastName = ValidationService::normalizeWhitespace((string) ($data['last_name'] ?? ''));
         $username = trim((string) ($data['username'] ?? ''));
-        $email = trim((string) ($data['email'] ?? ''));
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
         $password = (string) ($data['password'] ?? '');
         $passwordConfirmation = (string) ($data['password_confirmation'] ?? '');
         $roleId = filter_var($data['role_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        if (!ValidationService::name($firstName, 100, true, true)) return ['success' => false, 'message' => 'Please enter a valid first name (up to 100 characters).'];
-        if (!ValidationService::name($lastName, 100, true, true)) return ['success' => false, 'message' => 'Please enter a valid last name (up to 100 characters).'];
+        if (!ValidationService::name($firstName, 100, true, false)) return ['success' => false, 'message' => 'First name must use letters, spaces, hyphens, apostrophes, or periods only (up to 100 characters).'];
+        if (!ValidationService::name($lastName, 100, true, false)) return ['success' => false, 'message' => 'Last name must use letters, spaces, hyphens, apostrophes, or periods only (up to 100 characters).'];
         if (!preg_match('/^[A-Za-z0-9_.-]{3,100}$/', $username)) return ['success' => false, 'message' => 'Username must be 3 to 100 letters, numbers, dots, underscores, or hyphens.'];
         if ($this->user->usernameInUse($username, $exceptUserId)) return ['success' => false, 'message' => 'That username is already in use. Please choose another.'];
         if ($email === '' || mb_strlen($email) > 150 || !ValidationService::email($email)) return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];
         if ($this->user->emailInUse($email, $exceptUserId)) return ['success' => false, 'message' => 'That email address is already in use. Please enter another.'];
-        if ($contactNo === '') return ['success' => false, 'message' => 'A Philippine mobile or telephone number is required.'];
-        if (!ValidationService::phone($contactNo) || mb_strlen($contactNo) > 20) return ['success' => false, 'message' => 'Please enter a valid Philippine mobile or telephone number (up to 20 characters).'];
+        if ($contactNo === '') return ['success' => false, 'message' => 'An 11-digit Philippine mobile number starting with 09 is required.'];
+        if (!ValidationService::mobile($contactNo, true)) return ['success' => false, 'message' => 'Please enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).'];
+        $contactNo = ValidationService::normalizeMobile($contactNo);
         if (!$roleId || !$this->user->roleExists((int) $roleId)) return ['success' => false, 'message' => 'Choose a valid role.'];
         if ($passwordRequired && trim($password) === '') return ['success' => false, 'message' => 'Please enter a password for the new user account.'];
         if ($password !== '' && (strlen($password) < 12 || !preg_match('/[a-z]/', $password) || !preg_match('/[A-Z]/', $password) || !preg_match('/\\d/', $password))) return ['success' => false, 'message' => 'Use at least 12 characters with uppercase, lowercase, and a number for the password.'];

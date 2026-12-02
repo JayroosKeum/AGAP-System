@@ -262,6 +262,15 @@ class HearingMinutes
         $actionItems = mb_substr(trim(strip_tags((string) ($data['agreements_action_items'] ?? $data['action_items'] ?? ''))), 0, 3000);
         $unresolvedIssues = mb_substr(trim(strip_tags((string) ($data['unresolved_issues'] ?? ''))), 0, 3000);
         $status = (!empty($data['status']) && in_array($data['status'], ['Draft', 'Finalized'], true)) ? $data['status'] : 'Draft';
+        require_once __DIR__ . '/../services/ValidationService.php';
+        if ($status === 'Finalized') {
+            $hasNonBlankSummary = ValidationService::freeText($discussion, 5, 5000, true, true)
+                || ValidationService::freeText($compStmt, 5, 5000, true, true)
+                || ValidationService::freeText($respStmt, 5, 5000, true, true);
+            if (!$hasNonBlankSummary) {
+                return ['success' => false, 'message' => 'Enter non-blank hearing minutes or party statements (at least 5 characters) before finalizing.'];
+            }
+        }
         $finalizedBy = ($status === 'Finalized') ? $userId : null;
         $finalizedAt = ($status === 'Finalized') ? date('Y-m-d H:i:s') : null;
 

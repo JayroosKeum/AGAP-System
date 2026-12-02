@@ -4736,18 +4736,31 @@ function openEmbeddedScheduleModal(stageType = 'Mediation', hearingId = null) {
         delete timeInput.dataset.selectedSlotValue;
     }
 
-    // Initialize date constraints (min today)
+    const conflictAlert = document.getElementById('schedScheduleConflictAlert');
+    if (conflictAlert) {
+        conflictAlert.style.display = 'none';
+        conflictAlert.textContent = '';
+    }
+
+    // Initialize date constraints (min today) and pre-fill target Mediation date/time if available
     const dateInput = document.getElementById('schedDate');
-    initEmbeddedScheduleModalCalendar(stageType, caseId, complaintId);
     if (dateInput) {
-        const todayStr = (new Date()).toISOString().slice(0, 10);
+        const nowLocal = new Date();
+        const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
         dateInput.min = todayStr;
-        if (!dateInput.value) {
-            const nextDay = new Date();
-            nextDay.setDate(nextDay.getDate() + 2);
-            dateInput.value = nextDay.toISOString().slice(0, 10);
+        if (!existingHearingId) {
+            const targetMed = data.target_mediation || comp.target_mediation || null;
+            if (isFirstMed && targetMed?.date) {
+                dateInput.value = String(targetMed.date).slice(0, 10);
+                if (timeInput && targetMed.time) {
+                    timeInput.value = String(targetMed.time).slice(0, 5);
+                }
+            } else {
+                dateInput.value = '';
+            }
         }
     }
+    initEmbeddedScheduleModalCalendar(stageType, caseId, complaintId);
 
     modal.style.display = 'flex';
 }
@@ -4982,13 +4995,14 @@ async function initEmbeddedScheduleModalCalendar(stageType, caseId, complaintId)
             const isDateValidForMode = (dStr) => {
                 if (!dStr) return false;
                 const slot = json.window.daily_slots?.[dStr];
-                if (!slot || slot.is_past || slot.is_fully_booked) return false;
+                if (!slot || slot.is_past || slot.is_fully_booked || slot.is_non_working_day || slot.is_weekend) return false;
+                if (Number(slot.max || 0) <= 0 || Number(slot.available || 0) <= 0 || slot.can_schedule === false) return false;
                 if (isMediation) {
                     const parts = dStr.split('-');
                     const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
                     return allowedNums.includes(dt.getDay()) || allowedDays.includes(slot.day_name);
                 }
-                return !slot.is_weekend && !slot.is_non_working_day && (stageType !== 'Conciliation' || slot.day_name !== 'Tue');
+                return stageType !== 'Conciliation' || slot.day_name !== 'Tue';
             };
 
             if (!isDateValidForMode(targetDate)) {
@@ -5436,6 +5450,13 @@ function renderWorkspaceVisualDatePicker(windowMeta, selectedDate) {
             tooltip = previousStageDate && d.date <= previousStageDate
                 ? `${d.date}: must be strictly after the previous ${isMediationMode ? 'mediation' : 'conciliation'} session.`
                 : `${d.date}: Past date cannot be scheduled.`;
+        } else if (d.is_non_working_day) {
+            badgeText = 'Holiday';
+            badgeBg = '#fee2e2';
+            badgeColor = '#b91c1c';
+            cardStyle = 'border: 1px dashed #fca5a5; background: #fff1f2; color: #991b1b; cursor: pointer;';
+            disabledAttr = '';
+            tooltip = `${d.date}: Official non-working holiday — scheduling is closed.`;
         } else if (d.is_fully_booked || (d.max > 0 && d.available <= 0)) {
             badgeText = `${d.max || 8}/${d.max || 8} Full`;
             badgeBg = '#fee2e2';
@@ -5443,13 +5464,13 @@ function renderWorkspaceVisualDatePicker(windowMeta, selectedDate) {
             cardStyle = 'border: 1px solid #fecaca; background: #fff1f2; color: #881337; cursor: not-allowed; opacity: 0.65;';
             disabledAttr = 'disabled';
             tooltip = `${d.date}: Fully booked! Maximum ${d.max || 8} sessions reached for this date.`;
-        } else if (!isMediationMode && (d.is_weekend || d.is_non_working_day)) {
-            badgeText = d.is_non_working_day ? 'Holiday' : 'Weekend';
+        } else if (!isMediationMode && d.is_weekend) {
+            badgeText = 'Weekend';
             badgeBg = '#f1f5f9';
             badgeColor = '#64748b';
             cardStyle = 'border: 1px dashed #cbd5e1; background: #f8fafc; color: #64748b; cursor: not-allowed; opacity: 0.55;';
             disabledAttr = 'disabled';
-            tooltip = `${d.date}: ${d.is_non_working_day ? 'Official holiday' : 'Weekend'}.`;
+            tooltip = `${d.date}: Weekend.`;
         }
 
         if (isSelected) {
@@ -5500,6 +5521,11 @@ window.renderWorkspaceVisualDatePicker = renderWorkspaceVisualDatePicker;
 function selectWorkspaceVisualDate(dateStr) {
     const dateInput = document.getElementById('schedDate') || document.getElementById('summonMediationDate');
     if (!dateInput) return;
+    const timeInput = document.getElementById('schedTime');
+    if (timeInput) {
+        delete timeInput.dataset.userSelected;
+        delete timeInput.dataset.selectedSlotValue;
+    }
     dateInput.value = dateStr;
     if (typeof handleSchedDateChange === 'function') {
         handleSchedDateChange(dateStr);
@@ -5581,18 +5607,41 @@ async function checkWorkspaceScheduleConflict() {
             if (typeof window.renderTimeSlotsPillGrid === 'function') {
                 window.renderTimeSlotsPillGrid('schedTimeSlotsGrid', 'schedTime', result.scheduled_mediations || [], typeVal, dateVal, () => checkWorkspaceScheduleConflict());
                 const grid = document.getElementById('schedTimeSlotsGrid');
-                if (grid && Array.isArray(availability?.slots)) {
-                    availability.slots.filter(slot => slot.booked).forEach(slot => {
-                        const selector = `button[onclick*="'${slot.time}'"]`;
-                        const pill = grid.querySelector(selector);
-                        if (pill) {
+                if (grid) {
+                    const dayClosed = Boolean(result.is_non_working_day || Number(result.max_slots ?? 8) <= 0);
+                    if (dayClosed) {
+                        grid.querySelectorAll('button').forEach((pill) => {
                             pill.disabled = true;
-                            pill.title = slot.conflict || 'Unavailable';
-                            pill.style.cssText += ';border:1px solid #fecaca;background:#fef2f2;color:#991b1b;cursor:not-allowed;opacity:.72;';
-                            const tag = pill.lastElementChild;
-                            if (tag) tag.textContent = 'Unavailable';
+                            pill.style.opacity = '0.5';
+                            pill.style.cursor = 'not-allowed';
+                        });
+                    } else if (Array.isArray(availability?.slots)) {
+                        availability.slots.filter(slot => slot.booked).forEach(slot => {
+                            const selector = `button[onclick*="'${slot.time}'"]`;
+                            const pill = grid.querySelector(selector);
+                            if (pill) {
+                                pill.disabled = true;
+                                pill.title = slot.conflict || 'Unavailable';
+                                pill.style.cssText += ';border:1px solid #fecaca;background:#fef2f2;color:#991b1b;cursor:not-allowed;opacity:.72;';
+                                const tag = pill.lastElementChild;
+                                if (tag) tag.textContent = 'Unavailable';
+                            }
+                        });
+                        // If the current time was not explicitly chosen by the user for this date
+                        // and hits a booked slot, auto-advance to the first open non-conflicting slot.
+                        if (timeInput && timeInput.dataset.userSelected !== '1') {
+                            const curHHMM = (timeInput.value || '').slice(0, 5);
+                            const curBooked = availability.slots.some(s => s.time === curHHMM && s.booked);
+                            const firstFree = availability.slots.find(s => !s.booked);
+                            if (curBooked && firstFree && firstFree.time !== curHHMM) {
+                                timeInput.value = firstFree.time;
+                                timeInput.dataset.userSelected = '1';
+                                timeInput.dataset.selectedSlotValue = firstFree.time;
+                                await checkWorkspaceScheduleConflict();
+                                return;
+                            }
                         }
-                    });
+                    }
                 }
             }
             if (typeof renderWorkspaceVisualDatePicker === 'function') {
@@ -5601,6 +5650,7 @@ async function checkWorkspaceScheduleConflict() {
         }
 
         if (!response.ok || !result.success) {
+            if (schedulesWrap) schedulesWrap.style.display = 'none';
             if (conflictAlert && result.message) {
                 conflictAlert.textContent = `Notice: ${result.message}`;
                 conflictAlert.style.display = 'block';
@@ -5613,6 +5663,9 @@ async function checkWorkspaceScheduleConflict() {
         const maxSlots = Number(result.max_slots ?? 8);
 
         if (result.is_non_working_day) {
+            if (schedulesWrap) schedulesWrap.style.display = 'none';
+            if (slotsCount) slotsCount.textContent = '0';
+            if (slotsList) slotsList.textContent = 'No hearings allowed on official non-working holidays.';
             if (conflictAlert) {
                 conflictAlert.textContent = 'Official Non-Working Holiday: Scheduling is closed on this date. Please select another working day.';
                 conflictAlert.style.display = 'block';
@@ -5621,6 +5674,8 @@ async function checkWorkspaceScheduleConflict() {
             return;
         }
         if (maxSlots <= 0) {
+            if (schedulesWrap) schedulesWrap.style.display = 'none';
+            if (slotsCount) slotsCount.textContent = '0';
             if (conflictAlert) {
                 conflictAlert.textContent = result.is_weekend
                     ? 'Weekend Closed: Hearings cannot be scheduled on this weekend date.'
@@ -5676,11 +5731,19 @@ async function checkWorkspaceScheduleConflict() {
             return;
         }
 
-        if (conflictAlert) conflictAlert.style.display = 'none';
+        if (conflictAlert) {
+            conflictAlert.style.display = 'none';
+            conflictAlert.textContent = '';
+        }
         if (submitBtn) submitBtn.disabled = false;
 
     } catch (e) {
         console.warn('Failed to check workspace schedule conflict:', e);
+        if (conflictAlert) {
+            conflictAlert.textContent = 'Unable to verify slot availability right now. Please try selecting the date again.';
+            conflictAlert.style.display = 'block';
+        }
+        if (submitBtn) submitBtn.disabled = false;
     }
 }
 window.checkWorkspaceScheduleConflict = checkWorkspaceScheduleConflict;
@@ -5692,6 +5755,16 @@ function debouncedCheckWorkspaceScheduleConflict() {
 window.debouncedCheckWorkspaceScheduleConflict = debouncedCheckWorkspaceScheduleConflict;
 
 function handleSchedDateChange(val) {
+    const timeInput = document.getElementById('schedTime');
+    if (timeInput) {
+        delete timeInput.dataset.userSelected;
+        delete timeInput.dataset.selectedSlotValue;
+    }
+    const conflictAlert = document.getElementById('schedScheduleConflictAlert');
+    if (conflictAlert) {
+        conflictAlert.style.display = 'none';
+        conflictAlert.textContent = '';
+    }
     if (window.currentWsWindowMeta && typeof renderWorkspaceVisualDatePicker === 'function') {
         renderWorkspaceVisualDatePicker(window.currentWsWindowMeta, val);
     }
@@ -5743,7 +5816,12 @@ async function submitEmbeddedSchedule(e) {
     }
 
     const submitBtn = document.getElementById('submitSchedBtn');
+    const conflictAlert = document.getElementById('schedScheduleConflictAlert');
     const cancelBtn = form.querySelector('button[type="button"][onclick*="close"]') || form.querySelector('.btn-secondary');
+    if (conflictAlert) {
+        conflictAlert.style.display = 'none';
+        conflictAlert.textContent = '';
+    }
     const rawMedCheck = window.embeddedHearingsState?.mediation_sessions || [];
     const existingMedCheck = rawMedCheck.filter(s => !['Cancelled', 'Office Cancelled'].includes(s.status) && !s.rescheduled_to_id);
     const isFirstMedCheck = (hearingType === 'Mediation' && existingMedCheck.length === 0);
@@ -5754,9 +5832,10 @@ async function submitEmbeddedSchedule(e) {
     }
     if (cancelBtn) cancelBtn.disabled = true;
 
+    let didSchedule = false;
     try {
         const rawMed = window.embeddedHearingsState?.mediation_sessions || [];
-    const existingMed = rawMed.filter(s => !['Cancelled', 'Office Cancelled'].includes(s.status) && !s.rescheduled_to_id);
+        const existingMed = rawMed.filter(s => !['Cancelled', 'Office Cancelled'].includes(s.status) && !s.rescheduled_to_id);
         let res;
         if (existingHearingId) {
             const fd = new FormData();
@@ -5798,8 +5877,14 @@ async function submitEmbeddedSchedule(e) {
                 body: JSON.stringify(payload)
             });
         }
-        const json = await res.json();
-        if (json.success) {
+        let json = null;
+        try {
+            json = await res.json();
+        } catch (_) {
+            json = { success: false, message: `Server returned an unexpected response (HTTP ${res.status}). Please check the selected date and try again.` };
+        }
+        if (res.ok && json && json.success) {
+            didSchedule = true;
             closeEmbeddedScheduleModal();
             if (window._hearingSessionsInFlight) {
                 window._hearingSessionsInFlight[hearingType] = null;
@@ -5825,11 +5910,21 @@ async function submitEmbeddedSchedule(e) {
                 window.agapNotify?.(existingHearingId ? `${hearingType} hearing schedule updated successfully.` : `${hearingType} session scheduled successfully.`, 'success', existingHearingId ? 'Schedule Updated' : 'Session Scheduled');
             }
         } else {
-            window.agapNotify?.(json.message || 'Unable to schedule hearing session.', 'warning', 'Scheduling Error');
+            const errMsg = (json && json.message) ? json.message : `Unable to schedule hearing session (HTTP ${res.status}).`;
+            if (conflictAlert) {
+                conflictAlert.textContent = errMsg;
+                conflictAlert.style.display = 'block';
+            }
+            window.agapNotify?.(errMsg, 'warning', 'Scheduling Error');
         }
     } catch (err) {
         console.error('submitEmbeddedSchedule error:', err);
-        window.agapNotify?.('Network error while scheduling hearing.', 'error', 'Error');
+        const netMsg = 'Unable to connect to the scheduling service. Please check your connection and try again.';
+        if (conflictAlert) {
+            conflictAlert.textContent = netMsg;
+            conflictAlert.style.display = 'block';
+        }
+        window.agapNotify?.(netMsg, 'error', 'Connection Error');
     } finally {
         if (submitBtn) {
             submitBtn.disabled = false;

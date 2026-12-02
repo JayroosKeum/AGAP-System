@@ -51,23 +51,108 @@ class ValidationService
             && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
     }
 
+    public static function normalizeWhitespace(string $value): string
+    {
+        return trim((string) (preg_replace('/\s+/u', ' ', $value) ?? $value));
+    }
+
+    public static function normalizeMobile(string $value): string
+    {
+        $digits = preg_replace('/\D+/', '', $value) ?? '';
+        if (str_starts_with($digits, '639') && strlen($digits) >= 12) {
+            $digits = '0' . substr($digits, 2);
+        }
+        return substr($digits, 0, 11);
+    }
+
     public static function maxLength($value, int $length): bool
     {
-        return is_string($value) && mb_strlen($value, 'UTF-8') <= $length;
+        return is_string($value) && mb_strlen(trim($value), 'UTF-8') <= $length;
     }
 
     public static function name(string $value, int $maxLength = 100, bool $required = true, bool $allowDigits = false): bool
     {
-        $value = trim($value);
+        $value = self::normalizeWhitespace($value);
         if ($value === '') return !$required;
         $charClass = $allowDigits ? "\\p{L}\\p{M}0-9" : "\\p{L}\\p{M}";
-        return self::maxLength($value, $maxLength)
-            && preg_match("/^[{$charClass}]+(?:[ '-][{$charClass}]+)*\\.?$/u", $value) === 1;
+        return mb_strlen($value, 'UTF-8') <= $maxLength
+            && preg_match('/\\p{L}/u', $value) === 1
+            && preg_match("/^[{$charClass}]+(?:\\.?[ '-][{$charClass}]+|\\.[{$charClass}]+)*\\.?$/u", $value) === 1;
     }
 
     public static function address(string $value): bool
     {
         return preg_match('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/', $value) !== 1;
+    }
+
+    public static function addressStrict(string $value, int $minLength = 1, int $maxLength = 255, bool $required = true): bool
+    {
+        $value = self::normalizeWhitespace($value);
+        if ($value === '') return !$required;
+        $len = mb_strlen($value, 'UTF-8');
+        if ($len < $minLength || $len > $maxLength || !self::address($value)) {
+            return false;
+        }
+        if (preg_match('/[\\p{L}0-9]/u', $value) !== 1) {
+            return false;
+        }
+        return preg_match("/^[\\p{L}\\p{M}0-9\\s.,\\-#\\/'()&]+$/u", $value) === 1;
+    }
+
+    public static function freeText($value, int $minLength = 1, int $maxLength = 15000, bool $required = true, bool $allowLineBreaks = true): bool
+    {
+        if (!is_scalar($value)) return !$required;
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') return !$required;
+        $len = mb_strlen($trimmed, 'UTF-8');
+        return $len >= $minLength && $len <= $maxLength && self::text($trimmed, $allowLineBreaks);
+    }
+
+    public static function positiveNumber($value, float $min = 0.0, float $max = 1000000.0, bool $integerOnly = false): bool
+    {
+        if (!is_scalar($value)) return false;
+        $raw = trim((string) $value);
+        if ($raw === '' || !is_numeric($raw)) return false;
+        if ($integerOnly) {
+            $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+            if ($parsed === false) return false;
+            return $parsed >= $min && $parsed <= $max;
+        }
+        $parsed = filter_var($raw, FILTER_VALIDATE_FLOAT);
+        if ($parsed === false || !is_finite($parsed)) return false;
+        return $parsed >= $min && $parsed <= $max;
+    }
+
+    public static function incidentDateTime(string $rawDt): ?array
+    {
+        $rawDt = trim($rawDt);
+        if ($rawDt === '') return null;
+        $formats = ['!Y-m-d\\TH:i', '!Y-m-d\\TH:i:s', '!Y-m-d H:i', '!Y-m-d H:i:s', '!Y-m-d'];
+        $parsed = null;
+        $hasTime = false;
+        foreach ($formats as $fmt) {
+            $dt = DateTimeImmutable::createFromFormat($fmt, $rawDt);
+            $errs = DateTimeImmutable::getLastErrors();
+            if ($dt !== false && ($errs === false || ($errs['warning_count'] === 0 && $errs['error_count'] === 0))) {
+                $parsed = $dt;
+                $hasTime = str_contains($fmt, 'H:i');
+                break;
+            }
+        }
+        if (!$parsed) return null;
+        $dateStr = $parsed->format('Y-m-d');
+        if ($dateStr < '1900-01-01') return null;
+        $now = new DateTimeImmutable('now');
+        if ($hasTime) {
+            if ($parsed > $now) return null;
+        } else {
+            if ($dateStr > $now->format('Y-m-d')) return null;
+        }
+        return [
+            'date' => $dateStr,
+            'time' => $hasTime ? $parsed->format('H:i') : null,
+            'datetime' => $parsed,
+        ];
     }
 
     public static function text(string $value, bool $allowLineBreaks = false): bool
@@ -78,10 +163,19 @@ class ValidationService
         return preg_match($pattern, $value) !== 1;
     }
 
-    public static function phone(string $value): bool
+    public static function mobile(string $value, bool $required = false): bool
+    {
+        $value = trim($value);
+        if ($value === '') return !$required;
+        return preg_match('/^(?:09\\d{9}|\\+639\\d{9})$/', $value) === 1;
+    }
+
+    public static function phone(string $value, bool $allowLandline = false): bool
     {
         $value = trim($value);
         if ($value === '') return true;
+        if (self::mobile($value, false)) return true;
+        if (!$allowLandline) return false;
         if (preg_match('/^\\+?[0-9 .()\\-]+$/', $value) !== 1) return false;
         $digits = preg_replace('/\\D/', '', $value);
         if (str_starts_with($value, '+')) {
@@ -93,8 +187,6 @@ class ValidationService
             $digits = substr($digits, 1);
         }
 
-        // Philippine mobile numbers (09xxxxxxxxx or +639xxxxxxxxx).
-        if (preg_match('/^9[0-9]{9}$/', $digits) === 1) return true;
         // Philippine landlines: Metro Manila (02 + 8 digits) or provincial
         // area code (0 + 2 digits) with a 7- or 8-digit subscriber number.
         return preg_match('/^(?:2[0-9]{8}|[3-8][0-9]{8,9})$/', $digits) === 1;
@@ -112,28 +204,28 @@ class ValidationService
      */
     public static function residentData(array $input, array $legacyPuroks = []): array
     {
-        $first = self::cleanText($input['first_name'] ?? null);
-        $middle = self::cleanText($input['middle_name'] ?? null);
-        $last = self::cleanText($input['last_name'] ?? null);
+        $first = self::normalizeWhitespace((string) ($input['first_name'] ?? ''));
+        $middle = self::normalizeWhitespace((string) ($input['middle_name'] ?? ''));
+        $last = self::normalizeWhitespace((string) ($input['last_name'] ?? ''));
         $birthDate = self::cleanText($input['birth_date'] ?? null);
         $gender = self::cleanText($input['gender'] ?? null);
         $civilStatus = self::cleanText($input['civil_status'] ?? null);
         $contact = self::cleanText($input['contact_no'] ?? null);
-        $email = self::cleanText($input['email'] ?? null);
-        $address = self::cleanText($input['address'] ?? null);
+        $email = strtolower(self::cleanText($input['email'] ?? null));
+        $address = self::normalizeWhitespace((string) ($input['address'] ?? ''));
         $purok = self::cleanText($input['purok'] ?? null);
         $tenant = self::cleanText($input['is_tenant'] ?? null);
 
-        if (!self::name($first)) return ['success' => false, 'message' => 'Please enter a valid first name (up to 100 characters).'];
-        if (!self::name($last)) return ['success' => false, 'message' => 'Please enter a valid last name (up to 100 characters).'];
-        if (!self::name($middle, 100, false)) return ['success' => false, 'message' => 'Please enter a valid middle name (up to 100 characters).'];
+        if (!self::name($first)) return ['success' => false, 'message' => 'Please enter a valid first name (letters, spaces, hyphens, apostrophes, or periods only).'];
+        if (!self::name($last)) return ['success' => false, 'message' => 'Please enter a valid last name (letters, spaces, hyphens, apostrophes, or periods only).'];
+        if (!self::name($middle, 100, false)) return ['success' => false, 'message' => 'Please enter a valid middle name (letters, spaces, hyphens, apostrophes, or periods only).'];
         if ($birthDate !== '' && !self::pastOrTodayDate($birthDate)) return ['success' => false, 'message' => 'Please enter a real birth date that is not in the future.'];
         if ($gender !== '' && !in_array($gender, ['Male', 'Female'], true)) return ['success' => false, 'message' => 'Please select a valid gender.'];
         if ($civilStatus !== '' && !in_array($civilStatus, ['Single', 'Married', 'Widowed', 'Separated'], true)) return ['success' => false, 'message' => 'Please select a valid civil status.'];
-        if (!self::phone($contact) || mb_strlen($contact) > 20) return ['success' => false, 'message' => 'Please enter a valid Philippine telephone number (up to 20 characters).'];
+        if (!self::mobile($contact, false)) return ['success' => false, 'message' => 'Please enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).'];
+        if ($contact !== '') $contact = self::normalizeMobile($contact);
         if ($email !== '' && (mb_strlen($email) > 150 || !self::email($email))) return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];
-        if ($address === '') return ['success' => false, 'message' => 'Complete street address is required.'];
-        if (!self::address($address)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the address.'];
+        if (!self::addressStrict($address, 3, 255, true)) return ['success' => false, 'message' => 'Complete street address is required (valid alphanumeric/address characters only).'];
         if ($purok !== '' && !BlockOptions::isAllowed($purok, [
             'allowEmpty' => true,
             'allowNonResident' => true,

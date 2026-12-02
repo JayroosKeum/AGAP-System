@@ -411,27 +411,27 @@ include '../../layouts/header.php';
                                         <div class="form-grid-3">
                                             <div class="form-group">
                                                 <label class="form-label">Barangay Name <span class="required">*</span></label>
-                                                <input type="text" name="barangay_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['barangay_name'] ?? 'Barangay Tumana'); ?>" required>
+                                                <input type="text" name="barangay_name" data-validate="address" minlength="2" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['barangay_name'] ?? 'Barangay Tumana'); ?>" required>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">City / Municipality <span class="required">*</span></label>
-                                                <input type="text" name="city_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['city_name'] ?? 'Lungsod ng Marikina'); ?>" required>
+                                                <input type="text" name="city_name" data-validate="address" minlength="2" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['city_name'] ?? 'Lungsod ng Marikina'); ?>" required>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Province / Region <span class="required">*</span></label>
-                                                <input type="text" name="province_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['province_name'] ?? 'Kalakhang Maynila (NCR)'); ?>" required>
+                                                <input type="text" name="province_name" data-validate="address" minlength="2" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['province_name'] ?? 'Kalakhang Maynila (NCR)'); ?>" required>
                                             </div>
                                         </div>
 
                                         <div class="form-group">
                                             <label class="form-label">Barangay Hall Physical Address</label>
-                                            <input type="text" name="barangay_hall_address" class="form-control" value="<?php echo htmlspecialchars($settings['barangay_hall_address'] ?? ''); ?>">
+                                            <input type="text" name="barangay_hall_address" data-validate="address" maxlength="255" class="form-control" value="<?php echo htmlspecialchars($settings['barangay_hall_address'] ?? ''); ?>">
                                         </div>
 
                                         <div class="form-grid-2">
                                             <div class="form-group">
                                                 <label class="form-label">Telephone / Mobile Hotline</label>
-                                                <input type="tel" name="barangay_contact" class="form-control" maxlength="20" data-validate="phone" value="<?php echo htmlspecialchars($settings['barangay_contact'] ?? ''); ?>">
+                                                <input type="tel" name="barangay_contact" class="form-control" maxlength="20" data-validate="phone" data-allow-landline="1" value="<?php echo htmlspecialchars($settings['barangay_contact'] ?? ''); ?>">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Official Correspondence Email</label>
@@ -467,24 +467,24 @@ include '../../layouts/header.php';
                                         <div class="form-grid-2">
                                             <div class="form-group">
                                                 <label class="form-label">Punong Barangay / Lupon Chairman <span class="required">*</span></label>
-                                                <input type="text" name="captain_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['captain_name'] ?? 'HON. AKIKO LYNNE CENTENO'); ?>" required>
+                                                <input type="text" name="captain_name" data-validate="name" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['captain_name'] ?? 'HON. AKIKO LYNNE CENTENO'); ?>" required>
                                                 <div class="form-help">Automatically presides over 1st &amp; 2nd Mediation hearings.</div>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Barangay Secretary</label>
-                                                <input type="text" name="barangay_secretary_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['barangay_secretary_name'] ?? 'MARY JANE G. RAMOS'); ?>">
+                                                <input type="text" name="barangay_secretary_name" data-validate="name" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['barangay_secretary_name'] ?? 'MARY JANE G. RAMOS'); ?>">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Lupon Secretary</label>
-                                                <input type="text" name="lupon_secretary_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['lupon_secretary_name'] ?? 'MA. CRISTINA D. SANTOS'); ?>">
+                                                <input type="text" name="lupon_secretary_name" data-validate="name" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['lupon_secretary_name'] ?? 'MA. CRISTINA D. SANTOS'); ?>">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Legal Officer / City Legal Consultant</label>
-                                                <input type="text" name="legal_officer_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['legal_officer_name'] ?? 'ATTY. CARLOS M. VALDEZ'); ?>">
+                                                <input type="text" name="legal_officer_name" data-validate="name" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['legal_officer_name'] ?? 'ATTY. CARLOS M. VALDEZ'); ?>">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">City Mayor (LTIA Form 06)</label>
-                                                <input type="text" name="mayor_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['mayor_name'] ?? 'MARJORIE ANN TEODORO'); ?>" placeholder="e.g. MARJORIE ANN TEODORO">
+                                                <input type="text" name="mayor_name" data-validate="name" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['mayor_name'] ?? 'MARJORIE ANN TEODORO'); ?>" placeholder="e.g. MARJORIE ANN TEODORO">
                                             </div>
                                         </div>
 

@@ -584,28 +584,35 @@ class User {
             return ['success' => false, 'message' => 'A valid resident session is required.'];
         }
 
-        $firstName = trim((string) ($data['first_name'] ?? ''));
-        $middleName = trim((string) ($data['middle_name'] ?? ''));
-        $lastName = trim((string) ($data['last_name'] ?? ''));
+        require_once __DIR__ . '/../services/ValidationService.php';
+        $firstName = ValidationService::normalizeWhitespace((string) ($data['first_name'] ?? ''));
+        $middleName = ValidationService::normalizeWhitespace((string) ($data['middle_name'] ?? ''));
+        $lastName = ValidationService::normalizeWhitespace((string) ($data['last_name'] ?? ''));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $purok = trim((string) ($data['purok'] ?? ''));
-        $address = trim((string) ($data['address'] ?? ''));
+        $address = ValidationService::normalizeWhitespace((string) ($data['address'] ?? ''));
 
-        if ($firstName === '' || $lastName === '' || mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100) {
-            return ['success' => false, 'message' => 'Enter your legal first name and last name.'];
+        if (!ValidationService::name($firstName, 100, true, false) || !ValidationService::name($lastName, 100, true, false)) {
+            return ['success' => false, 'message' => 'Enter a valid legal first and last name using letters, spaces, hyphens, apostrophes, or periods only.'];
         }
-        if ($middleName !== '' && mb_strlen($middleName) > 100) {
-            return ['success' => false, 'message' => 'Middle name must be 100 characters or fewer.'];
+        if (!ValidationService::name($middleName, 100, false, false)) {
+            return ['success' => false, 'message' => 'Middle name must contain valid name characters and be 100 characters or fewer.'];
         }
-        if ($contactNo !== '' && !preg_match('/^[0-9+() .-]{7,20}$/', $contactNo)) {
-            return ['success' => false, 'message' => 'Enter a valid mobile or telephone number.'];
+        if (!ValidationService::mobile($contactNo, false)) {
+            return ['success' => false, 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).'];
         }
-        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150)) {
+        if ($contactNo !== '') {
+            $contactNo = ValidationService::normalizeMobile($contactNo);
+        }
+        if ($email !== '' && (!ValidationService::email($email) || mb_strlen($email) > 150)) {
             return ['success' => false, 'message' => 'Enter a valid email address.'];
         }
         if ($email !== '' && $this->emailInUse($email, $userId)) {
             return ['success' => false, 'message' => 'That email address is already linked to another account.'];
+        }
+        if ($address !== '' && !ValidationService::addressStrict($address, 3, 255, false)) {
+            return ['success' => false, 'message' => 'Enter a valid Barangay Tumana street address using standard alphanumeric and address characters.'];
         }
         if ($purok === '' && $address === '') {
             return ['success' => false, 'message' => 'Provide your Purok or Barangay Tumana street address.'];

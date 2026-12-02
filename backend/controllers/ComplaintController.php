@@ -172,6 +172,11 @@ class ComplaintController
         } else {
             $complaint['case_workspace'] = null;
         }
+        $pendingMedTarget = $_SESSION['paanyaya_pending_mediation'][$id] ?? null;
+        $complaint['target_mediation'] = is_array($pendingMedTarget) ? [
+            'date' => (string) ($pendingMedTarget['mediation_date'] ?? ''),
+            'time' => substr((string) ($pendingMedTarget['mediation_time'] ?? ''), 0, 5),
+        ] : null;
         return PiiCryptoService::decryptPayload($complaint);
     }
 

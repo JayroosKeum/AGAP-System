@@ -41,6 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = $controller->updateSettings($data, $userId, $roleId, $roleName);
     if (($result['code'] ?? '') === 'ADMIN_ONLY_SETTING') {
         http_response_code(403);
+    } elseif (empty($result['success'])) {
+        http_response_code(422);
     }
     echo json_encode($result);
     exit;

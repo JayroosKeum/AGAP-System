@@ -965,19 +965,19 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                         <div class="staff-comp-grid">
                             <div class="staff-comp-field">
                                 <label for="staffCompFirstName">First Name <span class="required-mark">*</span></label>
-                                <input type="text" id="staffCompFirstName" placeholder="e.g., Maria" value="<?= htmlspecialchars((string)($old['complainant_first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                                <input type="text" id="staffCompFirstName" data-validate="name" maxlength="100" placeholder="e.g., Maria" value="<?= htmlspecialchars((string)($old['complainant_first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="staff-comp-field">
                                 <label for="staffCompMiddleName">Middle Name <span class="optional-label">(Optional)</span></label>
-                                <input type="text" id="staffCompMiddleName" placeholder="Middle name" value="<?= htmlspecialchars((string)($old['complainant_middle_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="text" id="staffCompMiddleName" data-validate="name" maxlength="100" placeholder="Middle name" value="<?= htmlspecialchars((string)($old['complainant_middle_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
                             <div class="staff-comp-field">
                                 <label for="staffCompLastName">Last Name <span class="required-mark">*</span></label>
-                                <input type="text" id="staffCompLastName" placeholder="e.g., Santos" value="<?= htmlspecialchars((string)($old['complainant_last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                                <input type="text" id="staffCompLastName" data-validate="name" maxlength="100" placeholder="e.g., Santos" value="<?= htmlspecialchars((string)($old['complainant_last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="staff-comp-field">
                                 <label for="staffCompContactNo">Contact Number <span class="optional-label">(Optional)</span></label>
-                                <input type="tel" id="staffCompContactNo" maxlength="20" placeholder="09XX-XXX-XXXX" value="<?= htmlspecialchars((string)($old['complainant_contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="tel" id="staffCompContactNo" data-validate="phone" inputmode="numeric" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09." placeholder="09XXXXXXXXX" value="<?= htmlspecialchars((string)($old['complainant_contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
                             <div class="staff-comp-field">
                                 <label for="staffCompPurok">Block / Area <span class="required-mark">*</span></label>
@@ -995,7 +995,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             </div>
                             <div class="staff-comp-field span-2" style="grid-column: 1 / -1;">
                                 <label for="staffCompAddress">Complainant Street / House Address <span class="required-mark">*</span></label>
-                                <input type="text" id="staffCompAddress" maxlength="255" placeholder="e.g., 14 Sampaguita St, Barangay Tumana" value="<?= htmlspecialchars((string)($old['complainant_address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                                <input type="text" id="staffCompAddress" data-validate="address" minlength="3" maxlength="255" placeholder="e.g., 14 Sampaguita St, Barangay Tumana" value="<?= htmlspecialchars((string)($old['complainant_address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                         </div>
                     </div>
@@ -1021,7 +1021,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     <div class="five-field-grid">
                         <div class="five-field-item">
                             <label for="fiveRespondentName"><?= $rText('1. Pangalan ng Inirereklamo', '1. Pangalan ng Inirereklamo') ?> <span class="optional-label"<?= $rEnAttr('(Optional if alias provided)') ?>><?= $rOut('(Opsyonal kung may alyas)', '(Opsyonal kung may alyas)') ?></span></label>
-                            <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="<?= $rOut('hal. Juan Dela Cruz', 'hal. Juan Dela Cruz') ?>"<?= $rEnAttr('e.g., Juan Dela Cruz', 'data-en-placeholder') ?>>
+                            <input type="text" id="fiveRespondentName" data-validate="name" maxlength="150" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="<?= $rOut('hal. Juan Dela Cruz', 'hal. Juan Dela Cruz') ?>"<?= $rEnAttr('e.g., Juan Dela Cruz', 'data-en-placeholder') ?>>
                         </div>
 
                         <div class="five-field-item">
@@ -1031,7 +1031,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
 
                         <div class="five-field-item">
                             <label for="fiveRespondentAddress"><?= $rText('2. Tirahan ng Inirereklamo', '2. Tirahan ng Inirereklamo') ?> <span class="optional-label"<?= $rEnAttr('(Optional)') ?>><?= $rOut('(Opsyonal)', '(Opsyonal)') ?></span></label>
-                            <input type="text" id="fiveRespondentAddress" value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="<?= $rOut('hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)', 'hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)') ?>"<?= $rEnAttr('e.g., Block 3 Lot 8, Purok 2, Tumana (optional)', 'data-en-placeholder') ?>>
+                            <input type="text" id="fiveRespondentAddress" data-validate="address" maxlength="255" value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="<?= $rOut('hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)', 'hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)') ?>"<?= $rEnAttr('e.g., Block 3 Lot 8, Purok 2, Tumana (optional)', 'data-en-placeholder') ?>>
                             <div class="five-map-card" id="fiveRespondentMapCard">
                                 <div class="five-map-topbar">
                                     <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Naka-highlight ang Barangay Tumana') ?></span></span>
@@ -1053,7 +1053,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                                 <label for="fiveIncidentPlace"><?= $rText('3. Saan ito nangyari?', '3. Saan ito nangyari?') ?> <span class="required-mark">*</span></label>
                                 <label class="same-address"><input type="checkbox" id="fiveSameAddress"> <span<?= $rEnAttr("Same as Respondent's Address") ?>><?= $rOut('Kapareho ng Tirahan ng Inirereklamo', 'Kapareho ng Tirahan ng Inirereklamo') ?></span></label>
                             </div>
-                            <input type="text" id="fiveIncidentPlace" name="incident_street" required maxlength="255" value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="<?= $rOut('hal. Sa harap ng Tumana Market', 'hal. Sa harap ng Tumana Market') ?>"<?= $rEnAttr('e.g., In front of Tumana Market', 'data-en-placeholder') ?>>
+                            <input type="text" id="fiveIncidentPlace" name="incident_street" data-validate="address" required minlength="3" maxlength="255" value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="<?= $rOut('hal. Sa harap ng Tumana Market', 'hal. Sa harap ng Tumana Market') ?>"<?= $rEnAttr('e.g., In front of Tumana Market', 'data-en-placeholder') ?>>
                             <div class="five-map-card" id="fiveIncidentMapCard">
                                 <div class="five-map-topbar">
                                     <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Naka-highlight ang Barangay Tumana') ?></span></span>
@@ -2956,14 +2956,38 @@ document.addEventListener('DOMContentLoaded', () => {
         const effectiveCompPurok = staffPurokEl?.value?.trim() || compPurok;
         const effectiveCompAddress = staffAddrEl?.value?.trim() || compAddress;
 
+        const staffContactEl = document.getElementById('staffCompContactNo');
+        const effectiveCompContact = staffContactEl?.value?.trim() || '';
+        const fv = window.AgapFieldValidator;
+
         if (!compId && (!effectiveCompFirst || !effectiveCompLast)) {
             addMissing('Complainant Name', staffFirstEl || null);
-        } else if (!effectiveCompPurok || !effectiveCompAddress) {
-            addMissing('Complainant Block / Area & Address', !effectiveCompPurok ? (staffPurokEl || null) : (staffAddrEl || null));
+        } else {
+            if (fv && effectiveCompFirst && !fv.isValidName(effectiveCompFirst)) {
+                addMissing('Valid Complainant First Name (letters, spaces, hyphens, apostrophes, periods only)', staffFirstEl || null);
+            }
+            if (fv && effectiveCompLast && !fv.isValidName(effectiveCompLast)) {
+                addMissing('Valid Complainant Last Name (letters, spaces, hyphens, apostrophes, periods only)', staffLastEl || null);
+            }
+            if (fv && effectiveCompContact && !fv.isValidPhone(effectiveCompContact, false)) {
+                addMissing('Valid 11-digit Complainant Mobile Number (09XXXXXXXXX)', staffContactEl || null);
+            }
+            if (!effectiveCompPurok || !effectiveCompAddress || (fv && !fv.isValidAddress(effectiveCompAddress, 3, 255))) {
+                addMissing('Valid Complainant Block / Area & Address', !effectiveCompPurok ? (staffPurokEl || null) : (staffAddrEl || null));
+            }
         }
         const respNameQuick = document.getElementById('fiveRespondentName')?.value?.trim() || '';
+        const respAddrQuick = document.getElementById('fiveRespondentAddress')?.value?.trim() || '';
         if (!respId && !respFirst && !respLast && !respAlias && !respNameQuick) {
             addMissing('Respondent Name or Alias (1. Pangalan / Alyas)', document.getElementById('fiveRespondentName'));
+        } else if (fv && respNameQuick && !fv.isValidName(respNameQuick)) {
+            addMissing('Valid Respondent Name (letters, spaces, hyphens, apostrophes, periods only)', document.getElementById('fiveRespondentName'));
+        }
+        if (fv && respAddrQuick && !fv.isValidAddress(respAddrQuick, 1, 255)) {
+            addMissing('Valid Respondent Address', document.getElementById('fiveRespondentAddress'));
+        }
+        if (fv && streetVal && !fv.isValidAddress(streetVal, 3, 255)) {
+            addMissing('Valid Incident Location / Street', streetEl);
         }
 
         const fullComp = `${effectiveCompFirst || ''} ${effectiveCompLast || ''}`.trim().toLowerCase();
@@ -7152,10 +7176,28 @@ document.addEventListener('DOMContentLoaded', () => {
             quick.name?.focus();
             return;
         }
-        if (incPlaceVal.length < 3) {
+        if (respNameVal && window.AgapFieldValidator && !window.AgapFieldValidator.isValidName(respNameVal)) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            window.agapNotify?.(tr('Pakilagay o ituro sa mapa kung saan nangyari ang insidente.', 'Please enter or pin where the incident happened.'), 'error');
+            window.AgapFieldValidator.validateElement(quick.name, true);
+            window.agapNotify?.(tr('Ang pangalan ng inirereklamo ay dapat letra, espasyo, gitling, kudlit, o tuldok lamang.', 'Respondent name must use letters, spaces, hyphens, apostrophes, or periods only.'), 'error');
+            quick.name?.focus();
+            return;
+        }
+        const respAddrVal = quick.address?.value?.trim() || '';
+        if (respAddrVal && window.AgapFieldValidator && !window.AgapFieldValidator.isValidAddress(respAddrVal, 1, 255)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.AgapFieldValidator.validateElement(quick.address, true);
+            window.agapNotify?.(tr('Gumamit lamang ng wastong karakter sa tirahan ng inirereklamo.', 'Use valid address characters only for Respondent Address.'), 'error');
+            quick.address?.focus();
+            return;
+        }
+        if (incPlaceVal.length < 3 || (window.AgapFieldValidator && !window.AgapFieldValidator.isValidAddress(incPlaceVal, 3, 255))) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.AgapFieldValidator?.validateElement(quick.place, true);
+            window.agapNotify?.(tr('Pakilagay ang wastong lugar kung saan nangyari ang insidente (min. 3 letra).', 'Please enter a valid incident location (min. 3 characters).'), 'error');
             quick.place?.focus();
             return;
         }

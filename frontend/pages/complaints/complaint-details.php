@@ -3525,12 +3525,12 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             <h2 id="wsSchedModalTitle" style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0;">Schedule Hearing Session</h2>
             <button type="button" class="close-btn" onclick="closeEmbeddedScheduleModal()">&times;</button>
         </div>
-        <form id="wsScheduleForm" onsubmit="submitEmbeddedSchedule(event)" style="display: flex; flex-direction: column; overflow: hidden; margin: 0;">
+        <form id="wsScheduleForm" onsubmit="submitEmbeddedSchedule(event)" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin: 0;">
             <input type="hidden" id="schedHearingType" value="Mediation">
             <input type="hidden" id="schedComplaintId" value="<?php echo (int) $complaintId; ?>">
             <input type="hidden" id="schedCaseId" value="">
             <input type="hidden" id="schedExistingHearingId" value="">
-            <div class="modal-body" style="padding: 18px 24px; overflow-y: auto; flex: 1;">
+            <div class="modal-body" style="padding: 18px 24px 12px; overflow-y: auto; flex: 1; min-height: 0;">
                 <p id="wsSchedModalSubtitle" style="color: #64748b; font-size: 0.85rem; margin-top: 0; margin-bottom: 14px; line-height: 1.45;">
                     Enter the date and time to schedule the hearing session. Regular Lupon hearing hours are 8:00 AM to 5:00 PM (Monday to Friday).
                 </p>
@@ -3591,10 +3591,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <small id="schedTimeHint" class="field-hint" style="color: #64748b; font-size: 0.75rem; display: block; margin-top: 4px;">Designated Mediation session window: <?= htmlspecialchars($medStartFmt) ?> – <?= htmlspecialchars($medEndFmt) ?> (<?= htmlspecialchars($medDaysLabel ?? 'Tuesdays') ?>). Standard duration: <?= (int) $medDefaultDuration ?> mins (max <?= (int) $medMaxDuration ?> mins).</small>
                 </div>
 
-                <!-- Conflict Alert Box -->
-                <div id="schedScheduleConflictAlert" class="alert alert-danger" style="display: none; margin: 0 0 14px; padding: 10px 12px; font-size: 0.84rem; border-radius: 6px; background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; line-height: 1.4;">
-                </div>
-
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label for="schedVenue">Venue</label>
                     <input type="text" id="schedVenue" name="venue" maxlength="255" value="<?= htmlspecialchars($medVenue) ?>" readonly required style="background: #f8fafc; cursor: not-allowed; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; font-size: 0.88rem; box-sizing: border-box;">
@@ -3614,11 +3610,14 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 </div>
                 <?php endif; ?>
             </div>
+            <!-- Fixed Conflict / Error Alert Banner (always visible above footer) -->
+            <div id="schedScheduleConflictAlert" role="alert" class="alert alert-danger modal-alert" style="display: none; flex-shrink: 0; margin: 0 24px 10px; padding: 10px 12px; font-size: 0.84rem; border-radius: 6px; background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; line-height: 1.4;">
+            </div>
             <div class="modal-actions" style="padding: 12px 24px; border-top: 1px solid #e2e8f0; background: #f8fafc; margin-top: 0; flex-shrink: 0; display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" class="btn-secondary" onclick="closeEmbeddedScheduleModal()">Cancel</button>
                 <button type="submit" class="btn-create" id="submitSchedBtn">Save Schedule</button>
             </div>
-            <p id="schedMessage" role="status" style="margin: 0; padding: 0 24px 8px; font-size: 0.84rem;"></p>
+            <p id="schedMessage" role="status" class="modal-alert" style="display: none; margin: 0; padding: 0 24px 8px; font-size: 0.84rem;"></p>
         </form>
     </div>
 </div>

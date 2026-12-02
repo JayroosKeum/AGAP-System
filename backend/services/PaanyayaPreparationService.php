@@ -404,8 +404,9 @@ final class PaanyayaPreparationService
         if ((int) $appointment->format('N') >= 6) {
             throw new DomainException('Paanyaya appointments can only be scheduled on weekdays (Monday to Friday).');
         }
-        if ($venue === '' || mb_strlen($venue) > 255) {
-            throw new DomainException('Enter an appointment venue of 255 characters or fewer.');
+        require_once __DIR__ . '/ValidationService.php';
+        if (!ValidationService::addressStrict($venue, 3, 255, true)) {
+            throw new DomainException('Enter a valid appointment venue (3 to 255 standard address characters).');
         }
         if (($input['verify_parties'] ?? '') !== '1') {
             throw new DomainException('Confirm the names and addresses of both parties before generating the invitation.');

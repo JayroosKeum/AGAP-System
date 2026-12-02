@@ -891,8 +891,15 @@ class Complaint
             default => 'Pending',
         };
         $reviewerId ??= (int) ($_SESSION['user_id'] ?? 0);
-        if ($status === 'Rejected' && (trim((string) $notes) === '' || mb_strlen((string) $notes) > 2000 || !ValidationService::text((string) $notes))) {
-            return ['success' => false, 'message' => 'Provide a rejection reason or jurisdictional basis (up to 2000 characters).'];
+        if ($status === 'Needs Information' && !ValidationService::freeText($requestMessage, 5, 2000, true, true)) {
+            return ['success' => false, 'message' => 'Enter a non-blank clarification message (5 to 2,000 characters) for the complainant.'];
+        }
+        if (isset($classification['case_type']) && trim((string) $classification['case_type']) !== ''
+            && !in_array(trim((string) $classification['case_type']), ['Civil', 'Criminal'], true)) {
+            return ['success' => false, 'message' => 'Select a valid case type (Civil or Criminal).'];
+        }
+        if ($status === 'Rejected' && !ValidationService::freeText((string) $notes, 5, 2000, true, true)) {
+            return ['success' => false, 'message' => 'Provide a non-blank rejection reason or jurisdictional basis (5 to 2,000 characters).'];
         }
         $resolvedAgency = null;
         $counselingNotes = trim((string) ($classification['counseling_notes'] ?? $notes ?? ''));
@@ -1652,18 +1659,15 @@ class Complaint
                 return ['success' => false, 'message' => 'Incident date and time cannot be in the future.'];
             }
         }
-        $city = trim((string) ($data['incident_city'] ?? 'Marikina City')) ?: 'Marikina City';
-        $barangay = trim((string) ($data['incident_barangay'] ?? 'Tumana')) ?: 'Tumana';
-        $street = trim((string) ($data['incident_street'] ?? $data['incident_location'] ?? ''));
+        $city = ValidationService::normalizeWhitespace((string) ($data['incident_city'] ?? 'Marikina City')) ?: 'Marikina City';
+        $barangay = ValidationService::normalizeWhitespace((string) ($data['incident_barangay'] ?? 'Tumana')) ?: 'Tumana';
+        $street = ValidationService::normalizeWhitespace((string) ($data['incident_street'] ?? $data['incident_location'] ?? ''));
         if ($city === '' || stripos($city, 'Marikina') === false) return ['success' => false, 'message' => 'Incident city must be Marikina City.'];
         if ($barangay === '') return ['success' => false, 'message' => 'Incident barangay is required.'];
         if ($street === '') return ['success' => false, 'message' => 'Street or specific incident location is required.'];
-        if (mb_strlen($street) < 3) return ['success' => false, 'message' => 'Street or specific incident location must be at least 3 characters.'];
-        if (!ValidationService::address($street)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the street address.'];
+        if (!ValidationService::addressStrict($street, 3, 255, true)) return ['success' => false, 'message' => 'Incident location must be 3–255 characters using standard address characters only.'];
         if ($narrative === '') return ['success' => false, 'message' => 'Incident narrative is required.'];
-        if (mb_strlen($narrative) < 10) return ['success' => false, 'message' => 'Please provide an incident narrative of at least 10 characters.'];
-        if (mb_strlen($narrative) > 15000) return ['success' => false, 'message' => 'Narrative is too long. Use 15,000 characters or fewer.'];
-        if (!ValidationService::text($narrative, true)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the incident narrative.'];
+        if (!ValidationService::freeText($narrative, 10, 15000, true, true)) return ['success' => false, 'message' => 'Please provide a non-blank incident narrative of 10 to 15,000 characters.'];
         foreach (['incident_city' => 100, 'incident_barangay' => 100, 'incident_street' => 255, 'incident_purok' => 100, 'incident_landmark' => 255, 'additional_details' => 5000] as $field => $maxLength) {
             if (mb_strlen(trim((string) ($data[$field] ?? ''))) > $maxLength) {
                 return ['success' => false, 'message' => ucwords(str_replace('_', ' ', $field)) . " must be {$maxLength} characters or fewer."];
@@ -2351,11 +2355,51 @@ class Complaint
             return ['success' => false, 'message' => 'Please provide the complainant\'s first name and last name.'];
         }
 
+        if ($compFirst !== '' && !ValidationService::name($compFirst, 100, true, false)) {
+            return ['success' => false, 'message' => 'Complainant first name must contain letters, spaces, hyphens, apostrophes, or periods only.'];
+        }
+        if ($compLast !== '' && !ValidationService::name($compLast, 100, true, false)) {
+            return ['success' => false, 'message' => 'Complainant last name must contain letters, spaces, hyphens, apostrophes, or periods only.'];
+        }
+        if (!ValidationService::name(trim((string) ($data['complainant_middle_name'] ?? '')), 100, false, false)) {
+            return ['success' => false, 'message' => 'Complainant middle name must contain valid name characters only.'];
+        }
+        $compContactInput = trim((string) ($data['complainant_contact_no'] ?? ''));
+        if ($compContactInput !== '' && !ValidationService::mobile($compContactInput, false)) {
+            return ['success' => false, 'message' => 'Complainant contact number must be a valid 11-digit Philippine mobile number starting with 09.'];
+        }
+        $compAddrInput = trim((string) ($data['complainant_address'] ?? ''));
+        if ($compAddrInput !== '' && !ValidationService::addressStrict($compAddrInput, 3, 255, false)) {
+            return ['success' => false, 'message' => 'Complainant address contains unsupported characters or is too short.'];
+        }
+
         // Respondent validation: either an existing resident profile OR direct first name & last name
         $respId = filter_var($data['respondent_resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $respFirst = trim((string)($data['respondent_first_name'] ?? ''));
         $respLast  = trim((string)($data['respondent_last_name'] ?? ''));
         $respRow   = null;
+        $rawRespName = trim((string) ($data['respondent_name'] ?? ''));
+        $hasRealRespName = ($respFirst !== '' && !($respFirst === 'Alyas' && !empty($data['respondent_alias']))) || $rawRespName !== '';
+
+        if ($hasRealRespName) {
+            if ($respFirst !== '' && $respFirst !== 'Alyas' && !ValidationService::name($respFirst, 100, true, false)) {
+                return ['success' => false, 'message' => 'Respondent first name must contain letters, spaces, hyphens, apostrophes, or periods only.'];
+            }
+            if ($respLast !== '' && empty($data['respondent_alias']) && !ValidationService::name($respLast, 100, true, false)) {
+                return ['success' => false, 'message' => 'Respondent last name must contain letters, spaces, hyphens, apostrophes, or periods only.'];
+            }
+            if ($rawRespName !== '' && !ValidationService::name($rawRespName, 150, true, false)) {
+                return ['success' => false, 'message' => 'Respondent name must contain letters, spaces, hyphens, apostrophes, or periods only.'];
+            }
+        }
+        $respContactInput = trim((string) ($data['respondent_contact_no'] ?? ''));
+        if ($respContactInput !== '' && !ValidationService::mobile($respContactInput, false)) {
+            return ['success' => false, 'message' => 'Respondent contact number must be a valid 11-digit Philippine mobile number starting with 09.'];
+        }
+        $respAddrInput = trim((string) ($data['respondent_address'] ?? ''));
+        if ($respAddrInput !== '' && !ValidationService::addressStrict($respAddrInput, 1, 255, false)) {
+            return ['success' => false, 'message' => 'Respondent address contains unsupported characters.'];
+        }
 
         if ($respId) {
             $checkResp = $this->conn->prepare('SELECT resident_id, is_tenant, purok, first_name, last_name FROM residents WHERE resident_id = ?');
@@ -2403,13 +2447,17 @@ class Complaint
         }
         $compIsMinor = !empty($data['complainant_is_minor']) || ($compAge !== null && $compAge < 18);
         if ($compIsMinor) {
-            $gName = trim((string) ($data['complainant_guardian_name'] ?? ''));
+            $gName = ValidationService::normalizeWhitespace((string) ($data['complainant_guardian_name'] ?? ''));
             $gRel = trim((string) ($data['complainant_guardian_relationship'] ?? ''));
-            if ($gName === '') {
-                return ['success' => false, 'message' => 'Since the complainant is a minor, the legal guardian\'s full name is required.'];
+            $gContact = trim((string) ($data['complainant_guardian_contact'] ?? ''));
+            if ($gName === '' || !ValidationService::name($gName, 150, true, false)) {
+                return ['success' => false, 'message' => 'Since the complainant is a minor, a valid legal guardian full name (letters only) is required.'];
             }
             if ($gRel === '') {
                 return ['success' => false, 'message' => 'Please specify the legal guardian\'s relationship to the minor complainant.'];
+            }
+            if ($gContact !== '' && !ValidationService::mobile($gContact, false)) {
+                return ['success' => false, 'message' => 'Legal guardian contact number must be a valid 11-digit Philippine mobile number starting with 09.'];
             }
         }
 

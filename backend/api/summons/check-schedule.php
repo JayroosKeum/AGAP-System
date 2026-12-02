@@ -162,7 +162,7 @@ if ($complaintId || $getWindow) {
 $isTuesday = ($dayOfWeek === 2);
         $isHoliday = MediationDeadlineService::isNonWorkingDay($cur);
         $isMedDay = in_array($curDayCode, $allowedMedDays, true);
-        $booked = $dailyCounts[$dStr] ?? 0;
+        $booked = $isHoliday ? 0 : ($dailyCounts[$dStr] ?? 0);
 
         if (in_array($hearingType, ['Conciliation', 'Arbitration'], true)) {
             // Conciliation is restricted to Mon/Wed/Thu/Fri. Tuesdays are
@@ -350,7 +350,9 @@ if (in_array($hearingType, ['Conciliation', 'Arbitration'], true)) {
     $maxSlots = ($isCurMedDay && !$isSatBlocked && !$isSunBlocked && !$isNonWorkingDay) ? $medMaxSlots : 0;
 }
 
-$scheduledMediations = $summons->getScheduledHearingsForDate($date, $hearingType, $caseId);
+$scheduledMediations = ($isNonWorkingDay || $maxSlots <= 0)
+    ? []
+    : $summons->getScheduledHearingsForDate($date, $hearingType, $caseId);
 $totalBooked = count($scheduledMediations);
 $availableSlots = max(0, $maxSlots - $totalBooked);
 $isFullyBooked = ($maxSlots > 0 && $totalBooked >= $maxSlots);

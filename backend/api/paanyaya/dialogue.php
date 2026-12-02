@@ -31,8 +31,17 @@ if (!PaanyayaPreparationService::managesDialogue($db, $id)) {
 }
 
 $model = new Paanyaya($db);
+$pendingMed = $_SESSION['paanyaya_pending_mediation'][$id] ?? [];
 $docketPayload = $_POST;
 $docketPayload['skip_filing_fee_gate'] = true;
+if ($action === 'docket') {
+    if (trim((string) ($docketPayload['mediation_date'] ?? '')) === '' && !empty($pendingMed['mediation_date'])) {
+        $docketPayload['mediation_date'] = $pendingMed['mediation_date'];
+    }
+    if (trim((string) ($docketPayload['mediation_time'] ?? '')) === '' && !empty($pendingMed['mediation_time'])) {
+        $docketPayload['mediation_time'] = $pendingMed['mediation_time'];
+    }
+}
 $result = $action === 'docket'
     ? $model->escalateToFormalDocketing($id, $actor, null, $docketPayload)
     : $model->recordMinutes($id, 'Paanyaya ' . $number, $_POST, $actor);
@@ -51,11 +60,10 @@ if ($action === 'minutes' && !empty($result['success'])) {
 }
 
 if ($action === 'docket' && !empty($result['success'])) {
-    $pendingMed = $_SESSION['paanyaya_pending_mediation'][$id] ?? [];
     unset($_SESSION['paanyaya_pending_mediation'][$id]);
-    $medDate = trim((string) ($_POST['mediation_date'] ?? ($pendingMed['mediation_date'] ?? '')));
-    $medTime = trim((string) ($_POST['mediation_time'] ?? ($pendingMed['mediation_time'] ?? '')));
-    if ($medDate !== '' && $medTime !== '') {
+    $medDate = trim((string) ($docketPayload['mediation_date'] ?? ''));
+    $medTime = trim((string) ($docketPayload['mediation_time'] ?? ''));
+    if (empty($result['hearing_id']) && $medDate !== '' && $medTime !== '') {
         require_once __DIR__ . '/../../models/Summons.php';
         $summonRes = (new Summons($db))->issueFirstSummon($id, $actor, [
             'mediation_date' => $medDate,
@@ -70,7 +78,7 @@ if ($action === 'docket' && !empty($result['success'])) {
 }
 
 $old = [];
-if (!$result['success'] && $action === 'minutes') {
+if (!$result['success'] && in_array($action, ['minutes', 'docket'], true)) {
     foreach (['dialogue_date', 'complainant_attended', 'respondent_attended', 'outcome', 'discussion_summary', 'agreed_terms', 'mediation_date', 'mediation_time', 'allow_immediate_escalation'] as $field) {
         if (is_string($_POST[$field] ?? null)) {
             $old[$field] = mb_substr($_POST[$field], 0, 10000);

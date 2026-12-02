@@ -59,15 +59,15 @@ class AuthController {
             return ['success' => false, 'code' => 'google_required', 'message' => 'Confirm your Gmail address with Google first.'];
         }
 
-        $fullName = trim((string) ($data['full_name'] ?? ''));
-        $fullNameNormalized = preg_replace('/\s+/', ' ', $fullName) ?? $fullName;
+        require_once __DIR__ . '/../services/ValidationService.php';
+        $fullNameNormalized = ValidationService::normalizeWhitespace((string) ($data['full_name'] ?? ''));
         $nameParts = preg_split('/\s+/', $fullNameNormalized, 2) ?: [];
         $firstName = trim((string) ($nameParts[0] ?? ''));
         $lastName = trim((string) ($nameParts[1] ?? ''));
         $username = $this->userModel->generateResidentHandle();
         $email = $googleMode ? strtolower(trim((string) $identity['email'])) : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
-        $address = trim((string) ($data['address'] ?? ''));
+        $address = ValidationService::normalizeWhitespace((string) ($data['address'] ?? ''));
         // Google accounts do not expose a local password during registration,
         // but the stored fallback credential must still satisfy the same
         // complexity validator as a resident-supplied password.
@@ -78,12 +78,10 @@ class AuthController {
             return ['success' => false, 'code' => 'validation', 'message' => 'You must agree to the Resident Portal User Agreement.'];
         }
 
-        $namePattern = "/^[\\p{L}\\p{M}]+(?:[ '.-][\\p{L}\\p{M}]+)*\\.?$/u";
-        if ($firstName === '' || $lastName === '' || mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100
-            || preg_match($namePattern, $firstName) !== 1 || preg_match($namePattern, $lastName) !== 1) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your valid full name (first and last name, letters only).'];
+        if (!ValidationService::name($firstName, 100, true, false) || !ValidationService::name($lastName, 100, true, false)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your valid full name (first and last name using letters, spaces, hyphens, apostrophes, or periods only).'];
         }
-        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || mb_strlen($email) > 150 || !ValidationService::email($email)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid Gmail address (e.g., juandelacruz@gmail.com).'];
         }
         $emailLocal = explode('@', $email)[0] ?? '';
@@ -92,11 +90,12 @@ class AuthController {
             || str_contains($emailLocal, '..')) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Only valid @gmail.com email addresses are accepted.'];
         }
-        if (preg_match('/^09\d{9}$/', $contactNo) !== 1) {
+        if (!ValidationService::mobile($contactNo, true)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (numbers only, e.g., 09171234567).'];
         }
-        if (mb_strlen($address) < 5 || mb_strlen($address) > 255 || preg_match('/[\x00-\x1F\x7F]/', $address) === 1) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address (at least 5 characters).'];
+        $contactNo = ValidationService::normalizeMobile($contactNo);
+        if (!ValidationService::addressStrict($address, 5, 255, true)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address (at least 5 characters, standard alphanumeric and address punctuation only).'];
         }
         if (($error = $this->passwordError($password, $confirmation)) !== null) {
             return ['success' => false, 'code' => 'validation', 'message' => $error];
@@ -145,8 +144,9 @@ class AuthController {
             return ['success' => false, 'code' => 'validation', 'message' => $error];
         }
 
-        $firstName = trim((string) ($data['first_name'] ?? ''));
-        $lastName = trim((string) ($data['last_name'] ?? ''));
+        require_once __DIR__ . '/../services/ValidationService.php';
+        $firstName = ValidationService::normalizeWhitespace((string) ($data['first_name'] ?? ''));
+        $lastName = ValidationService::normalizeWhitespace((string) ($data['last_name'] ?? ''));
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
 
@@ -156,17 +156,20 @@ class AuthController {
         if ($lastName === '') {
             $lastName = 'Resident';
         }
-        if (mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Name fields must be 100 characters or fewer.'];
+        if (!ValidationService::name($firstName, 100, true, false) || !ValidationService::name($lastName, 100, true, false)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter valid name characters (letters, spaces, hyphens, apostrophes, or periods only).'];
         }
-        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150)) {
+        if ($email !== '' && (!ValidationService::email($email) || mb_strlen($email) > 150)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid email address or leave it blank for now.'];
         }
         if ($email !== '' && $this->userModel->emailInUse($email)) {
             return ['success' => false, 'code' => 'duplicate', 'message' => 'That email address is already registered.'];
         }
-        if ($contactNo !== '' && !preg_match('/^[0-9+() .-]{7,20}$/', $contactNo)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid contact number or leave it blank for now.'];
+        if ($contactNo !== '' && !ValidationService::mobile($contactNo, false)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567) or leave it blank.'];
+        }
+        if ($contactNo !== '') {
+            $contactNo = ValidationService::normalizeMobile($contactNo);
         }
 
         $handle = $this->userModel->generateResidentHandle();
