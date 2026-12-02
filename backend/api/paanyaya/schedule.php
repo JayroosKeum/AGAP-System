@@ -27,10 +27,11 @@ $complaintId = filter_var($input['complaint_id'] ?? null, FILTER_VALIDATE_INT, [
 $inviteeName = trim((string)($input['invitee_name'] ?? ($input['name'] ?? '')));
 $inviteeFirst = trim((string)($input['invitee_first_name'] ?? ''));
 $inviteeLast = trim((string)($input['invitee_last_name'] ?? ''));
+$inviteeAlias = trim((string)($input['invitee_alias'] ?? ($input['respondent_alias'] ?? '')));
 
-if (!$complaintId && $inviteeName === '' && ($inviteeFirst === '' && $inviteeLast === '')) {
+if (!$complaintId && $inviteeName === '' && $inviteeFirst === '' && $inviteeLast === '' && $inviteeAlias === '') {
     http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Either a valid Complaint ID or Invitee Name is required.']);
+    echo json_encode(['success' => false, 'message' => 'Either a valid Complaint ID or Invitee Name / Alias is required.']);
     exit;
 }
 

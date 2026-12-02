@@ -2462,7 +2462,8 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     <option value="">-- Search / Select Existing Resident Profile or Type Manually Below --</option>
                                     <?php foreach ($residentsForLookup as $rItem): ?>
                                         <?php
-                                            $rDisp = ($rItem['last_name'] ?? '') . ', ' . ($rItem['first_name'] ?? '') . (!empty($rItem['middle_name']) ? ' ' . $rItem['middle_name'] : '');
+                                            $rCode = sprintf('RES-TMN-%05d', (int)$rItem['resident_id']);
+                                            $rDisp = $rCode . ' · ' . ($rItem['last_name'] ?? '') . ', ' . ($rItem['first_name'] ?? '') . (!empty($rItem['middle_name']) ? ' ' . $rItem['middle_name'] : '');
                                             $rAddrDisp = trim(implode(', ', array_filter([$rItem['address'] ?? '', $rItem['purok'] ?? ''])));
                                         ?>
                                         <option value="<?php echo (int)$rItem['resident_id']; ?>"
@@ -2573,7 +2574,8 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     <option value="">-- Search / Select Existing Resident Profile or Type Manually Below --</option>
                                     <?php foreach ($residentsForLookup as $rItem): ?>
                                         <?php
-                                            $rDisp = ($rItem['last_name'] ?? '') . ', ' . ($rItem['first_name'] ?? '') . (!empty($rItem['middle_name']) ? ' ' . $rItem['middle_name'] : '');
+                                            $rCode = sprintf('RES-TMN-%05d', (int)$rItem['resident_id']);
+                                            $rDisp = $rCode . ' · ' . ($rItem['last_name'] ?? '') . ', ' . ($rItem['first_name'] ?? '') . (!empty($rItem['middle_name']) ? ' ' . $rItem['middle_name'] : '');
                                             $rAddrDisp = trim(implode(', ', array_filter([$rItem['address'] ?? '', $rItem['purok'] ?? ''])));
                                         ?>
                                         <option value="<?php echo (int)$rItem['resident_id']; ?>"
@@ -2594,10 +2596,10 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 <input type="hidden" id="schedInviteeResidentId" name="invitee_resident_id" value="">
                             </div>
 
-                            <div class="form-row-3" style="margin-bottom: 14px;">
+                            <div class="form-row-3" style="margin-bottom: 10px;">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="schedInviteeFirstName">First Name</label>
-                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" class="form-control" placeholder="First name" required>
+                                    <label for="schedInviteeFirstName">1. Pangalan ng Inirereklamo — First Name <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal kung may alyas)</span></label>
+                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" class="form-control" placeholder="hal. Juan">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeMiddleName">Middle Name</label>
@@ -2605,15 +2607,19 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeLastName">Last Name</label>
-                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" class="form-control" placeholder="Last name" required>
+                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" class="form-control" placeholder="hal. Dela Cruz">
                                 </div>
                             </div>
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="schedInviteeAlias">Alyas / Palayaw ng Inirereklamo <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Kailangan kung walang pangalan)</span></label>
+                                <input type="text" id="schedInviteeAlias" name="invitee_alias" maxlength="100" class="form-control" placeholder="hal. Ka Berto, Boying (kung kilala sa alyas)">
+                            </div>
 
-                            <div class="wiz-subhead">Delivery Location &amp; Contact Details</div>
+                            <div class="wiz-subhead">2. Tirahan ng Inirereklamo (Opsyonal) &amp; Contact Details</div>
                             <div class="form-row" style="margin-bottom: 14px;">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="schedInviteeIsTenant">Residency Status <span style="color:#ef4444;">*</span></label>
-                                    <select id="schedInviteeIsTenant" name="invitee_is_tenant" class="form-control" required>
+                                    <label for="schedInviteeIsTenant">Residency Status</label>
+                                    <select id="schedInviteeIsTenant" name="invitee_is_tenant" class="form-control">
                                         <option value="0">Resident (Permanent — Tumana)</option>
                                         <option value="1">Resident (Tenant / Renter — Tumana)</option>
                                         <option value="2">Non-Resident (Outside Barangay Tumana)</option>
@@ -2621,7 +2627,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteePurok">Block / Area</label>
-                                    <select id="schedInviteePurok" name="invitee_purok" class="form-control" required>
+                                    <select id="schedInviteePurok" name="invitee_purok" class="form-control">
                                         <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'nonResidentLabel' => 'Non-Resident (Outside Barangay Tumana)', 'allowLegacy' => true]) ?>
                                     </select>
                                 </div>
@@ -2629,10 +2635,10 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="form-group" style="margin-bottom: 14px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                                    <label for="schedInviteeAddress" style="margin-bottom:0;">House No. / Street Address (Delivery)</label>
+                                    <label for="schedInviteeAddress" style="margin-bottom:0;">2. Tirahan ng Inirereklamo <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal)</span></label>
                                     <button type="button" id="btnPinInvAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">📍 Pin on Map</button>
                                 </div>
-                                <input type="text" id="schedInviteeAddress" name="invitee_address" class="form-control" placeholder="e.g. #45 Road 1 Ext., Doña Petra" required>
+                                <input type="text" id="schedInviteeAddress" name="invitee_address" class="form-control" placeholder="hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)">
                             </div>
 
                             <div class="form-row" style="margin-bottom: 0;">
@@ -2655,12 +2661,12 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 <input type="hidden" id="invLocationLat" name="invitee_latitude" value="">
                                 <input type="hidden" id="invLocationLng" name="invitee_longitude" value="">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                                    <div style="font-size: 0.79rem; font-weight: 700; color: #1e40af; display: flex; align-items: center; gap: 5px;">
-                                        📍 Pin Respondent / Invitee Residence Location on Map
+                                    <div style="font-size: 0.76rem; font-weight: 700; color: #1d4ed8; display: flex; align-items: center; gap: 6px;">
+                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;">● Naka-highlight ang Barangay Tumana</span>
                                     </div>
                                     <div style="display: flex; gap: 6px;">
-                                        <button type="button" id="invRecenterMapBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 6px; cursor: pointer;">Recenter Tumana</button>
-                                        <button type="button" id="invClearPinBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; cursor: pointer;">Clear Pin</button>
+                                        <button type="button" id="invRecenterMapBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #93c5fd; background: #ffffff; color: #1e40af; border-radius: 6px; cursor: pointer;">Igitna sa Tumana</button>
+                                        <button type="button" id="invClearPinBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; cursor: pointer;">Alisin ang Pin</button>
                                     </div>
                                 </div>
                                 <div id="invLocationMap" style="width: 100%; height: 195px; border-radius: 8px; border: 1px solid #cbd5e1; z-index: 1;"></div>
@@ -2681,13 +2687,46 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             </div>
                         </div>
 
-                        <!-- STEP 3: SCHEDULE, VENUE & SALAYSAY -->
+                        <!-- STEP 3: INCIDENT DETAILS, SCHEDULE & SALAYSAY -->
                         <div class="wiz-panel" id="wizPanel3" data-wiz-panel="3">
                             <div class="wiz-panel-head">
-                                <h4>Schedule, Venue &amp; Salaysay</h4>
-                                <p>Set when and where the informal dialogue will take place and state the reason for invitation.</p>
+                                <h4>Incident Details, Schedule &amp; Salaysay</h4>
+                                <p>Record where and when the incident happened, set the dialogue schedule, and state the Salaysay.</p>
                             </div>
 
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                                    <label for="schedIncidentPlace" style="margin-bottom:0;">3. Saan ito nangyari? <span style="color:#ef4444;">*</span></label>
+                                    <label style="margin-bottom:0; font-size:0.76rem; font-weight:500; color:#475569; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                                        <input type="checkbox" id="schedSameAddress"> Kapareho ng Tirahan ng Inirereklamo
+                                    </label>
+                                </div>
+                                <input type="text" id="schedIncidentPlace" name="incident_location" class="form-control" maxlength="255" placeholder="hal. Sa harap ng Tumana Market" required>
+                                <div class="wiz-map-box" style="margin-top:8px;">
+                                    <input type="hidden" id="schedIncidentLat" name="incident_latitude" value="">
+                                    <input type="hidden" id="schedIncidentLng" name="incident_longitude" value="">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:0.74rem;font-weight:700;">● Naka-highlight ang Barangay Tumana</span>
+                                        <div style="display:flex; gap:6px;">
+                                            <button type="button" id="schedIncidentRecenterMapBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #93c5fd; background:#ffffff; color:#1e40af; border-radius:6px; cursor:pointer;">Igitna sa Tumana</button>
+                                            <button type="button" id="schedIncidentClearPinBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:6px; cursor:pointer;">Alisin ang Pin</button>
+                                        </div>
+                                    </div>
+                                    <div id="schedIncidentMap" style="width:100%; height:195px; border-radius:8px; border:1px solid #cbd5e1; z-index:1; isolation:isolate; overflow:hidden;"></div>
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; font-size:0.73rem;">
+                                        <span id="schedIncidentMapStatus" style="color:#64748b;">I-click ang mapa sa loob ng Barangay Tumana upang ituro kung saan ito nangyari.</span>
+                                        <span id="schedIncidentMapCoords" style="font-family:monospace; color:#475569; font-weight:600;"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="schedIncidentDateTime">4. Petsa at Oras ng Insidente <span style="color:#ef4444;">*</span></label>
+                                <input type="datetime-local" id="schedIncidentDateTime" name="incident_datetime" class="form-control" max="<?php echo date('Y-m-d\TH:i'); ?>" required>
+                                <div id="schedIncidentFutureHint" style="display:none; font-size:0.75rem; color:#dc2626; font-weight:600; margin-top:4px;">Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.</div>
+                            </div>
+
+                            <div class="wiz-subhead">Dialogue Schedule &amp; Venue</div>
                             <div class="form-row" style="margin-bottom: 14px;">
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedDate">Scheduled Date</label>
@@ -2723,12 +2762,19 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 <input type="text" id="schedPrelimOtherSpec" name="preliminary_other_category_specification" class="form-control" maxlength="255" placeholder="Specify the custom dispute category...">
                             </div>
 
-                            <div class="form-group" style="margin-bottom: 0;">
-                                <label for="schedSalaysay">Salaysay (Statement / Reason for Invitation)</label>
-                                <textarea id="schedSalaysay" name="salaysay" class="form-control" rows="7" placeholder="Ilarawan ang buod ng sumbong, dahilan ng pag-anyaya, o salaysay ng nagpaanyaya..." required></textarea>
-                                <div style="font-size: 0.76rem; color: #64748b; margin-top: 6px;">
-                                    Ito ay ilalagay sa opisyal na Paanyaya letter at awtomatikong ililipat sa Pormal na Mediation kapag inakyat ang kaso.
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="schedSalaysay">5. Salaysay ng Pangyayari <span style="color:#ef4444;">*</span></label>
+                                <textarea id="schedSalaysay" name="salaysay" class="form-control" rows="6" minlength="10" maxlength="15000" placeholder="Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita..." required></textarea>
+                                <div style="margin-top: 8px;">
+                                    <?php $dictationTargetId = 'schedSalaysay'; include __DIR__ . '/../complaints/tabs/narrative-dictation.php'; ?>
                                 </div>
+                            </div>
+
+                            <div style="padding:11px 13px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc;">
+                                <label style="display:flex; align-items:flex-start; gap:8px; margin:0; font-size:0.8rem; color:#1e293b; cursor:pointer; font-weight:500;">
+                                    <input type="checkbox" id="schedPrivacyNoticeAcknowledged" name="privacy_notice_acknowledged" value="1" required style="margin-top:3px;">
+                                    <span><strong>Abiso sa Data Privacy (R.A. 10173 / NPC Circular 2023-06):</strong> Nauunawaan ko na ang impormasyon sa sumbong na ito ay ipoproseso ng Barangay Tumana para sa pagsusuri ng Katarungang Pambarangay, dokumentasyon, at legal na pag-aayos ng alitan.</span>
+                                </label>
                             </div>
                         </div>
 
@@ -2771,6 +2817,15 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="wiz-review-card" style="margin-bottom: 14px;">
                                 <div class="wiz-review-card-head">
+                                    <span class="wiz-review-card-title">Incident Location &amp; Date/Time</span>
+                                    <button type="button" class="wiz-review-edit-btn" data-wiz-jump="3">Edit</button>
+                                </div>
+                                <div class="wiz-review-val" id="revIncidentLoc">—</div>
+                                <div class="wiz-review-sub" id="revIncidentDt">—</div>
+                            </div>
+
+                            <div class="wiz-review-card" style="margin-bottom: 14px;">
+                                <div class="wiz-review-card-head">
                                     <span class="wiz-review-card-title">Dialogue Schedule &amp; Venue</span>
                                     <button type="button" class="wiz-review-edit-btn" data-wiz-jump="3">Edit</button>
                                 </div>
@@ -2788,6 +2843,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                         </div>
                     </div>
 
+                    <div id="schedRequirementsSummary" style="margin: 0 22px 10px; padding: 9px 12px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.8rem;" role="status" aria-live="polite" hidden></div>
                     <div class="wiz-card-foot">
                         <div>
                             <button type="button" class="wiz-btn-secondary" id="modalCancelBtn">Cancel</button>
@@ -3289,6 +3345,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     if (addrInput && streetLine) {
                         addrInput.value = streetLine;
+                        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
 
                     if (purokSelect) {
@@ -3398,9 +3455,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById(cfg.addressId)?.addEventListener('change', forwardGeocodeFromInputs);
                 document.getElementById(cfg.purokId)?.addEventListener('change', forwardGeocodeFromInputs);
             }
-            setTimeout(() => {
-                map.invalidateSize();
-            }, 180);
+            setTimeout(() => map.invalidateSize(true), 180);
+            setTimeout(() => map.invalidateSize(true), 420);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+            }
         };
 
         return { initMap, setPin, clearPin, forwardGeocodeFromInputs };
@@ -3434,6 +3493,21 @@ document.addEventListener('DOMContentLoaded', function() {
         purokId: 'schedInviteePurok',
         accentColor: '#2563eb',
         syncLegacyIds: true
+    });
+
+    const schedIncMapCtrl = createPaanyayaPartyMapController({
+        mapId: 'schedIncidentMap',
+        latId: 'schedIncidentLat',
+        lngId: 'schedIncidentLng',
+        statusId: 'schedIncidentMapStatus',
+        coordsId: 'schedIncidentMapCoords',
+        recenterBtnId: 'schedIncidentRecenterMapBtn',
+        clearBtnId: 'schedIncidentClearPinBtn',
+        pinBtnId: '',
+        addressId: 'schedIncidentPlace',
+        purokId: '',
+        accentColor: '#1d4ed8',
+        syncLegacyIds: false
     });
 
     let paanyayaMapInstance = null;
@@ -3600,20 +3674,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (step === 2) {
             const invFirst = document.getElementById('schedInviteeFirstName').value.trim();
             const invLast = document.getElementById('schedInviteeLastName').value.trim();
-            const invAddr = document.getElementById('schedInviteeAddress').value.trim();
-            const invPurok = document.getElementById('schedInviteePurok').value.trim();
+            const invAlias = document.getElementById('schedInviteeAlias')?.value.trim() || '';
             const invContact = document.getElementById('schedInviteeContact').value.trim();
             const invNoContact = document.getElementById('chkInvNoContact')?.checked;
-            if (!invFirst || !invLast) {
-                agapAlert('Please enter both First Name and Last Name of the person being invited (inanyayahan).', 'warning');
-                return false;
-            }
-            if (!invAddr || !invPurok) {
-                agapAlert('Please enter the Street Address and Purok/Zone of the person being invited (inanyayahan) for delivery.', 'warning');
-                return false;
-            }
-            if (!invNoContact && !invContact) {
-                agapAlert('Please enter the Contact Number of the invitee or check "Unknown / None".', 'warning');
+            if ((!invFirst || !invLast) && !invAlias) {
+                agapAlert('Please enter the Respondent Name (First & Last) or Alias (Alyas).', 'warning');
                 return false;
             }
             if (!invNoContact && invContact && !/^\+?[0-9 .()\-]{7,20}$/.test(invContact)) {
@@ -3623,11 +3688,27 @@ document.addEventListener('DOMContentLoaded', function() {
             return true;
         }
         if (step === 3) {
+            const incPlace = document.getElementById('schedIncidentPlace')?.value.trim() || '';
+            const incDt = document.getElementById('schedIncidentDateTime')?.value.trim() || '';
             const date = schedDateInput?.value || '';
             const time = schedTimeInput?.value || '';
             const salaysay = document.getElementById('schedSalaysay')?.value.trim() || '';
+            const privacyAck = document.getElementById('schedPrivacyNoticeAcknowledged')?.checked;
+            if (incPlace.length < 3) {
+                agapAlert('Please enter or pin where the incident happened (min. 3 characters).', 'warning');
+                return false;
+            }
+            if (!incDt) {
+                agapAlert('Please provide the Date & Time of Incident.', 'warning');
+                return false;
+            }
+            const parsedIncDt = new Date(incDt);
+            if (Number.isNaN(parsedIncDt.getTime()) || parsedIncDt > new Date()) {
+                agapAlert('Incident date and time cannot be in the future.', 'warning');
+                return false;
+            }
             if (!date || !time) {
-                agapAlert('Please provide both scheduled date and time.', 'warning');
+                agapAlert('Please provide both scheduled dialogue date and time.', 'warning');
                 return false;
             }
             if (schedDateInput?.min && date < schedDateInput.min) {
@@ -3642,8 +3723,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     return false;
                 }
             }
-            if (!salaysay) {
-                agapAlert('Please provide the Salaysay (Statement / Reason for Invitation).', 'warning');
+            if (salaysay.length < 10) {
+                agapAlert('Please provide the Salaysay (min. 10 characters).', 'warning');
+                return false;
+            }
+            if (!privacyAck) {
+                agapAlert('Please acknowledge the Data Privacy Notice (R.A. 10173 / NPC Circular 2023-06).', 'warning');
                 return false;
             }
             return true;
@@ -3757,11 +3842,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const compEmail = document.getElementById('schedComplainantEmail').value.trim();
 
         const invResStatus = formatResidencyStatusLabel(document.getElementById('schedInviteeIsTenant')?.value);
+        const invAliasVal = document.getElementById('schedInviteeAlias')?.value.trim() || '';
         const invFull = [
             document.getElementById('schedInviteeFirstName').value.trim(),
             document.getElementById('schedInviteeMiddleName').value.trim(),
             document.getElementById('schedInviteeLastName').value.trim()
-        ].filter(Boolean).join(' ') || '—';
+        ].filter(Boolean).join(' ') || (invAliasVal ? `Alyas ${invAliasVal}` : '—');
         const invAddr = [
             document.getElementById('schedInviteeAddress').value.trim(),
             document.getElementById('schedInviteePurok').value.trim()
@@ -3796,6 +3882,13 @@ document.addEventListener('DOMContentLoaded', function() {
         if (revInvName) revInvName.textContent = invFull;
         if (revInvDetails) {
             revInvDetails.textContent = [invResStatus, invAddr, invContact, invEmail].filter(Boolean).join(' · ') || '—';
+        }
+        const revIncLoc = document.getElementById('revIncidentLoc');
+        const revIncDt = document.getElementById('revIncidentDt');
+        if (revIncLoc) revIncLoc.textContent = document.getElementById('schedIncidentPlace')?.value.trim() || '—';
+        if (revIncDt) {
+            const rawIncDt = document.getElementById('schedIncidentDateTime')?.value.trim() || '';
+            revIncDt.textContent = rawIncDt ? rawIncDt.replace('T', ' ') : '—';
         }
         if (revSchedDateTime) {
             revSchedDateTime.textContent = formatPreviewDateTime(schedDateInput?.value || '', schedTimeInput?.value || '');
@@ -3842,6 +3935,8 @@ document.addEventListener('DOMContentLoaded', function() {
             compMapCtrl.initMap();
         } else if (currentWizStep === 2) {
             invMapCtrl.initMap();
+        } else if (currentWizStep === 3) {
+            schedIncMapCtrl.initMap();
         } else if (currentWizStep === 4) {
             populateWizReview();
         }
@@ -3880,8 +3975,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('compClearPinBtn')?.click();
         document.getElementById('invClearPinBtn')?.click();
+        document.getElementById('schedIncidentClearPinBtn')?.click();
         document.getElementById('paanyayaClearPinBtn')?.click();
+        const incPlaceEl = document.getElementById('schedIncidentPlace');
+        if (incPlaceEl) incPlaceEl.readOnly = false;
         updateSchedDateHint();
+        syncPaanyayaSubmitLock(false);
     };
 
     const openSchedModal = () => {
@@ -4069,6 +4168,93 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    const schedSameAddrChk = document.getElementById('schedSameAddress');
+    const schedInvAddrInput = document.getElementById('schedInviteeAddress');
+    const schedIncPlaceInput = document.getElementById('schedIncidentPlace');
+    const schedIncDtInput = document.getElementById('schedIncidentDateTime');
+    const schedIncFutureHint = document.getElementById('schedIncidentFutureHint');
+
+    const syncSchedSameAddress = () => {
+        if (!schedSameAddrChk || !schedIncPlaceInput) return;
+        if (schedSameAddrChk.checked) {
+            schedIncPlaceInput.value = schedInvAddrInput?.value || '';
+            schedIncPlaceInput.readOnly = true;
+            const iLat = document.getElementById('invLocationLat')?.value || '';
+            const iLng = document.getElementById('invLocationLng')?.value || '';
+            if (iLat && iLng) {
+                schedIncMapCtrl.setPin(iLat, iLng, 'Synced from Respondent Address', false);
+            } else {
+                schedIncMapCtrl.clearPin();
+            }
+        } else {
+            schedIncPlaceInput.readOnly = false;
+        }
+        syncPaanyayaSubmitLock(true);
+    };
+    schedSameAddrChk?.addEventListener('change', syncSchedSameAddress);
+    schedInvAddrInput?.addEventListener('input', () => {
+        if (schedSameAddrChk?.checked && schedIncPlaceInput) {
+            schedIncPlaceInput.value = schedInvAddrInput.value;
+            syncPaanyayaSubmitLock(true);
+        }
+    });
+
+    const checkSchedIncFuture = () => {
+        if (!schedIncDtInput) return true;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        schedIncDtInput.max = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const v = schedIncDtInput.value.trim();
+        if (!v) {
+            if (schedIncFutureHint) schedIncFutureHint.style.display = 'none';
+            return true;
+        }
+        const parsed = new Date(v);
+        const isFut = !Number.isNaN(parsed.getTime()) && parsed > now;
+        if (schedIncFutureHint) schedIncFutureHint.style.display = isFut ? 'block' : 'none';
+        return !isFut;
+    };
+    schedIncDtInput?.addEventListener('input', checkSchedIncFuture);
+    schedIncDtInput?.addEventListener('change', checkSchedIncFuture);
+
+    function syncPaanyayaSubmitLock(reveal = false) {
+        if (!submitSchedBtn) return;
+        const missing = [];
+        const cFirst = document.getElementById('schedComplainantFirstName')?.value.trim() || '';
+        const cLast = document.getElementById('schedComplainantLastName')?.value.trim() || '';
+        const cAddr = document.getElementById('schedComplainantAddress')?.value.trim() || '';
+        const cPurok = document.getElementById('schedComplainantPurok')?.value.trim() || '';
+        const iFirst = document.getElementById('schedInviteeFirstName')?.value.trim() || '';
+        const iLast = document.getElementById('schedInviteeLastName')?.value.trim() || '';
+        const iAlias = document.getElementById('schedInviteeAlias')?.value.trim() || '';
+        const incPlace = schedIncPlaceInput?.value.trim() || '';
+        const incDt = schedIncDtInput?.value.trim() || '';
+        const salaysay = document.getElementById('schedSalaysay')?.value.trim() || '';
+        const priv = Boolean(document.getElementById('schedPrivacyNoticeAcknowledged')?.checked);
+
+        if (!cFirst || !cLast || !cAddr || !cPurok) missing.push('Complainant details');
+        if ((!iFirst || !iLast) && !iAlias) missing.push('Respondent Name or Alias');
+        if (incPlace.length < 3) missing.push('Incident Location');
+        if (!incDt || !checkSchedIncFuture()) missing.push('Valid Incident Date & Time');
+        if (salaysay.length < 10) missing.push('Salaysay (min. 10 chars)');
+        if (!priv) missing.push('Data Privacy Consent');
+
+        const isSubmitting = schedForm?.dataset?.submitting === '1';
+        submitSchedBtn.disabled = isSubmitting || missing.length > 0;
+        const box = document.getElementById('schedRequirementsSummary');
+        if (box) {
+            if (reveal && missing.length > 0 && !isSubmitting) {
+                box.textContent = 'Complete before saving: ' + missing.join(', ');
+                box.hidden = false;
+            } else {
+                box.hidden = true;
+            }
+        }
+    }
+    schedForm?.addEventListener('input', () => syncPaanyayaSubmitLock(true));
+    schedForm?.addEventListener('change', () => syncPaanyayaSubmitLock(true));
+    syncPaanyayaSubmitLock(false);
+
     if (schedForm) {
         schedForm.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -4090,6 +4276,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const invFirst = document.getElementById('schedInviteeFirstName').value.trim();
             const invMiddle = document.getElementById('schedInviteeMiddleName').value.trim();
             const invLast = document.getElementById('schedInviteeLastName').value.trim();
+            const invAlias = document.getElementById('schedInviteeAlias')?.value.trim() || '';
             const invAddr = document.getElementById('schedInviteeAddress').value.trim();
             const invPurok = document.getElementById('schedInviteePurok').value.trim();
             const invIsTenant = document.getElementById('schedInviteeIsTenant')?.value ?? (invPurok === 'Non-Resident' ? '2' : '0');
@@ -4116,56 +4303,74 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             const complainantFullName = [compFirst, compMiddle, compLast].filter(Boolean).join(' ');
-            const inviteeFullName = [invFirst, invMiddle, invLast].filter(Boolean).join(' ');
+            const inviteeFullName = [invFirst, invMiddle, invLast].filter(Boolean).join(' ') || (invAlias ? `Alyas ${invAlias}` : '');
 
+            const payload = {
+                complainant_resident_id: compResId,
+                complainant_first_name: compFirst,
+                complainant_middle_name: compMiddle,
+                complainant_last_name: compLast,
+                complainant_name: complainantFullName,
+                complainant_address: compAddr,
+                complainant_purok: compPurok,
+                complainant_is_tenant: compIsTenant,
+                complainant_contact_no: compContact,
+                complainant_email: compEmail,
+                invitee_resident_id: invResId,
+                invitee_first_name: invFirst,
+                invitee_middle_name: invMiddle,
+                invitee_last_name: invLast,
+                invitee_alias: invAlias,
+                invitee_name: inviteeFullName,
+                invitee_address: invAddr,
+                invitee_purok: invPurok,
+                invitee_is_tenant: invIsTenant,
+                invitee_contact_no: invContact,
+                invitee_email: invEmail,
+                incident_location: document.getElementById('schedIncidentPlace')?.value.trim() || '',
+                incident_datetime: document.getElementById('schedIncidentDateTime')?.value.trim() || '',
+                incident_latitude: document.getElementById('schedIncidentLat')?.value || '',
+                incident_longitude: document.getElementById('schedIncidentLng')?.value || '',
+                privacy_notice_acknowledged: document.getElementById('schedPrivacyNoticeAcknowledged')?.checked ? 1 : 0,
+                complainant_latitude: document.getElementById('compLocationLat')?.value || '',
+                complainant_longitude: document.getElementById('compLocationLng')?.value || '',
+                invitee_latitude: document.getElementById('invLocationLat')?.value || '',
+                invitee_longitude: document.getElementById('invLocationLng')?.value || '',
+                location_latitude: document.getElementById('schedIncidentLat')?.value || document.getElementById('invLocationLat')?.value || document.getElementById('paanyayaLocationLat')?.value || '',
+                location_longitude: document.getElementById('schedIncidentLng')?.value || document.getElementById('invLocationLng')?.value || document.getElementById('paanyayaLocationLng')?.value || '',
+                scheduled_date: date,
+                scheduled_time: time,
+                venue: venue,
+                salaysay: salaysay,
+                preliminary_category_id: document.getElementById('schedPrelimCategory')?.value || '',
+                preliminary_category_name: (() => {
+                    const sel = document.getElementById('schedPrelimCategory');
+                    const opt = sel?.selectedOptions?.[0];
+                    return (opt && opt.value) ? opt.textContent.trim() : '';
+                })(),
+                preliminary_other_category_specification: document.getElementById('schedPrelimOtherSpec')?.value.trim() || '',
+                preliminary_case_type: document.getElementById('schedPrelimCaseType')?.value || 'Civil',
+                require_party_details: 1,
+                complaint_id: 0,
+                has_e_signature: 1
+            };
+
+            const setModalControlsLocked = (locked) => {
+                schedForm.querySelectorAll('button, input, select, textarea').forEach((el) => {
+                    if (locked) {
+                        el.dataset.prevDisabled = el.disabled ? '1' : '0';
+                        el.disabled = true;
+                    } else {
+                        el.disabled = el.dataset.prevDisabled === '1';
+                        delete el.dataset.prevDisabled;
+                    }
+                });
+            };
             schedForm.dataset.submitting = '1';
-            submitSchedBtn.disabled = true;
+            setModalControlsLocked(true);
             submitSchedBtn.textContent = 'Saving...';
 
             try {
-                const payload = {
-                    complainant_resident_id: compResId,
-                    complainant_first_name: compFirst,
-                    complainant_middle_name: compMiddle,
-                    complainant_last_name: compLast,
-                    complainant_name: complainantFullName,
-                    complainant_address: compAddr,
-                    complainant_purok: compPurok,
-                    complainant_is_tenant: compIsTenant,
-                    complainant_contact_no: compContact,
-                    complainant_email: compEmail,
-                    invitee_resident_id: invResId,
-                    invitee_first_name: invFirst,
-                    invitee_middle_name: invMiddle,
-                    invitee_last_name: invLast,
-                    invitee_name: inviteeFullName,
-                    invitee_address: invAddr,
-                    invitee_purok: invPurok,
-                    invitee_is_tenant: invIsTenant,
-                    invitee_contact_no: invContact,
-                    invitee_email: invEmail,
-                    complainant_latitude: document.getElementById('compLocationLat')?.value || '',
-                    complainant_longitude: document.getElementById('compLocationLng')?.value || '',
-                    invitee_latitude: document.getElementById('invLocationLat')?.value || '',
-                    invitee_longitude: document.getElementById('invLocationLng')?.value || '',
-                    location_latitude: document.getElementById('invLocationLat')?.value || document.getElementById('paanyayaLocationLat')?.value || '',
-                    location_longitude: document.getElementById('invLocationLng')?.value || document.getElementById('paanyayaLocationLng')?.value || '',
-                    scheduled_date: date,
-                    scheduled_time: time,
-                    venue: venue,
-                    salaysay: salaysay,
-                    preliminary_category_id: document.getElementById('schedPrelimCategory')?.value || '',
-                    preliminary_category_name: (() => {
-                        const sel = document.getElementById('schedPrelimCategory');
-                        const opt = sel?.selectedOptions?.[0];
-                        return (opt && opt.value) ? opt.textContent.trim() : '';
-                    })(),
-                    preliminary_other_category_specification: document.getElementById('schedPrelimOtherSpec')?.value.trim() || '',
-                    preliminary_case_type: document.getElementById('schedPrelimCaseType')?.value || 'Civil',
-                    require_party_details: 1,
-                    complaint_id: 0,
-                    has_e_signature: 1
-                };
 
                 const res = await fetch('../../../backend/api/paanyaya/schedule.php', {
                     method: 'POST',
@@ -4181,8 +4386,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!res.ok || !result.success) {
                     agapAlert(result.message || 'Hindi ma-iskedyul ang Paanyaya.', 'error');
                     delete schedForm.dataset.submitting;
-                    submitSchedBtn.disabled = false;
+                    setModalControlsLocked(false);
                     submitSchedBtn.textContent = 'Save & Generate Paanyaya';
+                    syncPaanyayaSubmitLock(true);
                     return;
                 }
 
@@ -4199,8 +4405,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error(err);
                 agapAlert('May naganap na error sa pag-save ng Paanyaya.', 'error');
                 delete schedForm.dataset.submitting;
-                submitSchedBtn.disabled = false;
+                setModalControlsLocked(false);
                 submitSchedBtn.textContent = 'Save & Generate Paanyaya';
+                syncPaanyayaSubmitLock(true);
             }
         });
     }

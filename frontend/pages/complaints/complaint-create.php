@@ -246,10 +246,28 @@ if ($escalatePaanyayaId > 0) {
         $old['complainant_purok'] = $escalatePaanyaya['complainant_purok'] ?? '';
         $old['complainant_is_tenant'] = strcasecmp(trim((string)$old['complainant_purok']), 'Non-Resident') === 0 ? '2' : '0';
         $old['respondent_resident_id'] = $escalatePaanyaya['invitee_resident_id'] ?? '';
+        $old['respondent_alias'] = $escalatePaanyaya['invitee_alias'] ?? '';
         $old['respondent_address'] = $escalatePaanyaya['invitee_address'] ?? '';
         $old['respondent_contact_no'] = $escalatePaanyaya['invitee_contact_no'] ?? '';
         $old['respondent_purok'] = $escalatePaanyaya['invitee_purok'] ?? '';
         $old['respondent_is_tenant'] = strcasecmp(trim((string)$old['respondent_purok']), 'Non-Resident') === 0 ? '2' : '0';
+        $old['respondent_latitude'] = $escalatePaanyaya['invitee_latitude'] ?? '';
+        $old['respondent_longitude'] = $escalatePaanyaya['invitee_longitude'] ?? '';
+        if (!empty($escalatePaanyaya['incident_location'])) {
+            $old['incident_street'] = $escalatePaanyaya['incident_location'];
+            $old['incident_location'] = $escalatePaanyaya['incident_location'];
+        }
+        if (!empty($escalatePaanyaya['incident_datetime'])) {
+            $old['incident_datetime'] = $escalatePaanyaya['incident_datetime'];
+        }
+        if (!empty($escalatePaanyaya['incident_latitude']) && !empty($escalatePaanyaya['incident_longitude'])) {
+            $old['location_latitude'] = $escalatePaanyaya['incident_latitude'];
+            $old['location_longitude'] = $escalatePaanyaya['incident_longitude'];
+            $old['map_location_state'] = 'selected';
+        }
+        if (!empty($escalatePaanyaya['privacy_notice_acknowledged'])) {
+            $old['privacy_notice_acknowledged'] = '1';
+        }
 
         $cName = trim((string)($escalatePaanyaya['complainant_name'] ?? ''));
         if ($cName !== '') {
@@ -1100,12 +1118,23 @@ include '../../layouts/header.php';
 .five-map-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .five-map-mini-btn { border:1px solid #93c5fd; background:#ffffff; color:#1e40af; border-radius:6px; padding:3px 8px; font-size:.72rem; font-weight:700; cursor:pointer; }
 .five-map-mini-btn:hover { background:#dbeafe; }
-.five-map-canvas { height:235px; min-height:235px; width:100%; position:relative; display:block; background:#e2e8f0; z-index:1; }
+.five-map-canvas { height:235px; min-height:235px; width:100%; position:relative; display:block; background:#e2e8f0; z-index:1; isolation:isolate; overflow:hidden; }
 .five-map-footer { padding:8px 11px; background:#ffffff; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.74rem; color:#475569; }
 .five-map-coords { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.71rem; color:#334155; }
 .five-narrative-stack { display:flex; flex-direction:column; gap:10px; }
 .five-privacy-box { margin-top:14px; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; }
 .five-privacy-box label { display:flex; align-items:flex-start; gap:9px; margin:0; font-size:.82rem; font-weight:500; color:#1e293b; cursor:pointer; line-height:1.45; }
+.five-primary-btn:disabled { opacity:.55; cursor:not-allowed; }
+.staff-complainant-card { border:1px solid #cbd5e1; border-radius:12px; padding:14px 16px; background:#f8fafc; margin:10px 0 14px; }
+.staff-comp-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.staff-comp-head strong { font-size:.86rem; color:#0f172a; }
+.staff-comp-lookup-row { display:grid; grid-template-columns:220px 1fr auto; gap:8px; align-items:center; margin-bottom:12px; }
+.staff-comp-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.staff-comp-grid .span-2 { grid-column:span 2; }
+.staff-comp-field label { display:block; font-size:.77rem; font-weight:700; color:#334155; margin-bottom:4px; }
+.staff-comp-field input, .staff-comp-field select, .staff-comp-lookup-row input, .staff-comp-lookup-row select { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; font:inherit; font-size:.85rem; background:#fff; color:#0f172a; box-sizing:border-box; }
+form.is-submitting { pointer-events:none; opacity:.78; }
+@media (max-width:760px) { .staff-comp-lookup-row, .staff-comp-grid { grid-template-columns:1fr; } .staff-comp-grid .span-2 { grid-column:auto; } }
 </style>
 
 <div class="dashboard-layout">
@@ -1267,6 +1296,7 @@ include '../../layouts/header.php';
                         </div>
                     </div>
 
+                    <?php if ($isResidentPortal): ?>
                     <div style="font-size:.76rem;color:#475569;"<?= $rEnAttr('Identity Status at Submission') ?>><?= $rOut('Katayuan ng Pagkakakilanlan sa Pagsusumite', 'Identity Status at Submission') ?></div>
                     <div class="identity-mode-grid" role="radiogroup" aria-label="<?= $rOut('Katayuan ng pagkakakilanlan sa pagsusumite', 'Identity status at submission') ?>"<?= $rEnAttr('Identity status at submission', 'data-en-aria-label') ?>>
                         <label class="identity-mode-card">
@@ -1275,66 +1305,129 @@ include '../../layouts/header.php';
                         </label>
                         <label class="identity-mode-card">
                             <input type="radio" name="identity_submission_mode" value="Withheld">
-                            <span><strong<?= $rEnAttr('Unverified / Identity Withheld') ?>><?= $rOut('Hindi Beripikado / Itinatago ang Pagkakakilanlan', 'Unverified / Identity Withheld') ?></strong><small<?= $rEnAttr('Receives a reference number but cannot be forwarded to LISO until verified.') ?>><?= $rOut('Makakatanggap ng reference number ngunit hindi maililipat sa LISO hangga’t hindi nabeberipika.', 'Receives a reference number but cannot be forwarded to LISO until verified.') ?></small></span>
+                            <span><strong<?= $rEnAttr('Unverified / Identity Withheld') ?>><?= $rOut('Hindi Beripikado / Itinatago ang Pagkakakilanlan', 'Unverified / Identity Withheld') ?></strong><small<?= $rEnAttr('Receives a reference number but cannot be forwarded to LISO until verified.') ?>><?= $rOut('Makakatanggap ng reference number ngunit hindi maililipat sa LISO hangga’t hindi nabeberipika.', 'Receives a reference number but cannot be forwarded to LISO hangga’t hindi nabeberipika.') ?></small></span>
                         </label>
                     </div>
+                    <?php else: ?>
+                    <input type="hidden" name="identity_submission_mode" value="Registered">
+                    <div class="staff-complainant-card" id="staffComplainantCard">
+                        <div class="staff-comp-head">
+                            <strong>Complainant Lookup / Walk-In Entry <span style="color:#dc2626;">*</span></strong>
+                            <span style="font-size:.74rem;color:#475569;">Select a verified <code>RES-TMN</code> resident or enter walk-in complainant details</span>
+                        </div>
+                        <div class="staff-comp-lookup-row">
+                            <input type="text" id="staffCompLookupFilter" placeholder="Filter by name, RES-TMN, or contact..." autocomplete="off">
+                            <select id="staffCompResidentSelect" aria-label="Select existing RES-TMN resident">
+                                <option value="">-- Select Existing RES-TMN Resident or Type Walk-In Below --</option>
+                                <?php foreach ($residentsJsonData as $rOpt): ?>
+                                    <?php $rCode = sprintf('RES-TMN-%05d', (int)$rOpt['resident_id']); ?>
+                                    <option value="<?= (int)$rOpt['resident_id'] ?>"
+                                            data-search="<?= htmlspecialchars(strtolower($rCode . ' ' . ($rOpt['search_text'] ?? '')), ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= ((int) ($old['complainant_resident_id'] ?? 0) === (int) $rOpt['resident_id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($rCode . ' · ' . ($rOpt['display_name'] ?? $rOpt['name']) . ' [' . ($rOpt['residency_label'] ?? 'Resident') . '] — ' . ($rOpt['address_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="button" class="five-helper-btn" id="btnClearStaffComplainant">Clear / Walk-In</button>
+                        </div>
+                        <div class="staff-comp-grid">
+                            <div class="staff-comp-field">
+                                <label for="staffCompFirstName">First Name <span class="required-mark">*</span></label>
+                                <input type="text" id="staffCompFirstName" placeholder="e.g., Maria" value="<?= htmlspecialchars((string)($old['complainant_first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                            </div>
+                            <div class="staff-comp-field">
+                                <label for="staffCompMiddleName">Middle Name <span class="optional-label">(Optional)</span></label>
+                                <input type="text" id="staffCompMiddleName" placeholder="Middle name" value="<?= htmlspecialchars((string)($old['complainant_middle_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="staff-comp-field">
+                                <label for="staffCompLastName">Last Name <span class="required-mark">*</span></label>
+                                <input type="text" id="staffCompLastName" placeholder="e.g., Santos" value="<?= htmlspecialchars((string)($old['complainant_last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                            </div>
+                            <div class="staff-comp-field">
+                                <label for="staffCompContactNo">Contact Number <span class="optional-label">(Optional)</span></label>
+                                <input type="tel" id="staffCompContactNo" maxlength="20" placeholder="09XX-XXX-XXXX" value="<?= htmlspecialchars((string)($old['complainant_contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="staff-comp-field">
+                                <label for="staffCompPurok">Block / Area <span class="required-mark">*</span></label>
+                                <select id="staffCompPurok" required>
+                                    <?= BlockOptions::renderSelectOptions((string) ($old['complainant_purok'] ?? ''), ['includeNonResident' => true, 'nonResidentLabel' => 'Non-Resident (Outside Barangay Tumana)', 'allowLegacy' => true]) ?>
+                                </select>
+                            </div>
+                            <div class="staff-comp-field">
+                                <label for="staffCompIsTenant">Residency Status</label>
+                                <select id="staffCompIsTenant">
+                                    <option value="0" <?= ((string)($old['complainant_is_tenant'] ?? '0') === '0') ? 'selected' : '' ?>>Resident (Permanent — Tumana)</option>
+                                    <option value="1" <?= ((string)($old['complainant_is_tenant'] ?? '0') === '1') ? 'selected' : '' ?>>Tenant / Renter (Tumana)</option>
+                                    <option value="2" <?= ((string)($old['complainant_is_tenant'] ?? '0') === '2') ? 'selected' : '' ?>>Non-Resident (Outside Tumana)</option>
+                                </select>
+                            </div>
+                            <div class="staff-comp-field span-2" style="grid-column: 1 / -1;">
+                                <label for="staffCompAddress">Complainant Street / House Address <span class="required-mark">*</span></label>
+                                <input type="text" id="staffCompAddress" maxlength="255" placeholder="e.g., 14 Sampaguita St, Barangay Tumana" value="<?= htmlspecialchars((string)($old['complainant_address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
                     <div class="resident-summary-banner" id="fiveResidentSummary">
-                        <strong><?= $intakeResidentName !== '' ? htmlspecialchars($intakeResidentName) : ($isResidentPortal ? 'Nakabinbin ang detalye ng residente' : 'Walk-in resident details pending') ?></strong>
+                        <strong><?= $intakeResidentName !== '' ? htmlspecialchars($intakeResidentName) : ($isResidentPortal ? 'Nakabinbin ang detalye ng residente' : 'Walk-in complainant details pending') ?></strong>
                         · <?= htmlspecialchars($intakeHandle) ?>
                         <?= $intakeContact !== '' ? ' · ' . htmlspecialchars($intakeContact) : '' ?>
                         <?= $intakeAddress !== '' ? ' · ' . htmlspecialchars($intakeAddress) : '' ?>
                     </div>
 
-                    <?php if ($isResidentPortal): ?>
                     <?php
                     $isTimeUnknownOld = !empty($old['is_time_unknown']);
-                    $defaultResidentDt = $old['incident_datetime'] ?? '';
-                    if (!$defaultResidentDt && !empty($old['incident_date'])) {
-                        $defaultResidentDt = $old['incident_date'] . ((!$isTimeUnknownOld && !empty($old['incident_time'])) ? 'T' . substr($old['incident_time'], 0, 5) : '');
+                    $defaultIntakeDt = $old['incident_datetime'] ?? '';
+                    if (!$defaultIntakeDt && !empty($old['incident_date'])) {
+                        $defaultIntakeDt = $old['incident_date'] . ((!$isTimeUnknownOld && !empty($old['incident_time'])) ? 'T' . substr($old['incident_time'], 0, 5) : '');
+                    }
+                    if ($isTimeUnknownOld && str_contains((string)$defaultIntakeDt, 'T')) {
+                        $defaultIntakeDt = explode('T', (string)$defaultIntakeDt)[0];
                     }
                     ?>
                     <div class="five-field-grid">
                         <div class="five-field-item">
-                            <label for="fiveRespondentName"><?= $rText('1. Pangalan ng Inirereklamo', '1. Respondent Name') ?> <span class="optional-label"<?= $rEnAttr('(Optional if alias provided)') ?>><?= $rOut('(Opsyonal kung may alyas)', '(Optional if alias provided)') ?></span></label>
-                            <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="<?= $rOut('hal. Juan Dela Cruz', 'e.g., Juan Dela Cruz') ?>"<?= $rEnAttr('e.g., Juan Dela Cruz', 'data-en-placeholder') ?>>
+                            <label for="fiveRespondentName"><?= $rText('1. Pangalan ng Inirereklamo', '1. Pangalan ng Inirereklamo') ?> <span class="optional-label"<?= $rEnAttr('(Optional if alias provided)') ?>><?= $rOut('(Opsyonal kung may alyas)', '(Opsyonal kung may alyas)') ?></span></label>
+                            <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="<?= $rOut('hal. Juan Dela Cruz', 'hal. Juan Dela Cruz') ?>"<?= $rEnAttr('e.g., Juan Dela Cruz', 'data-en-placeholder') ?>>
                         </div>
 
                         <div class="five-field-item">
-                            <label for="fiveRespondentAlias"><?= $rText('Alyas / Palayaw ng Inirereklamo', 'Respondent Alias / Nickname') ?> <span class="optional-label"<?= $rEnAttr('(Required if name is blank)') ?>><?= $rOut('(Kailangan kung walang pangalan)', '(Required if name is blank)') ?></span></label>
-                            <input type="text" id="fiveRespondentAlias" name="respondent_alias" maxlength="100" value="<?= htmlspecialchars((string)($old['respondent_alias'] ?? '')) ?>" placeholder="<?= $rOut('hal. Ka Berto, Boying (kung kilala sa alyas)', 'e.g., Ka Berto, Boying (if known by alias)') ?>"<?= $rEnAttr('e.g., Ka Berto, Boying (if known by alias)', 'data-en-placeholder') ?>>
+                            <label for="fiveRespondentAlias"><?= $rText('Alyas / Palayaw ng Inirereklamo', 'Alyas / Palayaw ng Inirereklamo') ?> <span class="optional-label"<?= $rEnAttr('(Required if name is blank)') ?>><?= $rOut('(Kailangan kung walang pangalan)', '(Kailangan kung walang pangalan)') ?></span></label>
+                            <input type="text" id="fiveRespondentAlias" name="respondent_alias" maxlength="100" value="<?= htmlspecialchars((string)($old['respondent_alias'] ?? '')) ?>" placeholder="<?= $rOut('hal. Ka Berto, Boying (kung kilala sa alyas)', 'hal. Ka Berto, Boying (kung kilala sa alyas)') ?>"<?= $rEnAttr('e.g., Ka Berto, Boying (if known by alias)', 'data-en-placeholder') ?>>
                         </div>
 
                         <div class="five-field-item">
-                            <label for="fiveRespondentAddress"><?= $rText('2. Tirahan ng Inirereklamo', '2. Respondent Address') ?> <span class="optional-label"<?= $rEnAttr('(Optional)') ?>><?= $rOut('(Opsyonal)', '(Optional)') ?></span></label>
-                            <input type="text" id="fiveRespondentAddress" value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="<?= $rOut('hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)', 'e.g., Block 3 Lot 8, Purok 2, Tumana (optional)') ?>"<?= $rEnAttr('e.g., Block 3 Lot 8, Purok 2, Tumana (optional)', 'data-en-placeholder') ?>>
+                            <label for="fiveRespondentAddress"><?= $rText('2. Tirahan ng Inirereklamo', '2. Tirahan ng Inirereklamo') ?> <span class="optional-label"<?= $rEnAttr('(Optional)') ?>><?= $rOut('(Opsyonal)', '(Opsyonal)') ?></span></label>
+                            <input type="text" id="fiveRespondentAddress" value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="<?= $rOut('hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)', 'hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)') ?>"<?= $rEnAttr('e.g., Block 3 Lot 8, Purok 2, Tumana (optional)', 'data-en-placeholder') ?>>
                             <div class="five-map-card" id="fiveRespondentMapCard">
                                 <div class="five-map-topbar">
-                                    <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Barangay Tumana Highlighted') ?></span></span>
+                                    <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Naka-highlight ang Barangay Tumana') ?></span></span>
                                     <div class="five-map-actions">
-                                        <button type="button" class="five-map-mini-btn" id="btnRecenterRespondentMap"<?= $rEnAttr('Recenter Tumana') ?>><?= $rOut('Igitna sa Tumana', 'Recenter Tumana') ?></button>
-                                        <button type="button" class="five-map-mini-btn" id="btnClearRespondentMap"<?= $rEnAttr('Clear Pin') ?>><?= $rOut('Alisin ang Pin', 'Clear Pin') ?></button>
+                                        <button type="button" class="five-map-mini-btn" id="btnRecenterRespondentMap"<?= $rEnAttr('Recenter Tumana') ?>><?= $rOut('Igitna sa Tumana', 'Igitna sa Tumana') ?></button>
+                                        <button type="button" class="five-map-mini-btn" id="btnClearRespondentMap"<?= $rEnAttr('Clear Pin') ?>><?= $rOut('Alisin ang Pin', 'Alisin ang Pin') ?></button>
                                     </div>
                                 </div>
                                 <div id="fiveRespondentMap" class="five-map-canvas" aria-label="<?= $rOut('Ituro sa mapa ang tirahan ng inirereklamo sa Barangay Tumana', 'Pin respondent address in Barangay Tumana') ?>"<?= $rEnAttr('Pin respondent address in Barangay Tumana', 'data-en-aria-label') ?>></div>
                                 <div class="five-map-footer">
-                                    <span id="fiveRespondentMapStatus"<?= $rEnAttr('Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).') ?>><?= $rOut('I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).', 'Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).') ?></span>
-                                    <span class="five-map-coords" id="fiveRespondentMapCoords">14.6565° N, 121.0945° E</span>
+                                    <span id="fiveRespondentMapStatus"<?= $rEnAttr('Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).') ?>><?= $rOut('I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).', 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).') ?></span>
+                                    <span class="five-map-coords" id="fiveRespondentMapCoords"><?= htmlspecialchars($defaultMapCoordsDisplay) ?></span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="five-field-item">
                             <div class="five-field-inline">
-                                <label for="fiveIncidentPlace"><?= $rText('3. Saan ito nangyari?', '3. Where did it happen?') ?> <span class="required-mark">*</span></label>
-                                <label class="same-address"><input type="checkbox" id="fiveSameAddress"> <span<?= $rEnAttr("Same as Respondent's Address") ?>><?= $rOut('Kapareho ng Tirahan ng Inirereklamo', "Same as Respondent's Address") ?></span></label>
+                                <label for="fiveIncidentPlace"><?= $rText('3. Saan ito nangyari?', '3. Saan ito nangyari?') ?> <span class="required-mark">*</span></label>
+                                <label class="same-address"><input type="checkbox" id="fiveSameAddress"> <span<?= $rEnAttr("Same as Respondent's Address") ?>><?= $rOut('Kapareho ng Tirahan ng Inirereklamo', 'Kapareho ng Tirahan ng Inirereklamo') ?></span></label>
                             </div>
-                            <input type="text" id="fiveIncidentPlace" name="incident_street" required maxlength="255" value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="<?= $rOut('hal. Sa harap ng Tumana Market', 'e.g., In front of Tumana Market') ?>"<?= $rEnAttr('e.g., In front of Tumana Market', 'data-en-placeholder') ?>>
+                            <input type="text" id="fiveIncidentPlace" name="incident_street" required maxlength="255" value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="<?= $rOut('hal. Sa harap ng Tumana Market', 'hal. Sa harap ng Tumana Market') ?>"<?= $rEnAttr('e.g., In front of Tumana Market', 'data-en-placeholder') ?>>
                             <div class="five-map-card" id="fiveIncidentMapCard">
                                 <div class="five-map-topbar">
-                                    <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Barangay Tumana Highlighted') ?></span></span>
+                                    <span class="five-tumana-pill"><span class="five-tumana-dot"></span> <span<?= $rEnAttr('Barangay Tumana Highlighted') ?>><?= $rOut('Naka-highlight ang Barangay Tumana', 'Naka-highlight ang Barangay Tumana') ?></span></span>
                                     <div class="five-map-actions">
-                                        <button type="button" class="five-map-mini-btn" id="btnRecenterIncidentMap"<?= $rEnAttr('Recenter Tumana') ?>><?= $rOut('Igitna sa Tumana', 'Recenter Tumana') ?></button>
-                                        <button type="button" class="five-map-mini-btn" id="btnClearIncidentMap"<?= $rEnAttr('Clear Pin') ?>><?= $rOut('Alisin ang Pin', 'Clear Pin') ?></button>
+                                        <button type="button" class="five-map-mini-btn" id="btnRecenterIncidentMap"<?= $rEnAttr('Recenter Tumana') ?>><?= $rOut('Igitna sa Tumana', 'Igitna sa Tumana') ?></button>
+                                        <button type="button" class="five-map-mini-btn" id="btnClearIncidentMap"<?= $rEnAttr('Clear Pin') ?>><?= $rOut('Alisin ang Pin', 'Alisin ang Pin') ?></button>
                                     </div>
                                 </div>
                                 <input type="hidden" name="map_location_state" id="mapLocationState" value="<?= htmlspecialchars((string)($old['map_location_state'] ?? 'none')) ?>" data-map-state>
@@ -1342,30 +1435,31 @@ include '../../layouts/header.php';
                                 <input type="hidden" name="location_longitude" id="locationLongitude" value="<?= htmlspecialchars((string)($old['location_longitude'] ?? '')) ?>" data-map-longitude>
                                 <div id="fiveIncidentMap" class="five-map-canvas" aria-label="<?= $rOut('Ituro sa mapa kung saan nangyari ang insidente sa Barangay Tumana', 'Pin incident location in Barangay Tumana') ?>"<?= $rEnAttr('Pin incident location in Barangay Tumana', 'data-en-aria-label') ?>></div>
                                 <div class="five-map-footer">
-                                    <span class="map-selection-status" id="fiveIncidentMapStatus" data-map-status<?= $rEnAttr('Click on the map inside Barangay Tumana to pin and auto-fill where it happened.') ?>><?= $rOut('I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.', 'Click on the map inside Barangay Tumana to pin and auto-fill where it happened.') ?></span>
-                                    <span class="five-map-coords" id="fiveIncidentMapCoords">14.6565° N, 121.0945° E</span>
+                                    <span class="map-selection-status" id="fiveIncidentMapStatus" data-map-status<?= $rEnAttr('Click on the map inside Barangay Tumana to pin and auto-fill where it happened.') ?>><?= $rOut('I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.', 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.') ?></span>
+                                    <span class="five-map-coords" id="fiveIncidentMapCoords"><?= htmlspecialchars($defaultMapCoordsDisplay) ?></span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="five-field-item full">
-                            <label for="incidentDateTime"><?= $rText('4. Petsa at Oras ng Insidente', '4. Date & Time of Incident') ?> <span class="required-mark">*</span></label>
-                            <input type="datetime-local" id="incidentDateTime" name="incident_datetime" required max="<?= date('Y-m-d\TH:i') ?>" value="<?= htmlspecialchars($defaultResidentDt) ?>">
+                            <label for="incidentDateTime" id="lblIncidentDateTime"><?= $rText('4. Petsa at Oras ng Insidente', '4. Petsa at Oras ng Insidente') ?> <span class="required-mark">*</span></label>
+                            <input type="<?= $isTimeUnknownOld ? 'date' : 'datetime-local' ?>" id="incidentDateTime" name="incident_datetime" required max="<?= $isTimeUnknownOld ? date('Y-m-d') : date('Y-m-d\TH:i') ?>" value="<?= htmlspecialchars((string)$defaultIntakeDt) ?>">
+                            <span id="fiveFutureDateNotice" class="future-date-hint" style="display:none; color:#dc2626; font-weight:600; font-size:.78rem; margin-top:4px;">Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.</span>
                         </div>
 
                         <div class="five-field-item full">
-                            <label for="narrative"><?= $rText('5. Salaysay ng Pangyayari', '5. Incident Narrative') ?> <span class="required-mark">*</span></label>
+                            <label for="narrative"><?= $rText('5. Salaysay ng Pangyayari', '5. Salaysay ng Pangyayari') ?> <span class="required-mark">*</span></label>
                             <div class="five-narrative-stack">
-                                <textarea id="narrative" name="narrative" required minlength="10" maxlength="15000" placeholder="<?= $rOut('Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...', 'State the incident narrative in your own words...') ?>"<?= $rEnAttr('State the incident narrative in your own words...', 'data-en-placeholder') ?>><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
-                                <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
+                                <textarea id="narrative" name="narrative" required minlength="10" maxlength="15000" placeholder="<?= $rOut('Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...', 'Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...') ?>"<?= $rEnAttr('State the incident narrative in your own words...', 'data-en-placeholder') ?>><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
+                                <?php $dictationTargetId = 'narrative'; include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                             </div>
                         </div>
                     </div>
 
                     <div class="five-privacy-box">
                         <label>
-                            <input type="checkbox" name="privacy_notice_acknowledged" id="privacyNoticeAcknowledged" value="1" required style="margin-top:3px;">
-                            <span><strong<?= $rEnAttr('Data Privacy Notice (R.A. 10173 / NPC Circular 2023-06):') ?>><?= $rOut('Abiso sa Data Privacy (R.A. 10173 / NPC Circular 2023-06):', 'Data Privacy Notice (R.A. 10173 / NPC Circular 2023-06):') ?></strong> <span<?= $rEnAttr('I understand that the information in this complaint will be processed by Barangay Tumana for Katarungang Pambarangay screening, documentation, and lawful dispute resolution.') ?>><?= $rOut('Nauunawaan ko na ang impormasyon sa sumbong na ito ay ipoproseso ng Barangay Tumana para sa pagsusuri ng Katarungang Pambarangay, dokumentasyon, at legal na pag-aayos ng alitan.', 'I understand that the information in this complaint will be processed by Barangay Tumana for Katarungang Pambarangay screening, documentation, and lawful dispute resolution.') ?></span></span>
+                            <input type="checkbox" name="privacy_notice_acknowledged" id="privacyNoticeAcknowledged" value="1" <?= !empty($old['privacy_notice_acknowledged']) ? 'checked' : '' ?> required style="margin-top:3px;">
+                            <span><strong<?= $rEnAttr('Data Privacy Notice (R.A. 10173 / NPC Circular 2023-06):') ?>><?= $rOut('Abiso sa Data Privacy (R.A. 10173 / NPC Circular 2023-06):', 'Abiso sa Data Privacy (R.A. 10173 / NPC Circular 2023-06):') ?></strong> <span<?= $rEnAttr('I understand that the information in this complaint will be processed by Barangay Tumana for Katarungang Pambarangay screening, documentation, and lawful dispute resolution.') ?>><?= $rOut('Nauunawaan ko na ang impormasyon sa sumbong na ito ay ipoproseso ng Barangay Tumana para sa pagsusuri ng Katarungang Pambarangay, dokumentasyon, at legal na pag-aayos ng alitan.', 'Nauunawaan ko na ang impormasyon sa sumbong na ito ay ipoproseso ng Barangay Tumana para sa pagsusuri ng Katarungang Pambarangay, dokumentasyon, at legal na pag-aayos ng alitan.') ?></span></span>
                         </label>
                     </div>
 
@@ -1373,51 +1467,15 @@ include '../../layouts/header.php';
 
                     <div class="five-field-actions">
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <a href="../resident/dashboard.php" class="five-helper-btn" style="text-decoration:none;display:inline-flex;align-items:center;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
+                            <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : ($isBpsoPortal ? 'bpso-validation-queue.php' : 'complaint-list.php') ?>" class="five-helper-btn" style="text-decoration:none;display:inline-flex;align-items:center;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
+                            <?php if (!$isResidentPortal): ?>
+                            <button type="submit" form="createComplaintForm" class="five-helper-btn" id="btnSaveComplaintDraft">Save as Draft</button>
+                            <?php endif; ?>
                         </div>
-                        <button type="submit" form="createComplaintForm" class="five-primary-btn" id="btnSubmitComplaint"<?= $rEnAttr('Submit Concern →') ?>><?= $rOut('Isumite ang Sumbong →', 'Submit Concern →') ?></button>
+                        <button type="submit" form="createComplaintForm" class="five-primary-btn" id="btnSubmitComplaint" disabled<?= $isResidentPortal ? $rEnAttr('Submit Concern →') : '' ?>>
+                            <?= $isFromPaanyaya ? 'File Complaint &amp; Proceed to Mediation &rarr;' : ($isResidentPortal ? 'Isumite ang Sumbong →' : ($isBpsoPortal ? 'Record Blotter &amp; Endorse to LISO &rarr;' : 'Submit &amp; Accept Complaint &rarr;')) ?>
+                        </button>
                     </div>
-                    <?php else: ?>
-                    <div class="five-field-grid">
-                        <div class="five-field-item">
-                            <label for="fiveRespondentName">1. Respondent Name <span class="optional-label">(Optional if alias provided)</span></label>
-                            <input type="text" id="fiveRespondentName" autocomplete="name" value="<?= htmlspecialchars((string)($old['respondent_name'] ?? '')) ?>" placeholder="e.g., Juan Dela Cruz">
-                        </div>
-                        <div class="five-field-item">
-                            <label for="fiveRespondentAlias">Respondent Alias / Nickname <span class="optional-label">(Required if name is blank)</span></label>
-                            <input type="text" id="fiveRespondentAlias" name="respondent_alias" maxlength="100" value="<?= htmlspecialchars((string)($old['respondent_alias'] ?? '')) ?>" placeholder="e.g., Ka Berto, Boying (if known by alias)">
-                        </div>
-                        <div class="five-field-item">
-                            <label for="fiveRespondentAddress">2. Respondent Address <span class="required-mark">*</span></label>
-                            <input type="text" id="fiveRespondentAddress" required value="<?= htmlspecialchars((string)($old['respondent_address'] ?? '')) ?>" placeholder="e.g., Block 3 Lot 8, Purok 2, Tumana">
-                        </div>
-                        <div class="five-field-item">
-                            <div class="five-field-inline">
-                                <label for="fiveIncidentPlace">3. Where did it happen? <span class="required-mark">*</span></label>
-                                <label class="same-address"><input type="checkbox" id="fiveSameAddress"> Same as Respondent's Address</label>
-                            </div>
-                            <input type="text" id="fiveIncidentPlace" required value="<?= htmlspecialchars((string)($old['incident_street'] ?? $old['incident_location'] ?? '')) ?>" placeholder="e.g., In front of Tumana Market">
-                        </div>
-                        <div class="five-field-item">
-                            <label for="fiveIncidentDateTime">4. Date &amp; Time of Incident <span class="required-mark">*</span></label>
-                            <input type="datetime-local" id="fiveIncidentDateTime" required max="<?= date('Y-m-d\TH:i') ?>" value="<?= htmlspecialchars((string)($old['incident_datetime'] ?? '')) ?>">
-                        </div>
-                        <div class="five-field-item full">
-                            <label for="fiveNarrative">5. Incident Narrative <span class="required-mark">*</span></label>
-                            <textarea id="fiveNarrative" required minlength="10" maxlength="15000" placeholder="State the incident narrative in your own words..."><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
-                            <div class="five-field-inline" style="margin-top:8px;">
-                                <?php if ($aiNarrativeEnabled): ?><button type="button" class="five-helper-btn" id="fiveEnhanceNarrative">Enhance with AI</button><?php endif; ?>
-                                <button type="button" class="five-helper-btn" id="fiveToggleMap">Open Precise Map Pinning</button>
-                                <span class="five-ai-state" id="fiveSyncStatus" aria-live="polite"></span>
-                            </div>
-                            <div id="fiveMapMount" style="margin-top:10px;"></div>
-                        </div>
-                    </div>
-                    <div class="five-field-actions">
-                        <button type="button" class="five-helper-btn" id="fiveExampleFill">Try Example: Unpaid Debt</button>
-                        <button type="button" class="five-primary-btn" id="fiveContinue">Continue to Verification &amp; Submit →</button>
-                    </div>
-                    <?php endif; ?>
                 </section>
 
                 <?php if (!$isResidentPortal): ?>
@@ -1651,9 +1709,7 @@ include '../../layouts/header.php';
                             </div>
 
                             <div class="form-group">
-                                <label for="narrative"><?= $rText('Salaysay ng Pangyayari', 'Incident Narrative') ?> <span class="required-mark" id="narrativeRequiredStar">*</span></label>
-                                <textarea id="narrative" name="narrative" rows="5" minlength="10" maxlength="15000" required placeholder="<?= $rOut('Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita.', 'State the incident narrative in your own words.') ?>"<?= $rEnAttr('State the incident narrative in your own words.', 'data-en-placeholder') ?>><?php echo htmlspecialchars($old['narrative'] ?? ''); ?></textarea>
-                                <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
+                                <p class="field-hint" style="margin:0 0 10px;">The incident narrative (<em>5. Salaysay ng Pangyayari</em>) and Gemini voice dictation are active in Field 5 above. You may optionally refine the narrative with AI below.</p>
                                 <div class="ai-narrative-actions">
                                     <div class="ai-narrative-tools">
                                         <?php if ($aiNarrativeEnabled): ?><button type="button" class="btn-outline-sm" data-enhance-narrative<?= $rEnAttr('Enhance with AI') ?>><?= $rOut('Pahusayin gamit ang AI', 'Enhance with AI') ?></button><?php else: ?><span class="field-hint">AI Narrative Assistant is currently disabled in System Settings.</span><?php endif; ?>
@@ -1732,14 +1788,7 @@ include '../../layouts/header.php';
                                     $defaultDt = explode('T', $defaultDt)[0];
                                 }
                                 ?>
-                                <label for="incidentDateTime" id="lblIncidentDateTime">
-                                    <?php if ($isResidentPortal): ?>
-                                        <span data-en="<?= $isTimeUnknownOld ? 'Incident Date (Exact Time Unknown)' : 'Incident Date &amp; Time' ?>"><?= $isTimeUnknownOld ? 'Petsa ng Insidente (Hindi Alam ang Eksaktong Oras)' : 'Petsa at Oras ng Insidente' ?></span>
-                                    <?php else: ?>
-                                        <?php echo $isTimeUnknownOld ? 'Incident Date (Exact Time Unknown)' : 'Incident Date &amp; Time'; ?>
-                                    <?php endif; ?> <span class="required-mark">*</span>
-                                </label>
-                                <input type="<?php echo $isTimeUnknownOld ? 'date' : 'datetime-local'; ?>" id="incidentDateTime" name="incident_datetime" required max="<?php echo $isTimeUnknownOld ? date('Y-m-d') : date('Y-m-d\TH:i'); ?>" value="<?php echo htmlspecialchars($defaultDt); ?>">
+                                <p class="field-hint" style="margin:0 0 8px;">Incident date and time are captured in Field 4 above. Use the optional time flags below if exact time is approximate or unknown.</p>
                                 <div class="time-options-row">
                                     <label class="time-option-label">
                                         <input type="checkbox" name="is_time_approximate" value="1" id="isTimeApproximate" <?php echo !empty($old['is_time_approximate']) ? 'checked' : ''; ?> <?php echo $isTimeUnknownOld ? 'disabled' : ''; ?>>
@@ -1763,10 +1812,7 @@ include '../../layouts/header.php';
                                         <button type="button" id="btnPresetIncidentGps" class="btn-secondary btn-sm" style="padding:4px 9px; font-size:0.74rem;"<?= $rEnAttr('📍 Use Current GPS') ?>><?= $rOut('📍 Gamitin ang Kasalukuyang GPS', '&#128205; Use Current GPS') ?></button>
                                         <span id="incidentPresetStatus" style="font-size:0.74rem; color:#64748b; margin-left:auto;"></span>
                                     </div>
-                                    <div class="form-group">
-                                        <label for="incidentStreet"><?= $rText('Kalye / Eskinita / Palatandaan', 'Street Address / Alley / Landmark') ?> <span class="required-mark">*</span></label>
-                                        <input type="text" id="incidentStreet" name="incident_street" maxlength="255" required placeholder="<?= $rOut('Numero ng bahay, kalye, gusali, o malapit na lugar', 'House #, Street, building, or nearby place') ?>"<?= $rEnAttr('House #, Street, building, or nearby place', 'data-en-placeholder') ?> value="<?php echo htmlspecialchars($old['incident_street'] ?? $old['incident_location'] ?? ''); ?>">
-                                    </div>
+                                    <input type="hidden" id="incidentStreet" value="<?php echo htmlspecialchars($old['incident_street'] ?? $old['incident_location'] ?? ''); ?>">
 
                                     <div class="detail-info-grid">
                                         <div class="form-group">
@@ -1808,26 +1854,9 @@ include '../../layouts/header.php';
                                     </div>
                                 </div>
 
-                                <!-- Right Column: Map Pinpoint Box -->
-                                <div>
-                                    <button type="button" class="btn-toggle-paper-map" id="btnTogglePaperMap"<?= $rEnAttr('Pin Precise Map Location (Optional)') ?>><?= $rOut('Ituro ang Eksaktong Lokasyon sa Mapa (Opsyonal)', 'Pin Precise Map Location (Optional)') ?></button>
-                                    <div class="location-map-pinbox" id="locationMapPinbox">
-                                        <div class="map-pinbox-topbar">
-                                            <span><span<?= $rEnAttr('Location Coordinates:') ?>><?= $rOut('Koordinado ng Lokasyon:', 'Location Coordinates:') ?></span> <strong id="mapCoordsDisplay"><?= htmlspecialchars($defaultMapCoordsDisplay) ?></strong></span>
-                                            <button type="button" class="btn-recenter-map" id="btnRecenterMap" title="<?= $rOut('Igitna ang mapa sa Barangay Tumana', 'Center map on Barangay Tumana') ?>"<?= $rEnAttr('Center map on Barangay Tumana', 'data-en-title') ?>><?= $rText('Igitna', 'Recenter') ?></button>
-                                        </div>
-
-                                        <input type="hidden" name="map_location_state" value="<?php echo htmlspecialchars($old['map_location_state'] ?? 'none'); ?>" data-map-state>
-                                        <input type="hidden" name="location_latitude" value="<?php echo htmlspecialchars($old['location_latitude'] ?? ''); ?>" data-map-latitude>
-                                        <input type="hidden" name="location_longitude" value="<?php echo htmlspecialchars($old['location_longitude'] ?? ''); ?>" data-map-longitude>
-
-                                        <div id="addComplaintMap" class="complaint-location-map" style="height: 320px; border: none; border-radius: 0;" aria-label="<?= $rOut('Mapa para sa pagpili ng eksaktong lokasyon ng insidente', 'Map for selecting the exact incident location') ?>"<?= $rEnAttr('Map for selecting the exact incident location', 'data-en-aria-label') ?>></div>
-
-                                        <div style="padding: 10px 14px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                            <span class="map-selection-status" data-map-status style="font-size:0.8rem; color:#64748b;"<?= $rEnAttr('No map point selected.') ?>><?= $rOut('Walang napiling punto sa mapa.', 'No map point selected.') ?></span>
-                                            <button type="button" class="btn-secondary btn-sm" data-clear-map style="padding: 4px 10px; font-size: 0.76rem;"<?= $rEnAttr('Clear pin') ?>><?= $rOut('Alisin ang pin', 'Clear pin') ?></button>
-                                        </div>
-                                    </div>
+                                <div style="padding:14px; border:1px dashed #bfdbfe; border-radius:10px; background:#eff6ff; font-size:0.82rem; color:#1e3a8a; line-height:1.45;">
+                                    <strong>Barangay Tumana Map Pinning Active Above</strong><br>
+                                    Use the interactive Barangay Tumana maps in Fields 2 &amp; 3 above to pin the respondent residence and incident location.
                                 </div>
                             </div>
                         </section>
@@ -2397,7 +2426,6 @@ include '../../layouts/header.php';
                                                class="form-control"
                                                placeholder="Search KP category or type Other / Custom..."
                                                autocomplete="off"
-                                               required
                                                value="<?php
                                                    $oldCatName = '';
                                                    if (!empty($old['category_id'])) {
@@ -2581,28 +2609,14 @@ include '../../layouts/header.php';
                                 </label>
                             </div>
 
-                            <div class="agap-privacy-consent-box" style="margin-top:16px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
-                                <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;color:#1e293b;cursor:pointer;">
-                                    <input type="checkbox" name="privacy_notice_acknowledged" id="privacyNoticeAcknowledged" value="1" required style="margin-top:2px;">
-                                    <span><strong>Data Privacy Notice (R.A. 10173 / NPC Circular 2023-06):</strong> The complainant has been informed of the Barangay Tumana Lupon privacy notice, lawful dispute-resolution processing grounds, authorized case access, and data subject rights prior to filing.</span>
-                                </label>
-                            </div>
-
                             <input type="hidden" name="jurisdiction_screened" id="jurisdictionScreened" value="1">
                         </section>
                         </div><!-- /#wizardPanel5 -->
-
-                            <div id="staffIntakeRequirementsSummary" class="alert alert-warning" style="margin: 12px 24px 0; padding: 10px 14px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.84rem;" role="status" aria-live="polite" hidden></div>
 
                             <!-- Modern Wizard Footer (Matching Reference UI) -->
                             <div class="wizard-card-footer">
                                 <div class="wizard-footer-left" style="display:flex;align-items:center;gap:8px;">
                                     <a href="<?= $isResidentPortal ? '../resident/dashboard.php' : ($isBpsoPortal ? 'bpso-validation-queue.php' : 'complaint-list.php') ?>" class="btn-wizard-prev" style="text-decoration:none;"<?= $rEnAttr('Cancel') ?>><?= $rOut('Kanselahin', 'Cancel') ?></a>
-                                    <?php if (!$isResidentPortal): ?>
-                                    <button type="submit" form="createComplaintForm" class="btn-wizard-draft" id="btnSaveComplaintDraft">
-                                        Save as Draft
-                                    </button>
-                                    <?php endif; ?>
                                 </div>
                                 <div class="wizard-footer-right">
                                     <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display: none;"<?= $rEnAttr('← Previous Step') ?>>
@@ -2610,9 +2624,6 @@ include '../../layouts/header.php';
                                     </button>
                                     <button type="button" class="btn-wizard-next" id="btnNextStep"<?= $rEnAttr('Next Step →') ?>>
                                         <?= $rOut('Susunod na Hakbang →', 'Next Step &rarr;') ?>
-                                    </button>
-                                    <button type="submit" form="createComplaintForm" class="btn-wizard-submit" id="btnSubmitComplaint" style="display: none;"<?= $isResidentPortal ? $rEnAttr('Submit Concern →') : '' ?>>
-                                        <?= $isFromPaanyaya ? 'File Complaint &amp; Proceed to Mediation &rarr;' : ($isResidentPortal ? 'Isumite ang Sumbong →' : ($isBpsoPortal ? 'Record Blotter &amp; Endorse to LISO &rarr;' : 'Submit &amp; Accept Complaint &rarr;')) ?>
                                     </button>
                                 </div>
                             </div>
@@ -4093,20 +4104,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return { valid: missing.length === 0, missing, firstEl, step, onBlocked };
         }
 
-        const isFiveVisible = Boolean(document.getElementById('fiveNarrative'));
-        const narrEl = (isFiveVisible && document.getElementById('fiveNarrative')?.value?.trim())
-            ? document.getElementById('fiveNarrative')
-            : (document.getElementById('narrative') || document.getElementById('fiveNarrative'));
-        const narrVal = (document.getElementById('narrative')?.value?.trim() || document.getElementById('fiveNarrative')?.value?.trim() || '');
-        const dtEl = (document.getElementById('fiveIncidentDateTime')?.value?.trim())
-            ? document.getElementById('fiveIncidentDateTime')
-            : (document.getElementById('incidentDateTime') || document.getElementById('fiveIncidentDateTime'));
-        const dtVal = (document.getElementById('incidentDateTime')?.value?.trim() || document.getElementById('fiveIncidentDateTime')?.value?.trim() || '');
+        const narrEl = document.getElementById('narrative');
+        const narrVal = (narrEl?.value?.trim() || '');
+        const dtEl = document.getElementById('incidentDateTime');
+        const dtVal = (dtEl?.value?.trim() || '');
         const isUnknownTime = Boolean(document.getElementById('isTimeUnknown')?.checked);
-        const streetEl = (document.getElementById('fiveIncidentPlace')?.value?.trim())
-            ? document.getElementById('fiveIncidentPlace')
-            : (document.getElementById('incidentStreet') || document.getElementById('fiveIncidentPlace'));
-        const streetVal = (document.getElementById('incidentStreet')?.value?.trim() || document.getElementById('fiveIncidentPlace')?.value?.trim() || '');
+        const streetEl = document.getElementById('fiveIncidentPlace');
+        const streetVal = (streetEl?.value?.trim() || '');
 
         const compFirst = document.getElementById('complainantFirstName')?.value?.trim() || '';
         const compLast  = document.getElementById('complainantLastName')?.value?.trim() || '';
@@ -4157,15 +4161,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        if (!compId && (!compFirst || !compLast)) {
-            addMissing('Complainant Name', null, 3, () => window.openPartyModal?.('complainant', complainantsList.length > 0 ? 'edit' : 'add', 0));
-        } else if (!compPurok || !compAddress) {
-            addMissing('Complainant Purok & Address', null, 3, () => window.openPartyModal?.('complainant', 'edit', 0));
+        const staffFirstEl = document.getElementById('staffCompFirstName');
+        const staffLastEl = document.getElementById('staffCompLastName');
+        const staffPurokEl = document.getElementById('staffCompPurok');
+        const staffAddrEl = document.getElementById('staffCompAddress');
+        const effectiveCompFirst = staffFirstEl?.value?.trim() || compFirst;
+        const effectiveCompLast = staffLastEl?.value?.trim() || compLast;
+        const effectiveCompPurok = staffPurokEl?.value?.trim() || compPurok;
+        const effectiveCompAddress = staffAddrEl?.value?.trim() || compAddress;
+
+        if (!compId && (!effectiveCompFirst || !effectiveCompLast)) {
+            addMissing('Complainant Name', staffFirstEl || null);
+        } else if (!effectiveCompPurok || !effectiveCompAddress) {
+            addMissing('Complainant Block / Area & Address', !effectiveCompPurok ? (staffPurokEl || null) : (staffAddrEl || null));
         }
-        if (!respId && !respFirst && !respLast && !respAlias) {
-            addMissing('Respondent Name or Alias', document.getElementById('fiveRespondentName'), 3, () => window.openPartyModal?.('respondent', respondentsList.length > 0 ? 'edit' : 'add', 0));
-        } else if (!respPurok || !respAddress) {
-            addMissing('Respondent Address / Purok', document.getElementById('fiveRespondentAddress'), 3, () => window.openPartyModal?.('respondent', 'edit', 0));
+        const respNameQuick = document.getElementById('fiveRespondentName')?.value?.trim() || '';
+        if (!respId && !respFirst && !respLast && !respAlias && !respNameQuick) {
+            addMissing('Respondent Name or Alias (1. Pangalan / Alyas)', document.getElementById('fiveRespondentName'));
         }
 
         const fullComp = `${compFirst || ''} ${compLast || ''}`.trim().toLowerCase();
@@ -4182,10 +4194,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        <?php if (!$isResidentPortal): ?>
         const primaryCatInputEl = document.getElementById('primaryCategoryInput');
-        if (primaryCatInputEl && !primaryCatInputEl.value.trim()) {
+        const isFormalOrHandoff = <?= $isFromPaanyaya ? 'true' : 'false' ?>
+            || ((document.querySelector('input[name="filing_track"]:checked')?.value || '') === 'formal_mediation');
+        if (isFormalOrHandoff && primaryCatInputEl && !primaryCatInputEl.value.trim()) {
             addMissing('Complaint Category', primaryCatInputEl, 5);
         }
+        <?php endif; ?>
         const titleEl = document.getElementById('complaintTitle');
         if (titleEl && !titleEl.value.trim()) {
             addMissing('Complaint Title / Specific Nature', titleEl, 5);
@@ -4228,6 +4244,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         <?php endif; ?>
+        const privacyBoxStaff = document.getElementById('privacyNoticeAcknowledged');
+        if (privacyBoxStaff && !privacyBoxStaff.checked) {
+            addMissing('Data Privacy Notice Acknowledgement', privacyBoxStaff);
+        }
         if (potentialDuplicatesDetected && !document.getElementById('duplicateAcknowledged')?.checked) {
             addMissing('Duplicate Filing Acknowledgement', document.getElementById('duplicateAcknowledged'), 5);
         }
@@ -4239,7 +4259,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncSubmitButtonLock(revealSummary = intakeSummaryRevealed) {
         if (!createForm) return;
         const submitBtn = document.getElementById('btnSubmitComplaint');
-        const reqSummary = document.getElementById(IS_RESIDENT_PORTAL ? 'intakeRequirementsSummary' : 'staffIntakeRequirementsSummary');
+        const reqSummary = document.getElementById('intakeRequirementsSummary');
         const isSubmittingNow = createForm.dataset.submitting === '1';
         const res = evaluateComplaintCompleteness(false);
 
@@ -4397,15 +4417,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const respPurok = document.getElementById('respondentPurok')?.value?.trim();
-            const respAddress = document.getElementById('respondentAddress')?.value?.trim();
-            if (!IS_RESIDENT_PORTAL && (!respPurok || !respAddress)) {
-                e.preventDefault();
-                window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng inirereklamo (Purok/Lugar at Address sa Kalye).', 'Please provide the respondent\'s complete residence details (Purok/Area and Street Address).'), 'error');
-                window.openPartyModal('respondent', respondentsList.length > 0 ? 'edit' : 'add', 0);
-                return;
-            }
-
             for (let i = 0; i < complainantsList.length; i++) {
                 const c = complainantsList[i];
                 if (!c.purok || !c.address) {
@@ -4414,20 +4425,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         `Pakilagay ang kumpletong detalye ng tirahan para sa Nagsusumbong ${i + 1} (${c.first_name} ${c.last_name}).`,
                         `Please provide complete residence details for Complainant ${i + 1} (${c.first_name} ${c.last_name}).`
                     ), 'error');
-                    window.openPartyModal('complainant', 'edit', i);
-                    return;
-                }
-            }
-
-            for (let i = 0; i < respondentsList.length; i++) {
-                const r = respondentsList[i];
-                if (!IS_RESIDENT_PORTAL && (!r.purok || !r.address)) {
-                    e.preventDefault();
-                    window.agapNotify?.(tr(
-                        `Pakilagay ang kumpletong detalye ng tirahan para sa Inirereklamo ${i + 1} (${r.first_name} ${r.last_name}).`,
-                        `Please provide complete residence details for Respondent ${i + 1} (${r.first_name} ${r.last_name}).`
-                    ), 'error');
-                    window.openPartyModal('respondent', 'edit', i);
+                    (document.getElementById('staffCompAddress') || document.getElementById('staffCompPurok'))?.focus();
                     return;
                 }
             }
@@ -4527,6 +4525,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             createForm.dataset.submitting = '1';
+            createForm.classList.add('is-submitting');
             const submitBtn = document.getElementById('btnSubmitComplaint');
             const draftBtn = document.getElementById('btnSaveComplaintDraft');
             if (submitBtn) {
@@ -4538,20 +4537,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 draftBtn.disabled = true;
                 draftBtn.setAttribute('aria-busy', 'true');
             }
+            // Disable all controls right after native POST payload serialization so double-clicks cannot resubmit
+            window.setTimeout(() => {
+                if (createForm.dataset.submitting === '1') {
+                    createForm.querySelectorAll('button, input, select, textarea').forEach((ctrl) => {
+                        ctrl.disabled = true;
+                    });
+                }
+            }, 0);
         });
         window.addEventListener('pageshow', (psEv) => {
             if (psEv.persisted) {
                 delete createForm.dataset.submitting;
+                createForm.classList.remove('is-submitting');
+                createForm.querySelectorAll('button, input, select, textarea').forEach((ctrl) => {
+                    if (!ctrl.dataset.permanentlyDisabled) ctrl.disabled = false;
+                });
                 const sb = document.getElementById('btnSubmitComplaint');
                 const db = document.getElementById('btnSaveComplaintDraft');
-                if (sb) {
-                    sb.removeAttribute('aria-busy');
-                    sb.disabled = false;
-                }
-                if (db) {
-                    db.removeAttribute('aria-busy');
-                    db.disabled = false;
-                }
+                if (sb) sb.removeAttribute('aria-busy');
+                if (db) db.removeAttribute('aria-busy');
                 intakeSummaryRevealed = true;
                 syncSubmitButtonLock(true);
             }
@@ -4649,7 +4654,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const cleanAddress = String(address || '').trim();
         const cleanAlias = String(alias || '').trim();
         if (!cleanName && !cleanAlias) return;
-        if (!cleanAddress && !IS_RESIDENT_PORTAL) return;
         if (respondentsList.length > 0 && !respondentsList[0]?.from_five_field) return;
 
         let firstName = '';
@@ -4675,6 +4679,23 @@ document.addEventListener('DOMContentLoaded', () => {
             guardian_name: '', guardian_relationship: '', guardian_contact: '', guardian_address: '',
             contact_unknown: true, middle_unknown: true, birth_unknown: true,
             kp_jurisdiction_exception: 0, from_five_field: true
+        };
+        syncHiddenPartyInputs();
+        renderParties();
+    };
+
+    window.agapUpsertWalkinComplainant = (cData) => {
+        if (!cData || (!cData.first_name && !cData.last_name && !cData.resident_id)) {
+            if (complainantsList.length === 1 && complainantsList[0]?.from_walkin_lookup) {
+                complainantsList.length = 0;
+                syncHiddenPartyInputs();
+                renderParties();
+            }
+            return;
+        }
+        complainantsList[0] = {
+            ...cData,
+            from_walkin_lookup: true
         };
         syncHiddenPartyInputs();
         renderParties();
@@ -7115,11 +7136,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Update Action Buttons
         const prevBtn = document.getElementById('btnPrevStep');
         const nextBtn = document.getElementById('btnNextStep');
-        const submitBtn = document.getElementById('btnSubmitComplaint');
-
         if (prevBtn) prevBtn.style.display = step > 1 ? 'inline-flex' : 'none';
         if (nextBtn) nextBtn.style.display = step < totalWizardSteps ? 'inline-flex' : 'none';
-        if (submitBtn) submitBtn.style.display = step === totalWizardSteps ? 'inline-flex' : 'none';
 
         // Step-specific hooks
         if (step === 2) {
@@ -7541,17 +7559,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     updateCoordsDisplay();
 
-    // Default datetime to now if empty (staff walk-in convenience only; resident date/time must be chosen explicitly)
-    const dtInput = document.getElementById('incidentDateTime');
-    if (!IS_RESIDENT_PORTAL && dtInput && !dtInput.value) {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        dtInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
-    }
+    // Keep incidentDateTime explicit across all roles so future/missing dates trigger validation.
 
     // Initialize standalone map immediately
     if (window.initialiseComplaintMap) {
@@ -8781,14 +8789,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return lang === 'tl' ? tl : en;
     };
 
-    const hasFiveNarrative = Boolean(document.getElementById('fiveNarrative'));
     const quick = {
         name: document.getElementById('fiveRespondentName'),
         alias: document.getElementById('fiveRespondentAlias'),
         address: document.getElementById('fiveRespondentAddress'),
         place: document.getElementById('fiveIncidentPlace'),
-        datetime: document.getElementById('fiveIncidentDateTime') || document.getElementById('incidentDateTime'),
-        narrative: document.getElementById('fiveNarrative') || document.getElementById('narrative')
+        datetime: document.getElementById('incidentDateTime'),
+        narrative: document.getElementById('narrative')
     };
     const canonical = {
         name: document.getElementById('respondentName'),
@@ -8796,11 +8803,168 @@ document.addEventListener('DOMContentLoaded', () => {
         last: document.getElementById('respondentLastName'),
         address: document.getElementById('respondentAddress'),
         place: document.getElementById('incidentStreet'),
-        datetime: document.getElementById('fiveIncidentDateTime') ? document.getElementById('incidentDateTime') : null,
-        narrative: hasFiveNarrative ? document.getElementById('narrative') : null,
         title: document.getElementById('complaintTitle')
     };
-    const status = document.getElementById('fiveSyncStatus');
+
+    // Staff Complainant Lookup / Walk-In Entry controller
+    if (!IS_RESIDENT_PORTAL) {
+        const staffLookupFilter = document.getElementById('staffCompLookupFilter');
+        const staffResidentSel = document.getElementById('staffCompResidentSelect');
+        const btnClearStaffComp = document.getElementById('btnClearStaffComplainant');
+        const scFields = {
+            id: document.getElementById('complainantResidentId'),
+            first: document.getElementById('staffCompFirstName'),
+            middle: document.getElementById('staffCompMiddleName'),
+            last: document.getElementById('staffCompLastName'),
+            contact: document.getElementById('staffCompContactNo'),
+            purok: document.getElementById('staffCompPurok'),
+            isTenant: document.getElementById('staffCompIsTenant'),
+            address: document.getElementById('staffCompAddress')
+        };
+        const residentsById = new Map(
+            (Array.isArray(window.AGAP_RESIDENTS) ? window.AGAP_RESIDENTS : [])
+                .map((r) => [String(r.resident_id), r])
+        );
+
+        const syncStaffComplainantState = () => {
+            const first = scFields.first?.value.trim() || '';
+            const middle = scFields.middle?.value.trim() || '';
+            const last = scFields.last?.value.trim() || '';
+            const fullName = [first, middle, last].filter(Boolean).join(' ');
+            const resId = scFields.id?.value.trim() || '';
+            const contact = scFields.contact?.value.trim() || '';
+            const purok = scFields.purok?.value.trim() || '';
+            const isTenant = scFields.isTenant?.value ?? '0';
+            const address = scFields.address?.value.trim() || '';
+
+            const setHidden = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+            setHidden('complainantFirstName', first);
+            setHidden('complainantMiddleName', middle);
+            setHidden('complainantLastName', last);
+            setHidden('complainantName', fullName);
+            setHidden('complainantContactNo', contact);
+            setHidden('complainantPurok', purok);
+            setHidden('complainantIsTenant', isTenant);
+            setHidden('complainantAddress', address);
+
+            const banner = document.getElementById('fiveResidentSummary');
+            if (banner) {
+                const handle = resId ? `RES-TMN-${String(resId).padStart(5, '0')}` : 'Walk-in Complainant Entry';
+                banner.innerHTML = '';
+                const strong = document.createElement('strong');
+                strong.textContent = fullName || 'Walk-in complainant details pending';
+                banner.appendChild(strong);
+                banner.appendChild(document.createTextNode(' · ' + handle + (contact ? ' · ' + contact : '') + (address ? ' · ' + address : '')));
+            }
+
+            if (first || last || resId) {
+                const rec = resId ? residentsById.get(String(resId)) : null;
+                window.agapUpsertWalkinComplainant?.({
+                    resident_id: resId,
+                    first_name: first,
+                    middle_name: middle,
+                    last_name: last,
+                    suffix: rec?.suffix || document.getElementById('complainantSuffix')?.value || '',
+                    birthdate: rec?.birth_date || document.getElementById('complainantBirthdate')?.value || '',
+                    age: document.getElementById('complainantAge')?.value || '',
+                    gender: rec?.gender || document.getElementById('complainantGender')?.value || '',
+                    civil_status: rec?.civil_status || document.getElementById('complainantCivilStatus')?.value || '',
+                    occupation: rec?.occupation || document.getElementById('complainantOccupation')?.value || '',
+                    contact_no: contact,
+                    email: rec?.email || document.getElementById('complainantEmail')?.value || '',
+                    preferred_contact: rec?.preferred_contact || document.getElementById('complainantPreferredContact')?.value || 'SMS',
+                    purok: purok,
+                    is_tenant: isTenant,
+                    address: address,
+                    home_latitude: rec?.home_latitude ?? (document.getElementById('complainantLatitude')?.value || null),
+                    home_longitude: rec?.home_longitude ?? (document.getElementById('complainantLongitude')?.value || null),
+                    is_minor: document.getElementById('complainantIsMinor')?.value === '1',
+                    guardian_name: document.getElementById('complainantGuardianName')?.value || '',
+                    guardian_relationship: document.getElementById('complainantGuardianRelationship')?.value || '',
+                    guardian_contact: document.getElementById('complainantGuardianContact')?.value || '',
+                    guardian_address: document.getElementById('complainantGuardianAddress')?.value || ''
+                });
+            } else {
+                window.agapUpsertWalkinComplainant?.(null);
+            }
+            window.agapSyncComplaintSubmitLock?.();
+        };
+
+        staffLookupFilter?.addEventListener('input', () => {
+            if (!staffResidentSel) return;
+            const q = staffLookupFilter.value.trim().toLowerCase();
+            Array.from(staffResidentSel.options).forEach((opt, idx) => {
+                if (idx === 0) return;
+                const hay = (opt.dataset.search || opt.textContent || '').toLowerCase();
+                opt.hidden = Boolean(q && !hay.includes(q));
+            });
+        });
+
+        staffResidentSel?.addEventListener('change', () => {
+            const rid = staffResidentSel.value;
+            if (!rid) {
+                if (scFields.id) scFields.id.value = '';
+                syncStaffComplainantState();
+                return;
+            }
+            const r = residentsById.get(String(rid));
+            if (!r) return;
+            if (scFields.id) scFields.id.value = String(r.resident_id);
+            if (scFields.first) scFields.first.value = r.first_name || '';
+            if (scFields.middle) scFields.middle.value = r.middle_name || '';
+            if (scFields.last) scFields.last.value = (r.last_name && r.last_name !== '-') ? r.last_name : '';
+            if (scFields.contact) scFields.contact.value = r.contact_no || '';
+            if (scFields.isTenant) scFields.isTenant.value = String(r.is_tenant ?? '0');
+            if (scFields.address) scFields.address.value = r.address || '';
+            if (scFields.purok) {
+                if (window.AgapBlockOptions?.setSelectValue) {
+                    window.AgapBlockOptions.setSelectValue(scFields.purok, r.purok || '', { includeNonResident: true, allowLegacy: true });
+                } else {
+                    scFields.purok.value = r.purok || '';
+                }
+            }
+            const setH = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+            setH('complainantSuffix', r.suffix || '');
+            setH('complainantBirthdate', r.birth_date || '');
+            setH('complainantGender', r.gender || '');
+            setH('complainantCivilStatus', r.civil_status || '');
+            setH('complainantOccupation', r.occupation || '');
+            setH('complainantEmail', r.email || '');
+            setH('complainantPreferredContact', r.preferred_contact || 'SMS');
+            setH('complainantLatitude', r.home_latitude ?? '');
+            setH('complainantLongitude', r.home_longitude ?? '');
+            syncStaffComplainantState();
+        });
+
+        btnClearStaffComp?.addEventListener('click', () => {
+            if (staffLookupFilter) {
+                staffLookupFilter.value = '';
+                staffLookupFilter.dispatchEvent(new Event('input'));
+            }
+            if (staffResidentSel) staffResidentSel.value = '';
+            if (scFields.id) scFields.id.value = '';
+            if (scFields.first) scFields.first.value = '';
+            if (scFields.middle) scFields.middle.value = '';
+            if (scFields.last) scFields.last.value = '';
+            if (scFields.contact) scFields.contact.value = '';
+            if (scFields.purok) scFields.purok.value = '';
+            if (scFields.isTenant) scFields.isTenant.value = '0';
+            if (scFields.address) scFields.address.value = '';
+            syncStaffComplainantState();
+            scFields.first?.focus();
+        });
+
+        [scFields.first, scFields.middle, scFields.last, scFields.contact, scFields.purok, scFields.isTenant, scFields.address]
+            .forEach((el) => {
+                el?.addEventListener('input', syncStaffComplainantState);
+                el?.addEventListener('change', syncStaffComplainantState);
+            });
+
+        // Pre-sync if $old / escalated Paanyaya populated inputs
+        if (scFields.id?.value || scFields.first?.value || scFields.last?.value) {
+            syncStaffComplainantState();
+        }
+    }
 
     const syncFiveFields = () => {
         const rawName = quick.name?.value.trim() || '';
@@ -8809,11 +8973,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (canonical.name) canonical.name.value = effectiveName;
         if (canonical.address) canonical.address.value = quick.address?.value.trim() || '';
         if (canonical.place) canonical.place.value = quick.place?.value.trim() || '';
-        if (canonical.datetime && quick.datetime?.value) canonical.datetime.value = quick.datetime.value;
-        if (canonical.narrative) {
-            canonical.narrative.value = quick.narrative?.value.trim() || '';
-            canonical.narrative.dispatchEvent(new Event('input', {bubbles:true}));
-        }
         if (rawName) {
             const nameParts = rawName.split(/\s+/).filter(Boolean);
             if (canonical.first) canonical.first.value = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : (nameParts[0] || '');
@@ -8832,429 +8991,437 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (respTarget || quick.narrative?.value.trim()) {
                     canonical.title.value = respTarget ? `Complaint vs. ${respTarget}` : 'Online Community Concern';
                     canonical.title.dataset.autoGenerated = '1';
-                    canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+                    canonical.title.dispatchEvent(new Event('input', { bubbles: true }));
                 }
             } else if (quick.narrative?.value.trim()) {
                 canonical.title.value = quick.narrative.value.trim().replace(/\s+/g, ' ').slice(0, 120);
                 canonical.title.dataset.autoGenerated = '1';
-                canonical.title.dispatchEvent(new Event('input', {bubbles:true}));
+                canonical.title.dispatchEvent(new Event('input', { bubbles: true }));
             }
         }
-        if (status && !IS_RESIDENT_PORTAL) status.textContent = 'Five essential details synced';
+        window.agapSyncComplaintSubmitLock?.();
     };
 
-    Object.values(quick).forEach((field) => field?.addEventListener('input', syncFiveFields));
-    document.getElementById('fiveSameAddress')?.addEventListener('change', (event) => {
-        if (event.target.checked && quick.place && quick.address) {
-            quick.place.value = quick.address.value;
-            quick.place.readOnly = true;
-        } else if (quick.place) {
-            quick.place.readOnly = false;
+    Object.values(quick).forEach((field) => {
+        field?.addEventListener('input', syncFiveFields);
+        field?.addEventListener('change', syncFiveFields);
+    });
+
+    // Validate future datetime live on Field 4
+    const futureDtHint = document.getElementById('fiveFutureDateNotice');
+    const validateFutureDatetime = () => {
+        if (!quick.datetime) return true;
+        const val = quick.datetime.value.trim();
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        quick.datetime.max = quick.datetime.type === 'date'
+            ? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+            : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        if (!val) {
+            if (futureDtHint) futureDtHint.style.display = 'none';
+            return true;
         }
-        syncFiveFields();
-    });
+        const parsed = new Date(val.includes('T') ? val : val + 'T00:00');
+        const isFuture = !Number.isNaN(parsed.getTime()) && parsed > now;
+        if (futureDtHint) futureDtHint.style.display = isFuture ? 'block' : 'none';
+        return !isFuture;
+    };
+    quick.datetime?.addEventListener('change', validateFutureDatetime);
+    quick.datetime?.addEventListener('input', validateFutureDatetime);
 
-    document.getElementById('fiveExampleFill')?.addEventListener('click', () => {
-        if (quick.name) quick.name.value = 'Juan Dela Cruz';
-        if (quick.address) quick.address.value = 'Block 3 Lot 8, Purok 2, Tumana';
-        if (quick.place) quick.place.value = 'In front of Tumana Market, Sampaguita Street';
-        if (quick.narrative) quick.narrative.value = 'The respondent borrowed money and agreed to repay it on the stated date, but payment remains unpaid despite follow-up requests.';
-        syncFiveFields();
-    });
+    // Unified Barangay Tumana Boundary Leaflet Maps for ALL Roles
+    const tumanaPoly = window.tumanaBoundary || [
+        [14.6554682,121.0857081],[14.6562612,121.0859908],[14.6557911,121.0865123],[14.6566853,121.0867891],
+        [14.6573361,121.0874608],[14.6566672,121.0882081],[14.6596216,121.0912009],[14.6605249,121.0911456],
+        [14.6609324,121.0914765],[14.6617729,121.0920319],[14.6634173,121.0935248],[14.6639892,121.0936321],
+        [14.6643486,121.0936995],[14.6645004,121.0938826],[14.6649347,121.0948585],[14.6652695,121.0952371],
+        [14.6652424,121.0956829],[14.6648805,121.0961861],[14.664908,121.0963356],[14.6645002,121.0966408],
+        [14.6642299,121.0967374],[14.6637829,121.0977901],[14.6629907,121.0988145],[14.6625832,121.0991486],
+        [14.6625136,121.0996819],[14.6625395,121.100022],[14.6623861,121.1006225],[14.6621551,121.1005299],
+        [14.6614757,121.1023379],[14.6602368,121.1019108],[14.6595948,121.1016599],[14.6589154,121.1019614],
+        [14.6581343,121.1022551],[14.6574788,121.102553],[14.6569962,121.1027094],[14.6566377,121.102703],
+        [14.656158,121.1026733],[14.6559169,121.1026982],[14.6553478,121.1027577],[14.6550262,121.1027938],
+        [14.6548318,121.1027249],[14.6541841,121.1025018],[14.6534713,121.1024013],[14.6532707,121.102373],
+        [14.6510737,121.101336],[14.6508768,121.1007973],[14.6507211,121.0992879],[14.650753,121.0989571],
+        [14.6509538,121.098811],[14.6514718,121.0983827],[14.6521496,121.0978851],[14.6527322,121.0972236],
+        [14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],
+        [14.6533329,121.0942299],[14.6530062,121.0934184]
+    ];
+    const checkInTumana = (lat, lng) => (typeof window.isWithinTumana === 'function' ? window.isWithinTumana(lat, lng) : false);
 
-    document.getElementById('fiveEnhanceNarrative')?.addEventListener('click', () => {
-        syncFiveFields();
-        document.querySelector('[data-enhance-narrative]')?.click();
-        const aiState = document.getElementById('fiveAiState');
-        if (aiState) aiState.textContent = 'AI review requested';
-    });
+    const buildPinnedAddress = (result, lat, lng, existingText) => {
+        const inTumana = checkInTumana(lat, lng);
+        const addr = (result && result.address) || {};
+        let houseNo = addr.house_number || addr.building || '';
+        if (!houseNo && existingText) {
+            const m = existingText.trim().match(/^(?:(?:#|no\.?|unit|lot|blk|block)\s*[^,]+|[0-9]+[A-Za-z]?(?:\s*-\s*[0-9]+)?)\b/i);
+            if (m) houseNo = m[0].trim();
+        }
+        const road = addr.road || addr.pedestrian || addr.footway || addr.street || addr.path || '';
+        const streetPart = (houseNo && road)
+            ? (road.toLowerCase().includes(houseNo.toLowerCase()) ? road : `${houseNo} ${road}`)
+            : (houseNo || road);
+        const rawNeighbourhood = addr.neighbourhood || addr.suburb || addr.quarter || addr.residential || addr.subdivision || '';
+        const neighbourhood = rawNeighbourhood && rawNeighbourhood.toLowerCase() !== 'tumana' ? rawNeighbourhood : '';
+        const locality = inTumana
+            ? 'Barangay Tumana, Marikina City'
+            : ([addr.suburb || addr.quarter || addr.village, addr.city || addr.town || 'Marikina City'].filter(Boolean).join(', '));
+        const parts = [streetPart, neighbourhood, locality].filter((part, idx, arr) => {
+            if (!part) return false;
+            return arr.findIndex((other) => other.toLowerCase() === part.toLowerCase()) === idx;
+        });
+        return parts.length > 0
+            ? parts.join(', ')
+            : `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
+    };
 
-    const mapPinbox = document.getElementById('locationMapPinbox');
-    const mapMount = document.getElementById('fiveMapMount');
-    if (mapPinbox && mapMount) mapMount.appendChild(mapPinbox);
-    document.getElementById('fiveToggleMap')?.addEventListener('click', () => {
-        document.getElementById('btnTogglePaperMap')?.click();
-        const open = mapPinbox?.classList.contains('is-open');
-        const toggleBtn = document.getElementById('fiveToggleMap');
-        if (toggleBtn) toggleBtn.textContent = open ? 'Close Precise Map Pinning' : 'Open Precise Map Pinning';
-    });
+    const createTumanaPinMap = ({
+        mapId,
+        addressInput,
+        latInput,
+        lngInput,
+        stateInput,
+        statusEl,
+        coordsEl,
+        recenterBtn,
+        clearBtn,
+        defaultStatusTl,
+        defaultStatusEn,
+        onPinResolved
+    }) => {
+        const container = document.getElementById(mapId);
+        if (!container || typeof L === 'undefined') {
+            if (statusEl) {
+                statusEl.textContent = tr('Hindi na-load ang mapa ng Leaflet. Maaari mong i-type ang address sa itaas.', 'Leaflet map could not load. You may type the address above.');
+            }
+            return null;
+        }
 
-    if (IS_RESIDENT_PORTAL) {
-        const tumanaPoly = window.tumanaBoundary || [
-            [14.6554682,121.0857081],[14.6562612,121.0859908],[14.6557911,121.0865123],[14.6566853,121.0867891],
-            [14.6573361,121.0874608],[14.6566672,121.0882081],[14.6596216,121.0912009],[14.6605249,121.0911456],
-            [14.6609324,121.0914765],[14.6617729,121.0920319],[14.6634173,121.0935248],[14.6639892,121.0936321],
-            [14.6643486,121.0936995],[14.6645004,121.0938826],[14.6649347,121.0948585],[14.6652695,121.0952371],
-            [14.6652424,121.0956829],[14.6648805,121.0961861],[14.664908,121.0963356],[14.6645002,121.0966408],
-            [14.6642299,121.0967374],[14.6637829,121.0977901],[14.6629907,121.0988145],[14.6625832,121.0991486],
-            [14.6625136,121.0996819],[14.6625395,121.100022],[14.6623861,121.1006225],[14.6621551,121.1005299],
-            [14.6614757,121.1023379],[14.6602368,121.1019108],[14.6595948,121.1016599],[14.6589154,121.1019614],
-            [14.6581343,121.1022551],[14.6574788,121.102553],[14.6569962,121.1027094],[14.6566377,121.102703],
-            [14.656158,121.1026733],[14.6559169,121.1026982],[14.6553478,121.1027577],[14.6550262,121.1027938],
-            [14.6548318,121.1027249],[14.6541841,121.1025018],[14.6534713,121.1024013],[14.6532707,121.102373],
-            [14.6510737,121.101336],[14.6508768,121.1007973],[14.6507211,121.0992879],[14.650753,121.0989571],
-            [14.6509538,121.098811],[14.6514718,121.0983827],[14.6521496,121.0978851],[14.6527322,121.0972236],
-            [14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],
-            [14.6533329,121.0942299],[14.6530062,121.0934184]
-        ];
-        const checkInTumana = (lat, lng) => (typeof window.isWithinTumana === 'function' ? window.isWithinTumana(lat, lng) : false);
+        const map = L.map(container, { center: [DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], zoom: DEFAULT_MAP_ZOOM });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
 
-        const buildPinnedAddress = (result, lat, lng, existingText) => {
+        L.polygon(tumanaPoly, {
+            color: '#1d4ed8',
+            weight: 2.5,
+            fillColor: '#3b82f6',
+            fillOpacity: 0.16,
+            interactive: false
+        }).addTo(map);
+        map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
+        setTimeout(() => map.invalidateSize(true), 120);
+        setTimeout(() => map.invalidateSize(true), 420);
+        window.addEventListener('load', () => map.invalidateSize(true));
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => map.invalidateSize());
+            ro.observe(container);
+        }
+
+        let marker = null;
+        let lookupVersion = 0;
+
+        const setPin = async (lat, lng, options = {}) => {
+            const { reverseGeocode = true, pan = true } = options;
+            if (!marker) {
+                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                marker.on('dragend', (ev) => {
+                    const pos = ev.target.getLatLng();
+                    setPin(pos.lat, pos.lng, { reverseGeocode: true, pan: false });
+                });
+            } else {
+                marker.setLatLng([lat, lng]);
+                if (!map.hasLayer(marker)) marker.addTo(map);
+            }
+
+            if (latInput) latInput.value = lat.toFixed(6);
+            if (lngInput) lngInput.value = lng.toFixed(6);
+            if (stateInput) stateInput.value = 'selected';
+            if (coordsEl) coordsEl.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
+            if (pan) map.panTo([lat, lng]);
+
             const inTumana = checkInTumana(lat, lng);
-            const addr = (result && result.address) || {};
-            let houseNo = addr.house_number || addr.building || '';
-            if (!houseNo && existingText) {
-                const m = existingText.trim().match(/^(?:(?:#|no\.?|unit|lot|blk|block)\s*[^,]+|[0-9]+[A-Za-z]?(?:\s*-\s*[0-9]+)?)\b/i);
-                if (m) houseNo = m[0].trim();
-            }
-            const road = addr.road || addr.pedestrian || addr.footway || addr.street || addr.path || '';
-            const streetPart = (houseNo && road)
-                ? (road.toLowerCase().includes(houseNo.toLowerCase()) ? road : `${houseNo} ${road}`)
-                : (houseNo || road);
-            const rawNeighbourhood = addr.neighbourhood || addr.suburb || addr.quarter || addr.residential || addr.subdivision || '';
-            const neighbourhood = rawNeighbourhood && rawNeighbourhood.toLowerCase() !== 'tumana' ? rawNeighbourhood : '';
-            const locality = inTumana
-                ? 'Barangay Tumana, Marikina City'
-                : ([addr.suburb || addr.quarter || addr.village, addr.city || addr.town || 'Marikina City'].filter(Boolean).join(', '));
-            const parts = [streetPart, neighbourhood, locality].filter((part, idx, arr) => {
-                if (!part) return false;
-                return arr.findIndex((other) => other.toLowerCase() === part.toLowerCase()) === idx;
-            });
-            return parts.length > 0
-                ? parts.join(', ')
-                : `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
-        };
-
-        const createTumanaPinMap = ({
-            mapId,
-            addressInput,
-            latInput,
-            lngInput,
-            stateInput,
-            statusEl,
-            coordsEl,
-            recenterBtn,
-            clearBtn,
-            defaultStatusTl,
-            defaultStatusEn,
-            onPinResolved
-        }) => {
-            const container = document.getElementById(mapId);
-            if (!container || typeof L === 'undefined') {
-                if (statusEl) {
-                    statusEl.textContent = tr('Hindi na-load ang mapa ng Leaflet. Maaari mong i-type ang address sa itaas.', 'Leaflet map could not load. You may type the address above.');
-                }
-                return null;
-            }
-
-            const map = L.map(container, { center: [DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], zoom: DEFAULT_MAP_ZOOM });
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors',
-                maxZoom: 19
-            }).addTo(map);
-
-            const tumanaLayer = L.polygon(tumanaPoly, {
-                color: '#1d4ed8',
-                weight: 2.5,
-                fillColor: '#3b82f6',
-                fillOpacity: 0.16,
-                interactive: false
-            }).addTo(map);
-            map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
-            setTimeout(() => map.invalidateSize(true), 180);
-            window.addEventListener('load', () => map.invalidateSize(true));
-            if (typeof ResizeObserver !== 'undefined') {
-                const ro = new ResizeObserver(() => map.invalidateSize());
-                ro.observe(container);
-            }
-
-            let marker = null;
-            let lookupVersion = 0;
-
-            const setPin = async (lat, lng, options = {}) => {
-                const { reverseGeocode = true, pan = true } = options;
-                if (!marker) {
-                    marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                    marker.on('dragend', (ev) => {
-                        const pos = ev.target.getLatLng();
-                        setPin(pos.lat, pos.lng, { reverseGeocode: true, pan: false });
-                    });
-                } else {
-                    marker.setLatLng([lat, lng]);
-                    if (!map.hasLayer(marker)) marker.addTo(map);
-                }
-
-                if (latInput) latInput.value = lat.toFixed(6);
-                if (lngInput) lngInput.value = lng.toFixed(6);
-                if (stateInput) stateInput.value = 'selected';
-                if (coordsEl) coordsEl.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
-                if (pan) map.panTo([lat, lng]);
-
-                const inTumana = checkInTumana(lat, lng);
-                if (!reverseGeocode) {
-                    if (statusEl) {
-                        statusEl.textContent = inTumana
-                            ? tr('Naituro sa loob ng Barangay Tumana.', 'Pinned inside Barangay Tumana.')
-                            : tr('Naituro sa labas ng hangganan ng Barangay Tumana.', 'Pinned outside Barangay Tumana boundary.');
-                        statusEl.style.color = inTumana ? '#15803d' : '#b45309';
-                    }
-                    return;
-                }
-
-                const reqVer = ++lookupVersion;
-                if (statusEl) {
-                    statusEl.textContent = tr('Hinahanap ang address mula sa pin...', 'Resolving pinned address...');
-                    statusEl.style.color = '#1d4ed8';
-                }
-
-                let resolved = `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
-                try {
-                    const resp = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`,
-                        { headers: { Accept: 'application/json' } }
-                    );
-                    if (resp.ok) {
-                        const data = await resp.json();
-                        if (reqVer !== lookupVersion) return;
-                        resolved = buildPinnedAddress(data, lat, lng, addressInput?.value || '');
-                    }
-                } catch (_) {
-                    if (reqVer !== lookupVersion) return;
-                }
-
-                if (addressInput) {
-                    addressInput.value = resolved;
-                    addressInput.dispatchEvent(new Event('input', { bubbles: true }));
-                }
+            if (!reverseGeocode) {
                 if (statusEl) {
                     statusEl.textContent = inTumana
-                        ? tr('Naituro sa loob ng Barangay Tumana · Napunan ang address.', 'Pinned inside Barangay Tumana · Address updated.')
-                        : tr('Naituro malapit/sa labas ng Tumana · Napunan ang address.', 'Pinned near/outside Tumana boundary · Address updated.');
+                        ? tr('Naituro sa loob ng Barangay Tumana.', 'Pinned inside Barangay Tumana.')
+                        : tr('Naituro sa labas ng hangganan ng Barangay Tumana.', 'Pinned outside Barangay Tumana boundary.');
                     statusEl.style.color = inTumana ? '#15803d' : '#b45309';
                 }
                 if (typeof onPinResolved === 'function') {
-                    onPinResolved({ lat, lng, address: resolved, inTumana });
+                    onPinResolved({ lat, lng, address: addressInput?.value || '', inTumana, skipSyncBack: true });
                 }
-            };
-
-            const clearPin = () => {
-                if (marker && map.hasLayer(marker)) {
-                    map.removeLayer(marker);
-                }
-                marker = null;
-                if (latInput) latInput.value = '';
-                if (lngInput) lngInput.value = '';
-                if (stateInput) stateInput.value = 'none';
-                if (coordsEl) coordsEl.textContent = `${DEFAULT_MAP_LAT.toFixed(4)}° N, ${DEFAULT_MAP_LNG.toFixed(4)}° E`;
-                if (statusEl) {
-                    statusEl.textContent = tr(defaultStatusTl, defaultStatusEn);
-                    statusEl.style.color = '#475569';
-                }
-                map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
-            };
-
-            map.on('click', (ev) => {
-                setPin(ev.latlng.lat, ev.latlng.lng, { reverseGeocode: true, pan: false });
-            });
-            recenterBtn?.addEventListener('click', (ev) => {
-                ev.preventDefault();
-                map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
-                map.invalidateSize(true);
-            });
-            clearBtn?.addEventListener('click', (ev) => {
-                ev.preventDefault();
-                clearPin();
-                if (typeof onPinResolved === 'function') {
-                    onPinResolved({ lat: null, lng: null, address: addressInput?.value || '', inTumana: false, cleared: true });
-                }
-            });
-
-            if (latInput?.value && lngInput?.value) {
-                const initLat = parseFloat(latInput.value);
-                const initLng = parseFloat(lngInput.value);
-                if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
-                    setPin(initLat, initLng, { reverseGeocode: false, pan: true });
-                }
+                return;
             }
 
-            return { map, setPin, clearPin };
+            const reqVer = ++lookupVersion;
+            if (statusEl) {
+                statusEl.textContent = tr('Hinahanap ang address mula sa pin...', 'Resolving pinned address...');
+                statusEl.style.color = '#1d4ed8';
+            }
+
+            let resolved = `${tr('Naiturong Lokasyon', 'Pinned Location')} (${lat.toFixed(5)}, ${lng.toFixed(5)}), ${inTumana ? 'Barangay Tumana, Marikina City' : 'Marikina City'}`;
+            try {
+                const resp = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`,
+                    { headers: { Accept: 'application/json' } }
+                );
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (reqVer !== lookupVersion) return;
+                    resolved = buildPinnedAddress(data, lat, lng, addressInput?.value || '');
+                }
+            } catch (_) {
+                if (reqVer !== lookupVersion) return;
+            }
+
+            if (addressInput) {
+                addressInput.value = resolved;
+                addressInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (statusEl) {
+                statusEl.textContent = inTumana
+                    ? tr('Naituro sa loob ng Barangay Tumana · Napunan ang address.', 'Pinned inside Barangay Tumana · Address updated.')
+                    : tr('Naituro malapit/sa labas ng Tumana · Napunan ang address.', 'Pinned near/outside Tumana boundary · Address updated.');
+                statusEl.style.color = inTumana ? '#15803d' : '#b45309';
+            }
+            if (typeof onPinResolved === 'function') {
+                onPinResolved({ lat, lng, address: resolved, inTumana });
+            }
         };
 
-        const respLatInput = document.getElementById('respondentLatitude');
-        const respLngInput = document.getElementById('respondentLongitude');
-        const respPurokInput = document.getElementById('respondentPurok');
-        const incLatInput = document.getElementById('locationLatitude');
-        const incLngInput = document.getElementById('locationLongitude');
-        const incStateInput = document.getElementById('mapLocationState');
-        const incPurokInput = document.getElementById('incidentPurok');
-        const sameAddressCheck = document.getElementById('fiveSameAddress');
+        const clearPin = () => {
+            if (marker && map.hasLayer(marker)) {
+                map.removeLayer(marker);
+            }
+            marker = null;
+            if (latInput) latInput.value = '';
+            if (lngInput) lngInput.value = '';
+            if (stateInput) stateInput.value = 'none';
+            if (coordsEl) coordsEl.textContent = `${DEFAULT_MAP_LAT.toFixed(4)}° N, ${DEFAULT_MAP_LNG.toFixed(4)}° E`;
+            if (statusEl) {
+                statusEl.textContent = tr(defaultStatusTl, defaultStatusEn);
+                statusEl.style.color = '#475569';
+            }
+            map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
+        };
 
-        let incidentMapCtrl = null;
-        createTumanaPinMap({
-            mapId: 'fiveRespondentMap',
-            addressInput: quick.address,
-            latInput: respLatInput,
-            lngInput: respLngInput,
-            stateInput: null,
-            statusEl: document.getElementById('fiveRespondentMapStatus'),
-            coordsEl: document.getElementById('fiveRespondentMapCoords'),
-            recenterBtn: document.getElementById('btnRecenterRespondentMap'),
-            clearBtn: document.getElementById('btnClearRespondentMap'),
-            defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).',
-            defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).',
-            onPinResolved: ({ lat, lng, address, cleared }) => {
-                if (respPurokInput) {
-                    respPurokInput.value = cleared
-                        ? ''
-                        : (typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '');
+        map.on('click', (ev) => {
+            setPin(ev.latlng.lat, ev.latlng.lng, { reverseGeocode: true, pan: false });
+        });
+        recenterBtn?.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            map.setView([DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], DEFAULT_MAP_ZOOM);
+            map.invalidateSize(true);
+        });
+        clearBtn?.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            clearPin();
+            if (typeof onPinResolved === 'function') {
+                onPinResolved({ lat: null, lng: null, address: addressInput?.value || '', inTumana: false, cleared: true });
+            }
+        });
+
+        if (latInput?.value && lngInput?.value) {
+            const initLat = parseFloat(latInput.value);
+            const initLng = parseFloat(lngInput.value);
+            if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
+                setPin(initLat, initLng, { reverseGeocode: false, pan: true });
+            }
+        }
+
+        return { map, setPin, clearPin };
+    };
+
+    const respLatInput = document.getElementById('respondentLatitude');
+    const respLngInput = document.getElementById('respondentLongitude');
+    const respPurokInput = document.getElementById('respondentPurok');
+    const incLatInput = document.getElementById('locationLatitude');
+    const incLngInput = document.getElementById('locationLongitude');
+    const incStateInput = document.getElementById('mapLocationState');
+    const incPurokInput = document.getElementById('incidentPurok');
+    const sameAddressCheck = document.getElementById('fiveSameAddress');
+
+    let incidentMapCtrl = null;
+    createTumanaPinMap({
+        mapId: 'fiveRespondentMap',
+        addressInput: quick.address,
+        latInput: respLatInput,
+        lngInput: respLngInput,
+        stateInput: null,
+        statusEl: document.getElementById('fiveRespondentMapStatus'),
+        coordsEl: document.getElementById('fiveRespondentMapCoords'),
+        recenterBtn: document.getElementById('btnRecenterRespondentMap'),
+        clearBtn: document.getElementById('btnClearRespondentMap'),
+        defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan ang tirahan ng inirereklamo (opsyonal).',
+        defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill the respondent address (optional).',
+        onPinResolved: ({ lat, lng, address, cleared }) => {
+            if (respPurokInput) {
+                respPurokInput.value = cleared
+                    ? ''
+                    : (typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '');
+            }
+            if (sameAddressCheck?.checked && quick.place) {
+                quick.place.value = quick.address?.value || address || '';
+                if (!cleared && lat !== null && lng !== null && incidentMapCtrl) {
+                    incidentMapCtrl.setPin(lat, lng, { reverseGeocode: false, pan: true });
+                } else if (cleared && incidentMapCtrl) {
+                    incidentMapCtrl.clearPin();
                 }
-                if (sameAddressCheck?.checked && quick.place) {
-                    quick.place.value = address;
-                    if (!cleared && lat !== null && lng !== null && incidentMapCtrl) {
-                        incidentMapCtrl.setPin(lat, lng, { reverseGeocode: false, pan: true });
-                    } else if (cleared && incidentMapCtrl) {
-                        incidentMapCtrl.clearPin();
+            }
+            syncFiveFields();
+        }
+    });
+
+    incidentMapCtrl = createTumanaPinMap({
+        mapId: 'fiveIncidentMap',
+        addressInput: quick.place,
+        latInput: incLatInput,
+        lngInput: incLngInput,
+        stateInput: incStateInput,
+        statusEl: document.getElementById('fiveIncidentMapStatus'),
+        coordsEl: document.getElementById('fiveIncidentMapCoords'),
+        recenterBtn: document.getElementById('btnRecenterIncidentMap'),
+        clearBtn: document.getElementById('btnClearIncidentMap'),
+        defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.',
+        defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill where it happened.',
+        onPinResolved: ({ address, cleared }) => {
+            if (incPurokInput && !cleared && address) {
+                const detected = typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '';
+                if (detected) {
+                    if (window.AgapBlockOptions?.setSelectValue) {
+                        window.AgapBlockOptions.setSelectValue(incPurokInput, detected, { includeOutsideTumana: true, allowLegacy: true });
+                    } else {
+                        incPurokInput.value = detected;
                     }
                 }
-                syncFiveFields();
             }
-        });
+            syncFiveFields();
+        }
+    });
 
-        incidentMapCtrl = createTumanaPinMap({
-            mapId: 'fiveIncidentMap',
-            addressInput: quick.place,
-            latInput: incLatInput,
-            lngInput: incLngInput,
-            stateInput: incStateInput,
-            statusEl: document.getElementById('fiveIncidentMapStatus'),
-            coordsEl: document.getElementById('fiveIncidentMapCoords'),
-            recenterBtn: document.getElementById('btnRecenterIncidentMap'),
-            clearBtn: document.getElementById('btnClearIncidentMap'),
-            defaultStatusTl: 'I-click ang mapa sa loob ng Barangay Tumana upang ituro at awtomatikong punan kung saan ito nangyari.',
-            defaultStatusEn: 'Click on the map inside Barangay Tumana to pin and auto-fill where it happened.',
-            onPinResolved: ({ address, cleared }) => {
-                if (incPurokInput && !cleared) {
-                    incPurokInput.value = (typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(address) : '');
-                }
-                syncFiveFields();
+    const syncSameAddressState = () => {
+        if (!sameAddressCheck || !quick.place) return;
+        if (sameAddressCheck.checked) {
+            if (quick.address) quick.place.value = quick.address.value;
+            quick.place.readOnly = true;
+            const rLat = parseFloat(respLatInput?.value || '');
+            const rLng = parseFloat(respLngInput?.value || '');
+            if (!Number.isNaN(rLat) && !Number.isNaN(rLng) && incidentMapCtrl) {
+                incidentMapCtrl.setPin(rLat, rLng, { reverseGeocode: false, pan: true });
+            } else if (incidentMapCtrl) {
+                incidentMapCtrl.clearPin();
             }
-        });
-
-        sameAddressCheck?.addEventListener('change', (ev) => {
-            if (ev.target.checked) {
-                const rLat = parseFloat(respLatInput?.value || '');
-                const rLng = parseFloat(respLngInput?.value || '');
-                if (!Number.isNaN(rLat) && !Number.isNaN(rLng) && incidentMapCtrl) {
-                    incidentMapCtrl.setPin(rLat, rLng, { reverseGeocode: false, pan: true });
-                }
-                if (incPurokInput && respPurokInput?.value) {
+            if (incPurokInput && respPurokInput?.value) {
+                if (window.AgapBlockOptions?.setSelectValue) {
+                    window.AgapBlockOptions.setSelectValue(incPurokInput, respPurokInput.value, { includeOutsideTumana: true, allowLegacy: true });
+                } else {
                     incPurokInput.value = respPurokInput.value;
                 }
             }
-        });
-
-        const syncResidentIncidentMetadata = () => {
-            const timeUnknownHidden = document.getElementById('isTimeUnknown');
-            if (timeUnknownHidden) {
-                timeUnknownHidden.value = '0';
-            }
-            if (incPurokInput && quick.place?.value) {
-                const detectedIncPurok = typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(quick.place.value) : '';
-                if (detectedIncPurok) incPurokInput.value = detectedIncPurok;
-            }
-            if (canonical.title) {
-                const rawNarr = (quick.narrative?.value || '').trim();
-                const firstSentence = rawNarr.split(/[\r\n.!?]+/)[0].trim();
-                const fallbackSubject = quick.name?.value.trim() || quick.alias?.value.trim() || 'Sumbong';
-                const derivedTitle = firstSentence.slice(0, 90) || `Reklamo laban kay ${fallbackSubject}`;
-                if (!canonical.title.dataset.manual || !canonical.title.value.trim()) {
-                    canonical.title.value = derivedTitle;
-                }
-            }
-        };
-
-        quick.datetime?.addEventListener('change', syncResidentIncidentMetadata);
-        quick.place?.addEventListener('input', syncResidentIncidentMetadata);
-        quick.narrative?.addEventListener('input', syncResidentIncidentMetadata);
-
-        const residentForm = document.getElementById('createComplaintForm');
-        residentForm?.addEventListener('submit', (e) => {
-            syncFiveFields();
-            syncResidentIncidentMetadata();
-
-            const respNameVal = quick.name?.value?.trim() || '';
-            const respAliasVal = quick.alias?.value?.trim() || '';
-            const incPlaceVal = quick.place?.value?.trim() || '';
-            const dtVal = quick.datetime?.value?.trim() || '';
-            const narrVal = quick.narrative?.value?.trim() || '';
-            const privacyBox = document.getElementById('privacyNoticeAcknowledged');
-
-            if (!respNameVal && !respAliasVal) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
-                quick.name?.focus();
-                return;
-            }
-            if (!incPlaceVal) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Pakilagay o ituro sa mapa kung saan nangyari ang insidente.', 'Please enter or pin where the incident happened.'), 'error');
-                quick.place?.focus();
-                return;
-            }
-            if (!dtVal) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Pakilagay ang Petsa at Oras ng Insidente.', 'Please enter the Date & Time of Incident.'), 'error');
-                quick.datetime?.focus();
-                return;
-            }
-            const chosen = new Date(dtVal);
-            if (Number.isNaN(chosen.getTime()) || chosen > new Date()) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.', 'Incident date and time cannot be in the future.'), 'error');
-                quick.datetime?.focus();
-                return;
-            }
-            if (narrVal.length < 10) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Pakilahad ang nangyari sa Salaysay.', 'Please describe what happened in the Narrative.'), 'error');
-                quick.narrative?.focus();
-                return;
-            }
-            if (privacyBox && !privacyBox.checked) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                window.agapNotify?.(tr('Pakikumpirma ang Abiso sa Data Privacy bago magsumite.', 'Please acknowledge the Data Privacy Notice before submitting.'), 'error');
-                privacyBox.focus();
-                return;
-            }
-        }, true);
-
-        syncResidentIncidentMetadata();
-    }
-
-    document.getElementById('fiveContinue')?.addEventListener('click', () => {
-        if (!quick.name?.value.trim() && !quick.alias?.value.trim()) {
-            quick.name?.focus();
-            window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
-            return;
-        }
-        const required = [quick.address, quick.place, quick.narrative];
-        const missing = required.find((field) => !field?.value.trim());
-        if (missing) {
-            missing.focus();
-            missing.reportValidity?.();
-            return;
+        } else {
+            quick.place.readOnly = false;
         }
         syncFiveFields();
-        const advanced = document.getElementById('intakeAdvancedDetails');
-        if (advanced) advanced.open = true;
-        document.getElementById('intakeLayoutContainer')?.scrollIntoView({behavior:'smooth', block:'start'});
+    };
+    sameAddressCheck?.addEventListener('change', syncSameAddressState);
+    quick.address?.addEventListener('input', () => {
+        if (sameAddressCheck?.checked && quick.place) {
+            quick.place.value = quick.address.value;
+            syncFiveFields();
+        }
     });
+
+    const syncIncidentMetadata = () => {
+        const timeUnknownHidden = document.getElementById('isTimeUnknown');
+        if (IS_RESIDENT_PORTAL && timeUnknownHidden) {
+            timeUnknownHidden.value = '0';
+        }
+        if (incPurokInput && quick.place?.value) {
+            const detectedIncPurok = typeof autoDetectPurokFromAddress === 'function' ? autoDetectPurokFromAddress(quick.place.value) : '';
+            if (detectedIncPurok) {
+                if (window.AgapBlockOptions?.setSelectValue) {
+                    window.AgapBlockOptions.setSelectValue(incPurokInput, detectedIncPurok, { includeOutsideTumana: true, allowLegacy: true });
+                } else {
+                    incPurokInput.value = detectedIncPurok;
+                }
+            }
+        }
+        if (canonical.title) {
+            const rawNarr = (quick.narrative?.value || '').trim();
+            const firstSentence = rawNarr.split(/[\r\n.!?]+/)[0].trim();
+            const fallbackSubject = quick.name?.value.trim() || quick.alias?.value.trim() || 'Sumbong';
+            const derivedTitle = firstSentence.slice(0, 90) || `Reklamo laban kay ${fallbackSubject}`;
+            if (!canonical.title.dataset.manual || !canonical.title.value.trim()) {
+                canonical.title.value = derivedTitle;
+            }
+        }
+    };
+
+    quick.datetime?.addEventListener('change', syncIncidentMetadata);
+    quick.place?.addEventListener('input', syncIncidentMetadata);
+    quick.narrative?.addEventListener('input', syncIncidentMetadata);
+
+    const unifiedIntakeForm = document.getElementById('createComplaintForm');
+    unifiedIntakeForm?.addEventListener('submit', (e) => {
+        syncFiveFields();
+        syncIncidentMetadata();
+        if (document.getElementById('complaintIsDraftInput')?.value === '1') return;
+
+        const respNameVal = quick.name?.value?.trim() || '';
+        const respAliasVal = quick.alias?.value?.trim() || '';
+        const incPlaceVal = quick.place?.value?.trim() || '';
+        const dtVal = quick.datetime?.value?.trim() || '';
+        const narrVal = quick.narrative?.value?.trim() || '';
+        const privacyBox = document.getElementById('privacyNoticeAcknowledged');
+
+        if (!respNameVal && !respAliasVal) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Pakilagay ang Pangalan o Alyas ng inirereklamo.', 'Please enter the Respondent Name or Alias.'), 'error');
+            quick.name?.focus();
+            return;
+        }
+        if (incPlaceVal.length < 3) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Pakilagay o ituro sa mapa kung saan nangyari ang insidente.', 'Please enter or pin where the incident happened.'), 'error');
+            quick.place?.focus();
+            return;
+        }
+        if (!dtVal) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Pakilagay ang Petsa at Oras ng Insidente.', 'Please enter the Date & Time of Incident.'), 'error');
+            quick.datetime?.focus();
+            return;
+        }
+        const chosen = new Date(dtVal.includes('T') ? dtVal : dtVal + 'T00:00');
+        if (Number.isNaN(chosen.getTime()) || chosen > new Date()) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.', 'Incident date and time cannot be in the future.'), 'error');
+            quick.datetime?.focus();
+            return;
+        }
+        if (narrVal.length < 10) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Pakilahad ang nangyari sa Salaysay.', 'Please describe what happened in the Narrative.'), 'error');
+            quick.narrative?.focus();
+            return;
+        }
+        if (privacyBox && !privacyBox.checked) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.agapNotify?.(tr('Pakikumpirma ang Abiso sa Data Privacy bago magsumite.', 'Please acknowledge the Data Privacy Notice before submitting.'), 'error');
+            privacyBox.focus();
+            return;
+        }
+    }, true);
+
+    syncIncidentMetadata();
 
     document.querySelectorAll('input[name="identity_submission_mode"]').forEach((radio) => {
         radio.addEventListener('change', () => {

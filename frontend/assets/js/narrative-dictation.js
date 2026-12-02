@@ -1,9 +1,14 @@
 (() => {
     'use strict';
 
-    const panel = document.querySelector('[data-narrative-dictation]');
-    const narrative = document.getElementById('narrative');
-    if (!panel || !narrative) return;
+    function initDictationPanel(panel) {
+        if (!panel || panel.dataset.dictationReady === '1') return;
+        const targetId = (panel.dataset.targetTextarea || '').trim();
+        const narrative = (targetId ? document.getElementById(targetId) : null)
+            || panel.closest('.five-narrative-stack, .form-group')?.querySelector('textarea:not([data-dictation-text])')
+            || document.getElementById('narrative');
+        if (!narrative) return;
+        panel.dataset.dictationReady = '1';
 
     const find = name => panel.querySelector(`[data-dictation-${name}]`);
     const start = find('start');
@@ -349,6 +354,7 @@
 
         narrative.value = updated;
         narrative.dispatchEvent(new Event('input', { bubbles: true }));
+        narrative.dispatchEvent(new Event('change', { bubbles: true }));
         reset(txt('Naidagdag ang transcript sa salaysay.', 'Transcript added to the narrative.'));
         narrative.focus();
     });
@@ -359,5 +365,7 @@
         if (state === 'recording') stopRecording();
     });
     window.addEventListener('pagehide', () => reset());
+    }
 
+    document.querySelectorAll('[data-narrative-dictation]').forEach(initDictationPanel);
 })();

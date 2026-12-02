@@ -226,6 +226,44 @@ class Complaint
                 if (empty($data['case_type'])) {
                     $data['case_type'] = 'Civil';
                 }
+            } elseif (!$paanyayaHandoff && $filingTrack !== 'formal_mediation' && empty($data['formal_direct_mediation']) && empty($data['category_id']) && trim((string)($data['category_name'] ?? '')) === '') {
+                // Staff walk-in submissions from the unified 5-step intake without a
+                // manually chosen category auto-classify from the narrative or defer
+                // to "Others (Pending LISO / Desk Classification)".
+                if (!$isBpsoToLiso) {
+                    $autoCat = ComplaintClassificationService::suggestFromNarrative(
+                        $this->conn,
+                        trim((string) ($data['narrative'] ?? $data['complaint_description'] ?? '')),
+                        trim((string) ($data['requested_resolution'] ?? ''))
+                    );
+                    if (!empty($autoCat['primary']['category_id'])) {
+                        $data['category_id'] = (int) $autoCat['primary']['category_id'];
+                        if (empty($data['case_type']) && !empty($autoCat['primary']['default_case_type'])) {
+                            $data['case_type'] = $autoCat['primary']['default_case_type'];
+                        }
+                    }
+                }
+                if (empty($data['category_id'])) {
+                    $fallbackCatId = (int) ($this->conn->query(
+                        "SELECT category_id FROM complaint_categories
+                         WHERE category_name LIKE 'Others%' OR category_name LIKE 'Iba pa%'
+                         ORDER BY category_id ASC LIMIT 1"
+                    )->fetchColumn() ?: 0);
+                    if ($fallbackCatId < 1) {
+                        $fallbackCatId = (int) ($this->conn->query(
+                            'SELECT category_id FROM complaint_categories ORDER BY category_id ASC LIMIT 1'
+                        )->fetchColumn() ?: 0);
+                    }
+                    if ($fallbackCatId > 0) {
+                        $data['category_id'] = $fallbackCatId;
+                        $data['other_category_specification'] = $isBpsoToLiso
+                            ? 'Pending Barangay LISO Classification'
+                            : 'Walk-in General Complaint';
+                    }
+                }
+                if (empty($data['case_type'])) {
+                    $data['case_type'] = 'Civil';
+                }
             }
 
             $assignedLisoId = null;

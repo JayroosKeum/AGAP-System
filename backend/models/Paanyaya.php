@@ -54,10 +54,16 @@ class Paanyaya
                 'complainant_contact_no' => 'VARCHAR(50) NULL',
                 'complainant_email' => 'VARCHAR(150) NULL',
                 'invitee_resident_id' => 'INT NULL',
+                'invitee_alias' => 'VARCHAR(100) NULL',
                 'invitee_address' => 'VARCHAR(255) NULL',
                 'invitee_purok' => 'VARCHAR(100) NULL',
                 'invitee_contact_no' => 'VARCHAR(50) NULL',
                 'invitee_email' => 'VARCHAR(150) NULL',
+                'incident_location' => 'VARCHAR(255) NULL',
+                'incident_datetime' => 'VARCHAR(32) NULL',
+                'incident_latitude' => 'DECIMAL(10,7) NULL',
+                'incident_longitude' => 'DECIMAL(10,7) NULL',
+                'privacy_notice_acknowledged' => 'TINYINT(1) NOT NULL DEFAULT 0',
                 'complainant_latitude' => 'DECIMAL(10,7) NULL',
                 'complainant_longitude' => 'DECIMAL(10,7) NULL',
                 'invitee_latitude' => 'DECIMAL(10,7) NULL',
@@ -188,14 +194,18 @@ class Paanyaya
             }
         }
 
-        // 1. Name of the person being invited
+        // 1. Name / Alias of the person being invited
         $inviteeFirst = trim((string) ($data['invitee_first_name'] ?? ''));
         $inviteeMiddle = trim((string) ($data['invitee_middle_name'] ?? ''));
         $inviteeLast = trim((string) ($data['invitee_last_name'] ?? ''));
+        $inviteeAlias = trim((string) ($data['invitee_alias'] ?? ($data['respondent_alias'] ?? '')));
         if ($inviteeFirst !== '' || $inviteeLast !== '') {
             $inviteeName = trim(preg_replace('/\s+/', ' ', "{$inviteeFirst} {$inviteeMiddle} {$inviteeLast}"));
         } else {
             $inviteeName = trim((string) ($data['invitee_name'] ?? ($data['name'] ?? '')));
+        }
+        if ($inviteeName === '' && $inviteeAlias !== '') {
+            $inviteeName = 'Alyas ' . $inviteeAlias;
         }
         if ($inviteeName === '' && $complaintId > 0) {
             // Reference respondent from mediation record without duplicating complaint narrative
@@ -289,6 +299,23 @@ class Paanyaya
         $invContact = trim((string) ($data['invitee_contact_no'] ?? ''));
         $invEmail = trim((string) ($data['invitee_email'] ?? ''));
         $salaysayCheck = trim((string) ($data['salaysay'] ?? ''));
+        $incidentLocation = trim((string) ($data['incident_location'] ?? ($data['incident_street'] ?? '')));
+        $incidentDatetime = trim((string) ($data['incident_datetime'] ?? ''));
+        $privacyAck = !empty($data['privacy_notice_acknowledged']) ? 1 : 0;
+
+        if ($incidentDatetime !== '') {
+            $incDtObj = DateTimeImmutable::createFromFormat('Y-m-d\\TH:i', $incidentDatetime)
+                ?: DateTimeImmutable::createFromFormat('Y-m-d\\TH:i:s', $incidentDatetime)
+                ?: DateTimeImmutable::createFromFormat('Y-m-d H:i', $incidentDatetime)
+                ?: DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $incidentDatetime)
+                ?: DateTimeImmutable::createFromFormat('Y-m-d', $incidentDatetime);
+            if (!$incDtObj) {
+                return ['success' => false, 'message' => 'Please enter a valid incident date and time.'];
+            }
+            if ($incDtObj > new DateTimeImmutable('now')) {
+                return ['success' => false, 'message' => 'Incident date and time cannot be in the future.'];
+            }
+        }
 
         if (!$this->isAllowedPaanyayaBlock($compPurok, $compResidentId)) {
             return ['success' => false, 'message' => BlockOptions::validationMessage('Complainant Block / Area')];
@@ -304,11 +331,8 @@ class Paanyaya
             if ($compAddress === '' && $compPurok === '') {
                 return ['success' => false, 'message' => 'Please provide the street address or Purok of the Complainant (Nagpaanyaya).'];
             }
-            if ($inviteeName === '' || $inviteeName === 'Inanyayahang Residente') {
-                return ['success' => false, 'message' => 'Please enter the full name of the Person Being Invited (Inanyayahan).'];
-            }
-            if ($invAddress === '' && $invPurok === '') {
-                return ['success' => false, 'message' => 'Please provide the street address or Purok of the Person Being Invited (Inanyayahan) for invitation delivery.'];
+            if (($inviteeName === '' || $inviteeName === 'Inanyayahang Residente') && $inviteeAlias === '') {
+                return ['success' => false, 'message' => 'Please enter the Name or Alias of the Person Being Invited (Inanyayahan).'];
             }
             if ($salaysayCheck === '') {
                 return ['success' => false, 'message' => 'Please provide the Salaysay (Statement / Dispute Narrative) for the Paanyaya invitation.'];
@@ -322,10 +346,12 @@ class Paanyaya
                 $compResidentId, $complainantName, $compFirst, $compMiddle, $compLast,
                 $compAddress, $compPurok, $compContact, $compEmail, $data, 'complainant'
             );
-            $invResidentId = $this->persistManualResident(
-                $invResidentId, $inviteeName, $inviteeFirst, $inviteeMiddle, $inviteeLast,
-                $invAddress, $invPurok, $invContact, $invEmail, $data, 'invitee'
-            );
+            $invResidentId = ($inviteeAlias !== '' && $inviteeFirst === '' && $inviteeLast === '')
+                ? $invResidentId
+                : $this->persistManualResident(
+                    $invResidentId, $inviteeName, $inviteeFirst, $inviteeMiddle, $inviteeLast,
+                    $invAddress, $invPurok, $invContact, $invEmail, $data, 'invitee'
+                );
 
             // Salaysay (statement narrative)
             $salaysay = trim((string) ($data['salaysay'] ?? ''));
@@ -386,10 +412,16 @@ class Paanyaya
                         complainant_contact_no = ?,
                         complainant_email = ?,
                         invitee_resident_id = ?,
+                        invitee_alias = ?,
                         invitee_address = ?,
                         invitee_purok = ?,
                         invitee_contact_no = ?,
                         invitee_email = ?,
+                        incident_location = ?,
+                        incident_datetime = ?,
+                        incident_latitude = ?,
+                        incident_longitude = ?,
+                        privacy_notice_acknowledged = ?,
                         complainant_latitude = ?,
                         complainant_longitude = ?,
                         invitee_latitude = ?,
@@ -409,10 +441,16 @@ class Paanyaya
                     $compContact !== '' ? $compContact : null,
                     $compEmail !== '' ? $compEmail : null,
                     $invResidentId,
+                    $inviteeAlias !== '' ? $inviteeAlias : null,
                     $invAddress !== '' ? $invAddress : null,
                     $invPurok !== '' ? $invPurok : null,
                     $invContact !== '' ? $invContact : null,
                     $invEmail !== '' ? $invEmail : null,
+                    $incidentLocation !== '' ? $incidentLocation : null,
+                    $incidentDatetime !== '' ? $incidentDatetime : null,
+                    (isset($data['incident_latitude']) && $data['incident_latitude'] !== '' && is_numeric($data['incident_latitude'])) ? (float) $data['incident_latitude'] : null,
+                    (isset($data['incident_longitude']) && $data['incident_longitude'] !== '' && is_numeric($data['incident_longitude'])) ? (float) $data['incident_longitude'] : null,
+                    $privacyAck,
                     (isset($data['complainant_latitude']) && $data['complainant_latitude'] !== '' && is_numeric($data['complainant_latitude'])) ? (float) $data['complainant_latitude'] : null,
                     (isset($data['complainant_longitude']) && $data['complainant_longitude'] !== '' && is_numeric($data['complainant_longitude'])) ? (float) $data['complainant_longitude'] : null,
                     (isset($data['invitee_latitude']) && $data['invitee_latitude'] !== '' && is_numeric($data['invitee_latitude'])) ? (float) $data['invitee_latitude'] : null,
