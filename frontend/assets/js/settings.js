@@ -57,6 +57,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isActive && tabId === 'tab-duty-groups' && typeof window.loadDutyGroups === 'function') {
                 window.loadDutyGroups();
             }
+            if (isActive && tabId === 'tab-offline' && typeof window.loadOfflineSyncAdminPanel === 'function') {
+                window.loadOfflineSyncAdminPanel();
+            }
         });
 
         // Update URL hash without scroll jump
@@ -945,4 +948,99 @@ document.addEventListener('DOMContentLoaded', () => {
         row.remove();
         await window.savePurokBlocksNow(`Removed "${name}" and saved changes.`);
     };
+
+    window.saveOfflineSyncPolicy = async function() {
+        const btn = document.getElementById('btnSaveOfflinePolicy');
+        const enabledEl = document.getElementById('settingOfflineSyncEnabled');
+        const retentionEl = document.getElementById('settingOfflineRetentionHours');
+        const clearLogoutEl = document.getElementById('settingOfflineClearLogout');
+        if (btn) btn.disabled = true;
+        try {
+            const payload = {
+                offline_sync_enabled: enabledEl && enabledEl.checked ? '1' : '0',
+                offline_queue_retention_hours: String(Math.max(24, Math.min(720, parseInt(retentionEl?.value || '168', 10) || 168))),
+                offline_clear_cache_on_logout: clearLogoutEl && clearLogoutEl.checked ? '1' : '0'
+            };
+            const res = await fetch('../../../backend/api/settings/index.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to save offline sync settings.');
+            }
+            await window.agapOfflineSync?.refreshPolicy?.();
+            showToast('Offline & Cloud Sync policy saved.', 'success');
+        } catch (err) {
+            showToast(err.message || 'Failed to save offline sync settings.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.loadOfflineSyncAdminPanel = async function() {
+        const tbody = document.getElementById('offlineSyncAuditBody');
+        const filter = document.getElementById('offlineSyncAuditFilter')?.value || 'all';
+        const localCountEl = document.getElementById('adminDevicePendingCount');
+        if (localCountEl && window.agapOfflineSync?.getOutboxItems) {
+            const localItems = await window.agapOfflineSync.getOutboxItems();
+            const pendingCount = localItems.filter((x) => x.status === 'pending').length;
+            localCountEl.textContent = String(pendingCount);
+        }
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:#64748b;">Loading cloud sync telemetry...</td></tr>';
+        try {
+            const res = await fetch(`../../../backend/api/sync/offline.php?action=status&filter=${encodeURIComponent(filter)}&limit=50&_t=${Date.now()}`, {
+                cache: 'no-store'
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Unable to load offline sync audit log.');
+            }
+            const sum = data.summary || {};
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('offlineAuditSynced24h', String(sum.synced_24h ?? 0));
+            setTxt('offlineAuditFailed24h', String(sum.failed_24h ?? 0));
+            const avgSec = Number(sum.avg_delay_sec || 0);
+            setTxt('offlineAuditAvgDelay', avgSec >= 60 ? `${Math.round(avgSec / 60)}m` : `${avgSec}s`);
+
+            const events = Array.isArray(data.events) ? data.events : [];
+            if (events.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">No offline-replayed submissions logged yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = events.map((ev) => {
+                const delaySec = Number(ev.delay_seconds || 0);
+                const delayLabel = delaySec >= 3600
+                    ? `${(delaySec / 3600).toFixed(1)}h`
+                    : (delaySec >= 60 ? `${Math.round(delaySec / 60)}m` : `${delaySec}s`);
+                const badgeBg = ev.status === 'failed' ? '#fee2e2; color:#991b1b' : '#dcfce7; color:#166534';
+                return `
+                    <tr>
+                        <td style="font-size:0.78rem; color:#475569;">${escapeHtml(ev.synced_at || '—')}</td>
+                        <td><strong>${escapeHtml(ev.actor_name || 'User')}</strong><br><small style="color:#64748b;">${escapeHtml(ev.role_name || '')}</small></td>
+                        <td><span style="font-weight:700; color:#0f766e;">${escapeHtml(ev.module || 'Offline')}</span></td>
+                        <td style="font-size:0.82rem;">${escapeHtml(ev.summary || '')}${ev.error_message ? `<div style="color:#b91c1c; font-size:0.75rem; margin-top:2px;">${escapeHtml(ev.error_message)}</div>` : ''}</td>
+                        <td style="font-size:0.8rem; font-weight:700;">+${escapeHtml(delayLabel)}</td>
+                        <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; background:${badgeBg};">${escapeHtml((ev.status || 'synced').toUpperCase())}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:#b91c1c;">${escapeHtml(err.message || 'Failed to load offline sync log.')}</td></tr>`;
+        }
+    };
+
+    if (document.getElementById('tab-offline')?.classList.contains('active')) {
+        window.loadOfflineSyncAdminPanel();
+    }
+    window.addEventListener('agap:offline-synced', () => {
+        if (document.getElementById('tab-offline')) {
+            window.loadOfflineSyncAdminPanel();
+        }
+    });
 });

@@ -11,6 +11,7 @@ class SettingsController
         'ai_ocr_processing_enabled', 'ai_case_summaries_enabled', 'ai_rate_limit_per_minute',
         'session_inactivity_timeout_min', 'password_expiration_days',
         'max_failed_login_attempts', 'lockout_duration_min',
+        'offline_sync_enabled', 'offline_queue_retention_hours', 'offline_clear_cache_on_logout',
     ];
 
     private Setting $model;
@@ -135,7 +136,8 @@ class SettingsController
             'document_margin_top' => [5, 40],
             'document_margin_bottom' => [5, 40],
             'document_margin_left' => [5, 40],
-            'document_margin_right' => [5, 40]
+            'document_margin_right' => [5, 40],
+            'offline_queue_retention_hours' => [24, 720]
         ];
 
         foreach ($numericLimits as $k => $range) {
@@ -177,7 +179,7 @@ class SettingsController
             'default_map_zoom', 'document_paper_size', 'auto_serve_complainant_notice',
             'kp_header_title', 'kp_lgu_header', 'gemini_model', 'ai_narrative_refinement_enabled',
             'ai_ocr_processing_enabled', 'ai_case_summaries_enabled',
-            'map_tile_provider'
+            'map_tile_provider', 'offline_sync_enabled', 'offline_clear_cache_on_logout'
         ];
         foreach ($miscKeys as $k) {
             if (isset($data[$k])) {

@@ -508,8 +508,24 @@ class Setting
             return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];
         }
 
-        if ($purok !== null && (!ValidationService::maxLength($purok, 100) || !ValidationService::address($purok))) {
-            return ['success' => false, 'message' => 'Please enter a valid Purok or area (up to 100 characters).'];
+        if ($purok !== null) {
+            require_once __DIR__ . '/../services/BlockOptions.php';
+            $legacyPuroks = [];
+            $legStmt = $this->conn->prepare(
+                'SELECT r.purok FROM resident_user_profiles rup INNER JOIN residents r ON r.resident_id = rup.resident_id WHERE rup.user_id = ? LIMIT 1'
+            );
+            $legStmt->execute([$userId]);
+            $storedPurok = trim((string) ($legStmt->fetchColumn() ?: ''));
+            if ($storedPurok !== '') {
+                $legacyPuroks[] = $storedPurok;
+            }
+            if (!BlockOptions::isAllowed($purok, [
+                'allowEmpty' => true,
+                'allowNonResident' => true,
+                'legacyValues' => $legacyPuroks,
+            ])) {
+                return ['success' => false, 'message' => BlockOptions::validationMessage('Block / Area')];
+            }
         }
         if ($address !== null && (!ValidationService::maxLength($address, 255) || !ValidationService::address($address))) {
             return ['success' => false, 'message' => 'Please enter a valid street address (up to 255 characters).'];

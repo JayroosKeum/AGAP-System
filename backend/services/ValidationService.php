@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/BlockOptions.php';
+
 class ValidationService
 {
     public static function required($value): bool
@@ -103,7 +105,12 @@ class ValidationService
         return trim(is_scalar($value) ? (string) $value : '');
     }
 
-    public static function residentData(array $input): array
+    /**
+     * Validates resident payload against canonical block options, preserving existing legacy values on updates.
+     *
+     * @param list<string> $legacyPuroks
+     */
+    public static function residentData(array $input, array $legacyPuroks = []): array
     {
         $first = self::cleanText($input['first_name'] ?? null);
         $middle = self::cleanText($input['middle_name'] ?? null);
@@ -127,7 +134,13 @@ class ValidationService
         if ($email !== '' && (mb_strlen($email) > 150 || !self::email($email))) return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];
         if ($address === '') return ['success' => false, 'message' => 'Complete street address is required.'];
         if (!self::address($address)) return ['success' => false, 'message' => 'Please remove unsupported control characters from the address.'];
-        if (mb_strlen($purok) > 100 || !self::address($purok)) return ['success' => false, 'message' => 'Please enter a valid purok (up to 100 characters).'];
+        if ($purok !== '' && !BlockOptions::isAllowed($purok, [
+            'allowEmpty' => true,
+            'allowNonResident' => true,
+            'legacyValues' => $legacyPuroks,
+        ])) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Block / Area')];
+        }
         if (!in_array($tenant, ['0', '1', '2'], true)) return ['success' => false, 'message' => 'Please select a valid residency status.'];
 
         return ['success' => true, 'data' => [

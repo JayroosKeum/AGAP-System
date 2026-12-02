@@ -19,6 +19,8 @@ if (!$complaintId || $complaintId <= 0) {
 
 require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/services/PiiCryptoService.php';
+require_once __DIR__ . '/../../../backend/services/BlockOptions.php';
+require_once __DIR__ . '/../../../backend/models/Setting.php';
 require_once __DIR__ . '/partials/kp-jurisdiction-ui.php';
 $db = (new Database())->connect();
 
@@ -291,7 +293,7 @@ include __DIR__ . '/../../layouts/header.php';
 <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/complaints.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/complaints.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/residents.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/residents.css'); ?>">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../../assets/vendor/leaflet/leaflet.css">
 
 <div class="dashboard-layout">
     <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
@@ -939,43 +941,10 @@ include __DIR__ . '/../../layouts/header.php';
 
                                     <div class="detail-info-grid">
                                         <div class="form-group">
-                                            <label for="incidentPurok">Sitio / Zone / Purok (Tumana)</label>
-                                            <?php
-                                            $currPurok = $effPurok;
-                                            $knownPuroks = [
-                                                'Outside Tumana',
-                                                'Non-Resident',
-                                                'Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6', 'Purok 7', 'Purok 8',
-                                                'Doña Petra', 'Bagong Farmers', 'Bukang Liwayway', 'Libis Tumana', 'Bagong Purok', 'Palay', 'Mais', 'Singkamas'
-                                            ];
-                                            $isCustomPurok = !empty($currPurok) && !in_array($currPurok, $knownPuroks, true);
-                                            ?>
+                                            <label for="incidentPurok">Block / Area (Tumana)</label>
+                                            <?php $currPurok = $effPurok; ?>
                                             <select name="incident_purok" id="incidentPurok">
-                                                <option value="">Select Purok / Area</option>
-                                                <option value="Outside Tumana" id="purokOutsideTumanaOption" <?php echo ($currPurok === 'Outside Tumana' || $currPurok === 'Non-Resident') ? 'selected' : ''; ?>>Outside Tumana</option>
-                                                <optgroup label="Numbered Puroks">
-                                                    <option value="Purok 1" <?php echo ($currPurok === 'Purok 1') ? 'selected' : ''; ?>>Purok 1</option>
-                                                    <option value="Purok 2" <?php echo ($currPurok === 'Purok 2') ? 'selected' : ''; ?>>Purok 2</option>
-                                                    <option value="Purok 3" <?php echo ($currPurok === 'Purok 3') ? 'selected' : ''; ?>>Purok 3</option>
-                                                    <option value="Purok 4" <?php echo ($currPurok === 'Purok 4') ? 'selected' : ''; ?>>Purok 4</option>
-                                                    <option value="Purok 5" <?php echo ($currPurok === 'Purok 5') ? 'selected' : ''; ?>>Purok 5</option>
-                                                    <option value="Purok 6" <?php echo ($currPurok === 'Purok 6') ? 'selected' : ''; ?>>Purok 6</option>
-                                                    <option value="Purok 7" <?php echo ($currPurok === 'Purok 7') ? 'selected' : ''; ?>>Purok 7</option>
-                                                    <option value="Purok 8" <?php echo ($currPurok === 'Purok 8') ? 'selected' : ''; ?>>Purok 8</option>
-                                                </optgroup>
-                                                <optgroup label="Zones & Compounds">
-                                                    <option value="Doña Petra" <?php echo ($currPurok === 'Doña Petra') ? 'selected' : ''; ?>>Doña Petra Compound</option>
-                                                    <option value="Bagong Farmers" <?php echo ($currPurok === 'Bagong Farmers') ? 'selected' : ''; ?>>Bagong Farmers</option>
-                                                    <option value="Bukang Liwayway" <?php echo ($currPurok === 'Bukang Liwayway') ? 'selected' : ''; ?>>Bukang Liwayway</option>
-                                                    <option value="Libis Tumana" <?php echo ($currPurok === 'Libis Tumana') ? 'selected' : ''; ?>>Libis Tumana</option>
-                                                    <option value="Bagong Purok" <?php echo ($currPurok === 'Bagong Purok') ? 'selected' : ''; ?>>Sitio Bagong Purok</option>
-                                                    <option value="Palay" <?php echo ($currPurok === 'Palay') ? 'selected' : ''; ?>>Palay Area</option>
-                                                    <option value="Mais" <?php echo ($currPurok === 'Mais') ? 'selected' : ''; ?>>Mais Area</option>
-                                                    <option value="Singkamas" <?php echo ($currPurok === 'Singkamas') ? 'selected' : ''; ?>>Singkamas Area</option>
-                                                </optgroup>
-                                                <?php if ($isCustomPurok): ?>
-                                                    <option value="<?php echo htmlspecialchars($currPurok); ?>" selected><?php echo htmlspecialchars($currPurok); ?> (Existing)</option>
-                                                <?php endif; ?>
+                                                <?= BlockOptions::renderSelectOptions((string) $currPurok, ['includeOutsideTumana' => true, 'outsideTumanaLabel' => 'Outside Tumana', 'allowLegacy' => true]) ?>
                                             </select>
                                         </div>
 
@@ -1276,30 +1245,9 @@ include __DIR__ . '/../../layouts/header.php';
                     </div>
                     <div class="party-fields-grid-2">
                         <div class="party-field-col">
-                            <label for="modalPurok">Purok / Area (Barangay Tumana) <span class="required-mark">*</span></label>
+                            <label for="modalPurok">Block / Area (Barangay Tumana) <span class="required-mark">*</span></label>
                             <select id="modalPurok" required>
-                                <option value="">Select Purok...</option>
-                                <optgroup label="Numbered Puroks">
-                                    <option value="Purok 1">Purok 1</option>
-                                    <option value="Purok 2">Purok 2</option>
-                                    <option value="Purok 3">Purok 3</option>
-                                    <option value="Purok 4">Purok 4</option>
-                                    <option value="Purok 5">Purok 5</option>
-                                    <option value="Purok 6">Purok 6</option>
-                                    <option value="Purok 7">Purok 7</option>
-                                    <option value="Purok 8">Purok 8</option>
-                                </optgroup>
-                                <optgroup label="Tumana Puroks / Compounds">
-                                    <option value="Doña Petra">Doña Petra Compound</option>
-                                    <option value="Bagong Farmers">Bagong Farmers</option>
-                                    <option value="Bukang Liwayway">Bukang Liwayway</option>
-                                    <option value="Libis Tumana">Libis Tumana</option>
-                                    <option value="Bagong Purok">Sitio Bagong Purok</option>
-                                    <option value="Palay">Palay Area</option>
-                                    <option value="Mais">Mais Area</option>
-                                    <option value="Singkamas">Singkamas Area</option>
-                                </optgroup>
-                                <option value="Non-Resident">Non-Resident / Outside Tumana</option>
+                                <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'allowLegacy' => true]) ?>
                             </select>
                         </div>
                         <div class="party-field-col">
@@ -1412,7 +1360,8 @@ include __DIR__ . '/../../layouts/header.php';
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../assets/vendor/leaflet/leaflet.js"></script>
+<?php BlockOptions::emitClientAssets('../../assets/js/'); ?>
 <script src="../../assets/js/complaints.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/complaints.js'); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -2094,10 +2043,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById(id);
             if (el) { el.value = ''; el.disabled = false; }
         });
-        ['modalGender', 'modalCivilStatus', 'modalPurok'].forEach(id => {
+        ['modalGender', 'modalCivilStatus'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
+        const modalPurokResetEl = document.getElementById('modalPurok');
+        if (modalPurokResetEl) {
+            if (window.AgapBlockOptions) {
+                window.AgapBlockOptions.setSelectValue(modalPurokResetEl, '', { allowLegacy: false });
+            } else {
+                modalPurokResetEl.value = '';
+            }
+        }
         // Preferred contact removed
         const tenant = document.getElementById('modalIsTenant');
         if (tenant) tenant.value = '0';
@@ -2128,6 +2085,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const el = document.getElementById(id);
             if (!el) return;
             if (el.tagName === 'SELECT') {
+                if (id === 'modalPurok' && window.AgapBlockOptions) {
+                    window.AgapBlockOptions.setSelectValue(el, val, { allowLegacy: true });
+                    return;
+                }
                 const strVal = String(val ?? '').trim();
                 if (strVal) {
                     let matched = false;
@@ -2141,7 +2102,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!matched) {
                         const newOpt = document.createElement('option');
                         newOpt.value = strVal;
-                        newOpt.textContent = strVal;
+                        newOpt.textContent = `${strVal} (Legacy value)`;
+                        newOpt.setAttribute('data-legacy-option', '1');
                         el.appendChild(newOpt);
                         el.value = strVal;
                     }
@@ -2292,6 +2254,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const el = document.getElementById(id);
                     if (!el) return;
                     if (el.tagName === 'SELECT') {
+                        if (id === 'modalPurok' && window.AgapBlockOptions) {
+                            window.AgapBlockOptions.setSelectValue(el, val, { allowLegacy: true });
+                            return;
+                        }
                         const strVal = String(val ?? '').trim();
                         if (strVal) {
                             let matched = false;
@@ -2591,52 +2557,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function autoDetectPurokFromAddress(addr) {
         if (!addr) return '';
-        const lower = addr.toLowerCase();
-        
-        // Check for non-resident indicators
-        const outsideKeywords = [
-            'concepcion', 'malanday', 'nangka', 'parang', 'marikina heights', 'fortune',
-            'sto. niño', 'sto nino', 'san roque', 'santa elena', 'sta. elena', 'barangka',
-            'tañong', 'tanong', 'jesus dela peña', 'ivc', 'industrial valley', 'pasig',
-            'quezon city', 'antipolo', 'san mateo', 'montalban', 'cainta', 'manila'
-        ];
-        for (const kw of outsideKeywords) {
-            if (new RegExp('\\b' + kw.replace('.', '\\.') + '\\b', 'i').test(lower)) {
-                return 'Non-Resident';
-            }
-        }
-
-        const purokMap = [
-            { key: 'dona petra', val: 'Doña Petra' },
-            { key: 'doña petra', val: 'Doña Petra' },
-            { key: 'bagong farmers', val: 'Bagong Farmers' },
-            { key: 'farmers', val: 'Bagong Farmers' },
-            { key: 'bukang liwayway', val: 'Bukang Liwayway' },
-            { key: 'libis tumana', val: 'Libis Tumana' },
-            { key: 'libis', val: 'Libis Tumana' },
-            { key: 'bagong purok', val: 'Bagong Purok' },
-            { key: 'palay', val: 'Palay' },
-            { key: 'mais', val: 'Mais' },
-            { key: 'singkamas', val: 'Singkamas' },
-            { key: 'purok 1', val: 'Purok 1' },
-            { key: 'purok 2', val: 'Purok 2' },
-            { key: 'purok 3', val: 'Purok 3' },
-            { key: 'purok 4', val: 'Purok 4' },
-            { key: 'purok 5', val: 'Purok 5' },
-            { key: 'purok 6', val: 'Purok 6' },
-            { key: 'purok 7', val: 'Purok 7' },
-            { key: 'purok 8', val: 'Purok 8' },
-            { key: 'sampaguita', val: 'Purok 1' },
-            { key: 'rosal', val: 'Purok 2' },
-            { key: 'kalayaan', val: 'Purok 3' }
-        ];
-
-        for (const item of purokMap) {
-            if (new RegExp('\\b' + item.key + '\\b', 'i').test(lower)) {
-                return item.val;
-            }
-        }
-        return '';
+        return window.AgapBlockOptions ? window.AgapBlockOptions.autoDetectFromAddress(addr) : '';
     }
 
     function clearModalValidationErrors() {
@@ -2844,23 +2765,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (inTumana) {
                 if (purokSelect) {
-                    const searchPool = (wholeAddress + ' ' + (result.display_name || '')).toLowerCase();
-                    let matchedPurok = '';
-                    for (const opt of purokSelect.options) {
-                        if (!opt.value || opt.value === 'Non-Resident') continue;
-                        const optLower = opt.value.toLowerCase();
-                        if (searchPool.includes(optLower)) {
-                            matchedPurok = opt.value;
-                            break;
-                        }
-                        const words = optLower.split(/\s+/).filter(w => w.length > 2);
-                        if (words.some(w => searchPool.includes(w))) {
-                            matchedPurok = opt.value;
-                            break;
-                        }
-                    }
-                    if (matchedPurok) {
-                        purokSelect.value = matchedPurok;
+                    const matchedPurok = autoDetectPurokFromAddress(wholeAddress + ' ' + (result.display_name || ''));
+                    if (matchedPurok && matchedPurok !== 'Non-Resident' && window.AgapBlockOptions) {
+                        window.AgapBlockOptions.setSelectValue(purokSelect, matchedPurok, { allowLegacy: false });
                     }
                 }
                 if (residencySelect && residencySelect.value === '2') {

@@ -95,9 +95,9 @@ try {
     }
 
     $resModel = new Resident();
-    $compId = (int) $resModel->create(['first_name' => 'Lorna', 'last_name' => 'Santos_' . $token, 'address' => '10 Ilang-Ilang St, Tumana', 'purok' => 'Purok 1', 'residency_verified' => 1]);
-    $respId = (int) $resModel->create(['first_name' => 'Gardo', 'last_name' => 'Reyes_' . $token, 'address' => '22 Ilang-Ilang St, Tumana', 'purok' => 'Purok 1', 'residency_verified' => 1]);
-    $otherId = (int) $resModel->create(['first_name' => 'Other', 'last_name' => 'Resident_' . $token, 'address' => '99 Gumamela St, Tumana', 'purok' => 'Purok 5', 'residency_verified' => 1]);
+    $compId = (int) $resModel->create(['first_name' => 'Lorna', 'last_name' => 'Santos_' . $token, 'address' => '10 Ilang-Ilang St, Tumana', 'purok' => 'BLK 1', 'residency_verified' => 1]);
+    $respId = (int) $resModel->create(['first_name' => 'Gardo', 'last_name' => 'Reyes_' . $token, 'address' => '22 Ilang-Ilang St, Tumana', 'purok' => 'BLK 1', 'residency_verified' => 1]);
+    $otherId = (int) $resModel->create(['first_name' => 'Other', 'last_name' => 'Resident_' . $token, 'address' => '99 Gumamela St, Tumana', 'purok' => 'BLK 5', 'residency_verified' => 1]);
     $createdResidentIds = [$compId, $respId, $otherId];
     $db->prepare('INSERT INTO resident_user_profiles (user_id, resident_id) VALUES (?, ?)')->execute([$actors['resident']['user_id'], $compId]);
     $db->prepare('INSERT INTO resident_user_profiles (user_id, resident_id) VALUES (?, ?)')->execute([$actors['other_res']['user_id'], $otherId]);
@@ -136,7 +136,7 @@ try {
         'complaint_title' => 'Illegal Dumping of Chemical Waste ' . $token,
         'narrative' => 'Commercial shop is dumping waste oil into the Barangay Tumana creek drainage.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'incident_street' => '10 Ilang-Ilang St',
         'complainant_resident_id' => $compId,
         'respondent_resident_id' => $respId,
@@ -215,7 +215,7 @@ try {
         'complaint_title' => 'Public Road Obstruction ' . $token,
         'narrative' => 'Unregistered delivery truck blocking public highway intersection.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => 'J.P. Rizal St',
         'category_id' => 1,
         'case_type' => 'Civil',

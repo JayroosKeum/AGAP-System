@@ -91,7 +91,7 @@ try {
     $anonRes = $anonSvc->submit([
         'concern_title' => 'General street light tip ' . $token,
         'narrative' => 'Street lamp near alley is out for three nights.',
-        'barangay_area' => 'Purok 3',
+        'barangay_area' => 'BLK 3',
     ]);
     assertPhase2(!empty($anonRes['success']) && !empty($anonRes['kp_insufficient_info_notice']['tagalog']), 'AnonymousConcernService includes formal KP insufficient-info notice');
     if (!empty($anonRes['concern_id'])) {
@@ -137,7 +137,7 @@ try {
         'last_name' => 'Delos_' . $token,
         'contact_no' => '09178889999',
         'address' => '78 Kamagong St, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 4',
+        'purok' => 'BLK 4',
         'residency_verified' => 1,
     ]);
     $createdResidentIds[] = $respId;
@@ -189,7 +189,7 @@ try {
         'first_name' => 'Elena',
         'last_name' => 'Navarro_' . $token,
         'contact_no' => '09171112233',
-        'purok' => 'Purok 4',
+        'purok' => 'BLK 4',
         'address' => '15 Molave St, Barangay Tumana, Marikina City',
     ], true);
     assertPhase2($profRes['status'] === 200 && !empty($profRes['json']['success']), 'Unverified resident completes profile via update-profile.php');
@@ -201,7 +201,7 @@ try {
         'complaint_title' => 'Quick Account Grievance ' . $token,
         'narrative' => 'Neighbor blocked the shared drainage canal on Molave St, Purok 4.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 4',
+        'incident_purok' => 'BLK 4',
         'incident_street' => '15 Molave St',
         'complainant_resident_id' => $quickRid,
         'respondent_resident_id' => $respId,

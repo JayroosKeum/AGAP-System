@@ -101,7 +101,7 @@ try {
         'last_name' => 'Reyes_' . $token,
         'contact_no' => '09175550333',
         'address' => '18 Sampaguita St, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 1',
+        'purok' => 'BLK 1',
         'residency_verified' => 1,
     ]);
     $createdResidentIds[] = $compResId;
@@ -168,7 +168,7 @@ try {
         'complaint_title' => 'Missing Respondent ' . $token,
         'narrative' => 'Testing missing respondent name and alias.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => 'Tumana Market',
         'complainant_resident_id' => $compResId,
         'respondent_name' => '',
@@ -184,7 +184,7 @@ try {
         'complaint_title' => 'Alias Only Concern ' . $token,
         'narrative' => 'Loud noise from neighbor known only by alias.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => '45 Narra St, Tumana',
         'complainant_resident_id' => $compResId,
         'respondent_name' => '',
@@ -192,7 +192,7 @@ try {
         'respondent_last_name' => '',
         'respondent_alias' => 'Ka Boying_' . $token,
         'respondent_address' => '45 Narra St, Purok 2, Tumana',
-        'respondent_purok' => 'Purok 2',
+        'respondent_purok' => 'BLK 2',
         'privacy_notice_acknowledged' => 1,
     ], false, true);
     assertUi($aliasOnly['status'] === 201 && !empty($aliasOnly['json']['complaint_id']), 'Alias-only submission succeeds');
@@ -208,14 +208,14 @@ try {
         'narrative' => 'Jake blocked our driveway in Barangay Tumana.',
         'requested_resolution' => 'Remove obstruction from driveway.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => '22 Narra St, Tumana',
         'complainant_resident_id' => $compResId,
         'respondent_name' => 'Jake',
         'respondent_first_name' => 'Jake',
         'respondent_last_name' => '',
         'respondent_address' => '22 Narra St, Purok 2, Tumana',
-        'respondent_purok' => 'Purok 2',
+        'respondent_purok' => 'BLK 2',
         'privacy_notice_acknowledged' => 1,
     ], false, true);
     assertUi($singleWord['status'] === 201 && !empty($singleWord['json']['complaint_id']), 'Single-word respondent submission succeeds');

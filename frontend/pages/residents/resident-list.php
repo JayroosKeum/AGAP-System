@@ -6,11 +6,12 @@ header('Location: ../complaints/complaint-list.php');
 exit;
 
 include '../../layouts/header.php';
+require_once __DIR__ . '/../../../backend/services/BlockOptions.php';
 ?>
 
 <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/residents.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/residents.css'); ?>">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../../assets/vendor/leaflet/leaflet.css">
 
 <div class="dashboard-layout">
 
@@ -150,29 +151,8 @@ include '../../layouts/header.php';
                 </div>
 
                 <div class="resident-filter-group">
-                    <select id="filterPurok" class="resident-select-filter" aria-label="Filter by Purok in Tumana">
-                        <option value="">All Puroks & Areas</option>
-                        <option value="Non-Resident">Non-Resident / Outside Tumana</option>
-                        <optgroup label="Numbered Puroks">
-                            <option value="Purok 1">Purok 1</option>
-                            <option value="Purok 2">Purok 2</option>
-                            <option value="Purok 3">Purok 3</option>
-                            <option value="Purok 4">Purok 4</option>
-                            <option value="Purok 5">Purok 5</option>
-                            <option value="Purok 6">Purok 6</option>
-                            <option value="Purok 7">Purok 7</option>
-                            <option value="Purok 8">Purok 8</option>
-                        </optgroup>
-                        <optgroup label="Zones & Compounds">
-                            <option value="Doña Petra">Doña Petra Compound</option>
-                            <option value="Bagong Farmers">Bagong Farmers</option>
-                            <option value="Bukang Liwayway">Bukang Liwayway</option>
-                            <option value="Libis Tumana">Libis Tumana</option>
-                            <option value="Bagong Purok">Sitio Bagong Purok</option>
-                            <option value="Palay">Palay Area</option>
-                            <option value="Mais">Mais Area</option>
-                            <option value="Singkamas">Singkamas Area</option>
-                        </optgroup>
+                    <select id="filterPurok" class="resident-select-filter" aria-label="Filter by Block or Area in Tumana">
+                        <?= BlockOptions::renderSelectOptions('', ['filterMode' => true, 'allLabel' => 'All Blocks & Areas', 'allValue' => '', 'includeNonResident' => true, 'allowLegacy' => false]) ?>
                     </select>
 
                     <select id="filterTenant" class="resident-select-filter" aria-label="Filter by Residency Type">
@@ -356,30 +336,9 @@ include '../../layouts/header.php';
 
                 <!-- Purok Dropdown in Barangay Tumana -->
                 <div class="form-group">
-                    <label for="addPurok">Purok / Zone (Tumana) <span class="required-mark">*</span></label>
+                    <label for="addPurok">Block / Area (Tumana) <span class="required-mark">*</span></label>
                     <select name="purok" id="addPurok" required>
-                        <option value="">Select Purok / Area</option>
-                        <option value="Non-Resident">Non-Resident / Outside Tumana</option>
-                        <optgroup label="Numbered Puroks">
-                            <option value="Purok 1">Purok 1</option>
-                            <option value="Purok 2">Purok 2</option>
-                            <option value="Purok 3">Purok 3</option>
-                            <option value="Purok 4">Purok 4</option>
-                            <option value="Purok 5">Purok 5</option>
-                            <option value="Purok 6">Purok 6</option>
-                            <option value="Purok 7">Purok 7</option>
-                            <option value="Purok 8">Purok 8</option>
-                        </optgroup>
-                        <optgroup label="Zones & Compounds">
-                            <option value="Doña Petra">Doña Petra Compound</option>
-                            <option value="Bagong Farmers">Bagong Farmers</option>
-                            <option value="Bukang Liwayway">Bukang Liwayway</option>
-                            <option value="Libis Tumana">Libis Tumana</option>
-                            <option value="Bagong Purok">Sitio Bagong Purok</option>
-                            <option value="Palay">Palay Area</option>
-                            <option value="Mais">Mais Area</option>
-                            <option value="Singkamas">Singkamas Area</option>
-                        </optgroup>
+                        <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'allowLegacy' => false]) ?>
                     </select>
                     <span class="form-hint-text" id="addPurokHint">Automatically detected when pinning location on the map, or select manually.</span>
                 </div>
@@ -613,30 +572,9 @@ include '../../layouts/header.php';
 
                 <!-- Purok Dropdown in Barangay Tumana -->
                 <div class="form-group">
-                    <label for="editPurok">Purok / Zone (Tumana) <span class="required-mark">*</span></label>
+                    <label for="editPurok">Block / Area (Tumana) <span class="required-mark">*</span></label>
                     <select name="purok" id="editPurok" required>
-                        <option value="">Select Purok / Area</option>
-                        <option value="Non-Resident">Non-Resident / Outside Tumana</option>
-                        <optgroup label="Numbered Puroks">
-                            <option value="Purok 1">Purok 1</option>
-                            <option value="Purok 2">Purok 2</option>
-                            <option value="Purok 3">Purok 3</option>
-                            <option value="Purok 4">Purok 4</option>
-                            <option value="Purok 5">Purok 5</option>
-                            <option value="Purok 6">Purok 6</option>
-                            <option value="Purok 7">Purok 7</option>
-                            <option value="Purok 8">Purok 8</option>
-                        </optgroup>
-                        <optgroup label="Zones & Compounds">
-                            <option value="Doña Petra">Doña Petra Compound</option>
-                            <option value="Bagong Farmers">Bagong Farmers</option>
-                            <option value="Bukang Liwayway">Bukang Liwayway</option>
-                            <option value="Libis Tumana">Libis Tumana</option>
-                            <option value="Bagong Purok">Sitio Bagong Purok</option>
-                            <option value="Palay">Palay Area</option>
-                            <option value="Mais">Mais Area</option>
-                            <option value="Singkamas">Singkamas Area</option>
-                        </optgroup>
+                        <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'allowLegacy' => true]) ?>
                     </select>
                     <span class="form-hint-text" id="editPurokHint">Automatically detected when pinning location on the map, or select manually.</span>
                 </div>
@@ -777,7 +715,8 @@ include '../../layouts/header.php';
 </div>
 
 <!-- Leaflet JS for Map Pinning -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../assets/vendor/leaflet/leaflet.js"></script>
+<?php BlockOptions::emitClientAssets('../../assets/js/'); ?>
 <script src="../../assets/js/residents.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/residents.js'); ?>"></script>
 
 <?php include '../../layouts/footer.php'; ?>

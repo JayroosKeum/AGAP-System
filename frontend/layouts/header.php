@@ -51,6 +51,7 @@ $headerIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_S
     <meta name="agap-csrf-token" content="<?php echo htmlspecialchars($headerCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <?php require __DIR__ . '/connectivity.php'; ?>
     <meta name="agap-authenticated" content="<?= isset($_SESSION['user_id']) ? '1' : '0' ?>">
+    <meta name="agap-user-id" content="<?= (int) ($_SESSION['user_id'] ?? 0) ?>">
     <meta name="agap-role-id" content="<?= (int) ($_SESSION['role_id'] ?? 0) ?>">
     <meta name="agap-role-name" content="<?= htmlspecialchars((string) ($_SESSION['role_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#102b2d">
@@ -63,8 +64,8 @@ $headerIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_S
     <link rel="stylesheet" href="../../assets/css/app.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/app.css'); ?>">
     <link rel="stylesheet" href="../../assets/css/notifications.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/notifications.css'); ?>">
     <link rel="stylesheet" href="../../assets/css/forms.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/forms.css'); ?>">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <link rel="stylesheet" href="../../assets/vendor/flatpickr/flatpickr.min.css">
+    <script src="../../assets/vendor/flatpickr/flatpickr.min.js"></script>
     <script src="../../assets/js/notifications.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/notifications.js'); ?>"></script>
     <script src="../../assets/js/i18n.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/i18n.js'); ?>"></script>
     <script src="../../assets/js/draft-manager.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/draft-manager.js'); ?>"></script>

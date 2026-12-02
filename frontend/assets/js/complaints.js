@@ -7248,24 +7248,16 @@ function initialiseComplaintMap(mapId, emptyState) {
 
                     const rawArea = [
                         addr.quarter, addr.suburb, addr.neighbourhood,
-                        addr.village, addr.road, addr.locality
-                    ].filter(Boolean).join(' ').toLowerCase();
+                        addr.village, addr.road, addr.locality, data?.display_name
+                    ].filter(Boolean).join(' ');
 
                     let matched = false;
-                    for (const opt of purok.options) {
-                        if (!opt.value || opt.value === 'Outside Tumana' || opt.value === 'Non-Resident') continue;
-                        const optLower = opt.value.toLowerCase();
-                        if (rawArea.includes(optLower)) {
-                            purok.value = opt.value;
-                            matched = true;
-                            break;
-                        }
-                        const rawWords = rawArea.split(/[\s,]+/).filter(w => w.length > 2);
-                        if (rawWords.some(w => optLower.includes(w))) {
-                            purok.value = opt.value;
-                            matched = true;
-                            break;
-                        }
+                    const canonicalBlock = window.AgapBlockOptions
+                        ? window.AgapBlockOptions.autoDetectFromAddress(rawArea)
+                        : '';
+                    if (canonicalBlock && canonicalBlock !== 'Non-Resident') {
+                        purok.value = canonicalBlock;
+                        matched = true;
                     }
                     if (matched) {
                         purok.dispatchEvent(new Event('change', { bubbles: true }));

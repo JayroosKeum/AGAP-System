@@ -291,7 +291,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 
 ?>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../../assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/complaints.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/complaints.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/cases.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/cases.css'); ?>">
@@ -4002,7 +4002,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../assets/vendor/leaflet/leaflet.js"></script>
 <script src="../../assets/js/summons-preview.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/summons-preview.js'); ?>"></script>
 <script src="../../assets/js/complaints.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/complaints.js'); ?>"></script>
 <script src="../../assets/js/hearing-session-wizard.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/hearing-session-wizard.js'); ?>"></script>

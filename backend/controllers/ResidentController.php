@@ -58,7 +58,14 @@ class ResidentController
     {
         $residentId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$residentId) return ['success' => false, 'message' => 'Please select a valid resident profile to update.'];
-        $validated = ValidationService::residentData(is_array($data) ? $data : []);
+
+        $existing = $this->resident->getById((int) $residentId);
+        $legacyPuroks = [];
+        if (is_array($existing) && trim((string) ($existing['purok'] ?? '')) !== '') {
+            $legacyPuroks[] = trim((string) $existing['purok']);
+        }
+
+        $validated = ValidationService::residentData(is_array($data) ? $data : [], $legacyPuroks);
         if (!$validated['success']) return $validated;
 
         $duplicate = $this->resident->findDuplicate($validated['data'], (int) $residentId);

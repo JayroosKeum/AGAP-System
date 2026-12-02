@@ -30,6 +30,12 @@ $navSettingsHref = $isResidentNav || !(in_array($navRoleId, [1, 2], true) || in_
         </form>
     <?php endif; ?>
     <div class="navbar-right">
+        <!-- Global Offline / Cloud Sync Status Pill (Approach 1: IndexedDB + Azure Sync) -->
+        <button type="button" class="nav-sync-pill" id="navOfflineSyncBtn" data-sync-state="online" data-agap-no-lock="1" title="Local &amp; Cloud Sync Queue" aria-label="Open Local &amp; Cloud Sync Queue">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span class="sync-label-full" id="navOfflineSyncText">Cloud Synced</span>
+        </button>
+
         <!-- Global UI Language Switch Toggle (English / Tagalog) -->
         <div class="lang-switch-wrapper" id="langSwitchWrapper">
             <button type="button" class="lang-switch-btn" id="langSwitchToggle" onclick="toggleAppLanguage()" aria-label="Palitan ang Wika (Tagalog / English)" title="<?= $isResidentNav ? 'Kasalukuyang Wika: Tagalog (I-click para mag-English)' : 'Palitan ang Wika / Switch Language' ?>">

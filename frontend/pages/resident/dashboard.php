@@ -15,6 +15,7 @@ require_once '../../../backend/config/database.php';
 require_once '../../../backend/services/CsrfService.php';
 require_once '../../../backend/services/PiiCryptoService.php';
 require_once '../../../backend/services/ResidentAntiSpamService.php';
+require_once '../../../backend/services/BlockOptions.php';
 
 $userId = (int) $_SESSION['user_id'];
 $residentDashboardFlashes = [];
@@ -485,7 +486,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <input type="tel" name="contact_no" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." placeholder="Mobile Number (e.g. 09171234567)" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,11)" value="<?= htmlspecialchars((string) ($profile['contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 <input type="email" name="email" maxlength="150" placeholder="Gmail Address (e.g. name@gmail.com)" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                                    <input type="text" name="purok" maxlength="100" placeholder="Purok (e.g. Purok 2) *" value="<?= htmlspecialchars((string) ($profile['purok'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <select name="purok" id="residentProfilePurok" aria-label="Block / Area" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#fff; color:#0f172a;">
+                                        <?= BlockOptions::renderSelectOptions((string) ($profile['purok'] ?? ''), ['includeNonResident' => true, 'allowLegacy' => true]) ?>
+                                    </select>
                                     <input type="text" name="address" maxlength="255" placeholder="Street / House No. *" value="<?= htmlspecialchars((string) ($profile['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 </div>
                                 <button type="submit" id="btnSaveResidentProfile" class="rd-hero-cta" style="border:none; cursor:pointer; justify-content:center; padding:9px 14px; font-size:0.86rem;">Save Details for Verification</button>

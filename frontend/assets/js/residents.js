@@ -125,61 +125,34 @@ const tumanaPurokReferencePoints = [
 ];
 
 function detectPurokFromLocation(lat, lng, fullAddress, quarter, road) {
-    const combined = `${fullAddress || ''} ${quarter || ''} ${road || ''}`.toLowerCase();
+    const combined = `${fullAddress || ''} ${quarter || ''} ${road || ''}`.trim();
 
-    // 1. Text-based detection from reverse-geocoded road, landmark, or quarter
-    for (let i = 1; i <= 8; i++) {
-        if (combined.includes(`purok ${i}`) || combined.includes(`purok-${i}`)) {
-            return `Purok ${i}`;
+    // 1. Canonical Barangay Tumana block / area detection from geocoded address components
+    if (window.AgapBlockOptions) {
+        const canonicalDetected = window.AgapBlockOptions.autoDetectFromAddress(combined);
+        if (canonicalDetected && canonicalDetected !== 'Non-Resident') {
+            return canonicalDetected;
         }
     }
 
+    const lower = combined.toLowerCase();
     const keywordMap = [
-        { purok: 'Palay', keywords: ['palay', 'talong'] },
-        { purok: 'Mais', keywords: ['mais', 'malunggay', 'pipino', 'monggo'] },
-        { purok: 'Singkamas', keywords: ['singkamas'] },
-        { purok: 'Bagong Farmers', keywords: ['farmers', 'bagong farmers', 'mustasa', 'pechay', 'damayan'] },
-        { purok: 'Bukang Liwayway', keywords: ['bukang liwayway', 'sinag', 'sinagtala', 'kislap', 'kutitap', 'ilaw', 'sunbeam'] },
-        { purok: 'Doña Petra', keywords: ['doña petra', 'dona petra', 'iwahig', 'acropolis', 'achilles', 'athena', 'apollo', 'hermes', 'zeus', 'odysseus', 'penelope', 'poseidon', 'titan', 'troy'] },
-        { purok: 'Libis Tumana', keywords: ['libis', 'ampalaya', 'kangkong', 'sitaw', 'labanos', 'okra', 'patola'] },
-        { purok: 'Bagong Purok', keywords: ['bagong purok', 'banner', 'crescent', 'silverdrop', 'checkerspot', 'monark', 'swallowtail'] },
-        { purok: 'Purok 6', keywords: ['moscow', 'monaco', 'nova scotia', 'brazil', 'katipunan extension'] },
-        { purok: 'Purok 7', keywords: ['finland', 'denmark', 'sweden', 'norway', 'chicago'] },
-        { purok: 'Purok 1', keywords: ['angel santos', 'vergara', 'roga', 'kalamansi'] },
-        { purok: 'Purok 2', keywords: ['piling santos', 'del rosario'] },
-        { purok: 'Purok 3', keywords: ['cherry road'] },
-        { purok: 'Purok 4', keywords: ['daisy'] },
-        { purok: 'Purok 5', keywords: ['camia', 'jasmin', 'mil flores'] },
-        { purok: 'Purok 8', keywords: ['oakleaf', 'jewelmark', 'firetip', 'olivewing'] }
+        { block: 'DPNAI', keywords: ['doña petra', 'dona petra', 'dpnai'] },
+        { block: 'IWAHIG', keywords: ['iwahig'] },
+        { block: 'LIWANAG', keywords: ['liwanag', 'bukang liwayway'] },
+        { block: 'DAISY ST.', keywords: ['daisy'] },
+        { block: 'TUASON VILLE 1', keywords: ['tuason ville'] },
+        { block: 'SAMAKA JDR', keywords: ['samaka'] },
+        { block: 'GREENFIELD', keywords: ['greenfield'] },
+        { block: 'TWINVILLE', keywords: ['twinville'] },
+        { block: 'GACMAI, ROAD 3', keywords: ['gacmai'] },
+        { block: 'RIVENAI, ROAD 3', keywords: ['rivenai'] },
+        { block: 'ROAD 1-2', keywords: ['road 1', 'road 2'] },
     ];
 
     for (const item of keywordMap) {
-        for (const kw of item.keywords) {
-            if (combined.includes(kw)) {
-                return item.purok;
-            }
-        }
-    }
-
-    // 2. Spatial nearest centroid matching (100% guarantee for any point in Tumana)
-    const latNum = parseFloat(lat);
-    const lngNum = parseFloat(lng);
-    if (!isNaN(latNum) && !isNaN(lngNum)) {
-        let nearestPurok = null;
-        let minDistanceSq = Infinity;
-
-        for (const ref of tumanaPurokReferencePoints) {
-            const dLat = ref.lat - latNum;
-            const dLng = ref.lng - lngNum;
-            const distSq = dLat * dLat + dLng * dLng;
-            if (distSq < minDistanceSq) {
-                minDistanceSq = distSq;
-                nearestPurok = ref.purok;
-            }
-        }
-
-        if (nearestPurok) {
-            return nearestPurok;
+        if (item.keywords.some((kw) => lower.includes(kw))) {
+            return item.block;
         }
     }
 
@@ -955,6 +928,20 @@ async function loadResidents() {
         if (tracker && !tracker.isLatest()) return;
         allResidents = Array.isArray(data) ? data : [];
 
+        const filterPurokEl = document.getElementById('filterPurok');
+        if (filterPurokEl && window.AgapBlockOptions) {
+            window.AgapBlockOptions.populateFilterOptions(
+                filterPurokEl,
+                allResidents.map((r) => r.purok).filter(Boolean),
+                {
+                    allLabel: 'All Blocks & Areas',
+                    allValue: '',
+                    selected: currentFilters.purok || '',
+                    includeNonResident: true
+                }
+            );
+        }
+
         updateKpiMetrics();
         applyFiltersAndRender();
     } catch (err) {
@@ -1008,28 +995,19 @@ function updateKpiMetrics() {
 
 function normalizePurok(val) {
     if (!val) return '';
-    const clean = String(val).trim().toLowerCase();
-    const m = clean.match(/^purok\s*([0-9]+)$/);
-    if (m) return `purok ${m[1]}`;
-    if (/^[0-9]+$/.test(clean)) return `purok ${clean}`;
-    return clean;
+    return String(val).trim().toLowerCase();
 }
 
 function normalizePurokValue(val) {
     if (!val) return '';
-    const clean = String(val).trim();
-    if (/^[0-9]+$/.test(clean)) return `Purok ${clean}`;
-    const m = clean.match(/^purok\s*([0-9]+)$/i);
-    if (m) return `Purok ${m[1]}`;
-    return clean;
+    return String(val).trim();
 }
 
 function formatPurokBadge(purokVal, fallback = '') {
     if (!purokVal) return fallback;
     const clean = String(purokVal).trim();
     if (!clean) return fallback;
-    const label = /^purok/i.test(clean) ? clean : (clean.length <= 2 && /^\d+$/.test(clean) ? `Purok ${clean}` : clean);
-    return `<span class="purok-pill">${escapeResidentHtml(label)}</span>`;
+    return `<span class="purok-pill">${escapeResidentHtml(clean)}</span>`;
 }
 
 function applyFiltersAndRender() {
@@ -1646,27 +1624,13 @@ function editResident(id) {
             document.getElementById('editContactNo').value = data.contact_no ?? '';
             document.getElementById('editEmail').value = data.email ?? '';
 
-            // Handle Purok Select with normalization
+            // Preserve canonical or existing stored legacy block value without silent rewriting
             const editPurokSelect = document.getElementById('editPurok');
             if (editPurokSelect) {
-                const norm = normalizePurokValue(data.purok);
-                editPurokSelect.value = norm;
-                if (!editPurokSelect.value && data.purok) {
-                    let matched = false;
-                    for (const opt of editPurokSelect.options) {
-                        if (opt.value.toLowerCase() === String(data.purok).toLowerCase() || opt.text.toLowerCase() === String(data.purok).toLowerCase()) {
-                            opt.selected = true;
-                            matched = true;
-                            break;
-                        }
-                    }
-                    if (!matched) {
-                        const opt = document.createElement('option');
-                        opt.value = data.purok;
-                        opt.text = data.purok;
-                        opt.selected = true;
-                        editPurokSelect.appendChild(opt);
-                    }
+                if (window.AgapBlockOptions) {
+                    window.AgapBlockOptions.setSelectValue(editPurokSelect, data.purok, { allowLegacy: true });
+                } else {
+                    editPurokSelect.value = normalizePurokValue(data.purok);
                 }
             }
 

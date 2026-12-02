@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../../backend/services/IntakeNoticeFormatter.php';
+require_once __DIR__ . '/../../../backend/services/BlockOptions.php';
 $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
 
 ?>
@@ -63,8 +64,10 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                         <input id="anonCategory" name="category_hint" type="text" maxlength="120" placeholder="e.g., Neighborhood Nuisance" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
                     </div>
                     <div>
-                        <label for="anonArea" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Purok / Area (Optional)</label>
-                        <input id="anonArea" name="barangay_area" type="text" maxlength="120" placeholder="e.g., Purok 3" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <label for="anonArea" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Block / Area (Optional)</label>
+                        <select id="anonArea" name="barangay_area" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a;">
+                            <?= BlockOptions::renderSelectOptions('') ?>
+                        </select>
                     </div>
                 </div>
                 <div>

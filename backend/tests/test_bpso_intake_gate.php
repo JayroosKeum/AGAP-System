@@ -118,7 +118,7 @@ try {
         'last_name' => 'Clara_' . $token,
         'contact_no' => '09175550111',
         'address' => '12 Balete St, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 1',
+        'purok' => 'BLK 1',
         'residency_verified' => 1,
     ]);
     $respResId = (int) $resModel->create([
@@ -126,7 +126,7 @@ try {
         'last_name' => 'Penduko_' . $token,
         'contact_no' => '09175550222',
         'address' => '45 Narra St, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 2',
+        'purok' => 'BLK 2',
         'residency_verified' => 1,
     ]);
     $createdResidentIds = [$compResId, $respResId];
@@ -184,7 +184,7 @@ try {
         'complaint_title' => 'Online Noise Concern ' . $token,
         'narrative' => 'Late night karaoke disturbance near our house in Purok 2 Barangay Tumana.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => '45 Narra St',
         'complainant_resident_id' => $compResId,
         'respondent_resident_id' => $respResId,
@@ -295,7 +295,7 @@ try {
         'complaint_title' => 'Incomplete Online Complaint ' . $token,
         'narrative' => 'Short unclear narrative without proper respondent details.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'incident_street' => '12 Balete St',
         'complainant_resident_id' => $compResId,
         'respondent_resident_id' => $respResId,
@@ -324,7 +324,7 @@ try {
         'complaint_title' => 'BPSO Direct Formal Attempt ' . $token,
         'narrative' => 'Testing that BPSO cannot skip LISO and Paanyaya.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'incident_street' => '12 Balete St',
         'category_id' => $catId,
         'case_type' => 'Civil',
@@ -340,7 +340,7 @@ try {
         'complaint_title' => 'Walk-in Boundary Dispute ' . $token,
         'narrative' => 'Walk-in complainant reported fence encroachment in Purok 2 Barangay Tumana.',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'incident_street' => '45 Narra St',
         'category_id' => $catId,
         'case_type' => 'Civil',

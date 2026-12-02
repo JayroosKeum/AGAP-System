@@ -7,6 +7,7 @@ require_once __DIR__ . '/../services/PDFService.php';
 require_once __DIR__ . '/../services/AuditService.php';
 require_once __DIR__ . '/../services/PaanyayaPreparationService.php';
 require_once __DIR__ . '/../services/ComplaintClassificationService.php';
+require_once __DIR__ . '/../services/BlockOptions.php';
 
 class Paanyaya
 {
@@ -76,6 +77,33 @@ class Paanyaya
         } catch (Throwable $e) {
             error_log('Paanyaya::ensurePartyColumns warning: ' . $e->getMessage());
         }
+    }
+
+    /** Validates block/area input against canonical Tumana options while preserving stored legacy resident blocks. */
+    private function isAllowedPaanyayaBlock(string $value, ?int $residentId = null): bool
+    {
+        $clean = trim($value);
+        if ($clean === '') {
+            return true;
+        }
+        $legacy = [];
+        if ($residentId !== null && $residentId > 0) {
+            try {
+                $stmt = $this->conn->prepare('SELECT purok FROM residents WHERE resident_id = ? LIMIT 1');
+                $stmt->execute([$residentId]);
+                $stored = trim((string) (PiiCryptoService::decryptField($stmt->fetchColumn() ?: null) ?? ''));
+                if ($stored !== '') {
+                    $legacy[] = $stored;
+                }
+            } catch (Throwable $e) {
+                error_log('Paanyaya::isAllowedPaanyayaBlock lookup warning: ' . $e->getMessage());
+            }
+        }
+        return BlockOptions::isAllowed($clean, [
+            'allowEmpty' => true,
+            'allowNonResident' => true,
+            'legacyValues' => $legacy,
+        ]);
     }
 
     /**
@@ -261,6 +289,13 @@ class Paanyaya
         $invContact = trim((string) ($data['invitee_contact_no'] ?? ''));
         $invEmail = trim((string) ($data['invitee_email'] ?? ''));
         $salaysayCheck = trim((string) ($data['salaysay'] ?? ''));
+
+        if (!$this->isAllowedPaanyayaBlock($compPurok, $compResidentId)) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Complainant Block / Area')];
+        }
+        if (!$this->isAllowedPaanyayaBlock($invPurok, $invResidentId)) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Invitee Block / Area')];
+        }
 
         if ($complaintId <= 0 && !empty($data['require_party_details'])) {
             if ($complainantName === '') {
@@ -2007,6 +2042,7 @@ class Paanyaya
 
         require_once __DIR__ . '/../services/PaanyayaPreparationService.php';
 require_once __DIR__ . '/../services/ComplaintClassificationService.php';
+require_once __DIR__ . '/../services/BlockOptions.php';
         if (PaanyayaPreparationService::managesDialogue($this->conn, $complaintId)
             || PaanyayaPreparationService::requiresPreparation($this->conn, $complaintId)) {
             return [
@@ -2239,6 +2275,13 @@ require_once __DIR__ . '/../services/ComplaintClassificationService.php';
         $invContact = trim((string) ($data['invitee_contact_no'] ?? ''));
         $invEmail = trim((string) ($data['invitee_email'] ?? ''));
         $salaysayCheck = trim((string) ($data['salaysay'] ?? ''));
+
+        if (!$this->isAllowedPaanyayaBlock($compPurok, $compResidentId)) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Complainant Block / Area')];
+        }
+        if (!$this->isAllowedPaanyayaBlock($invPurok, $invResidentId)) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Invitee Block / Area')];
+        }
 
         if ($complaintId <= 0 && !empty($data['require_party_details'])) {
             if ($complainantName === '') {

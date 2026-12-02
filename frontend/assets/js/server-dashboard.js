@@ -155,16 +155,25 @@
 
     const renderPurokDropdown = (puroks) => {
         const select = document.getElementById('purokRouteSelect');
-        if (!select || !puroks || select.dataset.loaded === 'true') return;
+        if (!select || select.dataset.loaded === 'true') return;
 
-        select.innerHTML = '<option value="all">All Puroks (All Routes)</option>';
-        puroks.forEach((p) => {
-            const opt = document.createElement('option');
-            opt.value = p;
-            opt.textContent = p;
-            if (p === state.purok) opt.selected = true;
-            select.appendChild(opt);
-        });
+        if (window.AgapBlockOptions) {
+            window.AgapBlockOptions.populateFilterOptions(select, Array.isArray(puroks) ? puroks : [], {
+                allLabel: 'All Blocks & Routes',
+                allValue: 'all',
+                selected: state.purok || 'all',
+                includeNonResident: true
+            });
+        } else {
+            select.innerHTML = '<option value="all">All Blocks & Routes</option>';
+            (puroks || []).forEach((p) => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p;
+                if (p === state.purok) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
         select.dataset.loaded = 'true';
     };
 

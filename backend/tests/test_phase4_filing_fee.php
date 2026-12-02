@@ -91,8 +91,8 @@ try {
     }
 
     $resModel = new Resident();
-    $compId = (int) $resModel->create(['first_name' => 'Celia', 'last_name' => 'Cruz_' . $token, 'address' => '15 Mabini St, Tumana', 'purok' => 'Purok 1', 'residency_verified' => 1]);
-    $respId = (int) $resModel->create(['first_name' => 'Marco', 'last_name' => 'Bautista_' . $token, 'address' => '19 Mabini St, Tumana', 'purok' => 'Purok 1', 'residency_verified' => 1]);
+    $compId = (int) $resModel->create(['first_name' => 'Celia', 'last_name' => 'Cruz_' . $token, 'address' => '15 Mabini St, Tumana', 'purok' => 'BLK 1', 'residency_verified' => 1]);
+    $respId = (int) $resModel->create(['first_name' => 'Marco', 'last_name' => 'Bautista_' . $token, 'address' => '19 Mabini St, Tumana', 'purok' => 'BLK 1', 'residency_verified' => 1]);
     $createdResidentIds = [$compId, $respId];
     $db->prepare('INSERT INTO resident_user_profiles (user_id, resident_id) VALUES (?, ?)')->execute([$actors['resident']['user_id'], $compId]);
     $catId = (int) $db->query('SELECT category_id FROM complaint_categories WHERE is_active = 1 ORDER BY category_id ASC LIMIT 1')->fetchColumn();
@@ -131,7 +131,7 @@ try {
         'complaint_title' => 'Unpaid Loan ' . $token,
         'narrative' => 'Neighbor failed to repay PHP 3,500 loan after due date in Barangay Tumana.',
         'incident_date' => date('Y-m-d', strtotime('-2 days')),
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'incident_street' => '15 Mabini St',
         'complainant_resident_id' => $compId,
         'respondent_resident_id' => $respId,
@@ -232,7 +232,7 @@ try {
         'complaint_title' => 'Indigent Direct Formal ' . $token,
         'narrative' => 'Direct formal filing with barangay indigency certificate exemption.',
         'incident_date' => date('Y-m-d', strtotime('-2 days')),
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'incident_street' => '15 Mabini St',
         'category_id' => $catId,
         'case_type' => 'Civil',

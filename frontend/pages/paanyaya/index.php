@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 require_once __DIR__ . '/../../../backend/models/Paanyaya.php';
 require_once __DIR__ . '/../../../backend/models/Setting.php';
 require_once __DIR__ . '/../../../backend/services/CsrfService.php';
+require_once __DIR__ . '/../../../backend/services/BlockOptions.php';
 
 $rbacDb = (new Database())->connect();
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
@@ -40,11 +41,7 @@ try {
 } catch (Throwable $re) {
     $residentsForLookup = [];
 }
-$purokOptions = [
-    'Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6', 'Purok 7',
-    'Purok 8', 'Purok 9', 'Purok 10', 'Purok 11', 'Purok 12', 'Purok 13', 'Purok 14',
-    'Doña Petra', 'Sitio', 'Non-Resident'
-];
+$purokOptions = BlockOptions::all();
 $paanyayaCategories = [];
 try {
     require_once __DIR__ . '/../../../backend/services/ComplaintClassificationService.php';
@@ -87,12 +84,16 @@ include '../../layouts/header.php';
 <link rel="stylesheet" href="../../assets/css/complaints.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/complaints.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/agap-list-layout.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/agap-list-layout.css'); ?>">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="../../assets/vendor/leaflet/leaflet.css" />
+<script src="../../assets/vendor/leaflet/leaflet.js"></script>
+<?php BlockOptions::emitClientAssets('../../assets/js/'); ?>
 <style>
 .paanyaya-container {
     padding: 24px 32px;
     max-width: 1400px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     margin: 0 auto;
 }
 .paanyaya-header {
@@ -484,13 +485,16 @@ include '../../layouts/header.php';
     color: #334155;
     margin-bottom: 6px;
 }
-.form-control {
+.form-control,
+#schedulePaanyayaModal .form-control {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     padding: 9px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 0.9rem;
-    box-sizing: border-box;
     background: #ffffff;
     font-family: inherit;
 }
@@ -756,8 +760,12 @@ include '../../layouts/header.php';
     box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
     display: flex;
     flex-direction: column;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
+}
+#schedulePaanyayaModal .form-group {
+    min-width: 0;
 }
 #schedulePaanyayaModal .wiz-card-body {
     flex: 1 1 auto;
@@ -921,34 +929,69 @@ include '../../layouts/header.php';
     line-height: 1.45;
 }
 @media (max-width: 860px) {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .paanyaya-container {
+        padding: 16px 12px;
+    }
+    #schedulePaanyayaModal {
+        padding: 8px;
+        box-sizing: border-box;
+    }
     #schedulePaanyayaModal .modal-card.wiz-modal-card {
         height: 92vh;
+        width: 100%;
+        max-width: calc(100vw - 16px);
+        box-sizing: border-box;
     }
     #schedulePaanyayaModal .wiz-shell {
-        grid-template-columns: 1fr;
-        padding: 14px 16px;
-        gap: 14px;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px 12px;
+        gap: 12px;
         overflow-y: auto;
     }
     #schedulePaanyayaModal .wiz-sidebar {
         overflow: visible;
+        min-width: 0;
     }
     #schedulePaanyayaModal .wiz-step-list {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 8px;
+    }
+    #schedulePaanyayaModal .wiz-step-item {
+        min-width: 0;
+        overflow: hidden;
+        padding: 10px 8px;
+        gap: 8px;
+    }
+    #schedulePaanyayaModal .wiz-step-text {
+        min-width: 0;
+        overflow: hidden;
+    }
+    #schedulePaanyayaModal .wiz-step-label,
+    #schedulePaanyayaModal .wiz-step-sub {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #schedulePaanyayaModal .form-row,
+    #schedulePaanyayaModal .form-row-3 {
+        grid-template-columns: minmax(0, 1fr);
     }
     #schedulePaanyayaModal .wiz-help-box {
         display: none;
     }
     #schedulePaanyayaModal .wiz-review-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     #schedulePaanyayaModal .wiz-card-body {
-        padding: 18px;
+        padding: 16px 14px;
     }
     #schedulePaanyayaModal .wiz-card-foot {
-        padding: 12px 18px;
+        padding: 12px 14px;
     }
 }
 
@@ -2466,12 +2509,9 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="schedComplainantPurok">Purok / Zone</label>
+                                    <label for="schedComplainantPurok">Block / Area</label>
                                     <select id="schedComplainantPurok" name="complainant_purok" class="form-control" required>
-                                        <option value="">Select Purok / Zone...</option>
-                                        <?php foreach ($purokOptions as $pOpt): ?>
-                                            <option value="<?php echo htmlspecialchars($pOpt); ?>"><?php echo htmlspecialchars($pOpt === 'Non-Resident' ? 'Non-Resident (Outside Barangay Tumana)' : $pOpt); ?></option>
-                                        <?php endforeach; ?>
+                                        <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'nonResidentLabel' => 'Non-Resident (Outside Barangay Tumana)', 'allowLegacy' => true]) ?>
                                     </select>
                                 </div>
                             </div>
@@ -2580,12 +2620,9 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="schedInviteePurok">Purok / Zone</label>
+                                    <label for="schedInviteePurok">Block / Area</label>
                                     <select id="schedInviteePurok" name="invitee_purok" class="form-control" required>
-                                        <option value="">Select Purok / Zone...</option>
-                                        <?php foreach ($purokOptions as $pOpt): ?>
-                                            <option value="<?php echo htmlspecialchars($pOpt); ?>"><?php echo htmlspecialchars($pOpt === 'Non-Resident' ? 'Non-Resident (Outside Barangay Tumana)' : $pOpt); ?></option>
-                                        <?php endforeach; ?>
+                                        <?= BlockOptions::renderSelectOptions('', ['includeNonResident' => true, 'nonResidentLabel' => 'Non-Resident (Outside Barangay Tumana)', 'allowLegacy' => true]) ?>
                                     </select>
                                 </div>
                             </div>
@@ -3258,27 +3295,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (!insideTumana) {
                             purokSelect.value = 'Non-Resident';
                         } else {
-                            const fullText = `${streetLine} ${area} ${data.display_name || ''}`.toLowerCase();
-                            if (fullText.includes('doña petra') || fullText.includes('dona petra')) {
-                                purokSelect.value = 'Doña Petra';
-                            } else {
-                                const purokMatch = fullText.match(/purok\s*([1-8])/i) || fullText.match(/zone\s*([1-8])/i);
-                                if (purokMatch && purokMatch[1]) {
-                                    purokSelect.value = `Purok ${purokMatch[1]}`;
-                                } else if (!purokSelect.value || purokSelect.value === 'Non-Resident' || purokSelect.value.startsWith('Non-Resident')) {
-                                    // Match nearest Purok coordinate inside Tumana
-                                    let bestPurok = 'Purok 1';
-                                    let bestDist = Infinity;
-                                    Object.entries(TUMANA_PUROK_COORDS).forEach(([pName, coords]) => {
-                                        if (pName.startsWith('Non-Resident')) return;
-                                        const d = Math.hypot(coords[0] - lat, coords[1] - lng);
-                                        if (d < bestDist) {
-                                            bestDist = d;
-                                            bestPurok = pName;
-                                        }
-                                    });
-                                    purokSelect.value = bestPurok;
-                                }
+                            const fullText = `${streetLine} ${area} ${data.display_name || ''}`.trim();
+                            const detected = window.AgapBlockOptions ? window.AgapBlockOptions.autoDetectFromAddress(fullText) : '';
+                            if (detected && detected !== 'Non-Resident') {
+                                window.AgapBlockOptions.setSelectValue(purokSelect, detected, { allowLegacy: false });
                             }
                         }
                         purokSelect.dispatchEvent(new Event('change'));
@@ -3471,13 +3491,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     const invPurokEl = document.getElementById('schedInviteePurok');
                     if (invPurokEl && !invPurokEl.value) {
-                        const dispLower = String(data.display_name || '').toLowerCase();
-                        if (dispLower.includes('doña petra') || dispLower.includes('dona petra')) {
-                            invPurokEl.value = 'Doña Petra';
-                        } else if (!dispLower.includes('tumana')) {
+                        const dispStr = String(data.display_name || '');
+                        if (!dispStr.toLowerCase().includes('tumana')) {
                             invPurokEl.value = 'Non-Resident';
-                        } else {
-                            invPurokEl.value = 'Purok 1';
+                        } else if (window.AgapBlockOptions) {
+                            const detected = window.AgapBlockOptions.autoDetectFromAddress(dispStr);
+                            if (detected && detected !== 'Non-Resident') {
+                                window.AgapBlockOptions.setSelectValue(invPurokEl, detected, { allowLegacy: false });
+                            }
                         }
                         invPurokEl.dispatchEvent(new Event('change'));
                     }
@@ -3940,7 +3961,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 isTenantSel.value = ['0', '1', '2'].includes(String(rawTenant)) ? String(rawTenant) : (normPurok === 'Non-Resident' ? '2' : '0');
             }
             if (purokSel && normPurok) {
-                purokSel.value = normPurok;
+                if (window.AgapBlockOptions) {
+                    window.AgapBlockOptions.setSelectValue(purokSel, normPurok, { allowLegacy: true });
+                } else {
+                    purokSel.value = normPurok;
+                }
             } else if (purokSel && isTenantSel?.value === '2') {
                 purokSel.value = 'Non-Resident';
             }
@@ -3986,7 +4011,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 isTenantSel.value = ['0', '1', '2'].includes(String(rawTenant)) ? String(rawTenant) : (normPurok === 'Non-Resident' ? '2' : '0');
             }
             if (purokSel && normPurok) {
-                purokSel.value = normPurok;
+                if (window.AgapBlockOptions) {
+                    window.AgapBlockOptions.setSelectValue(purokSel, normPurok, { allowLegacy: true });
+                } else {
+                    purokSel.value = normPurok;
+                }
             } else if (purokSel && isTenantSel?.value === '2') {
                 purokSel.value = 'Non-Resident';
             }

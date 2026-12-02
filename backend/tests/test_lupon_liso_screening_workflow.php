@@ -103,7 +103,7 @@ try {
         'last_name' => 'Ramos_' . $token,
         'contact_no' => '09175550411',
         'address' => '14 Purok 2, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 2',
+        'purok' => 'BLK 2',
         'residency_verified' => 1,
     ]);
     $respResId = (int) $resModel->create([
@@ -111,7 +111,7 @@ try {
         'last_name' => '-',
         'contact_no' => '09175550422',
         'address' => '28 Purok 2, Barangay Tumana, Marikina City',
-        'purok' => 'Purok 2',
+        'purok' => 'BLK 2',
         'residency_verified' => 1,
     ]);
     $createdResidentIds[] = $compResId;

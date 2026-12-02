@@ -2,7 +2,7 @@
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-        var swUrl = <?php echo json_encode(file_exists(__DIR__ . '/../../public/sw.js') ? '../../../public/sw.js' : '/sw.js'); ?>;
+        var swUrl = <?php echo json_encode(file_exists(__DIR__ . '/../../sw.js') ? '../../../sw.js' : '/sw.js'); ?>;
         navigator.serviceWorker.register(swUrl).catch(function () {});
     });
 }

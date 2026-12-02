@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Setting.php';
 require_once __DIR__ . '/../../services/GeminiService.php';
+require_once __DIR__ . '/../../services/BlockOptions.php';
 
 if (Setting::getSetting('ai_ocr_processing_enabled', '1') !== '1') {
     http_response_code(403);
@@ -196,7 +197,7 @@ if (!$extractedData) {
         'incident_date' => date('Y-m-d', strtotime('-5 days')),
         'incident_time' => '14:30',
         'incident_street' => 'J.P. Rizal Street, Barangay Tumana',
-        'incident_purok' => 'Purok 3',
+        'incident_purok' => 'BLK 3',
         'narrative' => "Ang nagrereklamo ay lumapit sa Tanggapan ng Lupon Tagapamayapa ng Barangay Tumana upang pormal na ireklamo ang hindi pagtupad sa pinagkasunduang bayaran at naganap na pagtatalo sa kanilang lugar.",
         'requested_resolution' => "Mabayaran ang buong pagkakautang na napagkasunduan at magkaroon ng pormal na kasunduan sa barangay.",
         'offense_fine_max' => 15000,
@@ -209,7 +210,7 @@ if (!$extractedData) {
                 'suffix' => '',
                 'contact_no' => '09479368810',
                 'address' => 'Upland Concepcion Uno, District 2, Marikina',
-                'purok' => 'Purok 3',
+                'purok' => 'BLK 3',
                 'gender' => 'Female',
                 'civil_status' => 'Married',
                 'age' => '51'
@@ -222,8 +223,8 @@ if (!$extractedData) {
                 'last_name' => 'Mendoza',
                 'suffix' => '',
                 'contact_no' => '09182345678',
-                'address' => 'Kagitingan Street, Purok 3, Barangay Tumana',
-                'purok' => 'Purok 3',
+                'address' => 'Kagitingan Street, BLK 3, Barangay Tumana',
+                'purok' => 'BLK 3',
                 'gender' => 'Male',
                 'civil_status' => 'Single',
                 'age' => '34'
@@ -271,7 +272,8 @@ $normalizeParty = static function(array $party): array {
     $party['last_name'] = $lastName;
     $party['suffix'] = $suffix;
     $party['contact_no'] = preg_replace('/[^\d+]/', '', (string)($party['contact_no'] ?? ''));
-    $party['purok'] = trim((string)($party['purok'] ?? 'Purok 1')) ?: 'Purok 1';
+    $rawScanPurok = trim((string)($party['purok'] ?? ''));
+    $party['purok'] = BlockOptions::isAllowed($rawScanPurok, ['allowNonResident' => true]) ? $rawScanPurok : '';
     $party['address'] = trim((string)($party['address'] ?? ''));
     $party['gender'] = ucfirst(strtolower(trim((string)($party['gender'] ?? 'Male'))));
     if (!in_array($party['gender'], ['Male', 'Female'], true)) {
@@ -333,15 +335,11 @@ if (!in_array($caseType, ['Civil', 'Criminal', 'Others'], true)) {
 }
 $extractedData['case_type'] = $caseType;
 
-// 5. Normalize Purok
-if (!empty($extractedData['incident_purok'])) {
-    $purokStr = trim((string)$extractedData['incident_purok']);
-    if (preg_match('/(?:purok|prk|p)[\s\-_]*(\d+)/i', $purokStr, $pMatch)) {
-        $extractedData['incident_purok'] = 'Purok ' . $pMatch[1];
-    }
-} else {
-    $extractedData['incident_purok'] = 'Purok 1';
-}
+// 5. Normalize Block / Area against canonical options
+$rawIncidentBlock = trim((string) ($extractedData['incident_purok'] ?? ''));
+$extractedData['incident_purok'] = BlockOptions::isAllowed($rawIncidentBlock, ['allowNonResident' => true, 'allowOutsideTumana' => true])
+    ? $rawIncidentBlock
+    : '';
 
 // 6. Normalize Fine / Monetary Amount
 if (isset($extractedData['offense_fine_max'])) {

@@ -132,7 +132,7 @@ try {
         'contact_no' => '09171119876',
         'email' => "juan.{$token}@tumana.test",
         'address' => '101 Mabini St., Barangay Tumana, Marikina City',
-        'purok' => 'Purok 1',
+        'purok' => 'BLK 1',
     ]);
     $respResId = (int) $resModel->create([
         'first_name' => 'Pedro',
@@ -140,7 +140,7 @@ try {
         'contact_no' => '09182224321',
         'email' => "pedro.{$token}@tumana.test",
         'address' => '202 Rizal St., Barangay Tumana, Marikina City',
-        'purok' => 'Purok 2',
+        'purok' => 'BLK 2',
     ]);
     $createdResidentIds[] = $compResId;
     $createdResidentIds[] = $respResId;
@@ -309,7 +309,7 @@ try {
         'complaint_title' => 'Domestic violence concern ' . $token,
         'incident_date' => date('Y-m-d'),
         'incident_street' => 'Mabini St',
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'narrative' => 'Physical abuse by husband and economic abuse at home.',
         'complainant_resident_id' => $compResId,
         'respondent_resident_id' => $respResId,
@@ -339,7 +339,7 @@ try {
         'complaint_title' => 'General inquiry ' . $token,
         'incident_date' => date('Y-m-d', strtotime('-2 days')),
         'incident_street' => 'Rizal St',
-        'incident_purok' => 'Purok 2',
+        'incident_purok' => 'BLK 2',
         'narrative' => 'Nais ko lang pong humingi ng payo sa barangay tungkol sa sitwasyon.',
         'complainant_resident_id' => $compResId,
         'respondent_resident_id' => $respResId,
@@ -407,7 +407,7 @@ try {
         'complaint_title' => 'Owned noise complaint ' . $token,
         'incident_date' => date('Y-m-d'),
         'incident_street' => 'Mabini St',
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'narrative' => 'Loud karaoke past midnight. Literal reference name:v1:AAAA must remain ordinary narrative text.',
         'respondent_first_name' => 'Pedro',
         'respondent_last_name' => 'Penduko' . substr($token, 0, 6),
@@ -513,7 +513,7 @@ try {
     $anonSub = httpCall($base, null, 'public/anonymous-submit.php', [
         'concern_title' => 'Anonymous street lighting & noise report ' . $token,
         'narrative' => 'Repeated loud disturbance near Purok 3 alley after midnight.',
-        'barangay_area' => 'Purok 3',
+        'barangay_area' => 'BLK 3',
     ], true);
     assertTrue($anonSub['status'] === 201 && !empty($anonSub['json']['follow_up_token']), 'A5: Anonymous submission succeeds and returns one-time follow-up token');
     $anonId = (int) $anonSub['json']['concern_id'];

@@ -609,16 +609,30 @@ class User {
         $this->db->beginTransaction();
         try {
             $linkStmt = $this->db->prepare(
-                'SELECT r.resident_id
+                'SELECT r.resident_id, r.purok
                  FROM resident_user_profiles p
                  INNER JOIN residents r ON r.resident_id = p.resident_id
                  WHERE p.user_id = ?
                  LIMIT 1 FOR UPDATE'
             );
             $linkStmt->execute([$userId]);
-            $residentId = (int) ($linkStmt->fetchColumn() ?: 0);
+            $linkRow = $linkStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $residentId = (int) ($linkRow['resident_id'] ?? 0);
             if ($residentId <= 0) {
                 throw new DomainException('No linked resident profile was found for this account.');
+            }
+
+            if ($purok !== '') {
+                require_once __DIR__ . '/../services/BlockOptions.php';
+                $existingPurok = trim((string) (PiiCryptoService::decryptField($linkRow['purok'] ?? null) ?? ''));
+                $legacyPuroks = $existingPurok !== '' ? [$existingPurok] : [];
+                if (!BlockOptions::isAllowed($purok, [
+                    'allowEmpty' => false,
+                    'allowNonResident' => true,
+                    'legacyValues' => $legacyPuroks,
+                ])) {
+                    throw new DomainException(BlockOptions::validationMessage('Block / Area'));
+                }
             }
 
             $contactVal = $contactNo !== '' ? $contactNo : null;

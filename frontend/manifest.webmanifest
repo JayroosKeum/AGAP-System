@@ -1,0 +1,15 @@
+{
+  "name": "AGAP · Barangay Tumana Case Management",
+  "short_name": "AGAP Tumana",
+  "start_url": "./frontend/pages/dashboard/clerk-dashboard.php",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./frontend/assets/images/tumana_logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}

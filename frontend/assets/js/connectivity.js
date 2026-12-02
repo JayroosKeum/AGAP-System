@@ -203,6 +203,14 @@
         try {
             if (sourceSignal?.aborted) throw sourceSignal.reason || new DOMException('Aborted', 'AbortError');
             if (navigator.onLine === false || (sameOrigin && mutation && ['offline', 'unreachable'].includes(state))) {
+                const reqMethod = String(init.method || request?.method || 'GET').toUpperCase();
+                if (sameOrigin && mutation && window.agapOfflineSync?.canQueueRequest?.(url, { ...init, method: reqMethod })) {
+                    return await window.agapOfflineSync.enqueueFetch(url, {
+                        ...init,
+                        method: reqMethod,
+                        body: init.body !== undefined ? init.body : (request ? await request.clone().text() : undefined)
+                    });
+                }
                 throw errorFor(navigator.onLine === false ? 'offline' : 'unreachable');
             }
             sourceSignal?.addEventListener('abort', cancel, { once: true });
@@ -398,9 +406,15 @@
             && (!form.target || form.target === '_self') && (!submitter?.formTarget || submitter.formTarget === '_self')
             && new URL(actionAttr, location.href).origin === location.origin;
     }
-    // Block before inline handlers can clear forms or start loading while offline.
+    // Block or queue locally before inline handlers can clear forms or start loading while offline.
     document.addEventListener('submit', (event) => {
         if (navigator.onLine !== false && !['offline', 'unreachable'].includes(state)) return;
+        if (window.agapOfflineSync?.shouldInterceptSubmit?.(event.target, event.submitter)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.agapOfflineSync.handleOfflineFormSubmit(event.target, event.submitter);
+            return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
         report(errorFor(navigator.onLine === false ? 'offline' : 'unreachable'), event.target);

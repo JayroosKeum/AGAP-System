@@ -1,5 +1,6 @@
 <?php
 require_once '../../../backend/services/SecurityBootstrap.php';
+require_once '../../../backend/services/BlockOptions.php';
 SecurityBootstrap::startSession();
 
 // Enforce strict Summons Server access control on the field dispatch dashboard
@@ -269,6 +270,7 @@ include '../../layouts/header.php';
 
 </div>
 
+<?php BlockOptions::emitClientAssets('../../assets/js/'); ?>
 <script src="../../assets/js/server-dashboard.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/server-dashboard.js'); ?>"></script>
 
 <?php include '../../layouts/footer.php'; ?>

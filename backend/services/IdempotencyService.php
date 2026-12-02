@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/OfflineSyncService.php';
+
 /**
  * Serializes concurrent mutations per actor/entity and suppresses rapid
- * accidental duplicate submissions via idempotency keys or short payload windows.
+ * accidental duplicate submissions via persistent DB idempotency keys or short payload windows.
  */
 final class IdempotencyService
 {
@@ -52,6 +54,13 @@ final class IdempotencyService
                     $cached['idempotent_replay'] = true;
                     return $cached;
                 }
+                if ($clientKey !== '') {
+                    $dbCached = OfflineSyncService::lookupIdempotencyKey($db, $scope, $userId, $clientKey);
+                    if (is_array($dbCached) && !empty($dbCached['success'])) {
+                        $dbCached['idempotent_replay'] = true;
+                        return $dbCached;
+                    }
+                }
             }
 
             if ($payloadCacheFile !== null) {
@@ -66,6 +75,9 @@ final class IdempotencyService
             if (is_array($result) && !empty($result['success'])) {
                 if ($clientCacheFile !== null) {
                     self::writeCache($clientCacheFile, $result);
+                    if ($clientKey !== '') {
+                        OfflineSyncService::storeIdempotencyKey($db, $scope, $userId, $clientKey, $result);
+                    }
                 }
                 if ($payloadCacheFile !== null) {
                     self::writeCache($payloadCacheFile, $result);

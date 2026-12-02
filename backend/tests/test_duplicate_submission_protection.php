@@ -105,8 +105,8 @@ try {
 
     $catId = (int) $db->query('SELECT category_id FROM complaint_categories LIMIT 1')->fetchColumn();
     $resModel = new Resident($db);
-    $compId = (int) $resModel->create(['first_name' => 'Ana', 'last_name' => 'Santos' . substr($token, 0, 5), 'contact_no' => '09175551111', 'address' => '10 Mabini St., Barangay Tumana, Marikina City', 'purok' => 'Purok 1']);
-    $respId = (int) $resModel->create(['first_name' => 'Ben', 'last_name' => 'Reyes' . substr($token, 0, 5), 'contact_no' => '09175552222', 'address' => '20 Rizal St., Barangay Tumana, Marikina City', 'purok' => 'Purok 2']);
+    $compId = (int) $resModel->create(['first_name' => 'Ana', 'last_name' => 'Santos' . substr($token, 0, 5), 'contact_no' => '09175551111', 'address' => '10 Mabini St., Barangay Tumana, Marikina City', 'purok' => 'BLK 1']);
+    $respId = (int) $resModel->create(['first_name' => 'Ben', 'last_name' => 'Reyes' . substr($token, 0, 5), 'contact_no' => '09175552222', 'address' => '20 Rizal St., Barangay Tumana, Marikina City', 'purok' => 'BLK 2']);
     $createdResidentIds[] = $compId;
     $createdResidentIds[] = $respId;
 
@@ -116,7 +116,7 @@ try {
         'complaint_title' => 'Rapid Double Submit Test ' . $token,
         'incident_date' => date('Y-m-d'),
         'incident_street' => '10 Mabini St.',
-        'incident_purok' => 'Purok 1',
+        'incident_purok' => 'BLK 1',
         'narrative' => 'Testing backend idempotency guard for rapid double click submissions.',
         'complainant_resident_id' => $compId,
         'respondent_resident_id' => $respId,
@@ -142,11 +142,11 @@ try {
     // Distinct resident creation still succeeds cleanly
     $rHttp1 = dupHttpCall($base, $actor, 'residents/create.php?format=json', [
         'first_name' => 'Carlo', 'last_name' => 'Lim', 'contact_no' => '09178881111',
-        'address' => '12 Pine St., Barangay Tumana, Marikina City', 'purok' => 'Purok 3', 'is_tenant' => '0',
+        'address' => '12 Pine St., Barangay Tumana, Marikina City', 'purok' => 'BLK 3', 'is_tenant' => '0',
     ]);
     $rHttp2 = dupHttpCall($base, $actor, 'residents/create.php?format=json', [
         'first_name' => 'Carlo', 'last_name' => 'Lim', 'contact_no' => '09178881111',
-        'address' => '12 Pine St., Barangay Tumana, Marikina City', 'purok' => 'Purok 3', 'is_tenant' => '0',
+        'address' => '12 Pine St., Barangay Tumana, Marikina City', 'purok' => 'BLK 3', 'is_tenant' => '0',
     ]);
     $rid1 = (int) ($rHttp1['json']['id'] ?? 0);
     $rid2 = (int) ($rHttp2['json']['id'] ?? 0);

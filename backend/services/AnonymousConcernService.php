@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/ComplaintRoutingService.php';
 require_once __DIR__ . '/AuditService.php';
 require_once __DIR__ . '/IntakeNoticeFormatter.php';
+require_once __DIR__ . '/BlockOptions.php';
 
 /**
  * Anonymous general concern intake and CSPRNG hashed-token tracking (A5).
@@ -37,6 +38,10 @@ final class AnonymousConcernService
         $narrative = trim((string) ($input['narrative'] ?? $input['description'] ?? ''));
         $categoryHint = trim((string) ($input['category_hint'] ?? $input['category'] ?? '')) ?: null;
         $barangayArea = trim((string) ($input['barangay_area'] ?? $input['purok'] ?? '')) ?: null;
+
+        if ($barangayArea !== null && !BlockOptions::isAllowed($barangayArea, ['allowEmpty' => true])) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Block / Area')];
+        }
 
         if ($title === '' || mb_strlen($title) > 255) {
             return ['success' => false, 'message' => 'Enter a concise concern title (up to 255 characters).'];

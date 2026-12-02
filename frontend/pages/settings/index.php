@@ -33,7 +33,7 @@ if (!str_starts_with($activeTab, 'tab-')) {
 if ($activeTab === 'tab-documents') {
     $activeTab = $isBarangaySecretary ? 'tab-puroks' : ($isLuponClerk ? 'tab-logistics' : 'tab-barangay');
 }
-$sensitiveTabs = ['tab-external', 'tab-security'];
+$sensitiveTabs = ['tab-external', 'tab-security', 'tab-offline'];
 if (!$canManageSensitiveSettings && in_array($activeTab, $sensitiveTabs, true)) {
     $activeTab = $isBarangaySecretary ? 'tab-puroks' : ($isLuponClerk ? 'tab-logistics' : ($isAdmin ? 'tab-barangay' : 'tab-profile'));
 }
@@ -75,7 +75,7 @@ $pageTitle = 'System & Personal Settings';
 include '../../layouts/header.php';
 ?>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../../assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/settings.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/settings.css'); ?>">
 
@@ -228,6 +228,12 @@ include '../../layouts/header.php';
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-security' ? 'active' : ''; ?>" data-tab="tab-security">
                                     <span class="nav-icon">🔒</span>
                                     <span>Security &amp; Maintenance</span>
+                                </button>
+                            </li>
+                            <li class="settings-nav-item">
+                                <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-offline' ? 'active' : ''; ?>" data-tab="tab-offline">
+                                    <span class="nav-icon">🔄</span>
+                                    <span>Offline &amp; Cloud Sync</span>
                                 </button>
                             </li>
                             <?php endif; ?>
@@ -1207,6 +1213,107 @@ include '../../layouts/header.php';
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- ===================================================================
+                                 TAB 5B: OFFLINE RESILIENCE & CLOUD SYNC MONITOR (Admin Only)
+                                 =================================================================== -->
+                            <div class="settings-tab-pane <?php echo $activeTab === 'tab-offline' ? 'active' : ''; ?>" id="tab-offline">
+                                <div class="settings-card">
+                                    <div class="settings-card-header">
+                                        <div>
+                                            <h3 class="settings-card-title">🔄 Offline Resilience &amp; Cloud Sync Policy</h3>
+                                            <p class="settings-card-desc">Browser IndexedDB &amp; PWA offline storage paired with Azure cloud synchronization (no local Laragon required).</p>
+                                        </div>
+                                        <span class="badge-admin-only">Admin Only</span>
+                                    </div>
+                                    <div class="settings-card-body">
+                                        <?php
+                                        $offlineEnabled = (string) ($settings['offline_sync_enabled'] ?? '1') !== '0';
+                                        $offlineRetention = (int) ($settings['offline_queue_retention_hours'] ?? 168);
+                                        if ($offlineRetention < 24 || $offlineRetention > 720) {
+                                            $offlineRetention = 168;
+                                        }
+                                        $offlineClearLogout = (string) ($settings['offline_clear_cache_on_logout'] ?? '1') !== '0';
+                                        ?>
+                                        <div class="settings-grid-2">
+                                            <div class="form-group" style="grid-column: 1 / -1;">
+                                                <label class="toggle-row" for="settingOfflineSyncEnabled" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                                    <input type="checkbox" id="settingOfflineSyncEnabled" <?php echo $offlineEnabled ? 'checked' : ''; ?>>
+                                                    <span><strong>Enable Offline Local Queue &amp; PWA Cache</strong> — Automatically save forms &amp; field deliveries in browser IndexedDB when internet drops and sync to Azure upon reconnection.</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="settingOfflineRetentionHours">Idempotency Retention Window (Hours)</label>
+                                                <input type="number" id="settingOfflineRetentionHours" class="form-control" min="24" max="720" value="<?php echo $offlineRetention; ?>">
+                                                <small class="form-hint">Hours Azure keeps replay protection keys for offline actions (24–720 hours; default 168h / 7 days).</small>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="settingOfflineClearLogout">Shared Workstation Privacy</label>
+                                                <label class="toggle-row" for="settingOfflineClearLogout" style="display:flex; align-items:center; gap:10px; cursor:pointer; padding-top:6px;">
+                                                    <input type="checkbox" id="settingOfflineClearLogout" <?php echo $offlineClearLogout ? 'checked' : ''; ?>>
+                                                    <span>Auto-clear cached reference data on Sign Out</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div style="margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                            <button type="button" class="btn-primary" id="btnSaveOfflinePolicy" onclick="window.saveOfflineSyncPolicy && window.saveOfflineSyncPolicy()">Save Offline Policy &#10003;</button>
+                                            <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.openDrawer()">Open This Device's Sync Queue (<span id="adminDevicePendingCount">0</span>)</button>
+                                            <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.preloadCache(true)">Preload Offline Cache</button>
+                                            <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.syncNow()">Sync Pending Now &#8635;</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="settings-card">
+                                    <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                                        <div>
+                                            <h3 class="settings-card-title">📋 Cloud Offline Sync Activity &amp; Audit Log</h3>
+                                            <p class="settings-card-desc">Verified audit trail of offline-captured submissions replayed to Azure across Barangay devices.</p>
+                                        </div>
+                                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                            <select id="offlineSyncAuditFilter" class="form-control" style="width:auto;" onchange="window.loadOfflineSyncAdminPanel && window.loadOfflineSyncAdminPanel()">
+                                                <option value="all">All Synced Events</option>
+                                                <option value="delayed">Delayed Replays (&ge; 1m offline)</option>
+                                                <option value="failed">Failed Replays Only</option>
+                                            </select>
+                                            <button type="button" class="btn-secondary btn-sm" onclick="window.loadOfflineSyncAdminPanel && window.loadOfflineSyncAdminPanel()">Refresh &#8635;</button>
+                                        </div>
+                                    </div>
+                                    <div class="settings-card-body">
+                                        <div class="diagnostics-grid" style="margin-bottom: 14px;">
+                                            <div class="diagnostics-chip">
+                                                <div class="diagnostics-chip-title">Synced (Last 24h)</div>
+                                                <div class="diagnostics-chip-value" id="offlineAuditSynced24h">0</div>
+                                            </div>
+                                            <div class="diagnostics-chip">
+                                                <div class="diagnostics-chip-title">Failed Replays (24h)</div>
+                                                <div class="diagnostics-chip-value" id="offlineAuditFailed24h">0</div>
+                                            </div>
+                                            <div class="diagnostics-chip">
+                                                <div class="diagnostics-chip-title">Avg Offline Delay</div>
+                                                <div class="diagnostics-chip-value" id="offlineAuditAvgDelay">0s</div>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table" style="width:100%; border-collapse:collapse;">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Synced Time</th>
+                                                        <th>Actor / Role</th>
+                                                        <th>Module</th>
+                                                        <th>Action Summary</th>
+                                                        <th>Offline Delay</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="offlineSyncAuditBody">
+                                                    <tr><td colspan="6" style="text-align:center; padding:18px; color:#64748b;">Open this tab to view synced offline events.</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <?php endif; ?>
                         <?php endif; ?>
 
@@ -1467,7 +1574,7 @@ include '../../layouts/header.php';
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../assets/vendor/leaflet/leaflet.js"></script>
 <script src="../../assets/js/settings.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/settings.js'); ?>"></script>
 <script>
 window.focusLanguagePreferences = function () {

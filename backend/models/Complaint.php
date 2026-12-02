@@ -9,6 +9,7 @@ require_once __DIR__ . '/../services/ComplaintClassificationService.php';
 require_once __DIR__ . '/../services/ComplaintRoutingService.php';
 require_once __DIR__ . '/../services/PiiCryptoService.php';
 require_once __DIR__ . '/../services/AuditService.php';
+require_once __DIR__ . '/../services/BlockOptions.php';
 
 class Complaint
 {
@@ -636,7 +637,26 @@ class Complaint
                 }
             }
 
-            $validation = $this->validateIncidentInput($data);
+            $legacyIncidentPuroks = [];
+            $legacyPartyPuroks = [];
+            $existingIncStmt = $this->conn->prepare('SELECT incident_purok FROM complaints WHERE complaint_id = ? LIMIT 1');
+            $existingIncStmt->execute([$complaintId]);
+            $existingIncPurok = trim((string) ($existingIncStmt->fetchColumn() ?: ''));
+            if ($existingIncPurok !== '') {
+                $legacyIncidentPuroks[] = $existingIncPurok;
+            }
+            $existingPartyStmt = $this->conn->prepare(
+                'SELECT r.purok FROM complaint_parties cp INNER JOIN residents r ON r.resident_id = cp.resident_id WHERE cp.complaint_id = ?'
+            );
+            $existingPartyStmt->execute([$complaintId]);
+            foreach ($existingPartyStmt->fetchAll(PDO::FETCH_COLUMN) as $rawPartyPurok) {
+                $decPartyPurok = trim((string) (PiiCryptoService::decryptField($rawPartyPurok) ?? ''));
+                if ($decPartyPurok !== '') {
+                    $legacyPartyPuroks[] = $decPartyPurok;
+                }
+            }
+
+            $validation = $this->validateIncidentInput($data, $legacyIncidentPuroks);
             if (!$validation['success']) {
                 return $validation;
             }
@@ -644,7 +664,7 @@ class Complaint
             if (!$mapValidation['success']) {
                 return $mapValidation;
             }
-            $partiesValidation = $this->validatePartiesInput($data);
+            $partiesValidation = $this->validatePartiesInput($data, $legacyPartyPuroks);
             if (!$partiesValidation['success']) {
                 return $partiesValidation;
             }
@@ -1467,7 +1487,7 @@ class Complaint
         }
     }
 
-    private function validateIncidentInput(array &$data): array
+    private function validateIncidentInput(array &$data, array $legacyIncidentPuroks = []): array
     {
         $categoryId = filter_var($data['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $categoryNameInput = trim((string)($data['category_name'] ?? ''));
@@ -1599,6 +1619,15 @@ class Complaint
             if (!ValidationService::text(trim((string) ($data[$field] ?? '')), $field === 'additional_details')) {
                 return ['success' => false, 'message' => 'Please remove unsupported control characters from ' . str_replace('_', ' ', $field) . '.'];
             }
+        }
+        $incidentPurok = trim((string) ($data['incident_purok'] ?? ''));
+        if ($incidentPurok !== '' && !BlockOptions::isAllowed($incidentPurok, [
+            'allowEmpty' => true,
+            'allowNonResident' => true,
+            'allowOutsideTumana' => true,
+            'legacyValues' => $legacyIncidentPuroks,
+        ])) {
+            return ['success' => false, 'message' => BlockOptions::validationMessage('Incident Block / Area')];
         }
         return ['success' => true];
     }
@@ -2244,8 +2273,9 @@ class Complaint
         }
     }
 
-    private function validatePartiesInput(array $data): array
+    private function validatePartiesInput(array $data, array $legacyPartyPuroks = []): array
     {
+        $resolvedLegacyPuroks = $legacyPartyPuroks;
         // Complainant validation: either an existing resident profile OR direct first name & last name
         $compId = filter_var($data['complainant_resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $compFirst = trim((string)($data['complainant_first_name'] ?? ''));
@@ -2253,11 +2283,17 @@ class Complaint
         $compRow   = null;
 
         if ($compId) {
-            $checkComp = $this->conn->prepare('SELECT resident_id, birth_date, first_name, last_name FROM residents WHERE resident_id = ?');
+            $checkComp = $this->conn->prepare('SELECT resident_id, birth_date, first_name, last_name, purok FROM residents WHERE resident_id = ?');
             $checkComp->execute([$compId]);
             $compRow = $checkComp->fetch(PDO::FETCH_ASSOC);
             if (!$compRow && ($compFirst === '' || $compLast === '')) {
                 return ['success' => false, 'message' => 'The selected complainant profile was not found in the directory.'];
+            }
+            if ($compRow) {
+                $compDbPurok = trim((string) (PiiCryptoService::decryptField($compRow['purok'] ?? null) ?? ''));
+                if ($compDbPurok !== '') {
+                    $resolvedLegacyPuroks[] = $compDbPurok;
+                }
             }
         } elseif (($compFirst === '' || $compLast === '') && empty($data['complainant_name'])) {
             return ['success' => false, 'message' => 'Please provide the complainant\'s first name and last name.'];
@@ -2276,8 +2312,25 @@ class Complaint
             if (!$respRow && $respFirst === '' && $respLast === '' && empty($data['respondent_name']) && empty($data['respondent_alias'])) {
                 return ['success' => false, 'message' => 'The selected respondent profile was not found in the directory.'];
             }
+            if ($respRow) {
+                $respDbPurok = trim((string) (PiiCryptoService::decryptField($respRow['purok'] ?? null) ?? ''));
+                if ($respDbPurok !== '') {
+                    $resolvedLegacyPuroks[] = $respDbPurok;
+                }
+            }
         } elseif ($respFirst === '' && $respLast === '' && empty($data['respondent_name']) && empty($data['respondent_alias'])) {
             return ['success' => false, 'message' => 'Please provide the respondent\'s name or alias.'];
+        }
+
+        foreach (['complainant_purok' => 'Complainant Block / Area', 'respondent_purok' => 'Respondent Block / Area'] as $purokKey => $purokLabel) {
+            $submittedPurok = trim((string) ($data[$purokKey] ?? ''));
+            if ($submittedPurok !== '' && !BlockOptions::isAllowed($submittedPurok, [
+                'allowEmpty' => true,
+                'allowNonResident' => true,
+                'legacyValues' => $resolvedLegacyPuroks,
+            ])) {
+                return ['success' => false, 'message' => BlockOptions::validationMessage($purokLabel)];
+            }
         }
 
         // Distinctness check
@@ -2308,7 +2361,7 @@ class Complaint
             }
         }
 
-        // Additional parties validation: all additional parties with resident ID must exist
+        // Additional parties validation: all additional parties with resident ID must exist, and any submitted block must be valid
         if (!empty($data['party_resident_ids']) && is_array($data['party_resident_ids'])) {
             $types = $data['party_types'] ?? [];
             foreach ($data['party_resident_ids'] as $idx => $pIdRaw) {
@@ -2329,6 +2382,23 @@ class Complaint
                 $pRow = $checkP->fetch(PDO::FETCH_ASSOC);
                 if (!$pRow) {
                     return ['success' => false, 'message' => 'An additional party resident profile was not found in the directory.'];
+                }
+                $pDbPurok = trim((string) (PiiCryptoService::decryptField($pRow['purok'] ?? null) ?? ''));
+                if ($pDbPurok !== '') {
+                    $resolvedLegacyPuroks[] = $pDbPurok;
+                }
+            }
+        }
+
+        if (!empty($data['party_puroks']) && is_array($data['party_puroks'])) {
+            foreach ($data['party_puroks'] as $extraPurokRaw) {
+                $extraPurok = trim((string) $extraPurokRaw);
+                if ($extraPurok !== '' && !BlockOptions::isAllowed($extraPurok, [
+                    'allowEmpty' => true,
+                    'allowNonResident' => true,
+                    'legacyValues' => $resolvedLegacyPuroks,
+                ])) {
+                    return ['success' => false, 'message' => BlockOptions::validationMessage('Additional Party Block / Area')];
                 }
             }
         }
