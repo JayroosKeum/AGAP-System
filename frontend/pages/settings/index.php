@@ -926,7 +926,7 @@ include '../../layouts/header.php';
                                     <div class="settings-card-header">
                                         <div>
                                             <h3 class="settings-card-title">🤖 Google Gemini AI Configuration</h3>
-                                            <p class="settings-card-subtitle">Powers automated Salaysay legal refinement, OCR handwritten scan indexing, and case briefs.</p>
+                                            <p class="settings-card-subtitle">Powers automated Salaysay legal refinement, voice transcription, and case briefs.</p>
                                         </div>
                                         <div>
                                             <button type="button" class="btn-secondary btn-sm" id="btnTestGemini" onclick="testGeminiApiConnection()">
@@ -969,17 +969,6 @@ include '../../layouts/header.php';
                                             </div>
                                             <div class="switch">
                                                 <input type="checkbox" name="ai_narrative_refinement_enabled" value="1" <?php echo ($settings['ai_narrative_refinement_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                                <span class="slider"></span>
-                                            </div>
-                                        </label>
-
-                                        <label class="switch-label">
-                                            <div class="switch-info">
-                                                <span class="switch-title">AI OCR Document Extraction</span>
-                                                <span class="switch-desc">Automatically parses handwritten or printed KP Form 7 scans to extract names, incident dates, and dispute allegations.</span>
-                                            </div>
-                                            <div class="switch">
-                                                <input type="checkbox" name="ai_ocr_processing_enabled" value="1" <?php echo ($settings['ai_ocr_processing_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
                                                 <span class="slider"></span>
                                             </div>
                                         </label>

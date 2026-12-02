@@ -466,7 +466,7 @@ include '../../layouts/header.php';
                             <input type="text" id="minutesMainDispute" name="main_dispute_identified" maxlength="1000" value="<?= htmlspecialchars((string) ($paanyayaCarryover['main_dispute_identified'] ?? $caseTitle)) ?>" style="padding: 8px 12px; font-size: 0.86rem; border: 1px solid #cbd5e1; border-radius: 7px; width: 100%; box-sizing: border-box;">
                         </div>
 
-                        <!-- AI Voice & 1-Step Handwritten Scan Toolbar -->
+                        <!-- AI Voice & Minutes Draft Toolbar -->
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
                             <label for="minutesDiscussionSummary" style="font-weight: 600; font-size: 0.86rem; color: #0f172a; margin: 0;">
                                 Buod ng Usapan / Tala ng Pagharap <span class="required-mark sec3-required-mark" style="color: #dc2626;">*</span>
@@ -479,13 +479,9 @@ include '../../layouts/header.php';
                                 <button type="button" id="btnPaanyayaVoice" class="btn-secondary" onclick="togglePaanyayaVoiceRecording()" style="font-size: 0.76rem; padding: 5px 10px;">
                                     <span id="paanyayaVoiceText">🎙️ Record Voice (STT)</span>
                                 </button>
-                                <button type="button" id="btnPaanyayaOneStepScan" class="btn-secondary" onclick="document.getElementById('paanyayaOneStepScanInput').click()" style="font-size: 0.76rem; padding: 5px 10px; border-color: #2563eb; color: #1d4ed8; background: #eff6ff;">
-                                    📄 1-Step Scan Sheet (Archive + OCR + AI Draft)
-                                </button>
                                 <button type="button" id="btnPaanyayaAiDraft" class="btn-secondary" onclick="generatePaanyayaAiDraft()" style="font-size: 0.76rem; padding: 5px 10px; border-color: #8b5cf6; color: #6d28d9; background: #f5f3ff;">
                                     ✨ AI Draft Minutes
                                 </button>
-                                <input type="file" id="paanyayaOneStepScanInput" accept=".jpg,.jpeg,.png,.pdf,.webp" style="display: none;" onchange="handlePaanyayaOneStepScan(this)">
                             </div>
                         </div>
                         <div id="paanyayaAiStatusBanner" style="display: none; padding: 8px 12px; margin-bottom: 10px; border-radius: 6px; font-size: 0.82rem; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;"></div>
@@ -504,7 +500,7 @@ include '../../layouts/header.php';
                             <textarea id="minutesUnresolvedIssues" name="unresolved_issues" rows="2" placeholder="Mga natitirang usapin kung hindi magkasundo sa Paanyaya..." style="padding: 8px 12px; font-size: 0.85rem; border: 1px solid #fca5a5; background: #fef2f2; border-radius: 7px; width: 100%; box-sizing: border-box;"><?= htmlspecialchars((string) ($paanyayaCarryover['unresolved_issues'] ?? '')) ?></textarea>
                         </div>
 
-                        <!-- Scanned Minutes Upload (auto-populated by 1-Step Scan or manual attach) -->
+                        <!-- Scanned Minutes Upload (manual attach) -->
                         <div class="form-group" style="margin-bottom: 0;">
                             <label for="minutesScannedFile" style="font-weight: 600; font-size: 0.86rem; color: #0f172a; display: block; margin-bottom: 5px;">
                                 Kopya ng Isinulat-Kamay na Katitikan / Minutes (Primary Handwritten Proof)
@@ -1837,7 +1833,7 @@ window.onSummonsPreviewClosed = function() {
     }
 };
 
-// === Paanyaya Voice STT + 1-Step Handwritten Scan (Archive + OCR + AI Draft) ===
+// === Paanyaya Voice STT & AI Minutes Draft ===
 let paanyayaMediaRecorder = null;
 let paanyayaAudioChunks = [];
 let paanyayaPendingDraft = null;
@@ -1937,49 +1933,6 @@ async function togglePaanyayaVoiceRecording() {
     }
 }
 
-async function handlePaanyayaOneStepScan(input) {
-    const file = input?.files?.[0];
-    if (!file) return;
-    const consent = document.getElementById('paanyayaAiConsentCheckbox');
-    // Attach the handwritten sheet immediately to #minutesScannedFile so it archives on Save
-    const mainFileInput = document.getElementById('minutesScannedFile');
-    if (mainFileInput && typeof DataTransfer !== 'undefined') {
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        mainFileInput.files = dt.files;
-        const hint = document.getElementById('paanyayaScanStatusHint');
-        if (hint) hint.innerHTML = '<strong style="color:#15803d;">✓ Handwritten sheet attached for permanent archive:</strong> ' + file.name;
-    }
-    if (!consent?.checked) {
-        setPaanyayaAiStatus('Handwritten file attached for archiving. Check the Gemini AI consent box and click ✨ AI Draft Minutes if you also want OCR + AI drafting.');
-        input.value = '';
-        return;
-    }
-    setPaanyayaAiStatus('<strong>Step 1/2:</strong> Reading handwritten notes via OCR...');
-    try {
-        const fd = new FormData();
-        fd.append('image', file);
-        fd.append('external_ai_consent', '1');
-        const ocrRes = await fetch('../../../backend/api/ai/ocr-notes.php', { method: 'POST', body: fd });
-        const ocrJson = await ocrRes.json();
-        if (!ocrJson.success || !ocrJson.text) {
-            setPaanyayaAiStatus('Scan archived to form, but OCR failed: ' + (ocrJson.message || 'Unknown error'), true);
-            return;
-        }
-        const ta = document.getElementById('minutesDiscussionSummary');
-        if (ta) {
-            ta.value = ta.value.trim() ? (ta.value.trim() + '\n\n[Handwritten Sheet OCR]:\n' + ocrJson.text.trim()) : ocrJson.text.trim();
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        setPaanyayaAiStatus('<strong>Step 2/2:</strong> Structuring editable Paanyaya minutes draft...');
-        await generatePaanyayaAiDraft();
-    } catch (err) {
-        setPaanyayaAiStatus('Scan attached for archive, but OCR request failed.', true);
-    } finally {
-        input.value = '';
-    }
-}
-
 async function generatePaanyayaAiDraft() {
     const consent = document.getElementById('paanyayaAiConsentCheckbox');
     const ta = document.getElementById('minutesDiscussionSummary');
@@ -1989,7 +1942,7 @@ async function generatePaanyayaAiDraft() {
         return;
     }
     if (text.length < 20) {
-        window.agapNotify?.('Enter or scan at least 20 characters of notes first.', 'warning', 'AI Draft');
+        window.agapNotify?.('Enter at least 20 characters of notes or audio transcript first.', 'warning', 'AI Draft');
         return;
     }
     setPaanyayaAiStatus('<strong>Gemini AI is preparing an editable Paanyaya draft...</strong>');
@@ -2016,7 +1969,7 @@ async function generatePaanyayaAiDraft() {
             box.style.display = 'block';
             box.innerHTML = `<div style="padding:12px 14px; border:1px solid #c4b5fd; border-radius:8px; background:#faf5ff; color:#3b0764; font-size:0.82rem;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><strong>✨ AI Draft — Review Required</strong><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary" onclick="applyPaanyayaAiDraft()" style="font-size:0.76rem; padding:4px 10px; border-color:#8b5cf6; color:#6d28d9; background:#fff;">Apply to Fields</button><button type="button" class="btn-secondary" onclick="document.getElementById('paanyayaAiDraftPreview').style.display='none'" style="font-size:0.76rem; padding:4px 10px;">Dismiss</button></div></div><div><strong>Main issue:</strong> ${esc(json.draft.main_dispute_identified)}</div><div style="margin-top:4px;"><strong>Summary:</strong> ${esc(json.draft.discussion_summary)}</div><div style="margin-top:4px;"><strong>Agreed terms:</strong> ${esc(json.draft.agreements_action_items)}</div><div style="margin-top:4px;"><strong>Unresolved:</strong> ${esc(json.draft.unresolved_issues)}</div><div style="margin-top:6px; font-size:0.76rem; color:#6b21a8;">${esc(json.draft.review_note)}</div></div>`;
         }
-        setPaanyayaAiStatus('<strong>AI draft ready for review.</strong> Verify against the handwritten/audio record before applying.');
+        setPaanyayaAiStatus('<strong>AI draft ready for review.</strong> Verify against the audio/written record before applying.');
     } catch (err) {
         setPaanyayaAiStatus('Failed to generate AI draft.', true);
     }

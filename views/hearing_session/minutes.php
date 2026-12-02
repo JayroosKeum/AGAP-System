@@ -1,6 +1,6 @@
 <?php
 // views/hearing_session/minutes.php
-// Session Minutes AI Assistance View (Voice Recording & Handwritten Notes OCR via Gemini 1.5 Flash)
+// Session Minutes AI Assistance View (Voice Recording via Gemini AI)
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -92,11 +92,11 @@
 <div class="minutes-ai-container">
     <h2>Hearing Session Minutes</h2>
     <p style="color: #64748b; font-size: 0.9rem; margin-top: -4px; margin-bottom: 20px;">
-        Record formal session proceedings, party statements, proposals, and settlement terms. Use Gemini AI for Speech-to-Text and handwritten notes OCR.
+        Record formal session proceedings, party statements, proposals, and settlement terms. Use Gemini AI for Speech-to-Text transcription.
     </p>
     <label style="display: block; margin-bottom: 16px; font-size: 0.85rem; color: #475569;">
         <input type="checkbox" id="aiExternalConsent">
-        I understand that selected recordings or notes will be sent to Google Gemini for processing.
+        I understand that selected audio recordings will be sent to Google Gemini for processing.
     </label>
 
     <!-- AI Action Toolbar -->
@@ -109,13 +109,6 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
                 <span id="recordVoiceText">Record Voice</span>
             </button>
-
-            <button type="button" id="btnUploadNotes" class="btn-ai-action" onclick="triggerNotesUpload()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                <span>Upload Notes</span>
-            </button>
-
-            <input type="file" id="notesFileInput" accept="image/jpeg,image/png,image/webp,image/jpg" style="display: none;" onchange="handleNotesFileSelected(this)">
         </div>
     </div>
 
@@ -214,56 +207,6 @@ async function sendAudioToGeminiSTT(audioBlob) {
         statusBanner.innerHTML = `<span style="color:#ef4444;">Error transcribing audio: ${error.message}</span>`;
     } finally {
         btn.disabled = false;
-    }
-}
-
-function triggerNotesUpload() {
-    document.getElementById('notesFileInput').click();
-}
-
-async function handleNotesFileSelected(input) {
-    if (!input.files || !input.files[0]) return;
-    if (!document.getElementById('aiExternalConsent').checked) {
-        alert('Confirm that the notes may be sent to Google Gemini before using AI OCR.');
-        input.value = '';
-        return;
-    }
-    const file = input.files[0];
-    const statusBanner = document.getElementById('aiStatusBanner');
-    const uploadBtn = document.getElementById('btnUploadNotes');
-
-    uploadBtn.disabled = true;
-    uploadBtn.textContent = 'Processing OCR...';
-    statusBanner.style.display = 'flex';
-    statusBanner.innerHTML = 'Extracting text from image with Gemini 1.5 Flash OCR...';
-
-    try {
-        const formData = new FormData();
-        formData.append('image', file);
-        formData.append('external_ai_consent', '1');
-
-        const response = await fetch('../../backend/api/ai/ocr-notes.php', {
-            method: 'POST',
-            body: formData
-        });
-
-        const result = await response.json();
-        if (result.success && result.text) {
-            appendTextToMinutes(result.text, 'OCR Notes Extract');
-            statusBanner.style.display = 'none';
-        } else {
-            statusBanner.innerHTML = `<span style="color:#ef4444;">Error: ${result.message || 'OCR extraction failed.'}</span>`;
-        }
-    } catch (error) {
-        console.error('OCR error:', error);
-        statusBanner.innerHTML = `<span style="color:#ef4444;">Error processing image: ${error.message}</span>`;
-    } finally {
-        uploadBtn.disabled = false;
-        uploadBtn.innerHTML = `
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-            <span>Upload Notes</span>
-        `;
-        input.value = '';
     }
 }
 

@@ -3954,7 +3954,7 @@ function renderSingleSessionMinutesCard(session, mode, allSessions) {
 
 
 
-                    <!-- Voice STT & Notes OCR Toolbar directly above Salaysay -->
+                    <!-- Voice STT & AI Draft Toolbar directly above Salaysay -->
 
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
 
@@ -3980,19 +3980,11 @@ function renderSingleSessionMinutesCard(session, mode, allSessions) {
 
                                 </button>
 
-                                <button type="button" class="btn-secondary" id="btnStageUploadNotes_${hId}" onclick="triggerStageNotesUpload(${hId})" ${minutesLockedAttr} style="font-size: 0.76rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">
-
-                                    📷 Upload Notes (OCR)
-
-                                </button>
-
                                 <button type="button" class="btn-secondary" id="btnGenerateAiMinutesDraft_${hId}" onclick="generateAiHearingMinutesDraft(${hId})" style="font-size: 0.76rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; border-color: #8b5cf6; color: #6d28d9; background: #f5f3ff;" ${minutesLockedAttr}>
 
                                     ✨ Generate Draft Minutes
 
                                 </button>
-
-                                <input type="file" id="stageNotesFileInput_${hId}" accept="image/*,.pdf" ${minutesLockedAttr} style="display: none;" onchange="handleStageNotesFileSelected(this, ${hId})">
 
                             </div>
 
@@ -4048,11 +4040,7 @@ function renderSingleSessionMinutesCard(session, mode, allSessions) {
 
                                 <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
                                     <button type="button" class="btn-secondary" onclick="document.getElementById('uploadHandwrittenMinutesInput_${hId}').click()" style="font-size: 0.75rem; padding: 5px 10px;" ${minutesLockedAttr}>
-                                        📄 Upload Only
-                                    </button>
-                                    <input type="file" id="oneStepHandwrittenInput_${hId}" accept="image/*,.pdf" ${minutesLockedAttr} style="display:none;" onchange="handleOneStepHandwrittenMinutes(this, ${hId})">
-                                    <button type="button" class="btn-secondary" onclick="document.getElementById('oneStepHandwrittenInput_${hId}').click()" style="font-size: 0.75rem; padding: 5px 10px; border-color:#2563eb; color:#1d4ed8; background:#eff6ff;" ${minutesLockedAttr}>
-                                        ⚡ 1-Step Scan (Archive + OCR + Draft)
+                                        📄 Upload Handwritten Minutes
                                     </button>
                                 </div>
 
@@ -8544,7 +8532,7 @@ window.handleInlineMediationTimeChange = handleInlineMediationTimeChange;
 
  * -----------------------------------------------------------------------------
 
- * GEMINI 1.5 FLASH: SPEECH-TO-TEXT (STT) & IMAGE OCR
+ * GEMINI AI: SPEECH-TO-TEXT (STT)
 
  * -----------------------------------------------------------------------------
 
@@ -8880,211 +8868,6 @@ async function sendStageAudioToGemini(audioBlob) {
 
 
 
-function triggerStageNotesUpload(hearingId = null) {
-
-    if (guardWorkspaceMutation()) return;
-
-    const fileInput = getMinutesField('stageNotesFileInput', hearingId);
-
-    if (fileInput) fileInput.click();
-
-}
-
-window.triggerStageNotesUpload = triggerStageNotesUpload;
-
-
-
-async function handleStageNotesFileSelected(input, hearingId = null) {
-
-    if (guardWorkspaceMutation() || input.dataset.agapUploading === '1') {
-        input.value = '';
-        return;
-    }
-
-    if (!input.files || !input.files[0]) return;
-
-    const file = input.files[0];
-
-    const statusBanner = getMinutesField('stageAiStatusBanner', hearingId);
-
-    const uploadBtn = getMinutesField('btnStageUploadNotes', hearingId);
-
-    const consentBox = getMinutesField('stageAiConsentCheckbox', hearingId);
-
-
-
-    if (consentBox && !consentBox.checked) {
-
-        if (confirm('Google Gemini AI is used to extract text from handwritten/printed notes. Do you confirm consent to send this document to Google Gemini?')) {
-
-            consentBox.checked = true;
-
-        } else {
-
-            input.value = '';
-
-            if (uploadBtn) uploadBtn.disabled = false;
-
-            if (statusBanner) {
-
-                statusBanner.style.display = 'block';
-
-                statusBanner.innerHTML = '<span style="color:#b91c1c;">Please check the confirmation box "Consent to Google Gemini AI" before uploading notes.</span>';
-
-            }
-
-            return;
-
-        }
-
-    }
-
-
-
-    input.dataset.agapUploading = '1';
-    setAsyncButtonState(uploadBtn, true, 'Uploading…');
-
-    if (statusBanner) {
-
-        statusBanner.style.display = 'block';
-
-        statusBanner.innerHTML = '<strong>Extracting handwritten/printed notes with Gemini 1.5 Flash OCR...</strong> Please wait.';
-
-    }
-
-
-
-    try {
-
-        const formData = new FormData();
-
-        formData.append('image', file);
-
-        const hasConsent = (consentBox ? consentBox.checked : true);
-
-        formData.append('external_ai_consent', hasConsent ? '1' : '0');
-
-
-
-        const response = await fetch(getStageApiUrl('ai/ocr-notes.php'), {
-
-            method: 'POST',
-
-            body: formData
-
-        });
-
-
-
-        const result = await response.json();
-
-        if (result.success && result.text) {
-
-            appendGeminiTextToMinutes(result.text, 'Notes OCR Extraction', hearingId);
-
-            if (statusBanner) {
-
-                statusBanner.style.display = 'block';
-
-                statusBanner.innerHTML = '<strong>Notes extracted and appended successfully.</strong>';
-
-                setTimeout(() => { if (statusBanner) statusBanner.style.display = 'none'; }, 4000);
-
-            }
-
-        } else {
-
-            if (statusBanner) {
-
-                statusBanner.style.display = 'block';
-
-                statusBanner.innerHTML = `<span style="color:#b91c1c;">OCR error: ${escapeHtml(result.message || 'Failed to extract text.')}</span>`;
-
-            }
-
-        }
-
-    } catch (error) {
-
-        console.error('OCR Extraction error:', error);
-
-        if (statusBanner) {
-
-            statusBanner.style.display = 'block';
-
-            statusBanner.innerHTML = `<span style="color:#b91c1c;">Network error during OCR: ${escapeHtml(error.message)}</span>`;
-
-        }
-
-    } finally {
-
-        delete input.dataset.agapUploading;
-        setAsyncButtonState(uploadBtn, false);
-
-        input.value = '';
-
-    }
-
-}
-
-window.handleStageNotesFileSelected = handleStageNotesFileSelected;
-
-async function handleOneStepHandwrittenMinutes(input, hearingId) {
-    const file = input?.files?.[0];
-    if (!file) return;
-    const consentBox = getMinutesField('stageAiConsentCheckbox', hearingId);
-    const statusBanner = getMinutesField('stageAiStatusBanner', hearingId);
-    try {
-        if (statusBanner) {
-            statusBanner.style.display = 'block';
-            statusBanner.innerHTML = '<strong>Step 1/3:</strong> Archiving original handwritten scan...';
-        }
-        const archFd = new FormData();
-        archFd.append('hearing_id', String(hearingId));
-        archFd.append('case_id', String(stageWorkspaceState.caseId || 0));
-        archFd.append('document_type', 'handwritten_minutes');
-        archFd.append('file', file);
-        const archRes = await fetch(getStageApiUrl('hearings/upload-minutes-evidence.php'), { method: 'POST', body: archFd });
-        const archJson = await archRes.json().catch(() => ({}));
-        if (!archRes.ok || !archJson.success) {
-            throw new Error(archJson.message || 'Unable to archive handwritten minutes.');
-        }
-        if (typeof refreshMinutesDocuments === 'function') {
-            await refreshMinutesDocuments(hearingId);
-        }
-        if (!consentBox?.checked) {
-            if (statusBanner) statusBanner.innerHTML = '<strong>Original scan archived.</strong> Check Gemini AI consent to run OCR & AI drafting.';
-            return;
-        }
-        if (statusBanner) {
-            statusBanner.innerHTML = '<strong>Step 2/3:</strong> Transcribing handwritten sheet via OCR...';
-        }
-        const ocrFd = new FormData();
-        ocrFd.append('image', file);
-        ocrFd.append('external_ai_consent', '1');
-        const ocrRes = await fetch(getStageApiUrl('ai/ocr-notes.php'), { method: 'POST', body: ocrFd });
-        const ocrJson = await ocrRes.json().catch(() => ({}));
-        if (!ocrRes.ok || !ocrJson.success || !ocrJson.text) {
-            throw new Error(ocrJson.message || 'Handwritten scan archived, but OCR extraction failed.');
-        }
-        appendGeminiTextToMinutes(ocrJson.text, 'Handwritten Minutes OCR', hearingId);
-        if (statusBanner) {
-            statusBanner.innerHTML = '<strong>Step 3/3:</strong> Generating structured AI minutes draft...';
-        }
-        await generateAiHearingMinutesDraft(hearingId);
-    } catch (err) {
-        if (statusBanner) {
-            statusBanner.style.display = 'block';
-            statusBanner.innerHTML = `<span style="color:#b91c1c;">${escapeHtml(err.message || '1-Step scan error')}</span>`;
-        }
-    } finally {
-        input.value = '';
-    }
-}
-window.handleOneStepHandwrittenMinutes = handleOneStepHandwrittenMinutes;
-
-
-
 function appendGeminiTextToMinutes(newText, sourceLabel, hearingId = null) {
 
     const textarea = getMinutesField('session_minutes', hearingId);
@@ -9130,7 +8913,7 @@ async function generateAiHearingMinutesDraft(hearingId) {
     const sourceText = (sourceInput?.value || '').trim();
 
     if (sourceText.length < 20) {
-        window.agapNotify?.('Add at least a few hearing notes, an OCR extraction, or an audio transcript before drafting minutes.', 'warning', 'AI Draft Minutes');
+        window.agapNotify?.('Add at least a few hearing notes or an audio transcript before drafting minutes.', 'warning', 'AI Draft Minutes');
         sourceInput?.focus();
         return;
     }
@@ -12568,64 +12351,6 @@ async function submitPangkatSelection(e) {
 // Global window exposure for inline and modal DOM events
 
 window.toggleStageVoiceRecording = toggleStageVoiceRecording;
-
-window.triggerStageNotesUpload = triggerStageNotesUpload;
-
-window.handleStageNotesFileSelected = handleStageNotesFileSelected;
-
-async function handleOneStepHandwrittenMinutes(input, hearingId) {
-    const file = input?.files?.[0];
-    if (!file) return;
-    const consentBox = getMinutesField('stageAiConsentCheckbox', hearingId);
-    const statusBanner = getMinutesField('stageAiStatusBanner', hearingId);
-    try {
-        if (statusBanner) {
-            statusBanner.style.display = 'block';
-            statusBanner.innerHTML = '<strong>Step 1/3:</strong> Archiving original handwritten scan...';
-        }
-        const archFd = new FormData();
-        archFd.append('hearing_id', String(hearingId));
-        archFd.append('case_id', String(stageWorkspaceState.caseId || 0));
-        archFd.append('document_type', 'handwritten_minutes');
-        archFd.append('file', file);
-        const archRes = await fetch(getStageApiUrl('hearings/upload-minutes-evidence.php'), { method: 'POST', body: archFd });
-        const archJson = await archRes.json().catch(() => ({}));
-        if (!archRes.ok || !archJson.success) {
-            throw new Error(archJson.message || 'Unable to archive handwritten minutes.');
-        }
-        if (typeof refreshMinutesDocuments === 'function') {
-            await refreshMinutesDocuments(hearingId);
-        }
-        if (!consentBox?.checked) {
-            if (statusBanner) statusBanner.innerHTML = '<strong>Original scan archived.</strong> Check Gemini AI consent to run OCR & AI drafting.';
-            return;
-        }
-        if (statusBanner) {
-            statusBanner.innerHTML = '<strong>Step 2/3:</strong> Transcribing handwritten sheet via OCR...';
-        }
-        const ocrFd = new FormData();
-        ocrFd.append('image', file);
-        ocrFd.append('external_ai_consent', '1');
-        const ocrRes = await fetch(getStageApiUrl('ai/ocr-notes.php'), { method: 'POST', body: ocrFd });
-        const ocrJson = await ocrRes.json().catch(() => ({}));
-        if (!ocrRes.ok || !ocrJson.success || !ocrJson.text) {
-            throw new Error(ocrJson.message || 'Handwritten scan archived, but OCR extraction failed.');
-        }
-        appendGeminiTextToMinutes(ocrJson.text, 'Handwritten Minutes OCR', hearingId);
-        if (statusBanner) {
-            statusBanner.innerHTML = '<strong>Step 3/3:</strong> Generating structured AI minutes draft...';
-        }
-        await generateAiHearingMinutesDraft(hearingId);
-    } catch (err) {
-        if (statusBanner) {
-            statusBanner.style.display = 'block';
-            statusBanner.innerHTML = `<span style="color:#b91c1c;">${escapeHtml(err.message || '1-Step scan error')}</span>`;
-        }
-    } finally {
-        input.value = '';
-    }
-}
-window.handleOneStepHandwrittenMinutes = handleOneStepHandwrittenMinutes;
 
 window.openPreviewMinutesModal = openPreviewMinutesModal;
 
