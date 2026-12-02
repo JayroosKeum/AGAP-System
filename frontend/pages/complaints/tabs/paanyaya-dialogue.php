@@ -103,14 +103,14 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
             <?php endif; ?>
             <?php if (in_array($paanyayaMinutes['outcome'], ['Settled', 'Dismissed'], true)): ?>
                 <div style="margin-top: 12px;">
-                    <a class="btn-case-primary" href="complaint-list.php" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">← Back to Complaints List</a>
+                    <a class="btn-case-primary" href="<?= $escapePrep($dialogueBackUrl ?? 'complaint-list.php') ?>" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"><?= $escapePrep($dialogueBackLabel ?? '← Back to Complaints List') ?></a>
                 </div>
             <?php endif; ?>
         </div>
 
         <?php if ($paanyayaMinutes['complainant_choice'] === 'Request_Paanyaya_2' && $dialogueStatus === 'Pre-Docketed (Paanyaya)'): ?>
             <div style="margin-top: 12px;">
-                <a class="btn-case-primary" href="#paanyaya-invitation-2" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">Continue to the second invitation →</a>
+                <a class="btn-case-primary" href="<?= $escapePrep($dialogueSecondPrepUrl ?? '#paanyaya-invitation-2') ?>" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">Continue to the second invitation →</a>
             </div>
         <?php elseif ($canRecordPreparedDialogue && $paanyayaMinutes['complainant_choice'] === 'Escalate_Mediation' && $dialogueStatus === 'Pre-Docketed (Paanyaya)'): ?>
             <?php
@@ -119,12 +119,16 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
                 $dlgFeePaid = in_array($dlgFeeStatus['filing_fee_status'], ['Paid', 'Exempt / Indigent'], true);
             ?>
             <form method="post" action="<?= $dialogueEndpoint ?>" style="margin-top: 12px;"
-                  onsubmit="if(this.dataset.submitting==='1'){event.preventDefault();return false;}this.dataset.submitting='1';const b=this.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='Creating formal docket...';}">
+                  onsubmit="if(this.dataset.submitting==='1'){event.preventDefault();return false;}this.dataset.submitting='1';this.style.pointerEvents='none';const b=this.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='Creating formal docket...';}">
                 <input type="hidden" name="csrf_token" value="<?= $prepCsrf ?>">
                 <input type="hidden" name="complaint_id" value="<?= $complaintId ?>">
                 <input type="hidden" name="invitation_number" value="<?= $invitationNumber ?>">
                 <input type="hidden" name="action" value="docket">
                 <input type="hidden" name="enforce_filing_fee" value="1">
+                <?php if (!empty($dialogueReturnTo)): ?>
+                    <input type="hidden" name="return_to" value="<?= $escapePrep($dialogueReturnTo) ?>">
+                    <input type="hidden" name="return_ctx" value="<?= $escapePrep($dialogueReturnCtx ?? '') ?>">
+                <?php endif; ?>
 
                 <div class="att-esc-drawer" style="margin-top: 0; margin-bottom: 12px;">
                     <div class="att-esc-drawer-head">
@@ -223,6 +227,10 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
             <input type="hidden" name="invitation_number" value="<?= $invitationNumber ?>">
             <input type="hidden" name="action" value="minutes">
             <input type="hidden" name="document_version" value="<?= $escapePrep($preparation['document_version']) ?>">
+            <?php if (!empty($dialogueReturnTo)): ?>
+                <input type="hidden" name="return_to" value="<?= $escapePrep($dialogueReturnTo) ?>">
+                <input type="hidden" name="return_ctx" value="<?= $escapePrep($dialogueReturnCtx ?? '') ?>">
+            <?php endif; ?>
 
             <div class="att-top-row">
                 <span class="att-overline">DIALOGUE DETAILS</span>
@@ -555,6 +563,7 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
                 return false;
             }
             form.dataset.submitting = '1';
+            form.style.pointerEvents = 'none';
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.textContent = 'Saving dialogue record...';

@@ -281,7 +281,15 @@ include '../../layouts/header.php';
                                         }
                                     }
                                     $itemPage = (int) floor($pqIdx / $pqPerPage) + 1;
-                                    $href = '../complaints/complaint-details.php?id=' . (int) $intake['complaint_id'] . '#' . htmlspecialchars((string) $intake['target_section'], ENT_QUOTES, 'UTF-8');
+                                    $targetSection = (string) ($intake['target_section'] ?? 'paanyaya-preparation');
+                                    $cidVal = (int) $intake['complaint_id'];
+                                    if (!$isWaiting && in_array($actionText, ['Prepare invitation', 'Prepare second invitation', 'Review invitation for release'], true)) {
+                                        $href = '../complaints/paanyaya-letter.php?id=' . $cidVal . '&inv=' . $invNum . '&return=dashboard';
+                                    } elseif (!$isWaiting && $actionText === 'Record dialogue minutes') {
+                                        $href = '../complaints/paanyaya-dialogue.php?id=' . $cidVal . '&inv=' . $invNum . '&return=dashboard';
+                                    } else {
+                                        $href = '../complaints/complaint-details.php?id=' . $cidVal . '#' . htmlspecialchars($targetSection, ENT_QUOTES, 'UTF-8');
+                                    }
                                     $searchBlob = strtolower($refText . ' ' . (string) ($intake['complaint_title'] ?? '') . ' ' . $actionText);
                                     $needsSetupFlag = (!$isWaiting && ($intake['service_outcome'] ?? '') !== 'Delivered') ? '1' : '0';
                                 ?>

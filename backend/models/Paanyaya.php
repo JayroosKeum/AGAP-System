@@ -696,6 +696,7 @@ class Paanyaya
                        COALESCE(pp.venue, 'Tanggapan ng Barangay Tumana') AS venue,
                        COALESCE(c.narrative, '') AS salaysay,
                        c.category_id AS preliminary_category_id,
+                       c.other_category_specification AS other_category_specification,
                        c.other_category_specification AS preliminary_other_category_specification,
                        c.case_type AS preliminary_case_type,
                        c.case_type AS effective_case_type,

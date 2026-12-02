@@ -82,6 +82,16 @@ $_SESSION['paanyaya_preparation_flash'] = [
     'message' => $result['message'],
     'old' => $old,
 ];
+$returnTo = trim((string) ($_POST['return_to'] ?? ''));
+$returnCtx = in_array(trim((string) ($_POST['return_ctx'] ?? '')), ['dashboard', 'paanyaya', 'complaint'], true)
+    ? trim((string) $_POST['return_ctx'])
+    : 'paanyaya';
+if ($returnTo === 'paanyaya_dialogue' && !($action === 'docket' && !empty($result['success']))) {
+    $dlgUrl = '../../../frontend/pages/complaints/paanyaya-dialogue.php?id=' . $id . '&inv=' . $number . '&return=' . urlencode($returnCtx);
+    header('Location: ' . $dlgUrl, true, 303);
+    exit;
+}
+
 $target = match (true) {
     $action === 'docket' && $result['success'] => '&tab=mediation',
     ($result['action'] ?? '') === 'request_paanyaya_2' => '#paanyaya-invitation-2',

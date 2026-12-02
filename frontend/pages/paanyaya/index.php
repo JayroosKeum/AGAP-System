@@ -2057,11 +2057,20 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($isPreparedComp && $canReadComplaintDetails): ?>
-                                            <a href="../complaints/complaint-details.php?id=<?php echo $cid; ?>#paanyaya-preparation"
+                                            <?php
+                                                $goToLetterEditor = $canEditPaanyaya && $pid === 0 && in_array($rawRowStatus, ['Pending Preparation', 'Prepared'], true);
+                                                $preparedRowHref = $goToLetterEditor
+                                                    ? ('../complaints/paanyaya-letter.php?id=' . $cid . '&inv=' . $attemptNum . '&return=paanyaya')
+                                                    : ('../complaints/paanyaya-dialogue.php?id=' . $cid . '&inv=' . $attemptNum . '&return=paanyaya');
+                                                $preparedRowTitle = $goToLetterEditor
+                                                    ? 'Preview, Edit & Dispatch Paanyaya Letter'
+                                                    : 'Open Paanyaya Dialogue Minutes & Tracking';
+                                            ?>
+                                            <a href="<?php echo htmlspecialchars($preparedRowHref, ENT_QUOTES); ?>"
                                                class="agap-btn-act is-primary-soft"
-                                               title="Open Paanyaya Preparation, Delivery &amp; Dialogue on the Complaint"
+                                               title="<?php echo htmlspecialchars($preparedRowTitle, ENT_QUOTES); ?>"
                                                style="text-decoration: none;">
-                                                <span><?php echo $pid > 0 ? ($canEditPaanyaya ? 'Manage / Dialogue' : 'View Dialogue') : ($canEditPaanyaya ? 'Prepare / Track' : 'View Record'); ?></span>
+                                                <span><?php echo $goToLetterEditor ? ($canEditPaanyaya ? 'Prepare invitation' : 'View Record') : ($canEditPaanyaya ? 'Manage / Dialogue' : 'View Dialogue'); ?></span>
                                             </a>
                                         <?php endif; ?>
                                         <button type="button" class="agap-btn-act is-primary-soft btn-preview-modal"
@@ -2148,11 +2157,13 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                         $recordRefLabel = !empty($p['complaint_number'])
                                             ? (string)$p['complaint_number']
                                             : ('PY-' . str_pad((string)(int)($rootRecord['paanyaya_id'] ?? ($p['paanyaya_id'] ?? 0)), 4, '0', STR_PAD_LEFT));
-                                        $rowCatLabel = trim((string)($p['other_category_specification'] ?? '')) !== ''
-                                            ? ((trim((string)($p['category_name'] ?? '')) !== '' && !preg_match('/others|iba pa/i', (string)$p['category_name']))
-                                                ? (string)$p['category_name'] . ' — ' . trim((string)$p['other_category_specification'])
-                                                : 'Others: ' . trim((string)$p['other_category_specification']))
-                                            : trim((string)($p['category_name'] ?? ''));
+                                        $otherSpecText = trim((string)($p['other_category_specification'] ?? ($p['preliminary_other_category_specification'] ?? '')));
+                                        $catNameText = trim((string)($p['category_name'] ?? ''));
+                                        $rowCatLabel = $otherSpecText !== ''
+                                            ? (($catNameText !== '' && !preg_match('/others|iba pa/i', $catNameText))
+                                                ? $catNameText . ' — ' . $otherSpecText
+                                                : $otherSpecText)
+                                            : ($catNameText !== '' ? $catNameText : trim((string)($p['complaint_title'] ?? '')));
                                         $recordSubLabel = $rowCatLabel !== ''
                                             ? $rowCatLabel
                                             : ($itemCount >= 2 ? '2 Invitations · Latest: ' . $latestStepLabel : ($latestAttempt >= 2 ? '2nd Invitation' : '1st Invitation'));

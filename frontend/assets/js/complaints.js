@@ -13205,6 +13205,7 @@ function openPaanyayaEditableModal(seed, dateVal, timeVal, venueVal) {
     modal.style.display = 'flex';
     renderPaanyayaModalHtmlPreview();
 }
+window.openPaanyayaEditableModal = openPaanyayaEditableModal;
 
 window.openPaanyayaPreviewModalFromForm = function(ev, formEl) {
     if (ev) ev.preventDefault();
@@ -13309,7 +13310,10 @@ window.printPaanyayaModalFrameOnly = function() {
 };
 
 window.confirmPrintAndDispatchPaanyaya = async function() {
+    const editorRoot = document.getElementById('paanyayaEditablePreviewModal');
     const btn = document.getElementById('pnyModalConfirmPrintBtn');
+    if (window.__agapPaanyayaDispatching) return;
+
     const payload = collectPaanyayaModalPayload('confirm_and_dispatch');
     if (!payload.appointment_date || !payload.appointment_time || !payload.venue) {
         window.agapNotify?.('Please enter a valid weekday appointment date, time, and venue.', 'warning', 'Paanyaya');
@@ -13321,10 +13325,28 @@ window.confirmPrintAndDispatchPaanyaya = async function() {
         return;
     }
 
+    window.__agapPaanyayaDispatching = true;
+    const lockedControls = [];
+    if (editorRoot) {
+        editorRoot.querySelectorAll('input, textarea, select, button').forEach((el) => {
+            lockedControls.push({ el, prevDisabled: el.disabled });
+            el.disabled = true;
+        });
+    }
     if (btn) {
         btn.disabled = true;
         btn.textContent = 'Confirming & Dispatching...';
     }
+    const restoreControls = () => {
+        window.__agapPaanyayaDispatching = false;
+        lockedControls.forEach(({ el, prevDisabled }) => {
+            el.disabled = prevDisabled;
+        });
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Confirm & Dispatch to Summons Server';
+        }
+    };
 
     try {
         const res = await fetch('../../../backend/api/paanyaya/preparation.php', {
@@ -13335,14 +13357,17 @@ window.confirmPrintAndDispatchPaanyaya = async function() {
         const data = await res.json();
         if (!res.ok || !data.success) {
             window.agapNotify?.(data.message || 'Unable to confirm and dispatch the invitation.', 'error', 'Paanyaya');
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = 'Confirm & Dispatch to Summons Server';
-            }
+            restoreControls();
             return;
         }
 
         window.agapNotify?.(data.message || 'Paanyaya confirmed and dispatched to Summons Server.', 'success', 'Paanyaya Dispatched');
+        if (window.__agapPaanyayaReturnUrl) {
+            setTimeout(() => {
+                window.location.href = window.__agapPaanyayaReturnUrl;
+            }, 300);
+            return;
+        }
         window.closePaanyayaPreviewModal();
         setTimeout(() => {
             window.location.hash = '#paanyaya-preparation';
@@ -13350,9 +13375,6 @@ window.confirmPrintAndDispatchPaanyaya = async function() {
         }, 350);
     } catch (err) {
         window.agapNotify?.('Connection error while dispatching Paanyaya invitation.', 'error', 'Paanyaya');
-        if (btn) {
-            btn.disabled = false;
-            btn.textContent = 'Confirm & Dispatch to Summons Server';
-        }
+        restoreControls();
     }
 };

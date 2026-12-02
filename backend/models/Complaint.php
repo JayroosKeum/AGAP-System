@@ -990,7 +990,9 @@ class Complaint
                 : (string) ($intake['case_type'] ?? 'Civil');
             $effectiveTitle = array_key_exists('complaint_title', $classification)
                 ? trim((string) $classification['complaint_title'])
-                : trim((string) ($intake['complaint_title'] ?? ''));
+                : (($status === 'Accepted' && !empty($classification['compact_view']))
+                    ? ''
+                    : trim((string) ($intake['complaint_title'] ?? '')));
 
             if ($status === 'Accepted' || $hasClassificationInput) {
                 $catStmt = $this->conn->prepare('SELECT category_id, category_name FROM complaint_categories WHERE category_id = ? LIMIT 1');

@@ -147,14 +147,7 @@ $scrNarrative = trim((string) ($record['narrative'] ?? ''));
 $scrRelief = trim((string) ($record['requested_resolution'] ?? ''));
 $scrBpsoNotes = trim((string) ($record['bpso_private_notes'] ?? ''));
 $scrChannel = trim((string) ($record['intake_source'] ?? 'Online')) ?: 'Online';
-$isNarrativeExcerptTitle = $currentTitle !== '' && $scrNarrative !== '' && (str_starts_with($scrNarrative, rtrim($currentTitle, ".… ")) || mb_strlen($currentTitle) >= 80 && str_contains($scrNarrative, mb_substr($currentTitle, 0, 50)));
-$scrDefaultTitle = ($currentTitle === '' || $needsLisoClassification || $isNarrativeExcerptTitle || strcasecmp($currentTitle, 'Pending Barangay LISO Classification') === 0)
-    ? ($record['complainant_display'] . ' vs. ' . $record['respondent_display'])
-    : $currentTitle;
-
-$scrApprovalNoteTemplate = 'Approved by LISO from ' . strtolower($scrChannel) . ' submission. Within Barangay Tumana KP jurisdiction and qualified for Paanyaya.';
-$scrDefaultNotes = trim((string) ($record['review_notes'] ?? ''));
-$scrInitialNotes = $scrDefaultNotes !== '' ? $scrDefaultNotes : $scrApprovalNoteTemplate;
+$scrInitialNotes = trim((string) ($record['review_notes'] ?? ''));
 
 $sysSuggestion = ComplaintClassificationService::suggestFromNarrative($db, $scrNarrative, $scrRelief);
 $sysSugPrimary = $sysSuggestion['primary'] ?? null;
@@ -343,7 +336,6 @@ include '../../layouts/header.php';
                                     class="liso-compact-apply-btn"
                                     data-cat-id="<?= (int) $sysSugCatId ?>"
                                     data-case-type="<?= htmlspecialchars($sysSugCaseType, ENT_QUOTES, 'UTF-8') ?>"
-                                    data-suggested-title="<?= htmlspecialchars($sysSugTitle, ENT_QUOTES, 'UTF-8') ?>"
                                     <?= ($sysSugCatId > 0 && $sysSugConfidence !== 'Low') ? '' : 'hidden' ?>
                                     onclick="applyLisoSystemSuggestion()">
                                 <span>&#10003;</span>
@@ -381,13 +373,12 @@ include '../../layouts/header.php';
                         <div>
                             <div class="liso-compact-field-label-row">
                                 <label for="lisoScreenCategoryId" class="liso-compact-field-label">Official KP Category <span style="color:#dc2626;">*</span></label>
-                                <button type="button" id="btnToggleLisoSecondaryCat" class="liso-compact-add-sec-btn" onclick="toggleLisoSecondaryCategory()">
-                                    <?= $currentSecCatId > 0 ? '− Remove 2nd Category' : '+ Add 2nd Category' ?>
+                                <button type="button" id="btnToggleLisoSecondaryCat" class="liso-compact-add-sec-btn" aria-expanded="false" aria-controls="lisoSecondaryCatRow" onclick="toggleLisoSecondaryCategory()">
+                                    + Add 2nd Category
                                 </button>
                             </div>
                             <select id="lisoScreenCategoryId"
                                     class="liso-compact-select"
-                                    data-initial-value="<?= $initialSelectedCatId > 0 ? (int) $initialSelectedCatId : '' ?>"
                                     onchange="syncLisoScreenOtherInputs()">
                                 <option value="">Select official KP category...</option>
                                 <?php foreach ($screeningCategories as $sc): ?>
@@ -407,23 +398,20 @@ include '../../layouts/header.php';
                                    id="lisoScreenOtherSpec"
                                    class="liso-compact-input"
                                    maxlength="255"
-                                   data-initial-value="<?= htmlspecialchars($needsLisoClassification ? '' : $currentOtherSpec, ENT_QUOTES, 'UTF-8') ?>"
                                    value="<?= htmlspecialchars($needsLisoClassification ? '' : $currentOtherSpec, ENT_QUOTES, 'UTF-8') ?>"
                                    placeholder="Specify the dispute category...">
                         </div>
 
-                        <div id="lisoSecondaryCatRow" style="display: <?= $currentSecCatId > 0 ? 'block' : 'none' ?>;">
+                        <div id="lisoSecondaryCatRow" style="display: none;">
                             <label for="lisoScreenSecondaryCategoryId" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Secondary KP Category <span style="font-weight:500; color:#64748b;">(Optional)</span></label>
                             <select id="lisoScreenSecondaryCategoryId"
                                     class="liso-compact-select"
-                                    data-initial-value="<?= $currentSecCatId > 0 ? (int) $currentSecCatId : '' ?>"
                                     onchange="syncLisoScreenOtherInputs()">
                                 <option value="">None</option>
                                 <?php foreach ($screeningCategories as $sc): ?>
                                     <option value="<?= (int) $sc['category_id'] ?>"
                                             data-case-type="<?= htmlspecialchars((string) ($sc['default_case_type'] ?? 'Civil'), ENT_QUOTES, 'UTF-8') ?>"
-                                            data-is-other="<?= !empty($sc['is_other']) ? '1' : '0' ?>"
-                                            <?= ((int) $sc['category_id'] === $currentSecCatId) ? 'selected' : '' ?>>
+                                            data-is-other="<?= !empty($sc['is_other']) ? '1' : '0' ?>">
                                         <?= htmlspecialchars((string) $sc['category_name'], ENT_QUOTES, 'UTF-8') ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -433,35 +421,19 @@ include '../../layouts/header.php';
                                        id="lisoScreenSecondaryOtherSpec"
                                        class="liso-compact-input"
                                        maxlength="255"
-                                       data-initial-value="<?= htmlspecialchars($currentSecOtherSpec, ENT_QUOTES, 'UTF-8') ?>"
-                                       value="<?= htmlspecialchars($currentSecOtherSpec, ENT_QUOTES, 'UTF-8') ?>"
+                                       value=""
                                        placeholder="Specify the 2nd dispute category...">
                             </div>
                         </div>
 
-                        <!-- Civil/Criminal Case Classification + Case Caption -->
-                        <div class="liso-compact-two-col">
-                            <div>
-                                <label for="lisoScreenCaseType" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Type <span style="font-weight:500;color:#64748b;">(Civil / Criminal)</span></label>
-                                <select id="lisoScreenCaseType"
-                                        class="liso-compact-select"
-                                        data-initial-value="<?= htmlspecialchars($initialCaseType, ENT_QUOTES, 'UTF-8') ?>">
-                                    <option value="Civil" <?= $initialCaseType === 'Civil' ? 'selected' : '' ?>>Civil</option>
-                                    <option value="Criminal" <?= $initialCaseType === 'Criminal' ? 'selected' : '' ?>>Criminal</option>
-                                </select>
-                                <small id="lisoScreenCaseTypeHint" style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;"></small>
-                            </div>
-                            <div>
-                                <label for="lisoScreenComplaintTitle" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Caption</label>
-                                <input type="text"
-                                       id="lisoScreenComplaintTitle"
-                                       class="liso-compact-input"
-                                       maxlength="255"
-                                       data-initial-value="<?= htmlspecialchars($scrDefaultTitle, ENT_QUOTES, 'UTF-8') ?>"
-                                       data-default-title="<?= $currentTitle === '' ? '1' : '0' ?>"
-                                       value="<?= htmlspecialchars($scrDefaultTitle, ENT_QUOTES, 'UTF-8') ?>"
-                                       placeholder="e.g., Complainant laban kay Respondent">
-                            </div>
+                        <!-- Civil/Criminal Case Classification (Case caption is derived from Official KP Category) -->
+                        <div>
+                            <label for="lisoScreenCaseType" class="liso-compact-field-label" style="display:block; margin-bottom:5px;">Case Type <span style="font-weight:500;color:#64748b;">(Civil / Criminal)</span></label>
+                            <select id="lisoScreenCaseType" class="liso-compact-select">
+                                <option value="Civil" <?= $initialCaseType === 'Civil' ? 'selected' : '' ?>>Civil</option>
+                                <option value="Criminal" <?= $initialCaseType === 'Criminal' ? 'selected' : '' ?>>Criminal</option>
+                            </select>
+                            <small id="lisoScreenCaseTypeHint" style="display:block;color:#64748b;margin-top:4px;font-size:0.72rem;"></small>
                         </div>
 
                         <!-- Screening Remarks -->
@@ -471,9 +443,7 @@ include '../../layouts/header.php';
                                       class="liso-compact-textarea"
                                       rows="2"
                                       maxlength="2000"
-                                      data-initial-value="<?= htmlspecialchars($scrInitialNotes, ENT_QUOTES, 'UTF-8') ?>"
-                                      data-default-note="<?= htmlspecialchars($scrApprovalNoteTemplate, ENT_QUOTES, 'UTF-8') ?>"
-                                      placeholder="Enter screening notes or jurisdictional basis..."><?= htmlspecialchars($scrInitialNotes, ENT_QUOTES, 'UTF-8') ?></textarea>
+                                      placeholder="Optional screening notes or jurisdictional basis (required if rejecting or endorsing outside KP)..."><?= htmlspecialchars($scrInitialNotes, ENT_QUOTES, 'UTF-8') ?></textarea>
                         </div>
 
                         <!-- R.A. 7160 Jurisdiction Confirmation -->
@@ -483,8 +453,7 @@ include '../../layouts/header.php';
                         </label>
 
                         <!-- Primary Approval Action -->
-                        <div class="liso-action-row">
-                            <button type="button" class="cd-btn-soft" onclick="resetLisoCompactScreening()">Reset Fields</button>
+                        <div class="liso-action-row" style="justify-content: flex-end;">
                             <button type="button"
                                     id="btnMarkIntakeEligible"
                                     class="liso-compact-submit-btn"
@@ -624,7 +593,10 @@ include '../../layouts/header.php';
         if (!row) return;
         const shouldShow = typeof forceState === 'boolean' ? forceState : (row.style.display === 'none');
         row.style.display = shouldShow ? 'block' : 'none';
-        if (btn) btn.textContent = shouldShow ? '− Remove 2nd Category' : '+ Add 2nd Category';
+        if (btn) {
+            btn.textContent = shouldShow ? '− Remove 2nd Category' : '+ Add 2nd Category';
+            btn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
+        }
         if (!shouldShow) {
             if (secEl) secEl.value = '';
             if (secOtherEl) secOtherEl.value = '';
@@ -632,24 +604,32 @@ include '../../layouts/header.php';
         }
     }
 
+    function resolveLisoDerivedCaseCaption() {
+        const catEl = document.getElementById('lisoScreenCategoryId');
+        const otherEl = document.getElementById('lisoScreenOtherSpec');
+        if (!catEl || !catEl.value) return '';
+        const selectedOpt = catEl.options[catEl.selectedIndex];
+        const selectedText = (selectedOpt?.textContent || '').trim();
+        const isOther = selectedOpt?.dataset?.isOther === '1' || /others|iba pa/i.test(selectedText);
+        if (isOther) {
+            return (otherEl?.value || '').trim();
+        }
+        return selectedText;
+    }
+
     function applyLisoSystemSuggestion() {
         const btn = document.getElementById('btnApplyLisoSystemSuggestion');
         const catEl = document.getElementById('lisoScreenCategoryId');
         const caseTypeEl = document.getElementById('lisoScreenCaseType');
-        const titleEl = document.getElementById('lisoScreenComplaintTitle');
         if (!btn || !catEl) return;
 
         const sugCatId = btn.dataset.catId || '';
         const sugCaseType = btn.dataset.caseType || '';
-        const sugTitle = btn.dataset.suggestedTitle || '';
 
         if (sugCatId) catEl.value = sugCatId;
         syncLisoScreenOtherInputs();
         if (caseTypeEl && (sugCaseType === 'Civil' || sugCaseType === 'Criminal')) {
             caseTypeEl.value = sugCaseType;
-        }
-        if (titleEl && sugTitle && (!titleEl.value.trim() || titleEl.dataset.defaultTitle === '1')) {
-            titleEl.value = sugTitle;
         }
         document.querySelectorAll('.liso-quick-tag-btn').forEach((p) => p.classList.remove('is-active'));
         window.agapNotify?.('AI suggestion applied to category and case classification.', 'success', 'LISO Screening');
@@ -679,34 +659,6 @@ include '../../layouts/header.php';
         syncLisoScreenOtherInputs();
         document.querySelectorAll('.liso-quick-tag-btn').forEach((p) => p.classList.remove('is-active'));
         pillBtn?.classList.add('is-active');
-    }
-
-    function resetLisoCompactScreening() {
-        const resetVal = (el) => {
-            if (!el) return;
-            el.value = el.dataset.initialValue ?? '';
-        };
-        [
-            'lisoScreenCategoryId',
-            'lisoScreenSecondaryCategoryId',
-            'lisoScreenOtherSpec',
-            'lisoScreenSecondaryOtherSpec',
-            'lisoScreenCaseType',
-            'lisoScreenComplaintTitle',
-            'lisoScreeningDecisionNotes',
-            'lisoResidentRequest',
-            'lisoScreenJurisdiction',
-        ].forEach((id) => resetVal(document.getElementById(id)));
-
-        const secEl = document.getElementById('lisoScreenSecondaryCategoryId');
-        toggleLisoSecondaryCategory(Boolean(secEl && secEl.value));
-        syncLisoScreenOtherInputs();
-
-        const chk = document.getElementById('lisoScreenConfirmJurisdictionCheck');
-        if (chk) chk.checked = false;
-        syncLisoApprovalSubmitState();
-        document.querySelectorAll('.liso-quick-tag-btn').forEach((p) => p.classList.remove('is-active'));
-        window.agapNotify?.('Screening controls reset to initial values.', 'info', 'LISO Screening');
     }
 
     async function runLisoAutoClassify(complaintId) {
@@ -747,7 +699,6 @@ include '../../layouts/header.php';
                     applyBtn.hidden = false;
                     applyBtn.dataset.catId = String(sug.category_id);
                     applyBtn.dataset.caseType = String(caseType);
-                    applyBtn.dataset.suggestedTitle = String(json.suggestion?.suggested_title || '');
                 }
                 applyLisoSystemSuggestion();
             } else {
@@ -767,10 +718,11 @@ include '../../layouts/header.php';
 
         const catEl = document.getElementById('lisoScreenCategoryId');
         const otherEl = document.getElementById('lisoScreenOtherSpec');
+        const secRowEl = document.getElementById('lisoSecondaryCatRow');
         const secCatEl = document.getElementById('lisoScreenSecondaryCategoryId');
         const secOtherEl = document.getElementById('lisoScreenSecondaryOtherSpec');
+        const btnToggleSec = document.getElementById('btnToggleLisoSecondaryCat');
         const caseTypeEl = document.getElementById('lisoScreenCaseType');
-        const titleEl = document.getElementById('lisoScreenComplaintTitle');
         const notesEl = document.getElementById('lisoScreeningDecisionNotes');
         const requestEl = document.getElementById('lisoResidentRequest');
         const confirmJurChk = document.getElementById('lisoScreenConfirmJurisdictionCheck');
@@ -785,8 +737,7 @@ include '../../layouts/header.php';
 
         if (status === 'Rejected') {
             const rejectNotes = (notesEl?.value || '').trim();
-            const defaultNote = (notesEl?.dataset.defaultNote || '').trim();
-            if (!rejectNotes || (defaultNote !== '' && rejectNotes === defaultNote)) {
+            if (!rejectNotes) {
                 window.agapNotify?.('Enter the rejection reason or jurisdictional basis in LISO Screening Remarks before marking ineligible.', 'error');
                 notesEl?.focus();
                 return;
@@ -796,13 +747,12 @@ include '../../layouts/header.php';
         if (status === 'Referred') {
             const agencyVal = (agencyEl?.value || '').trim();
             const counselingVal = (counselingEl?.value || notesEl?.value || '').trim();
-            const defaultNote = (notesEl?.dataset.defaultNote || '').trim();
             if (!agencyVal) {
                 window.agapNotify?.('Select an approved external government agency for endorsement.', 'warning', 'Agency Endorsement');
                 agencyEl?.focus();
                 return;
             }
-            if (!counselingVal || (defaultNote !== '' && counselingVal === defaultNote)) {
+            if (!counselingVal) {
                 window.agapNotify?.('Enter pre-filing counseling notes and why this falls outside KP jurisdiction.', 'warning', 'Pre-Filing Counseling');
                 counselingEl?.focus();
                 return;
@@ -855,9 +805,9 @@ include '../../layouts/header.php';
             : (status === 'Rejected' ? btnRejected : (status === 'Referred' ? btnReferAgency : btnNeedsInfo));
         const originalLabel = activeBtn ? activeBtn.textContent : '';
         const allControls = [
-            btnNeedsInfo, btnEligible, btnRejected, btnReferAgency, btnAutoClassify,
+            btnNeedsInfo, btnEligible, btnRejected, btnReferAgency, btnAutoClassify, btnToggleSec,
             agencyEl, counselingEl, notesEl, requestEl, catEl, otherEl, secCatEl, secOtherEl,
-            caseTypeEl, titleEl, confirmJurChk, jurisdictionEl
+            caseTypeEl, confirmJurChk, jurisdictionEl
         ];
 
         allControls.forEach((el) => {
@@ -876,17 +826,22 @@ include '../../layouts/header.php';
         form.append('complaint_id', String(complaintId));
         form.append('status', status);
         form.append('review_notes', reviewNotes);
-        if (status !== 'Rejected') {
+        const includeClassification = status !== 'Rejected' && (status === 'Accepted' || Boolean(catEl?.value));
+        if (includeClassification) {
             if (catEl) form.append('category_id', catEl.value);
             if (otherEl) form.append('other_category_specification', otherEl.value.trim());
-            if (secCatEl) form.append('secondary_category_id', secCatEl.value);
-            if (secOtherEl) form.append('secondary_other_category_specification', secOtherEl.value.trim());
+            const isSecVisible = secRowEl && secRowEl.style.display !== 'none';
+            if (secCatEl) form.append('secondary_category_id', isSecVisible ? secCatEl.value : '');
+            if (secOtherEl) form.append('secondary_other_category_specification', isSecVisible ? secOtherEl.value.trim() : '');
             if (caseTypeEl) form.append('case_type', caseTypeEl.value);
-            if (titleEl) form.append('complaint_title', titleEl.value.trim());
-            if (confirmJurChk) {
-                form.append('compact_view', '1');
-                form.append('jurisdiction_confirmed', confirmJurChk.checked ? '1' : '0');
+            const derivedCaption = resolveLisoDerivedCaseCaption();
+            if (derivedCaption !== '') {
+                form.append('complaint_title', derivedCaption);
             }
+        }
+        if (status !== 'Rejected' && confirmJurChk) {
+            form.append('compact_view', '1');
+            form.append('jurisdiction_confirmed', confirmJurChk.checked ? '1' : '0');
         }
         if (status === 'Needs Information' && requestEl) {
             form.append('request_message', requestEl.value.trim());
