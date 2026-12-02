@@ -42,9 +42,16 @@ $allowedExplicitFormCodes = [
     'KP Form 19', 'KP Form 20', 'KP Form 20-A', 'KP Form 20-B', 'KP Form 21', 'KP Form 22',
     'KP Form 23', 'KP Form 24', 'KP Form 25', "Officer's Return", 'Officers Return'
 ];
-if (!$documentId && $rawFormCode !== '' && !in_array($rawFormCode, $allowedExplicitFormCodes, true)) {
-    http_response_code(400);
-    exit('Unsupported or invalid KP form_code.');
+if (!$documentId && $rawFormCode !== '') {
+    if (preg_match('/^(?:Pormularyo\s+ng\s+)?KP\s*(?:Form|Blg\.?)\s*(?:No\.?\s*)?(7|8|9|10|11|12|13|14|15|16|17|18|19|20(?:-?[AB])?|21|22|23|24|25)$/i', $rawFormCode, $m)) {
+        $num = strtoupper($m[1]);
+        if ($num === '20A') $num = '20-A';
+        if ($num === '20B') $num = '20-B';
+        $formCode = 'KP Form ' . $num;
+    } elseif (!in_array($rawFormCode, $allowedExplicitFormCodes, true)) {
+        http_response_code(400);
+        exit('Unsupported or invalid KP form_code.');
+    }
 }
 $asPdf = isset($_GET['pdf']) && $_GET['pdf'] == '1';
 $isPreview = isset($_GET['preview']) && in_array((string) $_GET['preview'], ['1', 'true'], true);
