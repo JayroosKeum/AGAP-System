@@ -147,7 +147,7 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
                     c.bpso_status, c.bpso_blotter_no, c.bpso_private_notes, c.bpso_reviewed_at,
                     c.liso_assigned_to, c.liso_assigned_at, c.liso_reviewed_by, c.liso_reviewed_at,
                     c.liso_endorsement_agency, c.liso_counseling_notes, c.liso_endorsed_at,
-                    c.assigned_queue, c.routing_route, c.created_at, c.updated_at,
+                    c.assigned_queue, c.routing_route, c.routing_reasons, c.created_at, c.updated_at,
                     cs.case_id, cs.case_number, cs.case_status,
                     TRIM(CONCAT_WS(' ', rev.first_name, NULLIF(rev.last_name, '-'))) AS liso_reviewer_name,
                     TRIM(CONCAT_WS(' ', bpso_u.first_name, NULLIF(bpso_u.last_name, '-'))) AS bpso_reviewer_name,
@@ -171,7 +171,7 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
         $record = PiiCryptoService::decryptPayload($raw);
 
         $pStmt = $db->prepare(
-            "SELECT cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix,
+            "SELECT cp.party_type, cp.resident_id, r.first_name, r.middle_name, r.last_name, r.suffix,
                     r.address, r.purok, r.contact_no, r.residency_verified
              FROM complaint_parties cp
              INNER JOIN residents r ON r.resident_id = cp.resident_id
@@ -183,6 +183,7 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
         $parties = PiiCryptoService::decryptPayload($pStmt->fetchAll(PDO::FETCH_ASSOC));
 
         $complainants = [];
+        $complainantHeaderNames = [];
         $respondents = [];
         $compAddrs = [];
         $respAddrs = [];
@@ -190,6 +191,7 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
 
         foreach ($parties as $party) {
             $name = agapLisoFormatResidentName($party);
+            $resId = (int) ($party['resident_id'] ?? 0);
             $addrParts = array_filter([
                 trim((string) ($party['address'] ?? '')),
                 trim((string) ($party['purok'] ?? '')),
@@ -207,6 +209,9 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
             } else {
                 if ($name !== '') {
                     $complainants[] = $name;
+                    $complainantHeaderNames[] = $resId > 0
+                        ? ($name . ' (RES-TMN-' . str_pad((string) $resId, 5, '0', STR_PAD_LEFT) . ')')
+                        : $name;
                 }
                 if ($addr !== '') {
                     $compAddrs[] = $addr;
@@ -242,6 +247,7 @@ if (!function_exists('agapLisoLoadComplaintRecord')) {
         $incTimeFmt = $incTimeRaw !== '' ? date('g:i A', strtotime($incTimeRaw)) : '';
 
         $record['complainant_display'] = $complainants ? implode(', ', array_unique($complainants)) : 'Complainant';
+        $record['complainant_header_display'] = $complainantHeaderNames ? implode(', ', array_unique($complainantHeaderNames)) : $record['complainant_display'];
         $record['respondent_display'] = $respondents ? implode(', ', array_unique($respondents)) : 'Respondent not specified';
         $record['complainant_address'] = $compAddrs ? implode(' · ', array_unique($compAddrs)) : 'Barangay Tumana';
         $record['respondent_address'] = $respAddrs ? implode(' · ', array_unique($respAddrs)) : 'Barangay Tumana';
