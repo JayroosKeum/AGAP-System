@@ -576,7 +576,7 @@ class ServerDashboardController
 
             return [
                 'success' => true,
-                'message' => 'Matagumpay na naitala ang paghahatid (Served)!',
+                'message' => 'Summons delivery successfully recorded as Served!',
                 'delivery_status' => $targetStatus,
                 'proof_file_path' => $proofFilePath
             ];

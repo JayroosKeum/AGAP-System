@@ -33,6 +33,8 @@ class DeadlineAlertService
             FROM case_deadlines d
             INNER JOIN cases c ON c.case_id = d.case_id
             WHERE d.status <> 'Completed'
+              AND c.deleted_at IS NULL
+              AND c.case_status NOT IN ('Settled', 'Arbitration Award', 'CFA Issued', 'Dismissed', 'Closed', 'Archived', 'DISMISSED_BARRED')
               AND (c.case_status = 'Mediation' OR d.deadline_type NOT IN ('Mediation Period', '15-Day Mediation Deadline'))
               AND (
                   d.due_date <= DATE_ADD(CURDATE(), INTERVAL 3 DAY)
@@ -46,6 +48,8 @@ class DeadlineAlertService
             FROM case_deadlines d
             INNER JOIN cases c ON c.case_id = d.case_id
             WHERE d.deadline_id = ? AND d.status <> 'Completed'
+              AND c.deleted_at IS NULL
+              AND c.case_status NOT IN ('Settled', 'Arbitration Award', 'CFA Issued', 'Dismissed', 'Closed', 'Archived', 'DISMISSED_BARRED')
               AND (c.case_status = 'Mediation' OR d.deadline_type NOT IN ('Mediation Period', '15-Day Mediation Deadline'))
         ");
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $deadline) {

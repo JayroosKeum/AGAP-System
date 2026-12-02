@@ -22,6 +22,9 @@ if (!in_array($method, ['GET', 'POST'], true)) {
 $rawBody = $method === 'POST' ? file_get_contents('php://input') : '';
 $jsonBody = ($method === 'POST' && is_string($rawBody) && trim($rawBody) !== '') ? json_decode($rawBody, true) : null;
 $isJsonRequest = is_array($jsonBody) || (($_POST['response_mode'] ?? '') === 'json');
+if (($method === 'GET' || $isJsonRequest) && session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 $input = $method === 'POST' ? (is_array($jsonBody) ? $jsonBody : $_POST) : $_GET;
 $id = filter_var($input['complaint_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $number = filter_var($input['invitation_number'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2]]);

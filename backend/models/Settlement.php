@@ -487,6 +487,13 @@ class Settlement
                         updated_at = CURRENT_TIMESTAMP
                 ")->execute([$caseId, $activeStageType, "Signed and attested KP Form 16 Amicable Settlement dated {$settlementDate}."]);
 
+                $this->conn->prepare("
+                    UPDATE case_deadlines
+                    SET status = 'Completed', completed_at = COALESCE(completed_at, NOW())
+                    WHERE case_id = ? AND status <> 'Completed'
+                      AND deadline_type NOT IN ('Repudiation Window', 'Execution Period', 'Arbitration Award Finality')
+                ")->execute([$caseId]);
+
                 $dlStmt = $this->conn->prepare("
                     INSERT INTO case_deadlines (case_id, deadline_type, due_date, status)
                     VALUES (?, ?, ?, 'Pending')

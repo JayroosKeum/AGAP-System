@@ -2949,7 +2949,7 @@ function renderSessionsList(data, stage) {
 
                         ${Number(s.session_index || 1) === 1 ? `
 
-                            <button type="button" class="btn-secondary" onclick="openSummonsPreviewModal(${Number(stageWorkspaceState.caseId)}, null, ${Number(s.hearing_id)})" style="font-size: 0.78rem; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px; border-color: #0284c7; color: #0284c7; background: #f0f9ff;" title="Preview, print, or download KP Form No. 9 summons">
+                            <button type="button" class="btn-secondary" onclick="${stageWorkspaceState.mode === 'Conciliation' ? `(typeof openTriPanelPangkatModal === 'function' ? openTriPanelPangkatModal(${Number(stageWorkspaceState.caseId)}) : window.open('../../../backend/api/documents/kp-form.php?case_id=${Number(stageWorkspaceState.caseId)}&hearing_id=${Number(s.hearing_id)}&form_code=KP+Form+12', '_blank'))` : `openSummonsPreviewModal(${Number(stageWorkspaceState.caseId)}, null, ${Number(s.hearing_id)})`}" style="font-size: 0.78rem; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px; border-color: #0284c7; color: #0284c7; background: #f0f9ff;" title="${stageWorkspaceState.mode === 'Conciliation' ? 'Preview Pangkat conciliation notices (KP Form 10, 11 & 12)' : 'Preview, print, or download KP Form No. 9 summons'}">
 
                                 KP Form
 

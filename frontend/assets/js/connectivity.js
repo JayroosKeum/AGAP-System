@@ -371,7 +371,12 @@
                 const destination = new URL(redirect || response.url, response.url || action.href);
                 if (destination.origin !== location.origin) throw new Error('Unexpected redirect destination.');
                 navigating = true;
-                location.assign(destination.href);
+                if (destination.pathname === location.pathname && destination.search === location.search) {
+                    if (destination.hash) location.hash = destination.hash;
+                    location.reload();
+                } else {
+                    location.assign(destination.href);
+                }
                 return;
             }
             const contentType = response.headers.get('Content-Type') || '';
@@ -383,7 +388,12 @@
                     const destination = new URL(result.redirect_url, action.href);
                     if (destination.origin !== location.origin) throw new Error('Unexpected redirect destination.');
                     navigating = true;
-                    location.assign(destination.href);
+                    if (destination.pathname === location.pathname && destination.search === location.search) {
+                        if (destination.hash) location.hash = destination.hash;
+                        location.reload();
+                    } else {
+                        location.assign(destination.href);
+                    }
                     return;
                 }
             } else {

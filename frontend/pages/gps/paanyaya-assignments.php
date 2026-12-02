@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+if (!isset($paanyayaGroups) || !class_exists('CsrfService', false)) {
+    header('Location: proof-service.php');
+    exit;
+}
+
 $escapeService = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $serviceUrl = '../../../backend/api/paanyaya/service.php';
 $serviceCsrf = $escapeService(CsrfService::token());
@@ -175,11 +180,11 @@ $paanyayaPerPage = 5;
                                     <div class="paanyaya-expand-panel">
                                         <div class="paanyaya-party-banner">
                                             <div class="paanyaya-party-item">
-                                                <small>May Sumbong (Complainant)</small>
+                                                <small>Complainant</small>
                                                 <strong><?= $escapeService($group['complainant_names']) ?></strong>
                                             </div>
                                             <div class="paanyaya-party-item">
-                                                <small>Inanyayahan (Respondent &amp; Address)</small>
+                                                <small>Respondent &amp; Address</small>
                                                 <?php if (!empty($group['respondent_details'])): ?>
                                                     <?php foreach ($group['respondent_details'] as $rd): ?>
                                                         <strong><?= $escapeService($rd['name']) ?></strong>

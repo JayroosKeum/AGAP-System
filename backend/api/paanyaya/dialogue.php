@@ -31,8 +31,10 @@ if (!PaanyayaPreparationService::managesDialogue($db, $id)) {
 }
 
 $model = new Paanyaya($db);
+$docketPayload = $_POST;
+$docketPayload['skip_filing_fee_gate'] = true;
 $result = $action === 'docket'
-    ? $model->escalateToFormalDocketing($id, $actor, null, $_POST)
+    ? $model->escalateToFormalDocketing($id, $actor, null, $docketPayload)
     : $model->recordMinutes($id, 'Paanyaya ' . $number, $_POST, $actor);
 
 if ($action === 'minutes' && !empty($result['success'])) {

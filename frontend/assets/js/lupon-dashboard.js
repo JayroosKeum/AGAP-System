@@ -269,14 +269,14 @@
 
         if (items.length === 0) {
             const emptyHeading = (!dutyDay || dutyDay === 'No Duty Assigned')
-                ? 'Walang nakatakdang araw ng duty o pagdinig sa kasalukuyan.'
-                : `Walang nakatakdang pagdinig para sa ${escapeHtml(dutyDay)} Duty sa kasalukuyan.`;
+                ? 'No duty day or scheduled hearings assigned at this time.'
+                : `No scheduled hearings for ${escapeHtml(dutyDay)} Duty at this time.`;
             container.innerHTML = `
                 <div style="padding: 30px; text-align: center; color: #475569; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; font-size: 1.05rem;">
                     
                     <strong>${emptyHeading}</strong>
                     <p style="margin: 6px 0 0; font-size: 0.92rem; color: #64748b;">
-                        Awtomatikong lilitaw dito ang mga susunod na sesyon ng pagdinig at conciliation sa iyong nakatakdang araw.
+                        Upcoming mediation and conciliation hearing sessions on your assigned duty day will automatically appear here.
                     </p>
                 </div>
             `;
@@ -293,31 +293,31 @@
             card.className = `duty-hearing-item ${isToday ? 'is-today' : ''}`;
 
             const roleBadgeClass = h.my_role === 'Chairman' ? 'role-chairman' : (h.my_role === 'Secretary' ? 'role-secretary' : 'role-member');
-            const roleBadgeText = h.my_role ? `Tungkulin: ${h.my_role}` : 'Duty Observer';
+            const roleBadgeText = h.my_role ? `Role: ${h.my_role}` : 'Duty Observer';
 
             card.innerHTML = `
                 <div class="duty-hearing-header">
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                         <span class="duty-hearing-time-pill">
-                            ${formatTimeOnly(h.hearing_date) || 'Oras ng Pagdinig'}
+                            ${formatTimeOnly(h.hearing_date) || 'Hearing Time'}
                         </span>
                         <span style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">
                             ${escapeHtml(formatDateClean(h.hearing_date))} (${escapeHtml(h.day_of_week || dutyDay)})
                         </span>
-                        ${isToday ? '<span style="background:#10b981; color:#fff; font-size:0.8rem; font-weight:800; padding:2px 8px; border-radius:9999px;">NGAYONG ARAW</span>' : ''}
+                        ${isToday ? '<span style="background:#10b981; color:#fff; font-size:0.8rem; font-weight:800; padding:2px 8px; border-radius:9999px;">TODAY</span>' : ''}
                     </div>
                     <span class="role-badge ${roleBadgeClass}">${escapeHtml(roleBadgeText)}</span>
                 </div>
 
                 <div class="duty-hearing-body">
-                    <h4>Case #${escapeHtml(h.case_number || 'N/A')} · ${escapeHtml(h.hearing_type || 'Hearing')}${h.mediation_attempt ? ' (Pang-' + h.mediation_attempt + ' Paghaharap)' : ''}</h4>
+                    <h4>Case #${escapeHtml(h.case_number || 'N/A')} · ${escapeHtml(h.hearing_type || 'Hearing')}${h.mediation_attempt ? ' (Session #' + h.mediation_attempt + ')' : ''}</h4>
                     <div class="duty-hearing-parties">
                         <strong>${escapeHtml(h.complainant_names || 'Complainant')}</strong> vs. <strong>${escapeHtml(h.respondent_names || 'Respondent')}</strong>
                     </div>
                     <div class="duty-hearing-meta">
                         <span>${escapeHtml(h.venue || 'Lupon Chamber / Court Room')}</span>
                         <span>•</span>
-                        <span>Usapin: ${escapeHtml(h.complaint_title || 'N/A')}</span>
+                        <span>Subject: ${escapeHtml(h.complaint_title || 'N/A')}</span>
                         <span>•</span>
                         <span style="background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700;">Status: ${escapeHtml(h.status || 'Scheduled')}</span>
                     </div>
@@ -325,10 +325,10 @@
 
                 <div class="duty-hearing-actions">
                     <button type="button" class="btn-lupon-touch btn-dossier" data-case-id="${h.case_id}">
-                        Buksan ang Digital Case Dossier
+                        Open Digital Case Dossier
                     </button>
                     <a href="${(h.hearing_type === 'Conciliation' || h.pangkat_id) ? '../cases/pangkat-workspace.php' : '../cases/mediation-workspace.php'}?case_id=${encodeURIComponent(h.case_id)}&hearing_id=${encodeURIComponent(h.hearing_id)}" class="btn-lupon-touch btn-secondary">
-                        Tingnan ang Attendance &amp; Minutes
+                        View Attendance &amp; Minutes
                     </a>
                 </div>
             `;
@@ -349,7 +349,7 @@
         if (!container) return;
 
         const items = cases || [];
-        if (countBadge) countBadge.textContent = `${items.length} Kaso`;
+        if (countBadge) countBadge.textContent = `${items.length} Case${items.length === 1 ? '' : 's'}`;
 
         container.replaceChildren();
 
@@ -357,7 +357,7 @@
             container.innerHTML = `
                 <div style="padding: 24px; text-align: center; color: #475569; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px;">
                     
-                    <strong>Walang nakatalagang kaso sa Pangkat sa kasalukuyan.</strong>
+                    <strong>No Pangkat Conciliation cases currently assigned.</strong>
                 </div>
             `;
             return;
@@ -372,27 +372,27 @@
             card.innerHTML = `
                 <div class="pangkat-case-card-header">
                     <div class="pangkat-case-number">Case #${escapeHtml(c.case_number)}</div>
-                    <span class="role-badge ${roleBadgeClass}">Tungkulin: ${escapeHtml(c.my_role || 'Member')}</span>
+                    <span class="role-badge ${roleBadgeClass}">Role: ${escapeHtml(c.my_role || 'Member')}</span>
                 </div>
 
                 <div>
-                    <h4 class="pangkat-case-title">${escapeHtml(c.complaint_title || 'Reklamo ukol sa Pangkat Conciliation')}</h4>
+                    <h4 class="pangkat-case-title">${escapeHtml(c.complaint_title || 'Pangkat Conciliation Case')}</h4>
                     <div class="pangkat-case-parties">
-                        <div><strong>Nagsusumbong (C):</strong> ${escapeHtml(c.complainant_names || 'N/A')}</div>
-                        <div><strong>Inirereklamo (R):</strong> ${escapeHtml(c.respondent_names || 'N/A')}</div>
+                        <div><strong>Complainant (C):</strong> ${escapeHtml(c.complainant_names || 'N/A')}</div>
+                        <div><strong>Respondent (R):</strong> ${escapeHtml(c.respondent_names || 'N/A')}</div>
                     </div>
                 </div>
 
                 <div class="pangkat-case-meta">
                     <span>Pangkat Formed: ${escapeHtml(formatDateClean(c.formation_date) || 'Recent')}</span>
                     <span>•</span>
-                    <span>Kabuuang Hearings: <strong>${c.hearing_count || 0}</strong></span>
-                    ${c.settlement_status ? `<span>•</span><span style="color:#15803d; font-weight:800;">Kasunduan: ${escapeHtml(c.settlement_status)}</span>` : ''}
+                    <span>Total Hearings: <strong>${c.hearing_count || 0}</strong></span>
+                    ${c.settlement_status ? `<span>•</span><span style="color:#15803d; font-weight:800;">Settlement: ${escapeHtml(c.settlement_status)}</span>` : ''}
                 </div>
 
                 <div style="margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap;">
                     <button type="button" class="btn-lupon-touch btn-dossier" data-case-id="${c.case_id}" style="width: 100%; justify-content: center;">
-                        Tingnan ang Case Dossier &amp; Mga Kasunduan
+                        View Case Dossier &amp; Agreements
                     </button>
                 </div>
             `;
@@ -416,7 +416,7 @@
 
         state.activeDossierCaseId = caseId;
         modal.style.display = 'flex';
-        modalBody.innerHTML = '<div style="padding: 40px; text-align: center; color: #475569; font-size: 1.1rem; font-weight: 700;">Kinukuha ang kumpletong Digital Case Dossier...</div>';
+        modalBody.innerHTML = '<div style="padding: 40px; text-align: center; color: #475569; font-size: 1.1rem; font-weight: 700;">Loading full Digital Case Dossier...</div>';
 
         try {
             const url = `../../../backend/api/dashboard/lupon-member.php?action=dossier&case_id=${encodeURIComponent(caseId)}`;
@@ -424,7 +424,7 @@
             const json = await res.json();
 
             if (!res.ok || !json.success || !json.data) {
-                throw new Error(json.message || 'Nabigo sa pagkuha ng dossier.');
+                throw new Error(json.message || 'Failed to retrieve case dossier.');
             }
 
             const dossier = json.data;
@@ -457,19 +457,19 @@
         const overviewSec = document.createElement('section');
         overviewSec.className = 'dossier-section';
         overviewSec.innerHTML = `
-            <h3 class="dossier-section-title">Buod ng Reklamo at Alitan</h3>
+            <h3 class="dossier-section-title">Complaint &amp; Dispute Overview</h3>
             <div style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 12px; color: #0f172a;">
-                <strong>Salaysay (Narrative):</strong><br>
-                ${escapeHtml(c.narrative || 'Walang nakatalang detalyadong salaysay.')}
+                <strong>Narrative:</strong><br>
+                ${escapeHtml(c.narrative || 'No detailed narrative recorded.')}
             </div>
             ${c.requested_resolution ? `
             <div style="background: #e0f2fe; border-left: 4px solid #0284c7; padding: 10px 14px; border-radius: 4px; font-size: 0.95rem; color: #0369a1;">
-                <strong>Hinihinging Solusyon (Requested Relief):</strong> ${escapeHtml(c.requested_resolution)}
+                <strong>Requested Relief:</strong> ${escapeHtml(c.requested_resolution)}
             </div>` : ''}
             <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.88rem; color: #64748b;">
-                <span>Lokasyon: ${escapeHtml(c.incident_location || c.incident_purok || 'Unspecified location')}</span>
-                <span>Petsa ng Insidente: ${escapeHtml(formatDateClean(c.incident_date) || 'N/A')}</span>
-                <span>Kategorya: ${escapeHtml(c.category_name || 'Grievance')}</span>
+                <span>Location: ${escapeHtml(c.incident_location || c.incident_purok || 'Unspecified location')}</span>
+                <span>Incident Date: ${escapeHtml(formatDateClean(c.incident_date) || 'N/A')}</span>
+                <span>Category: ${escapeHtml(c.category_name || 'Grievance')}</span>
             </div>
         `;
         modalBody.appendChild(overviewSec);
@@ -477,7 +477,7 @@
         // 2. Contact & Party Dossier
         const partiesSec = document.createElement('section');
         partiesSec.className = 'dossier-section';
-        partiesSec.innerHTML = `<h3 class="dossier-section-title">Talaan ng mga Panig at Contact Numbers</h3>`;
+        partiesSec.innerHTML = `<h3 class="dossier-section-title">Parties &amp; Contact Directory</h3>`;
 
         const partiesGrid = document.createElement('div');
         partiesGrid.className = 'dossier-parties-list';
@@ -490,9 +490,9 @@
                 <span class="dossier-party-type ${isComp ? 'complainant' : 'respondent'}">${escapeHtml(p.party_type)}</span>
                 <div class="dossier-party-name">${escapeHtml(p.full_name)}</div>
                 <div class="dossier-party-contact">
-                    <div><strong>Telepono:</strong> ${p.contact_no ? `<a href="tel:${escapeHtml(p.contact_no)}">${escapeHtml(p.contact_no)}</a>` : '<span style="color:#94a3b8;">Walang nakatalang numero</span>'}</div>
+                    <div><strong>Phone:</strong> ${p.contact_no ? `<a href="tel:${escapeHtml(p.contact_no)}">${escapeHtml(p.contact_no)}</a>` : '<span style="color:#94a3b8;">No phone number on file</span>'}</div>
                     <div><strong>Address:</strong> ${escapeHtml(p.house_street || p.purok || p.address || 'Address not provided')}</div>
-                    ${p.civil_status ? `<div><strong>Katayuan:</strong> ${escapeHtml(p.civil_status)}</div>` : ''}
+                    ${p.civil_status ? `<div><strong>Civil Status:</strong> ${escapeHtml(p.civil_status)}</div>` : ''}
                 </div>
             `;
             partiesGrid.appendChild(pBox);
@@ -504,7 +504,7 @@
         if (pangkat.length > 0) {
             const pangkatSec = document.createElement('section');
             pangkatSec.className = 'dossier-section';
-            pangkatSec.innerHTML = `<h3 class="dossier-section-title">Komposisyon ng Pangkat Tagapagkasundo</h3>`;
+            pangkatSec.innerHTML = `<h3 class="dossier-section-title">Pangkat Tagapagkasundo Panel Composition</h3>`;
             const panelGrid = document.createElement('div');
             panelGrid.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;';
 
@@ -531,15 +531,15 @@
             settleSec.style.background = '#f0fdf4';
             settleSec.innerHTML = `
                 <h3 class="dossier-section-title" style="color: #15803d; border-color: #bbf7d0;">
-                    Kasunduan at Pinagkasunduang Termino (Amicable Settlement)
+                    Amicable Settlement &amp; Agreed Terms
                 </h3>
                 <div style="font-size: 1.05rem; line-height: 1.6; color: #14532d; font-weight: 600; margin-bottom: 10px;">
-                    ${escapeHtml(settlement.agreement_details || 'Pormal na nagkasundo ang mga panig.')}
+                    ${escapeHtml(settlement.agreement_details || 'Parties formally reached an amicable settlement.')}
                 </div>
                 <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.88rem; color: #166534; font-weight: 700;">
-                    <span>Petsa ng Kasunduan: ${escapeHtml(formatDateClean(settlement.settlement_date))}</span>
-                    ${settlement.compliance_due_date ? `<span>Takdang Petsa: ${escapeHtml(formatDateClean(settlement.compliance_due_date))}</span>` : ''}
-                    <span>Katayuan: ${escapeHtml(settlement.compliance_status || 'Pending')}</span>
+                    <span>Settlement Date: ${escapeHtml(formatDateClean(settlement.settlement_date))}</span>
+                    ${settlement.compliance_due_date ? `<span>Due Date: ${escapeHtml(formatDateClean(settlement.compliance_due_date))}</span>` : ''}
+                    <span>Compliance Status: ${escapeHtml(settlement.compliance_status || 'Pending')}</span>
                 </div>
             `;
             modalBody.appendChild(settleSec);
@@ -548,10 +548,10 @@
         // 5. Hearing History & Minutes Timeline
         const histSec = document.createElement('section');
         histSec.className = 'dossier-section';
-        histSec.innerHTML = `<h3 class="dossier-section-title">Kasaysayan ng Pagdinig at Minutes Timeline</h3>`;
+        histSec.innerHTML = `<h3 class="dossier-section-title">Hearing History &amp; Minutes Timeline</h3>`;
 
         if (hearings.length === 0) {
-            histSec.innerHTML += '<div style="color: #64748b; font-size: 0.95rem;">Wala pang naitalang nakaraang pagdinig.</div>';
+            histSec.innerHTML += '<div style="color: #64748b; font-size: 0.95rem;">No prior hearings recorded yet.</div>';
         } else {
             const timeline = document.createElement('div');
             timeline.className = 'dossier-history-timeline';
@@ -560,20 +560,20 @@
                 const entry = document.createElement('div');
                 entry.className = 'dossier-history-entry';
                 entry.innerHTML = `
-                    <div class="dossier-history-date">Ika-${idx + 1} Pagdinig · ${escapeHtml(formatDateClean(h.hearing_date))} (${formatTimeOnly(h.hearing_date)})</div>
+                    <div class="dossier-history-date">Hearing #${idx + 1} · ${escapeHtml(formatDateClean(h.hearing_date))} (${formatTimeOnly(h.hearing_date)})</div>
                     <div class="dossier-history-title">${escapeHtml(h.hearing_type)} · ${escapeHtml(h.status)}</div>
                     <div style="font-size: 0.92rem; color: #334155; margin-bottom: 4px;">
-                        Lugar: <strong>${escapeHtml(h.venue || 'Lupon Chamber')}</strong> |
-                        Pagdalo: C (${escapeHtml(h.complainant_attendance || 'N/A')}), R (${escapeHtml(h.respondent_attendance || 'N/A')})
+                        Venue: <strong>${escapeHtml(h.venue || 'Lupon Chamber')}</strong> |
+                        Attendance: C (${escapeHtml(h.complainant_attendance || 'N/A')}), R (${escapeHtml(h.respondent_attendance || 'N/A')})
                     </div>
                     ${h.agreements_action_items ? `
                     <div class="dossier-history-terms">
-                        <strong>Napagkasunduang Aksyon / Hakbang:</strong><br>
+                        <strong>Agreed Actions / Next Steps:</strong><br>
                         ${escapeHtml(h.agreements_action_items).replace(/\n/g, '<br>')}
                     </div>` : ''}
                     ${h.settlement_discussion_notes ? `
                     <div style="font-size: 0.88rem; color: #475569; margin-top: 6px;">
-                        <em>Tala ng Usapan:</em> ${escapeHtml(h.settlement_discussion_notes)}
+                        <em>Discussion Notes:</em> ${escapeHtml(h.settlement_discussion_notes)}
                     </div>` : ''}
                 `;
                 timeline.appendChild(entry);

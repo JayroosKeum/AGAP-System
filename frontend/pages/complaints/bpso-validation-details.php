@@ -48,6 +48,7 @@ $stmt = $db->prepare(
     "SELECT c.complaint_id, c.liso_assigned_to, c.screening_decision, c.status, c.submitted_by, c.is_draft,
             c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana, c.bpso_identity_verified,
             c.bpso_private_notes, c.bpso_rejection_reason, c.bpso_reviewed_at, c.concern_type,
+            c.assigned_queue, c.resolution_notes,
             c.intake_source, c.intake_reference, c.complaint_number, c.complaint_title,
             c.created_at, c.incident_date, c.incident_time, c.incident_purok,
             c.incident_location, c.incident_street, c.additional_details, c.narrative,
@@ -140,7 +141,7 @@ if (!empty($intakeScreeningMeta['incident_time'])) {
 
 $refDisplay = trim((string) ($intakeScreeningMeta['bpso_blotter_no'] ?: ($intakeScreeningMeta['intake_reference'] ?: ('CMP-' . $complaintId))));
 $headlineDisplay = ($bpsoComplainantNamesList && $bpsoRespondentNamesList)
-    ? ($bpsoComplainantName . ' laban kay ' . $bpsoRespondentName)
+    ? ($bpsoComplainantName . ' vs. ' . $bpsoRespondentName)
     : ((string) ($intakeScreeningMeta['complaint_title'] ?: $refDisplay));
 
 $complaintFlash = $_SESSION['complaint_flash'] ?? null;

@@ -7,6 +7,7 @@ class ComplaintLifecycleService
     public const PAANYAYA = 'Paanyaya';
     public const MEDIATION = 'Mediation';
     public const CONCILIATION = 'Conciliation';
+    public const ARBITRATION = 'Arbitration';
     public const CFA = 'CFA';
     public const PENDING_CLOSE = 'Pending Close';
     public const CLOSED = 'Resolution / Closed';
@@ -76,6 +77,7 @@ class ComplaintLifecycleService
             self::PAANYAYA,
             self::MEDIATION,
             self::CONCILIATION,
+            self::ARBITRATION,
             self::CFA,
             self::PENDING_CLOSE,
             self::CLOSED
@@ -94,6 +96,9 @@ class ComplaintLifecycleService
 
             self::CONCILIATION =>
                 'Active conciliation with the Lupon panel.',
+
+            self::ARBITRATION =>
+                'Active voluntary arbitration proceeding (awaiting KP Form 15 award).',
 
             self::CFA =>
                 'Certificate to File Action.',
@@ -139,6 +144,7 @@ class ComplaintLifecycleService
                     SELECT 1
                     FROM arbitration_records ar
                     WHERE ar.case_id = c.case_id
+                      AND (ar.award_date IS NOT NULL OR ar.award_status = 'Finalized')
                 ) AS has_arbitration,
 
                 EXISTS(
@@ -252,7 +258,7 @@ class ComplaintLifecycleService
             'Dismissed',
             'Archived',
             'Rejected',
-            'Arbitration',
+            'Arbitration Award',
             'DISMISSED_BARRED',
             'RESPONDENT_DEFAULT',
             'Resolved at Paanyaya / Closed'
@@ -273,6 +279,13 @@ class ComplaintLifecycleService
             )
         ) {
             return self::CLOSED;
+        }
+
+        if (
+            $caseStatus === 'Arbitration' ||
+            $complaintStatus === 'Arbitration'
+        ) {
+            return self::ARBITRATION;
         }
 
         if (

@@ -98,11 +98,11 @@ include '../../layouts/header.php';
                             </div>
                             <div class="srv-stat-grid">
                                 <button type="button" class="srv-stat-tile is-selected" data-kpi-filter="pending">
-                                    <span class="srv-stat-label">Nakatakda (Pending)</span>
+                                    <span class="srv-stat-label">Pending</span>
                                     <span class="srv-stat-val is-amber" id="kpiPendingDelivery">0</span>
                                 </button>
                                 <button type="button" class="srv-stat-tile" data-kpi-filter="served">
-                                    <span class="srv-stat-label">Naihatid (Served)</span>
+                                    <span class="srv-stat-label">Served</span>
                                     <span class="srv-stat-val is-green" id="kpiServedTotal">0</span>
                                     <span class="srv-stat-sub">Today: <strong id="kpiServedToday">0</strong></span>
                                 </button>
@@ -205,25 +205,25 @@ include '../../layouts/header.php';
                                 Log Officer's Return <span class="required-mark">*</span>
                             </label>
                             <select id="logOfficerReturn" name="return_outcome" class="logging-input" required>
-                                <option value="served_personal">&#10003; Served Personally (Personal na Naihatid)</option>
-                                <option value="served_substituted">Served via Substituted Service (Iniwan sa Kasama sa Bahay)</option>
-                                <option value="served_refused">Refused to Sign / Tendered (Tumanggi Lumagda)</option>
-                                <option value="unserved_not_found">Unserved &mdash; Address Not Found ('Di Mahanap ang Tirahan)</option>
-                                <option value="unserved_moved_out">Unserved &mdash; Party Moved Out (Lumipat na)</option>
-                                <option value="unserved_no_one_home">Unserved &mdash; No One Home (Walang Tao sa Bahay)</option>
-                                <option value="unserved_out_of_town">Unserved &mdash; Out of Town / Deceased (Wala sa Lugar / Pumanaw)</option>
+                                <option value="served_personal">&#10003; Served Personally</option>
+                                <option value="served_substituted">Served via Substituted Service (Adult Household Member)</option>
+                                <option value="served_refused">Refused to Sign / Tendered</option>
+                                <option value="unserved_not_found">Unserved &mdash; Address Not Found</option>
+                                <option value="unserved_moved_out">Unserved &mdash; Party Moved Out</option>
+                                <option value="unserved_no_one_home">Unserved &mdash; No One Home</option>
+                                <option value="unserved_out_of_town">Unserved &mdash; Out of Town / Deceased</option>
                             </select>
                         </div>
 
                         <div class="logging-field-group">
                             <label for="logRecipientName" class="logging-field-label">
-                                Pangalan ng Tumanggap / Panig
+                                Recipient / Receiving Party Name
                             </label>
                             <input type="text"
                                    id="logRecipientName"
                                    name="recipient_name"
                                    class="logging-input"
-                                   placeholder="Ilagay ang pangalan ng tumanggap o panig">
+                                   placeholder="Enter name of recipient or receiving party">
                         </div>
 
                         <div class="logging-field-group">
@@ -242,13 +242,13 @@ include '../../layouts/header.php';
 
                         <div class="logging-field-group">
                             <label for="logRemarks" class="logging-field-label">
-                                Mga Tala ukol sa Paghahatid (Remarks)
+                                Delivery Notes / Remarks
                             </label>
                             <textarea id="logRemarks"
                                       name="remarks"
                                       class="logging-textarea"
                                       rows="4"
-                                      placeholder="Halimbawa: Personal na tinanggap sa gate ng bahay..."></textarea>
+                                      placeholder="e.g., Personally received by respondent at the front gate..."></textarea>
                         </div>
 
                         <div class="logging-actions-footer">

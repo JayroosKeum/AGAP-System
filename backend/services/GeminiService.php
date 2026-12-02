@@ -158,7 +158,7 @@ class GeminiService
      * @param string|null $modelOverride Optional model override for this request
      * @return array Standard result ['success' => bool, 'data' => array, 'message' => string, 'model_used' => string]
      */
-    public function generate($contents, array $generationConfig = [], ?string $modelOverride = null): array
+    public function generate($contents, array $generationConfig = [], ?string $modelOverride = null, array $requestOptions = []): array
     {
         if (empty($this->apiKey)) {
             return [
@@ -199,10 +199,16 @@ class GeminiService
         $modelsToTry = [];
         $primaryModel = $modelOverride ?: $this->model;
         $modelsToTry[] = $primaryModel;
+        $disableFallback = !empty($requestOptions['disableFallback']);
+        $maxWaitSeconds = isset($requestOptions['maxWaitSeconds']) ? max(1.0, (float) $requestOptions['maxWaitSeconds']) : 25.0;
+        $connectTimeout = isset($requestOptions['connectTimeout']) ? max(1, (int) $requestOptions['connectTimeout']) : 8;
+        $timeout = isset($requestOptions['timeout']) ? max(1, (int) $requestOptions['timeout']) : 20;
 
-        foreach ($this->fallbackModels as $fb) {
-            if (!in_array($fb, $modelsToTry, true)) {
-                $modelsToTry[] = $fb;
+        if (!$disableFallback) {
+            foreach ($this->fallbackModels as $fb) {
+                if (!in_array($fb, $modelsToTry, true)) {
+                    $modelsToTry[] = $fb;
+                }
             }
         }
 
@@ -211,7 +217,7 @@ class GeminiService
         $startedAt = microtime(true);
 
         foreach ($modelsToTry as $idx => $candidateModel) {
-            if ($idx > 0 && (microtime(true) - $startedAt) > 25.0) {
+            if ($idx > 0 && (microtime(true) - $startedAt) > $maxWaitSeconds) {
                 break;
             }
             $payload = [
@@ -228,7 +234,7 @@ class GeminiService
                 $payload['generationConfig'] = $cfg;
             }
 
-            $result = $this->callGeminiEndpoint($candidateModel, $payload);
+            $result = $this->callGeminiEndpoint($candidateModel, $payload, $connectTimeout, $timeout);
 
             if ($result['success']) {
                 $result['model_used'] = $candidateModel;
@@ -258,7 +264,7 @@ class GeminiService
     /**
      * Dispatches HTTP request via cURL to Gemini REST API.
      */
-    private function callGeminiEndpoint(string $modelName, array $payload): array
+    private function callGeminiEndpoint(string $modelName, array $payload, int $connectTimeout = 8, int $timeout = 20): array
     {
         $url = self::buildEndpointUrl($modelName);
 
@@ -284,8 +290,8 @@ class GeminiService
             CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => self::buildHeaders($this->apiKey),
             CURLOPT_POSTFIELDS => $jsonPayload,
-            CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => $connectTimeout,
+            CURLOPT_TIMEOUT => $timeout,
             CURLOPT_SSL_VERIFYPEER => true
         ];
         if (defined('CURLSSLOPT_NATIVE_CA')) {

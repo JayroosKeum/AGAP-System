@@ -780,7 +780,19 @@ class KpFormService
             $formData['amount_or_requirement'] = !empty($settlement['total_amount']) ? ('Halagang PHP ' . number_format((float)$settlement['total_amount'], 2)) : 'Pagtupad sa napagkasunduang obligasyon';
             $formData['moving_party_name'] = !empty($formData['complainants'][0]['full_name']) ? $formData['complainants'][0]['full_name'] : 'May-Sumbong';
             $formData['opposing_party_name'] = !empty($formData['respondents'][0]['full_name']) ? $formData['respondents'][0]['full_name'] : 'Ipinagsusumbong';
-            $formData['target_party_name'] = $formData['opposing_party_name'];
+            $formData['moving_party_role'] = 'Complainant';
+            $motionFiledBy = (int) ($exec['motion_filed_by'] ?? 0);
+            if ($motionFiledBy > 0) {
+                foreach ($formData['respondents'] ?? [] as $r) {
+                    if ((int) ($r['resident_id'] ?? 0) === $motionFiledBy && !empty($r['full_name'])) {
+                        $formData['moving_party_name'] = $r['full_name'];
+                        $formData['opposing_party_name'] = !empty($formData['complainants'][0]['full_name']) ? $formData['complainants'][0]['full_name'] : 'May-Sumbong';
+                        $formData['moving_party_role'] = 'Respondent';
+                        break;
+                    }
+                }
+            }
+            $formData['target_party_name'] = $formData['moving_party_name'];
             $formData['settlement_date'] = !empty($settlement['settlement_date']) ? $settlement['settlement_date'] : date('Y-m-d');
             $formData['execution_amount_words'] = $formData['amount_or_requirement'];
             $formData['execution_amount_numbers'] = !empty($settlement['total_amount']) ? number_format((float)$settlement['total_amount'], 2) : '0.00';
@@ -797,7 +809,19 @@ class KpFormService
             $formData['agreement_details'] = $settlement['agreement_details'] ?? '';
             $formData['moving_party_name'] = !empty($formData['complainants'][0]['full_name']) ? $formData['complainants'][0]['full_name'] : 'May-Sumbong';
             $formData['opposing_party_name'] = !empty($formData['respondents'][0]['full_name']) ? $formData['respondents'][0]['full_name'] : 'Ipinagsusumbong';
-            $formData['target_party_name'] = $formData['opposing_party_name'];
+            $formData['moving_party_role'] = 'Complainant';
+            $motionFiledBy = (int) ($exec['motion_filed_by'] ?? 0);
+            if ($motionFiledBy > 0) {
+                foreach ($formData['respondents'] ?? [] as $r) {
+                    if ((int) ($r['resident_id'] ?? 0) === $motionFiledBy && !empty($r['full_name'])) {
+                        $formData['moving_party_name'] = $r['full_name'];
+                        $formData['opposing_party_name'] = !empty($formData['complainants'][0]['full_name']) ? $formData['complainants'][0]['full_name'] : 'May-Sumbong';
+                        $formData['moving_party_role'] = 'Respondent';
+                        break;
+                    }
+                }
+            }
+            $formData['target_party_name'] = $formData['moving_party_name'];
         } elseif (str_contains($formCode, '20-A') || str_contains($formCode, '20A')) {
 
             // KP Form 20-A: Certificate to Bar Action (Complainant absence/failure)
@@ -1321,12 +1345,24 @@ class KpFormService
 
         // Check Motion for Execution (KP Form 23) & Execution Forms (KP Form 24, KP Form 25)
         if ($isSettled && !$isRepudiated) {
+            $repDeadline = trim((string) ($settlement['repudiation_deadline'] ?? ''));
+            $sixMonthDeadline = trim((string) ($settlement['six_month_deadline'] ?? ''));
+            $todayDate = date('Y-m-d');
+            $kp23PastRepudiation = ($repDeadline !== '' && $todayDate > $repDeadline);
+            $kp23WithinExecWindow = ($sixMonthDeadline === '' || $todayDate <= $sixMonthDeadline);
+            $kp23Unlocked = ($kp23PastRepudiation && $kp23WithinExecWindow);
+            $kp23LockReason = !$kp23WithinExecWindow
+                ? 'Barangay 6-month execution jurisdiction lapsed on ' . $sixMonthDeadline . '.'
+                : ('Locked during the 10-working-day finality period' . ($repDeadline !== '' ? ' (unlocks after ' . date('M j, Y', strtotime($repDeadline)) . ')' : '') . '.');
             $forms[] = [
                 'code' => 'KP Form 23',
                 'title' => 'Pormularyo ng KP Blg. 23 (Mosyon sa Pagpapatupad / Motion for Execution)',
                 'category' => 'Execution',
-                'status' => 'Available',
-                'description' => 'Motion for execution of final and executory amicable settlement.'
+                'status' => $kp23Unlocked ? 'Available' : 'Locked',
+                'locked_reason' => $kp23Unlocked ? null : $kp23LockReason,
+                'description' => $kp23Unlocked
+                    ? 'Motion for execution of final and executory amicable settlement.'
+                    : $kp23LockReason
             ];
 
             $execStmt = $this->conn->prepare("SELECT execution_status FROM execution_proceedings WHERE case_id = ? ORDER BY execution_id DESC LIMIT 1");

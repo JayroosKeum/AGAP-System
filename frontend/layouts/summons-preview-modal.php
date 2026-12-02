@@ -160,14 +160,17 @@
 
 @media (max-width: 991px) {
     .summons-modal-content {
-        height: auto !important;
+        height: calc(100vh - 20px) !important;
         max-height: calc(100vh - 20px) !important;
     }
     .summons-preview-body {
+        flex: 1 1 auto !important;
         overflow-y: auto !important;
     }
     .summons-dual-grid {
         grid-template-columns: 1fr !important;
+        grid-template-rows: auto !important;
+        flex: 1 1 auto !important;
         height: auto !important;
     }
     .preview-document-column {

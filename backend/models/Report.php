@@ -565,7 +565,7 @@ class Report
             $settledCasesTotal = (int) $this->conn->query(
                 "SELECT COUNT(DISTINCT c.case_id) FROM cases c
                  LEFT JOIN settlements s ON s.case_id = c.case_id
-                 WHERE c.deleted_at IS NULL AND (c.case_status = 'Settled' OR s.settlement_date IS NOT NULL)"
+                 WHERE c.deleted_at IS NULL AND (c.case_status IN ('Settled', 'Arbitration Award') OR s.settlement_date IS NOT NULL)"
             )->fetchColumn();
 
             $cfaCasesTotal = (int) $this->conn->query(
@@ -744,7 +744,7 @@ class Report
             "SELECT COUNT(DISTINCT c.case_id) FROM cases c
              LEFT JOIN settlements s ON s.case_id = c.case_id
              WHERE c.deleted_at IS NULL
-               AND (c.case_status = 'Settled' OR s.settlement_date IS NOT NULL)
+               AND (c.case_status IN ('Settled', 'Arbitration Award') OR s.settlement_date IS NOT NULL)
                AND (c.docket_date BETWEEN ? AND ? OR s.settlement_date BETWEEN ? AND ?)"
         );
         $settledStmt->execute([$startDate, $endDate, $startDate, $endDate]);

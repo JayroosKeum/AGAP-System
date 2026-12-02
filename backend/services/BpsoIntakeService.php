@@ -20,6 +20,88 @@ final class BpsoIntakeService
     public const MAX_NOTES_LENGTH = 2000;
     public const MAX_BLOTTER_LENGTH = 64;
 
+    /**
+     * Canonical Hold / Return action presets grouped by Resident Anti-Spam strike impact.
+     */
+    public const HOLD_RETURN_ACTIONS = [
+        // Ask to Resubmit or Visit BPSO Desk (No strike)
+        'incomplete_story' => [
+            'group' => 'Ask to Resubmit or Visit BPSO Desk (No strike)',
+            'label' => 'Your story is incomplete — submit again or visit BPSO desk',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'Your story/narrative is incomplete. Please submit a clearer online report or visit the Barangay Tumana BPSO desk so staff can encode a complete blotter.',
+        ],
+        'unclear_respondent' => [
+            'group' => 'Ask to Resubmit or Visit BPSO Desk (No strike)',
+            'label' => 'Respondent name/address unclear — submit again or visit BPSO desk',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'The respondent name or Barangay Tumana address is unclear. Please submit a clearer report online or visit the Barangay Tumana BPSO desk.',
+        ],
+        'custom_resubmit' => [
+            'group' => 'Ask to Resubmit or Visit BPSO Desk (No strike)',
+            'label' => 'Others (Specify custom message)',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => '',
+        ],
+        // Desk Visit / Out-of-Scope Referral (No strike)
+        'cannot_be_anonymous' => [
+            'group' => 'Desk Visit / Out-of-Scope Referral (No strike)',
+            'label' => 'Complaint cannot be anonymous — file with name or visit BPSO desk',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'A Katarungang Pambarangay complaint cannot be processed anonymously. Please file using your registered name or visit the Barangay Tumana BPSO desk with valid ID.',
+        ],
+        'visit_desk_confirm' => [
+            'group' => 'Desk Visit / Out-of-Scope Referral (No strike)',
+            'label' => 'Visit BPSO desk with Reference Number to confirm',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'Please visit the Barangay Tumana BPSO desk with your Complaint Reference Number to confirm your filing details.',
+        ],
+        'outside_tumana' => [
+            'group' => 'Desk Visit / Out-of-Scope Referral (No strike)',
+            'label' => 'Outside Barangay Tumana — file at proper barangay',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'The respondent resides outside Barangay Tumana. Under R.A. 7160, please file this complaint at the barangay where the respondent resides, or visit our BPSO desk for assistance.',
+        ],
+        'police_emergency' => [
+            'group' => 'Desk Visit / Out-of-Scope Referral (No strike)',
+            'label' => 'Police / emergency matter — report to PNP / hotline',
+            'strike' => false,
+            'mode' => 'hold',
+            'default_message' => 'This matter involves urgent police or emergency response outside Katarungang Pambarangay coverage. Please report immediately to the Philippine National Police (PNP Marikina) or emergency hotline.',
+        ],
+        // Return / Reject Submission (Auto +1 Strike)
+        'reject_unusable' => [
+            'group' => 'Return / Reject Submission (Auto +1 Strike)',
+            'label' => 'Return / Reject — Unusable / severely incomplete (Auto +1 Strike)',
+            'strike' => true,
+            'mode' => 'reject',
+            'strike_reason' => 'BPSO returned unusable / severely incomplete submission',
+            'default_message' => 'Your online submission was returned because the information provided is severely incomplete or unusable. Please visit the BPSO desk in person for assistance.',
+        ],
+        'reject_duplicate' => [
+            'group' => 'Return / Reject Submission (Auto +1 Strike)',
+            'label' => 'Return / Reject — Duplicate report already exists (Auto +1 Strike)',
+            'strike' => true,
+            'mode' => 'reject',
+            'strike_reason' => 'BPSO rejected duplicate online submission',
+            'default_message' => 'Your online submission was returned as a duplicate of an existing complaint or blotter entry already on file.',
+        ],
+        'reject_spam' => [
+            'group' => 'Return / Reject Submission (Auto +1 Strike)',
+            'label' => 'Return / Reject — Spam / Prank / Abuse (Auto +1 Strike)',
+            'strike' => true,
+            'mode' => 'reject',
+            'strike_reason' => 'BPSO rejected submission as spam / prank / abuse',
+            'default_message' => 'Your online submission was rejected as invalid/spam under Barangay Tumana online filing rules.',
+        ],
+    ];
+
     private PDO $db;
     private AuditService $audit;
 
@@ -67,7 +149,7 @@ final class BpsoIntakeService
         }
 
         $normalizedAction = strtolower(trim($action));
-        if (!in_array($normalizedAction, ['classify', 'endorse', 'request_info', 'send_notice', 'reject'], true)) {
+        if (!in_array($normalizedAction, ['classify', 'grievance', 'endorse', 'request_info', 'send_notice', 'reject'], true)) {
             return ['success' => false, 'message' => 'Select a valid BPSO review action.'];
         }
 
@@ -127,6 +209,54 @@ final class BpsoIntakeService
                 ]);
                 $this->db->commit();
                 return ['success' => true, 'concern_type' => $concernType, 'message' => "Concern classified as {$concernType}."];
+            }
+
+            if ($normalizedAction === 'grievance') {
+                $handlingNote = trim((string) ($payload['handling_note'] ?? $payload['resolution_notes'] ?? $privateNotes));
+                if ($handlingNote === '' || mb_strlen($handlingNote) > self::MAX_NOTES_LENGTH || !ValidationService::text($handlingNote, true)) {
+                    throw new DomainException('Provide a BPSO Resolution / Handling Note (up to 2,000 characters) before saving as Grievance.');
+                }
+                $notesToStore = $privateNotes !== '' ? $privateNotes : $handlingNote;
+                $this->db->prepare(
+                    "UPDATE complaints
+                     SET concern_type = 'Grievance',
+                         assigned_queue = 'BPSO_GRIEVANCE',
+                         status = 'BPSO Grievance',
+                         resolution_notes = ?,
+                         bpso_private_notes = ?,
+                         bpso_reviewed_by = ?,
+                         bpso_reviewed_at = NOW()
+                     WHERE complaint_id = ?"
+                )->execute([$handlingNote, $notesToStore, $actorUserId, $complaintId]);
+
+                $this->audit->logStrict($actorUserId, 'BPSO Retained Concern as Grievance', 'Complaints', $complaintId, [
+                    'after' => [
+                        'concern_type' => 'Grievance',
+                        'assigned_queue' => 'BPSO_GRIEVANCE',
+                        'status' => 'BPSO Grievance',
+                    ],
+                ]);
+
+                $this->db->commit();
+                if (!empty($complaint['submitted_by'])) {
+                    $ref = (string) ($complaint['intake_reference'] ?: '#' . $complaintId);
+                    $this->notifyResident(
+                        (int) $complaint['submitted_by'],
+                        $complaintId,
+                        'Concern Retained in BPSO Grievance Queue',
+                        "Your submission ({$ref}) was classified as a general barangay grievance and retained by BPSO for assistance. Note: {$handlingNote}",
+                        $actorUserId,
+                        'info'
+                    );
+                }
+
+                return [
+                    'success' => true,
+                    'concern_type' => 'Grievance',
+                    'bpso_status' => (string) ($complaint['bpso_status'] ?? 'Pending BPSO Review'),
+                    'status' => 'BPSO Grievance',
+                    'message' => 'Submission retained in the BPSO Grievance Queue.',
+                ];
             }
 
             if ($normalizedAction === 'endorse') {
@@ -276,62 +406,85 @@ final class BpsoIntakeService
                 ];
             }
 
+            $holdActionType = trim((string) ($payload['hold_action_type'] ?? ''));
+            $holdMeta = $holdActionType !== '' ? (self::HOLD_RETURN_ACTIONS[$holdActionType] ?? null) : null;
+            if ($holdActionType !== '' && $holdMeta === null) {
+                throw new DomainException('Select a valid Hold / Return action type.');
+            }
+
             if (in_array($normalizedAction, ['request_info', 'send_notice'], true)) {
-                if (empty($complaint['submitted_by'])) {
+                if (empty($complaint['submitted_by']) && $normalizedAction === 'request_info' && $holdMeta === null) {
                     throw new DomainException('Clarification messages can only be sent to online resident accounts. Use Reject with walk-in instructions instead.');
                 }
-                $requestMessage = trim((string) ($payload['request_message'] ?? ''));
-                if ($requestMessage === '') {
-                    $requestMessage = trim((string) ($payload['notice_message'] ?? ''));
-                }
+                $requestMessage = trim((string) ($payload['request_message'] ?? $payload['notice_message'] ?? ($holdMeta['default_message'] ?? '')));
                 if ($requestMessage === '' || !ValidationService::maxLength($requestMessage, ComplaintInformationService::REQUEST_LIMIT)
                     || !ValidationService::text($requestMessage, true)) {
                     throw new DomainException('Provide a clear notice for the complainant (up to 2,000 characters).');
                 }
-                $pending = $this->db->prepare('SELECT request_id FROM complaint_information_requests WHERE complaint_id = ? AND responded_at IS NULL ORDER BY request_id DESC LIMIT 1');
-                $pending->execute([$complaintId]);
-                if ($pending->fetchColumn()) {
-                    throw new DomainException('Waiting for the resident to reply to the previous clarification request.');
-                }
+                if (!empty($complaint['submitted_by'])) {
+                    $pending = $this->db->prepare('SELECT request_id FROM complaint_information_requests WHERE complaint_id = ? AND responded_at IS NULL ORDER BY request_id DESC LIMIT 1');
+                    $pending->execute([$complaintId]);
+                    if ($pending->fetchColumn()) {
+                        throw new DomainException('Waiting for the resident to reply to the previous clarification request.');
+                    }
 
-                $this->db->prepare('INSERT INTO complaint_information_requests (complaint_id, requested_by, request_message) VALUES (?, ?, ?)')
-                    ->execute([$complaintId, $actorUserId, $requestMessage]);
+                    $this->db->prepare('INSERT INTO complaint_information_requests (complaint_id, requested_by, request_message) VALUES (?, ?, ?)')
+                        ->execute([$complaintId, $actorUserId, $requestMessage]);
+                }
 
                 $this->db->prepare(
                     "UPDATE complaints
                      SET bpso_status = 'Needs Clarification',
                          concern_type = CASE WHEN ? IN ('Complaint','Grievance') THEN ? ELSE concern_type END,
                          bpso_private_notes = ?,
+                         bpso_rejection_reason = ?,
                          bpso_reviewed_by = ?,
                          bpso_reviewed_at = NOW(),
                          status = 'Needs Information',
-                         screening_decision = 'Needs Information'
+                         screening_decision = 'Needs Information',
+                         review_notes = ?
                      WHERE complaint_id = ?"
-                )->execute([$concernType, $concernType, $privateNotes !== '' ? $privateNotes : null, $actorUserId, $complaintId]);
+                )->execute([
+                    $concernType,
+                    $concernType,
+                    $privateNotes !== '' ? $privateNotes : null,
+                    $requestMessage,
+                    $actorUserId,
+                    $requestMessage,
+                    $complaintId,
+                ]);
 
                 $this->audit->logStrict($actorUserId, 'BPSO Sent Resident Notice', 'Complaints', $complaintId, [
-                    'after' => ['bpso_status' => 'Needs Clarification', 'concern_type' => $concernType ?: ($complaint['concern_type'] ?? 'Unclassified')],
+                    'after' => [
+                        'bpso_status' => 'Needs Clarification',
+                        'concern_type' => $concernType ?: ($complaint['concern_type'] ?? 'Unclassified'),
+                        'hold_action_type' => $holdActionType ?: null,
+                        'strike_added' => false,
+                    ],
                 ]);
 
                 $this->db->commit();
-                $this->notifyResident(
-                    (int) $complaint['submitted_by'],
-                    $complaintId,
-                    'BPSO Notice and Blotter Status Update',
-                    'BPSO updated your submission (' . ($complaint['intake_reference'] ?: '#' . $complaintId) . '): ' . $requestMessage,
-                    $actorUserId,
-                    'warning'
-                );
+                if (!empty($complaint['submitted_by'])) {
+                    $this->notifyResident(
+                        (int) $complaint['submitted_by'],
+                        $complaintId,
+                        'BPSO Notice and Blotter Status Update',
+                        'BPSO updated your submission (' . ($complaint['intake_reference'] ?: '#' . $complaintId) . '): ' . $requestMessage . ' You may submit a clearer online report or visit the Barangay Tumana BPSO desk.',
+                        $actorUserId,
+                        'warning'
+                    );
+                }
 
                 return [
                     'success' => true,
                     'bpso_status' => 'Needs Clarification',
-                    'message' => 'Notice sent to the Resident Portal and blotter status updated.',
+                    'strike_added' => false,
+                    'message' => 'Hold notice sent and blotter status updated (No strike added).',
                 ];
             }
 
             // reject
-            $reason = trim((string) ($payload['rejection_reason'] ?? $payload['reason'] ?? ''));
+            $reason = trim((string) ($payload['rejection_reason'] ?? $payload['reason'] ?? $payload['notice_message'] ?? ($holdMeta['default_message'] ?? '')));
             if ($reason === '' || mb_strlen($reason) > self::MAX_NOTES_LENGTH || !ValidationService::text($reason, true)) {
                 throw new DomainException('Provide a clear rejection note explaining what is missing or why the complaint cannot proceed online (up to 2,000 characters).');
             }
@@ -339,6 +492,7 @@ final class BpsoIntakeService
             $respTumanaFlag = array_key_exists('respondent_in_tumana', $payload) || array_key_exists('bpso_respondent_in_tumana', $payload)
                 ? ((!empty($payload['respondent_in_tumana']) || !empty($payload['bpso_respondent_in_tumana'])) ? 1 : 0)
                 : null;
+            $shouldAddStrike = !empty($payload['flag_spam']) || (!empty($holdMeta['strike']));
 
             $this->db->prepare(
                 "UPDATE complaints
@@ -365,17 +519,35 @@ final class BpsoIntakeService
                 'after' => [
                     'bpso_status' => 'Rejected',
                     'bpso_respondent_in_tumana' => $respTumanaFlag,
+                    'hold_action_type' => $holdActionType ?: null,
+                    'strike_triggered' => $shouldAddStrike,
                 ],
             ]);
 
             $this->db->commit();
-            if (!empty($complaint['submitted_by']) && !empty($payload['flag_spam'])) {
+            $strikeOutcome = ['strike_added' => false];
+            if ($shouldAddStrike && !empty($complaint['submitted_by'])) {
                 try {
                     require_once __DIR__ . '/ResidentAntiSpamService.php';
                     $antiSpam = new ResidentAntiSpamService($this->db, $this->audit);
                     $resId = $antiSpam->resolveResidentIdByUserId((int) $complaint['submitted_by']);
+                    if (!$resId) {
+                        $partyResStmt = $this->db->prepare(
+                            "SELECT resident_id FROM complaint_parties WHERE complaint_id = ? AND party_type = 'Complainant' ORDER BY party_id ASC LIMIT 1"
+                        );
+                        $partyResStmt->execute([$complaintId]);
+                        $resId = (int) ($partyResStmt->fetchColumn() ?: 0) ?: null;
+                    }
                     if ($resId) {
-                        $antiSpam->addStrike($resId, $actorUserId, 'BPSO rejected submission as spam: ' . $reason);
+                        $strikePrefix = (string) ($holdMeta['strike_reason'] ?? 'BPSO rejected submission as spam');
+                        $addRes = $antiSpam->addStrike($resId, $actorUserId, $strikePrefix . ': ' . $reason);
+                        if (!empty($addRes['success'])) {
+                            $strikeOutcome = [
+                                'strike_added' => true,
+                                'strike_count' => (int) ($addRes['strike_count'] ?? 0),
+                                'restriction_level' => (string) ($addRes['restriction_level'] ?? 'none'),
+                            ];
+                        }
                     }
                 } catch (Throwable $se) {
                     error_log('BpsoIntakeService anti-spam strike warning: ' . $se->getMessage());
@@ -392,11 +564,13 @@ final class BpsoIntakeService
                 );
             }
 
-            return [
+            return array_merge([
                 'success' => true,
                 'bpso_status' => 'Rejected',
-                'message' => 'Complaint rejected with reason. The complainant has been advised of the walk-in option.',
-            ];
+                'message' => !empty($strikeOutcome['strike_added'])
+                    ? 'Submission rejected and +1 Resident Anti-Spam strike recorded (total strikes: ' . $strikeOutcome['strike_count'] . ').'
+                    : 'Complaint rejected with reason. The complainant has been advised of the walk-in option.',
+            ], $strikeOutcome);
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -453,13 +627,13 @@ final class BpsoIntakeService
             : 0;
 
         $pendingOnline = $this->fetchQueueRows(
-            "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Pending BPSO Review', 'Needs Clarification')",
+            "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Pending BPSO Review', 'Needs Clarification') AND NOT (c.concern_type = 'Grievance' AND c.assigned_queue = 'BPSO_GRIEVANCE' AND c.bpso_reviewed_at IS NOT NULL)",
             'ORDER BY c.created_at DESC, c.complaint_id DESC',
             $pendingLimit
         );
 
         $recentProcessed = $this->fetchQueueRows(
-            "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Endorsed to LISO', 'Rejected')",
+            "c.is_draft = 0 AND c.deleted_at IS NULL AND (c.bpso_status IN ('Endorsed to LISO', 'Rejected') OR (c.concern_type = 'Grievance' AND c.assigned_queue = 'BPSO_GRIEVANCE' AND c.bpso_reviewed_at IS NOT NULL))",
             'ORDER BY COALESCE(c.bpso_reviewed_at, c.created_at) DESC, c.complaint_id DESC',
             $processedLimit
         );
@@ -478,7 +652,7 @@ final class BpsoIntakeService
                        c.intake_source, c.concern_type, c.identity_submission_mode,
                        c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana,
                        c.bpso_identity_verified, c.bpso_private_notes, c.bpso_rejection_reason, c.bpso_reviewed_at,
-                       c.status, c.screening_decision, c.incident_purok, c.incident_location,
+                       c.status, c.screening_decision, c.assigned_queue, c.resolution_notes, c.incident_purok, c.incident_location,
                        c.incident_date, c.incident_time, c.created_at, cat.category_name,
                        TRIM(CONCAT_WS(' ', bu.first_name, bu.last_name)) AS bpso_reviewer_name,
                        TRIM(CONCAT_WS(' ', lu.first_name, lu.last_name)) AS liso_assigned_name,

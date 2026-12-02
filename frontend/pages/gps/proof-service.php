@@ -110,17 +110,17 @@ window.AGAP_SETTINGS = <?php echo json_encode([
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
                             <div style="font-size:0.78rem; font-weight:700; color:#475569;">Pending</div>
                             <div id="proofOverviewPending" style="font-size:1.7rem; font-weight:800; color:#d97706; line-height:1.2; margin:4px 0;">0</div>
-                            <div style="font-size:0.76rem; color:#64748b;">Target ngayong araw</div>
+                            <div style="font-size:0.76rem; color:#64748b;">Assigned for delivery</div>
                         </div>
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
                             <div style="font-size:0.78rem; font-weight:700; color:#475569;">Served Today</div>
                             <div id="proofOverviewServedToday" style="font-size:1.7rem; font-weight:800; color:#16a34a; line-height:1.2; margin:4px 0;">0</div>
-                            <div style="font-size:0.76rem; color:#64748b;">Matagumpay na naihatid</div>
+                            <div style="font-size:0.76rem; color:#64748b;">Successfully delivered</div>
                         </div>
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
                             <div style="font-size:0.78rem; font-weight:700; color:#475569;">Follow-up</div>
                             <div id="proofOverviewFollowup" style="font-size:1.7rem; font-weight:800; color:#dc2626; line-height:1.2; margin:4px 0;">0</div>
-                            <div style="font-size:0.76rem; color:#64748b;">'Di mahanap / tumanggi</div>
+                            <div style="font-size:0.76rem; color:#64748b;">Unserved / refused follow-up</div>
                         </div>
                     </div>
                 </section>

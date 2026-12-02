@@ -1,16 +1,21 @@
 <?php
-$bpsoActionBadgeClass = match ($bpsoStatusVal) {
-    'Endorsed to LISO' => 'background:#dcfce7; color:#166534; border-color:#86efac;',
-    'Rejected' => 'background:#ffe4e6; color:#9f1239; border-color:#fecdd3;',
-    'Needs Clarification' => 'background:#dbeafe; color:#1e40af; border-color:#bfdbfe;',
+$isBpsoGrievanceRetained = strcasecmp((string) ($intakeScreeningMeta['concern_type'] ?? ''), 'Grievance') === 0
+    && (($intakeScreeningMeta['assigned_queue'] ?? '') === 'BPSO_GRIEVANCE' || ($intakeScreeningMeta['status'] ?? '') === 'BPSO Grievance')
+    && !empty($intakeScreeningMeta['bpso_reviewed_at']);
+$bpsoDisplayPill = $isBpsoGrievanceRetained ? 'Grievance (BPSO Queue)' : $bpsoStatusVal;
+$bpsoActionBadgeClass = match (true) {
+    $bpsoStatusVal === 'Endorsed to LISO' => 'background:#dcfce7; color:#166534; border-color:#86efac;',
+    $bpsoStatusVal === 'Rejected' => 'background:#ffe4e6; color:#9f1239; border-color:#fecdd3;',
+    $isBpsoGrievanceRetained || $bpsoStatusVal === 'Needs Clarification' => 'background:#dbeafe; color:#1e40af; border-color:#bfdbfe;',
     default => 'background:#fef3c7; color:#92400e; border-color:#fde68a;',
 };
-$bpsoActionLabel = match ($bpsoStatusVal) {
-    'Endorsed to LISO' => !empty($intakeScreeningMeta['bpso_blotter_no'])
+$bpsoActionLabel = match (true) {
+    $bpsoStatusVal === 'Endorsed to LISO' => !empty($intakeScreeningMeta['bpso_blotter_no'])
         ? 'Recorded in Blotter & Forwarded to LISO'
         : 'Validated & Endorsed to LISO',
-    'Rejected' => 'Rejected & Advised Walk-in',
-    'Needs Clarification' => 'Clarification / Notice Sent to Complainant',
+    $bpsoStatusVal === 'Rejected' => 'Returned / Rejected by BPSO',
+    $isBpsoGrievanceRetained => 'Retained in BPSO Grievance Queue',
+    $bpsoStatusVal === 'Needs Clarification' => 'Hold / Notice Sent to Complainant (No Strike)',
     default => 'Pending BPSO Review',
 };
 $bpsoRefLabel = trim((string) ($intakeScreeningMeta['bpso_blotter_no'] ?? '')) ?: 'Not assigned';
@@ -58,7 +63,7 @@ $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details
                 <span style="font-family:monospace;font-size:.76rem;color:#334155;font-weight:700;"><?= htmlspecialchars((string) ($intakeScreeningMeta['intake_reference'] ?: ('CMP-' . $complaintId)), ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="bpso-review-badge"><?= (($intakeScreeningMeta['intake_source'] ?? 'Online') === 'Online') ? 'ONLINE GRIEVANCE SUBMISSION' : 'WALK-IN BLOTTER SUBMISSION' ?></span>
             </div>
-            <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoDisplayPill, ENT_QUOTES, 'UTF-8') ?></span>
         </div>
         <h2 id="bpso-action-record-title" class="bpso-review-party">
             <?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?>
@@ -92,10 +97,10 @@ $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
                 <span style="display:block;font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;">Action Done by BPSO</span>
-                <strong style="font-size:1rem;color:#0f172a;"><?= htmlspecialchars($bpsoStatusVal === 'Pending BPSO Review' ? 'Awaiting BPSO Screening & Blotter Entry' : $bpsoActionLabel, ENT_QUOTES, 'UTF-8') ?></strong>
+                <strong style="font-size:1rem;color:#0f172a;"><?= htmlspecialchars(($bpsoStatusVal === 'Pending BPSO Review' && !$isBpsoGrievanceRetained) ? 'Awaiting BPSO Screening & Blotter Entry' : $bpsoActionLabel, ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
-            <?php if ($bpsoStatusVal !== 'Pending BPSO Review'): ?>
-                <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
+            <?php if ($bpsoStatusVal !== 'Pending BPSO Review' || $isBpsoGrievanceRetained): ?>
+                <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoDisplayPill, ENT_QUOTES, 'UTF-8') ?></span>
             <?php endif; ?>
         </div>
 
@@ -128,8 +133,15 @@ $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details
 
         <?php if (!empty($intakeScreeningMeta['bpso_rejection_reason'])): ?>
             <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid #fecdd3;color:#9f1239;font-size:0.84rem;">
-                <strong>Rejection Reason (Walk-in Guidance Sent):</strong>
+                <strong>Notice / Return Reason Sent to Complainant:</strong>
                 <div style="margin-top:4px;"><?= nl2br(htmlspecialchars((string) $intakeScreeningMeta['bpso_rejection_reason'], ENT_QUOTES, 'UTF-8')) ?></div>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($isBpsoGrievanceRetained && !empty($intakeScreeningMeta['resolution_notes'])): ?>
+            <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:0.84rem;">
+                <strong>BPSO Resolution / Handling Note:</strong>
+                <div style="margin-top:4px;"><?= nl2br(htmlspecialchars((string) $intakeScreeningMeta['resolution_notes'], ENT_QUOTES, 'UTF-8')) ?></div>
             </div>
         <?php endif; ?>
 

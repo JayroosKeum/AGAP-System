@@ -489,6 +489,7 @@ function activateRequestedCaseTab() {
     if (requestedTab.startsWith('paanyaya-')) targetId = 'tab-paanyaya';
     if (targetId === 'tab-parties') targetId = 'tab-mediation';
     if (targetId === 'tab-documents') targetId = 'tab-conciliation';
+    if (targetId === 'tab-outcome' || targetId === 'tab-outcomes') targetId = 'tab-arbitration';
 
     const targetBtn = document.querySelector(`.case-tab-item[data-tab="${targetId}"]`);
     if (targetBtn) {
@@ -1287,7 +1288,7 @@ async function loadComplaintDetails() {
                 reqEl.textContent = data.requested_resolution;
             } else {
                 reqEl.classList.add('is-empty');
-                reqEl.textContent = 'Walang partikular na kahilingan na nakatala.';
+                reqEl.textContent = 'No specific relief requested.';
             }
         }
 
@@ -1602,8 +1603,8 @@ function renderParties(parties) {
         const guardianInfo = party.guardian_name ? `Guardian: ${escapeHtml(party.guardian_name)}${party.guardian_relationship ? ` (${escapeHtml(party.guardian_relationship)})` : ''}` : '';
         const isVerified = Number(party.residency_verified) === 1;
         const roleLabel = typeClass === 'complainant'
-            ? 'May Sumbong (Complainant)'
-            : (typeClass === 'respondent' ? 'Ipinagsusumbong (Respondent)' : 'Saksi (Witness)');
+            ? 'Complainant'
+            : (typeClass === 'respondent' ? 'Respondent' : 'Witness');
         const subMetaParts = [escapeHtml(fullAddress)];
         subMetaParts.push(isVerified ? 'Verified Resident' : 'Unverified / Pending Verification');
         if (party.address_requires_verification) subMetaParts.push('Needs Verification');
@@ -2077,7 +2078,8 @@ function renderCaseWorkspace(workspace, complaint) {
 
     // A completed disposition closes the workflow record. Keep its session history
     // and documents viewable and openable, but prevent mutations outside the Outcome tab.
-    const outcomeLocked = Boolean(isSettledCase || isCfaIssued || isCfa || isArbitrationFinalized || isRepudiated || isDismissedCase || isClosedCase);
+    // Do NOT lock prematurely on pending FOR CFA before CFA is actually issued.
+    const outcomeLocked = Boolean(isSettledCase || isCfaIssued || isArbitrationFinalized || isRepudiated || isDismissedCase || isClosedCase);
     applyOutcomeReadOnlyLock(outcomeLocked);
 
     const tabLabel = document.getElementById('tabOutcomesLabel');
@@ -2438,19 +2440,9 @@ function renderOfficialKpForms(workspace, complaint) {
 
     // 2. Subsequent Issued Documents (Summons, Notices, Subpoenas, etc.)
     docs.forEach(doc => {
-        const docStatus = doc.service_status || 'Issued';
-        let statusBg = '#f1f5f9', statusColor = '#475569';
-        if (docStatus === 'Served' || String(docStatus).toLowerCase().startsWith('served')) {
-            statusBg = '#dcfce7'; statusColor = '#15803d';
-        } else if (docStatus === 'Service Failed' || docStatus === 'Unserved') {
-            statusBg = '#fee2e2'; statusColor = '#b91c1c';
-        } else if (docStatus === 'For Service' || docStatus === 'Pending') {
-            statusBg = '#fef3c7'; statusColor = '#b45309';
-        }
-
-        const isSummonOrKp9 = doc.template_name?.includes('KP Form 9') || doc.template_name?.includes('Summon');
-        const caseId = activeComplaint?.case_id || workspace?.case?.case_id || 0;
-        const caseNumber = String(workspace?.case?.case_number || activeComplaint?.case_number || activeComplaint?.complaint_number || '').replace(/^#+/, '');
+        const rawDocStatus = doc.service_status || 'Issued';
+        const docCaseId = activeComplaint?.case_id || workspace?.case?.case_id || 0;
+        const docCaseNumber = String(workspace?.case?.case_number || activeComplaint?.case_number || activeComplaint?.complaint_number || '').replace(/^#+/, '');
         const docId = Number(doc.document_id);
         const tplNameEscaped = String(doc.template_name || 'KP Form').replace(/'/g, "\\'");
 
@@ -2469,6 +2461,31 @@ function renderOfficialKpForms(workspace, complaint) {
                                    tNameLower.includes('subpoena') || 
                                    tNameLower.includes('kp form 13') ||
                                    isKp12;
+
+        const isServiceNoticeDoc = needsOfficerReturn
+            || tNameLower.includes('kp form 8')
+            || tNameLower.includes('notice of hearing')
+            || tNameLower.includes('kp form 10')
+            || tNameLower.includes('kp form 11');
+        let docStatus = rawDocStatus;
+        if (!isServiceNoticeDoc && (rawDocStatus === 'For Service' || rawDocStatus === 'Pending')) {
+            docStatus = tNameLower.includes('kp form 16')
+                ? 'Signed & Attested'
+                : (tNameLower.includes('kp form 15') ? 'Award Rendered' : 'Issued');
+        }
+
+        let statusBg = '#f1f5f9', statusColor = '#475569';
+        if (docStatus === 'Served' || docStatus === 'Signed & Attested' || docStatus === 'Award Rendered' || docStatus === 'Issued' || String(docStatus).toLowerCase().startsWith('served')) {
+            statusBg = '#dcfce7'; statusColor = '#15803d';
+        } else if (docStatus === 'Service Failed' || docStatus === 'Unserved') {
+            statusBg = '#fee2e2'; statusColor = '#b91c1c';
+        } else if (docStatus === 'For Service' || docStatus === 'Pending') {
+            statusBg = '#fef3c7'; statusColor = '#b45309';
+        }
+
+        const isSummonOrKp9 = doc.template_name?.includes('KP Form 9') || doc.template_name?.includes('Summon');
+        const caseId = docCaseId;
+        const caseNumber = docCaseNumber;
 
         const isPangkatNotice = tNameLower.includes('kp form 10') || tNameLower.includes('kp form 11') || tNameLower.includes('kp form 12');
 
@@ -2926,6 +2943,14 @@ function renderOfficialKpForms(workspace, complaint) {
         execForms.forEach((ef) => {
             const code = String(ef.code);
             const encodedCode = encodeURIComponent(code);
+            const isExecLocked = String(ef.status || '').toLowerCase() === 'locked';
+            const execBadgeLabel = isExecLocked ? 'LOCKED (10-DAY FINALITY)' : 'EXECUTION';
+            const execPdfControl = isExecLocked
+                ? `<button type="button" class="btn-secondary" disabled title="${escapeHtml(ef.locked_reason || 'Locked until 10-working-day finality period expires')}" style="font-size: 0.74rem; padding: 4px 10px; opacity: 0.65; cursor: not-allowed;">🔒 PDF Locked</button>`
+                : `<a href="../../../backend/api/documents/kp-form.php?case_id=${encodeURIComponent(activeCaseId)}&form_code=${encodedCode}&pdf=1" class="btn-pdf-chip" download title="Download official PDF">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>PDF</span>
+                        </a>`;
             rowsHtml += `
                 <div class="kp-form-item-row" style="background: #fffbeb; border-left: 4px solid #d97706;">
                     <div class="kp-form-info-left" style="display: flex; flex-direction: row; align-items: center; gap: 14px;">
@@ -2933,7 +2958,7 @@ function renderOfficialKpForms(workspace, complaint) {
                             <div class="kp-form-name-text" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <span style="font-weight: 700; color: #78350f;">${escapeHtml(ef.title || code)}</span>
                                 <span style="display: inline-block; padding: 1px 7px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
-                                    EXECUTION
+                                    ${execBadgeLabel}
                                 </span>
                             </div>
                             <div class="kp-form-meta-text">
@@ -2945,10 +2970,7 @@ function renderOfficialKpForms(workspace, complaint) {
                         <button type="button" class="btn-small-link" onclick="openKpFormModal(${Number(activeCaseId)}, '${code}')" style="color: #b45309; border-color: #fde68a; font-weight: 600;" title="Preview / Print ${escapeHtml(code)}">
                             Preview / Print
                         </button>
-                        <a href="../../../backend/api/documents/kp-form.php?case_id=${encodeURIComponent(activeCaseId)}&form_code=${encodedCode}&pdf=1" class="btn-pdf-chip" download title="Download official PDF">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            <span>PDF</span>
-                        </a>
+                        ${execPdfControl}
                     </div>
                 </div>
             `;
@@ -3392,11 +3414,11 @@ function renderPaanyayaStageCard(stageNum, stageData, caseNum, compNames, respNa
         if (hasMinutes && minutes) {
             let outcomeBadge = '<span class="outcome-badge outcome-other">Recorded</span>';
             if (minutes.outcome === 'Settled') {
-                outcomeBadge = '<span class="outcome-badge outcome-delivered" style="background:#dcfce7; color:#15803d; font-weight:700; padding:3px 10px; border-radius:9999px;">Nagkasundo / Amicably Settled</span>';
+                outcomeBadge = '<span class="outcome-badge outcome-delivered" style="background:#dcfce7; color:#15803d; font-weight:700; padding:3px 10px; border-radius:9999px;">Amicably Settled</span>';
             } else if (minutes.complainant_choice === 'Request_Paanyaya_2') {
-                outcomeBadge = '<span class="outcome-badge outcome-unavailable" style="background:#fff7ed; color:#c2410c; font-weight:700; padding:3px 10px; border-radius:9999px;">Walang Kasunduan &bull; Humiling ng 2nd Paanyaya</span>';
+                outcomeBadge = '<span class="outcome-badge outcome-unavailable" style="background:#fff7ed; color:#c2410c; font-weight:700; padding:3px 10px; border-radius:9999px;">No Agreement &bull; Requested 2nd Paanyaya</span>';
             } else if (minutes.complainant_choice === 'Escalate_Mediation' || minutes.outcome === 'Impasse_Escalate' || minutes.outcome === 'Escalate_Mediation' || (isP2 && minutes.outcome === 'No_Agreement')) {
-                outcomeBadge = '<span class="outcome-badge outcome-refused" style="background:#fef2f2; color:#dc2626; font-weight:700; padding:3px 10px; border-radius:9999px;">Inakyat sa Pormal na Mediation</span>';
+                outcomeBadge = '<span class="outcome-badge outcome-refused" style="background:#fef2f2; color:#dc2626; font-weight:700; padding:3px 10px; border-radius:9999px;">Escalated to Formal Mediation</span>';
             }
 
             inlineContainer.innerHTML = `
@@ -3407,8 +3429,8 @@ function renderPaanyayaStageCard(stageNum, stageData, caseNum, compNames, respNa
                                 Dialogue Minutes &amp; Settlement Result
                             </div>
                             <div style="font-size: 0.76rem; color: #64748b; margin-top: 2px;">
-                                Itinala noong: <strong>${formatDateReadable(minutes.dialogue_date || minutes.created_at)}</strong>
-                                ${minutes.recorded_by_name ? ` &bull; Nagtala: <strong>${escapeHtml(minutes.recorded_by_name)}</strong>` : ''}
+                                Recorded on: <strong>${formatDateReadable(minutes.dialogue_date || minutes.created_at)}</strong>
+                                ${minutes.recorded_by_name ? ` &bull; Recorded by: <strong>${escapeHtml(minutes.recorded_by_name)}</strong>` : ''}
                             </div>
                         </div>
                         <div>${outcomeBadge}</div>
@@ -3416,36 +3438,36 @@ function renderPaanyayaStageCard(stageNum, stageData, caseNum, compNames, respNa
 
                     <!-- Schedule & Attendance Breakdown -->
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem;">
-                        <div><strong>Takdang Oras:</strong> ${escapeHtml(minutes.dialogue_date ? formatDateReadable(minutes.dialogue_date) : 'N/A')}</div>
-                        <div><strong>Aktwal na Simula:</strong> ${escapeHtml(minutes.actual_start_time || 'Nasa oras')}</div>
-                        <div><strong>Nagpaanyaya:</strong> <span style="color: ${minutes.complainant_attended === 'Present' ? '#166534' : '#dc2626'}; font-weight: 700;">${minutes.complainant_attended === 'Present' ? 'Dumalo (Present)' : 'Hindi Dumalo'}</span></div>
-                        <div><strong>Inanyayahan:</strong> <span style="color: ${minutes.respondent_attended === 'Present' ? '#166534' : '#dc2626'}; font-weight: 700;">${minutes.respondent_attended === 'Present' ? 'Dumalo (Present)' : 'Hindi Dumalo'}</span></div>
+                        <div><strong>Scheduled Time:</strong> ${escapeHtml(minutes.dialogue_date ? formatDateReadable(minutes.dialogue_date) : 'N/A')}</div>
+                        <div><strong>Actual Start:</strong> ${escapeHtml(minutes.actual_start_time || 'On time')}</div>
+                        <div><strong>Complainant:</strong> <span style="color: ${minutes.complainant_attended === 'Present' ? '#166534' : '#dc2626'}; font-weight: 700;">${minutes.complainant_attended === 'Present' ? 'Present' : 'Absent'}</span></div>
+                        <div><strong>Respondent:</strong> <span style="color: ${minutes.respondent_attended === 'Present' ? '#166534' : '#dc2626'}; font-weight: 700;">${minutes.respondent_attended === 'Present' ? 'Present' : 'Absent'}</span></div>
                     </div>
 
                     ${minutes.session_remarks ? `
                     <div style="background: #fffbeb; border: 1px solid #fef08a; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 0.8rem; color: #854d0e;">
-                        <strong>Puna sa Oras ng Simula:</strong> <em>"${escapeHtml(minutes.session_remarks)}"</em>
+                        <strong>Start Time Remarks:</strong> <em>"${escapeHtml(minutes.session_remarks)}"</em>
                     </div>
                     ` : ''}
 
-                    <!-- Salaysay at Buod -->
+                    <!-- Discussion Summary -->
                     <div style="margin-bottom: 12px;">
-                        <strong style="font-size: 0.82rem; color: #1e293b; display: block; margin-bottom: 4px;">Salaysay at Buod ng Napag-usapan:</strong>
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 0.84rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">${escapeHtml(minutes.discussion_summary || 'Walang nakatalang buod.')}</div>
+                        <strong style="font-size: 0.82rem; color: #1e293b; display: block; margin-bottom: 4px;">Discussion Summary:</strong>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 0.84rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">${escapeHtml(minutes.discussion_summary || 'No summary recorded.')}</div>
                     </div>
 
-                    <!-- Mga Mungkahi o Napagkasunduang Kondisyon -->
+                    <!-- Proposed / Agreed Terms -->
                     <div style="margin-bottom: 12px;">
-                        <strong style="font-size: 0.82rem; color: #1e293b; display: block; margin-bottom: 4px;">Mga Mungkahi o Napagkasunduang Kondisyon:</strong>
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 0.84rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">${escapeHtml(minutes.agreed_terms || 'Walang karagdagang kondisyon na itinala.')}</div>
+                        <strong style="font-size: 0.82rem; color: #1e293b; display: block; margin-bottom: 4px;">Proposed or Agreed Terms:</strong>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 0.84rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">${escapeHtml(minutes.agreed_terms || 'No additional terms recorded.')}</div>
                     </div>
 
                     <!-- Attached Document -->
                     ${minutes.scanned_minutes_path ? `
                     <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
-                        <strong style="font-size: 0.82rem; color: #1e293b;">Naka-attach na Katitikan:</strong>
-                        <a href="../../../${escapeHtml(minutes.scanned_minutes_path)}" target="_blank" style="color: #2563eb; font-size: 0.82rem; font-weight: 600; text-decoration: underline;">Tingnan ang File / Larawan</a>
+                        <strong style="font-size: 0.82rem; color: #1e293b;">Attached Minutes:</strong>
+                        <a href="../../../${escapeHtml(minutes.scanned_minutes_path)}" target="_blank" style="color: #2563eb; font-size: 0.82rem; font-weight: 600; text-decoration: underline;">View File / Image</a>
                     </div>
                     ` : ''}
                 </div>
@@ -3549,6 +3571,7 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
     );
     const isMediation = Boolean(hasFormalDocket && !isArbAwardRendered && ['Mediation', 'Docketed', 'Docketed (Mediation)'].includes(cStatus));
     const isConciliation = Boolean(hasFormalDocket && !isArbAwardRendered && ['Conciliation'].includes(cStatus));
+    const isArbitrationActive = Boolean(hasFormalDocket && !isArbAwardRendered && cStatus === 'Arbitration');
     const isClosed = Boolean(
         isArbAwardRendered
         || ['Settled', 'Dismissed', 'CFA Issued', 'Arbitration Award', 'Resolved at Paanyaya / Closed', 'Closed', 'Archived', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated'].includes(cStatus)
@@ -3573,6 +3596,13 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
         setStepState(2, 'pending');
         setStepState(3, 'pending');
         setStepState(4, 'pending');
+    } else if (isArbitrationActive) {
+        const hadConciliation = (data.case_workspace?.hearings || []).some(h => h.hearing_type === 'Conciliation')
+            || Boolean(data.case_workspace?.stages?.conciliation && !data.case_workspace.stages.conciliation.is_locked);
+        setStepState(1, 'done');
+        setStepState(2, 'done');
+        setStepState(3, 'done');
+        setStepState(4, hadConciliation ? 'active' : 'pending');
     } else if (isConciliation) {
         setStepState(1, 'done');
         setStepState(2, 'done');
@@ -3611,8 +3641,11 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
         } else if (isRejectedExternal) {
             nextLink.textContent = 'Returned / Excluded from KP';
             nextLink.onclick = () => switchCaseTab('tab-overview');
+        } else if (isArbitrationActive) {
+            nextLink.textContent = 'Voluntary Arbitration (KP Form 15 Award)';
+            nextLink.onclick = () => switchCaseTab('tab-arbitration');
         } else if (isConciliation) {
-            nextLink.textContent = 'Pagdinig ng Pangkat (Conciliation)';
+            nextLink.textContent = 'Pangkat Conciliation Hearings';
             nextLink.onclick = () => switchCaseTab('tab-conciliation');
             if (primaryBtn && !isReadOnly) {
                 primaryBtn.style.display = '';
@@ -3621,7 +3654,7 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
                 primaryBtn.onclick = () => openEmbeddedScheduleModal('Conciliation');
             }
         } else if (isMediation) {
-            nextLink.textContent = 'Pamamagitan ng Punong Barangay';
+            nextLink.textContent = 'Punong Barangay Mediation';
             nextLink.onclick = () => switchCaseTab('tab-mediation');
             if (primaryBtn && !isReadOnly) {
                 primaryBtn.style.display = '';
@@ -3630,10 +3663,10 @@ function syncUnifiedComplaintHeader(data, docketNum, displayStage, hasFormalDock
                 primaryBtn.onclick = () => openEmbeddedScheduleModal('Mediation');
             }
         } else if (isIntakeDone) {
-            nextLink.textContent = 'Paghahatid ng Paanyaya sa Magkabilang Panig';
+            nextLink.textContent = 'Paanyaya Delivery & Dialogue';
             nextLink.onclick = () => switchCaseTab('tab-paanyaya');
         } else {
-            nextLink.textContent = 'Pagsusuri ng LISO (Preliminary Screening)';
+            nextLink.textContent = 'LISO Preliminary Screening';
             nextLink.onclick = () => switchCaseTab('tab-overview');
         }
     }
@@ -4099,7 +4132,7 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                        <button type="button" class="btn-secondary" onclick="openSummonsPreviewModal(${Number(caseId)}, null, ${Number(s.hearing_id)})" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #0284c7; color: #0284c7; background: #f0f9ff; font-weight: 600;" title="View official forms for this session">
+                        <button type="button" class="btn-secondary" onclick="${stageType === 'Conciliation' ? `(typeof openTriPanelPangkatModal === 'function' ? openTriPanelPangkatModal(${Number(caseId)}) : openKpFormModal(${Number(caseId)}, 'KP Form 12', ${Number(s.hearing_id)}))` : `openSummonsPreviewModal(${Number(caseId)}, null, ${Number(s.hearing_id)})`}" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #0284c7; color: #0284c7; background: #f0f9ff; font-weight: 600;" title="${stageType === 'Conciliation' ? 'View Pangkat conciliation notices (KP Form 10, 11 & 12)' : 'View official forms for this session'}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                             FORM(S)
                         </button>
@@ -5935,11 +5968,11 @@ async function openEmbeddedAttendanceModal(hearingId) {
                         </label>
                         <label class="party-att-radio-label warning" style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.83rem; cursor: pointer; color: #b45309; background: #ffffff; padding: 6px 10px; border-radius: 6px; border: 1px solid #fef3c7;">
                             <input type="radio" name="emb_att_party_${p.resident_id}" data-party-type="${escapeHtml(p.party_type)}" value="Late" onchange="checkEmbComplainantAbsence()" ${st === 'Late' ? 'checked' : ''} ${gateDisabledAttr} style="accent-color: #d97706; width: 15px; height: 15px; margin: 0;">
-                            <span>🟡 Nahuli / Late (Pasok sa 1-hour grace period)</span>
+                            <span>🟡 Late (Within 1-hour grace period)</span>
                         </label>
                         <label class="party-att-radio-label absent" style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.83rem; cursor: pointer; color: #dc2626; background: #ffffff; padding: 6px 10px; border-radius: 6px; border: 1px solid #fee2e2;">
                             <input type="radio" name="emb_att_party_${p.resident_id}" data-party-type="${escapeHtml(p.party_type)}" value="Absent" onchange="checkEmbComplainantAbsence()" ${st === 'Absent' ? 'checked' : ''} ${gateDisabledAttr} style="accent-color: #dc2626; width: 15px; height: 15px; margin: 0;">
-                            <span>🔴 Hindi Dumalo (Absent - Lampas 1 oras)</span>
+                            <span>🔴 Absent (Past 1-hour grace period)</span>
                         </label>
                     </div>
                 </div>
@@ -5985,7 +6018,7 @@ async function openEmbeddedAttendanceModal(hearingId) {
                 <!-- Row 1: Scheduled Date/Time -->
                 <div>
                     <label for="embAttScheduledDateTime" style="display: block; font-weight: 600; color: #0f172a; font-size: 0.88rem; margin-bottom: 6px;">
-                        Petsa at Takdang Oras (Scheduled Date &amp; Time) <span style="color: #dc2626;">*</span>
+                        Scheduled Date &amp; Time <span style="color: #dc2626;">*</span>
                     </label>
                     <input type="datetime-local" id="embAttScheduledDateTime" value="${escapeHtml(scheduledVal)}" ${gateDisabledAttr} style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 0.88rem; box-sizing: border-box; background: #fff; font-family: inherit; color: #1e293b;">
                 </div>
@@ -5994,44 +6027,44 @@ async function openEmbeddedAttendanceModal(hearingId) {
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <label for="embAttDelayRemarks" style="font-weight: 600; color: #0f172a; font-size: 0.88rem;">
-                            Puna sa Oras ng Simula / Dahilan ng Pagkaantala (Session Delay Remarks)
+                            Start Time / Session Delay Remarks
                         </label>
                         <span style="color: #64748b; font-size: 0.8rem;">
-                            (Kung sakaling late nag-umpisa ang session)
+                            (If session started late)
                         </span>
                     </div>
-                    <textarea id="embAttDelayRemarks" rows="2" ${gateDisabledAttr} placeholder="Halimbawa: Naantala ang simula dahil may naunang kaso sa Lupon Court Room. Present ang mga partido." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; font-size: 0.86rem; box-sizing: border-box; font-family: inherit; resize: vertical; line-height: 1.45; color: #1e293b;">${escapeHtml(delayRemarksVal)}</textarea>
+                    <textarea id="embAttDelayRemarks" rows="2" ${gateDisabledAttr} placeholder="e.g., Session delayed due to an earlier hearing in the Lupon Court Room. All parties present." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; font-size: 0.86rem; box-sizing: border-box; font-family: inherit; resize: vertical; line-height: 1.45; color: #1e293b;">${escapeHtml(delayRemarksVal)}</textarea>
                     
                     <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
-                        <span style="font-size: 0.8rem; color: #64748b; font-weight: 500;">I-click para ilagay:</span>
-                        <button type="button" class="delay-helper-pill" onclick="appendEmbeddedDelayRemark('Naunang kaso sa Court Room')">
-                            • Naunang kaso sa Court Room
+                        <span style="font-size: 0.8rem; color: #64748b; font-weight: 500;">Quick insert:</span>
+                        <button type="button" class="delay-helper-pill" onclick="appendEmbeddedDelayRemark('Prior case in Court Room')">
+                            • Prior case in Court Room
                         </button>
-                        <button type="button" class="delay-helper-pill pill-warning" onclick="appendEmbeddedDelayRemark('Nahuli ang panig')">
-                            • Nahuli ang panig
+                        <button type="button" class="delay-helper-pill pill-warning" onclick="appendEmbeddedDelayRemark('Party arrived late')">
+                            • Party arrived late
                         </button>
-                        <button type="button" class="delay-helper-pill pill-warning" style="background: #fef2f2; color: #991b1b; border-color: #fca5a5;" onclick="appendEmbeddedDelayRemark('Lumampas sa 1-hour grace period / Hindi sumipot')">
-                            • Lumampas sa 1-hour grace period
+                        <button type="button" class="delay-helper-pill pill-warning" style="background: #fef2f2; color: #991b1b; border-color: #fca5a5;" onclick="appendEmbeddedDelayRemark('Exceeded 1-hour grace period / No-show')">
+                            • Exceeded 1-hour grace period
                         </button>
-                        <button type="button" class="delay-helper-pill pill-success" onclick="appendEmbeddedDelayRemark('Nasa oras')">
-                            • Nasa oras
+                        <button type="button" class="delay-helper-pill pill-success" onclick="appendEmbeddedDelayRemark('On time')">
+                            • On time
                         </button>
                     </div>
                 </div>
 
-                <!-- Row 3: Per-Person Party Attendance (Pagdalo ng Bawat Panig) -->
+                <!-- Row 3: Per-Person Party Attendance -->
                 <div class="party-attendance-box" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px 20px; background: #fff; margin-top: 4px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                         <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">
-                            Pagdalo ng Bawat Panig (Per-Person Attendance) <span style="color: #dc2626;">*</span>
+                            Per-Person Party Attendance <span style="color: #dc2626;">*</span>
                         </h4>
-                        <span style="font-size: 0.78rem; color: #64748b;">Itala ang pagdalo ayon sa pangalan</span>
+                        <span style="font-size: 0.78rem; color: #64748b;">Record attendance per individual</span>
                     </div>
                     ${partiesHtml}
                 </div>
 
                 <div id="embCompAbsentNotice" style="display: ${anyCompAbsentInitially ? 'block' : 'none'}; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 8px 12px; margin-top: 4px; font-size: 0.82rem; color: #991b1b;">
-                    ⚠️ <strong>May Complainant na Hindi Dumalo:</strong> Ito ay nagbibigay ng opsyon upang i-dismiss ang reklamo alinsunod sa KP rules sa katitikan ng pagdinig (session minutes).
+                    ⚠️ <strong>Complainant Absent:</strong> You may dismiss the complaint under KP rules when recording the session minutes.
                 </div>
 
                 <!-- Actions -->
@@ -6937,8 +6970,8 @@ function renderStatusTracker(progress) {
     const historyTimelineEl = document.getElementById('caseHistoryTimeline');
     if (!track) return;
 
-    const statuses = (Array.isArray(progress.lifecycle_statuses) && progress.lifecycle_statuses.length > 0)
-        ? progress.lifecycle_statuses
+    let statuses = (Array.isArray(progress.lifecycle_statuses) && progress.lifecycle_statuses.length > 0)
+        ? [...progress.lifecycle_statuses]
         : ['Paanyaya', 'Mediation', 'Conciliation', 'CFA', 'Resolution / Closed'];
     let currentStatus = progress.lifecycle_status;
     if (!currentStatus || currentStatus === 'Pre-Docketed (Paanyaya)' || currentStatus === 'Pending' || currentStatus === 'Accepted' || currentStatus === 'Under Review') {
@@ -6951,6 +6984,9 @@ function renderStatusTracker(progress) {
         }
     } else if (currentStatus === 'Settled' || currentStatus === 'Resolved at Paanyaya / Closed') {
         currentStatus = 'Resolution / Closed';
+    }
+    if (currentStatus === 'Arbitration' && !statuses.includes('Arbitration')) {
+        statuses = ['Paanyaya', 'Mediation', 'Arbitration', 'Resolution / Closed'];
     }
     if (!statuses.includes(currentStatus)) {
         currentStatus = statuses[0] || 'Paanyaya';
@@ -10825,54 +10861,54 @@ window.viewPaanyayaMinutes = async function(stageType = 'Paanyaya 1') {
 
         let outcomeBadge = '<span class="outcome-badge outcome-other">None</span>';
         if (minutes.outcome === 'Settled') {
-            outcomeBadge = '<span class="outcome-badge outcome-delivered">Nagkasundo / Amicably Settled</span>';
+            outcomeBadge = '<span class="outcome-badge outcome-delivered">Amicably Settled</span>';
         } else if (minutes.complainant_choice === 'Request_Paanyaya_2') {
-            outcomeBadge = '<span class="outcome-badge outcome-unavailable">Walang Kasunduan – Humiling ng 2nd Paanyaya</span>';
+            outcomeBadge = '<span class="outcome-badge outcome-unavailable">No Agreement – Requested 2nd Paanyaya</span>';
         } else if (minutes.complainant_choice === 'Escalate_Mediation') {
-            outcomeBadge = '<span class="outcome-badge outcome-refused">Inakyat sa Pormal na Mediation</span>';
+            outcomeBadge = '<span class="outcome-badge outcome-refused">Escalated to Formal Mediation</span>';
         }
 
-        let fileAttachmentHtml = '<span style="color: #94a3b8; font-style: italic;">Walang naka-attach na dokumento</span>';
+        let fileAttachmentHtml = '<span style="color: #94a3b8; font-style: italic;">No document attached</span>';
         if (minutes.scanned_minutes_path) {
-            fileAttachmentHtml = `<a href="../../../${esc(minutes.scanned_minutes_path)}" target="_blank" style="color: #2563eb; text-decoration: underline; font-weight: 600;">Tingnan ang Naka-attach na Katitikan / Larawan</a>`;
+            fileAttachmentHtml = `<a href="../../../${esc(minutes.scanned_minutes_path)}" target="_blank" style="color: #2563eb; text-decoration: underline; font-weight: 600;">View Attached Minutes / Image</a>`;
         }
 
         body.innerHTML = `
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <span style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">${esc(minutes.stage_type)}</span>
-                    <span style="font-size: 0.78rem; color: #64748b;">Itinala noong: ${formatDateReadable(minutes.dialogue_date || minutes.created_at)}</span>
+                    <span style="font-size: 0.78rem; color: #64748b;">Recorded on: ${formatDateReadable(minutes.dialogue_date || minutes.created_at)}</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.83rem;">
-                    <div><strong>Nagpaanyaya:</strong> <span style="color: ${minutes.complainant_attended === 'Present' ? '#166534' : '#991b1b'};">${minutes.complainant_attended === 'Present' ? 'Dumalo' : 'Hindi Dumalo'}</span></div>
-                    <div><strong>Inanyayahan:</strong> <span style="color: ${minutes.respondent_attended === 'Present' ? '#166534' : '#991b1b'};">${minutes.respondent_attended === 'Present' ? 'Dumalo' : 'Hindi Dumalo'}</span></div>
-                    <div><strong>Nagtala:</strong> <span>${esc(minutes.recorded_by_name || 'Opisyal ng Barangay')}</span></div>
-                    <div><strong>Kinalabasan:</strong> ${outcomeBadge}</div>
-                    ${minutes.actual_start_time ? `<div><strong>Aktwal na Simula:</strong> <span style="font-weight: 600; color: #1e293b;">${esc(minutes.actual_start_time)}</span></div>` : ''}
+                    <div><strong>Complainant:</strong> <span style="color: ${minutes.complainant_attended === 'Present' ? '#166534' : '#991b1b'};">${minutes.complainant_attended === 'Present' ? 'Present' : 'Absent'}</span></div>
+                    <div><strong>Respondent:</strong> <span style="color: ${minutes.respondent_attended === 'Present' ? '#166534' : '#991b1b'};">${minutes.respondent_attended === 'Present' ? 'Present' : 'Absent'}</span></div>
+                    <div><strong>Recorded By:</strong> <span>${esc(minutes.recorded_by_name || 'Barangay Officer')}</span></div>
+                    <div><strong>Outcome:</strong> ${outcomeBadge}</div>
+                    ${minutes.actual_start_time ? `<div><strong>Actual Start:</strong> <span style="font-weight: 600; color: #1e293b;">${esc(minutes.actual_start_time)}</span></div>` : ''}
                 </div>
             </div>
 
             ${minutes.session_remarks ? `
             <div style="margin-bottom: 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px;">
                 <strong style="font-size: 0.84rem; color: #92400e; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-                    <span>⚠️ Puna sa Oras ng Simula / Dahilan ng Pagkaantala:</span>
+                    <span>⚠️ Start Time / Delay Remarks:</span>
                 </strong>
                 <div style="font-size: 0.85rem; color: #78350f; font-style: italic;">“${esc(minutes.session_remarks)}”</div>
             </div>
             ` : ''}
 
             <div style="margin-bottom: 14px;">
-                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Salaysay at Buod ng Napag-usapan:</strong>
+                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Discussion Summary:</strong>
                 <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; font-size: 0.85rem; color: #334155; white-space: pre-wrap;">${esc(minutes.discussion_summary)}</div>
             </div>
 
             <div style="margin-bottom: 14px;">
-                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Mga Mungkahi o Napagkasunduang Kondisyon:</strong>
-                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; font-size: 0.85rem; color: #334155; white-space: pre-wrap;">${esc(minutes.agreed_terms || 'Walang karagdagang kondisyon na itinala.')}</div>
+                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Proposed or Agreed Terms:</strong>
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; font-size: 0.85rem; color: #334155; white-space: pre-wrap;">${esc(minutes.agreed_terms || 'No additional terms recorded.')}</div>
             </div>
 
             <div style="margin-top: 10px;">
-                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Kalakip na Dokumento (Scanned Copy):</strong>
+                <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Attached Document (Scanned Copy):</strong>
                 ${fileAttachmentHtml}
             </div>
         `;
@@ -13354,6 +13390,10 @@ window.printPaanyayaModalFrameOnly = function() {
 };
 
 window.confirmPrintAndDispatchPaanyaya = async function() {
+    if (paanyayaModalRenderTimer) {
+        clearTimeout(paanyayaModalRenderTimer);
+        paanyayaModalRenderTimer = null;
+    }
     const editorRoot = document.getElementById('paanyayaEditablePreviewModal');
     const btn = document.getElementById('pnyModalConfirmPrintBtn');
     if (window.__agapPaanyayaDispatching) return;

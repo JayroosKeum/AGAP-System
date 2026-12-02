@@ -3,11 +3,9 @@
 session_start();
 header('Content-Type: application/json');
 
-if (!isset($_SESSION['user_id']) || !in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2, 3, 4], true)) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'message' => 'Unauthorized access.']);
-    exit;
-}
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../middleware/rbac.php';
+agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Barangay Secretary', 'Secretary'], (new Database())->connect());
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

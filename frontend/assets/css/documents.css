@@ -1448,27 +1448,47 @@
 /* 50% / 50% Split Workspace Grid */
 .split-editor-workspace {
     display: grid;
-    grid-template-columns: 50% 50%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     flex: 1 1 0;
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
     background: #f8fafc;
 }
 
 .split-editor-workspace.preview-only-mode {
-    grid-template-columns: 0px 100%;
+    grid-template-columns: 0px minmax(0, 1fr);
 }
 
 .split-editor-workspace.preview-only-mode .split-editor-left-panel {
     display: none;
 }
 
-@media (max-width: 1024px) {
+.split-editor-left-panel,
+.split-editor-right-panel {
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
     .split-editor-workspace {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-direction: column;
         overflow-y: auto;
     }
+    .split-editor-left-panel {
+        height: auto;
+        flex: 0 0 auto;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .split-left-scroll-body {
+        flex: 0 0 auto;
+        max-height: 38vh;
+    }
     .split-editor-right-panel {
+        flex: 0 0 auto;
+        height: auto;
         min-height: 560px;
     }
 }

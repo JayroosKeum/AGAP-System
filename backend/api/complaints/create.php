@@ -35,6 +35,10 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || (!$isStaffIntakeRole &
     exit;
 }
 
+if ($isJson && session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 $controller = new ComplaintController();
 $idemDb = (new Database())->connect();
 $isPaanyayaHandoff = !empty($_POST['escalated_from_paanyaya_id']) || !empty($_POST['escalate_paanyaya_id']);

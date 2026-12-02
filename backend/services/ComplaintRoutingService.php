@@ -363,6 +363,11 @@ final class ComplaintRoutingService
                 'temperature' => 0.1,
                 'maxOutputTokens' => 160,
                 'responseMimeType' => 'application/json',
+            ], null, [
+                'connectTimeout' => 2,
+                'timeout' => 3,
+                'disableFallback' => true,
+                'maxWaitSeconds' => 3.0,
             ]);
             if (empty($res['success'])) {
                 return $base;

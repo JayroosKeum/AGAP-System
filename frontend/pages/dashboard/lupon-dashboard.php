@@ -142,8 +142,8 @@ include '../../layouts/header.php';
                     <input type="search" id="luponStreamSearch" class="liso-search-input" placeholder="Search ref #, party, narrative..." aria-label="Search LISO stream">
                 </div>
 
-                <!-- Duty Day Action & Schedule Stream -->
-                <section aria-labelledby="luponStreamHeading">
+                <!-- Duty Day Action & Schedule Stream / LISO Jurisdiction Queue -->
+                <section id="jurisdictionQueue" aria-labelledby="luponStreamHeading" style="scroll-margin-top: 84px;">
                     <h2 id="luponStreamHeading" class="liso-section-heading">
                         Duty Day Action &amp; Schedule Stream (<span id="luponStreamDutyDayHeading">...</span>)
                     </h2>
@@ -209,21 +209,21 @@ include '../../layouts/header.php';
                     </h2>
                     <span id="dossierModalCaseNumber" style="background:#3b82f6; color:#fff; font-size:0.85rem; font-weight:800; padding:3px 10px; border-radius:6px;">Case #</span>
                 </div>
-                <p class="dossier-modal-sub" id="dossierModalSub">Mabilisang pagsusuri ng reklamo, panig, telepono, at nakaraang kasunduan</p>
+                <p class="dossier-modal-sub" id="dossierModalSub">Quick review of complaint details, parties, contact information, and prior agreements</p>
             </div>
-            <button type="button" class="dossier-close-btn" id="dossierCloseBtn" aria-label="Isara ang Dossier">&times;</button>
+            <button type="button" class="dossier-close-btn" id="dossierCloseBtn" aria-label="Close Dossier">&times;</button>
         </header>
 
         <div class="dossier-modal-body" id="dossierModalBody">
-            <div style="padding: 30px; text-align: center; color: #64748b; font-size: 1rem;">Kinukuha ang buong dossier...</div>
+            <div style="padding: 30px; text-align: center; color: #64748b; font-size: 1rem;">Loading full case dossier...</div>
         </div>
 
         <footer class="dossier-modal-footer">
             <button type="button" class="btn-lupon-touch btn-secondary" id="dossierPrintBtn">
-                I-print ang Dossier
+                Print Dossier
             </button>
             <button type="button" class="btn-lupon-touch" id="dossierCloseFooterBtn">
-                Isara (Close)
+                Close
             </button>
         </footer>
     </div>

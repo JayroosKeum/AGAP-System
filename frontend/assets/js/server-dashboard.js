@@ -216,9 +216,9 @@
         if (items.length === 0) {
             container.innerHTML = `
                 <div style="padding: 36px 20px; text-align: center; color: #475569; background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 12px;">
-                    <strong style="font-size: 1rem; color: #0f172a;">Walang nakatakdang summons delivery para sa filter na ito.</strong>
+                    <strong style="font-size: 1rem; color: #0f172a;">No summons deliveries match this filter.</strong>
                     <p style="margin: 6px 0 0; font-size: 0.86rem; color: #64748b;">
-                        Subukan ang ibang status tab, Purok route, o search keyword.
+                        Try switching the status tab, Purok route, or search keyword.
                     </p>
                 </div>
             `;

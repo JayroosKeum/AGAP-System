@@ -249,8 +249,10 @@ $formatTagalogDate = static function (string $dateString): string {
 $displayName = trim((string) ($profile['display_name'] ?? 'Residente'));
 $firstName = trim((string) strtok($displayName, ' '));
 $residentIdInt = (int) ($profile['resident_id'] ?? 0);
-$residentRefCode = $residentIdInt > 0 ? sprintf('RES-TMN-%05d', $residentIdInt) : '';
 $residentHandle = trim((string) ($profile['username'] ?? ($_SESSION['username'] ?? '')));
+$residentRefCode = ($residentHandle !== '' && preg_match('/^RES-TMN-/i', $residentHandle))
+    ? $residentHandle
+    : ($residentIdInt > 0 ? sprintf('RES-TMN-%05d', $residentIdInt) : '');
 $isVerifiedResident = !empty($profile['residency_verified']);
 $isPlaceholderName = strcasecmp(trim((string) ($profile['first_name'] ?? '')), 'Unverified') === 0
     && strcasecmp(trim((string) ($profile['last_name'] ?? '')), 'Resident') === 0;
@@ -346,8 +348,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                     <span class="rd-ref-code">(<?= htmlspecialchars($residentRefCode, ENT_QUOTES, 'UTF-8') ?>)</span>
                                 <?php endif; ?>
                             </h1>
-                            <span class="rd-verify-pill <?= $isVerifiedResident ? 'is-verified' : 'is-pending' ?>">
-                                <?= $isVerifiedResident ? 'Verified Resident' : 'Pending Verification' ?>
+                            <span class="rd-verify-pill <?= $isVerifiedResident ? 'is-verified' : 'is-pending' ?>" data-en="<?= $isVerifiedResident ? 'Verified Resident' : 'Pending Verification' ?>">
+                                <?= $isVerifiedResident ? 'Beripikadong Residente' : 'Naghihintay ng Beripikasyon' ?>
                             </span>
                         </div>
                         <p class="rd-page-subtitle" data-en="Track your submitted concerns, BPSO notices, LISO screening, and Paanyaya schedules.">
@@ -360,8 +362,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 <?php if (empty($residentFilingStatus['allowed']) || (int) ($residentFilingStatus['strikes'] ?? 0) > 0): ?>
                     <?php $isHardLock = empty($residentFilingStatus['allowed']) && ($residentFilingStatus['code'] ?? '') !== 'COOLDOWN'; ?>
                     <div class="rd-antispam-banner <?= $isHardLock ? 'is-danger' : 'is-warn' ?>" role="status">
-                        <strong><?= htmlspecialchars((string) ($residentFilingStatus['standing'] ?? 'Filing Notice'), ENT_QUOTES, 'UTF-8') ?></strong>
-                        (Strikes: <?= (int) ($residentFilingStatus['strikes'] ?? 0) ?> / <?= (int) ($residentFilingStatus['max_strikes'] ?? 3) ?>)
+                        <strong data-en="<?= htmlspecialchars((string) ($residentFilingStatus['standing'] ?? 'Filing Notice'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) ($residentFilingStatus['standing'] ?? 'Paalala sa Paghahain'), ENT_QUOTES, 'UTF-8') ?></strong>
+                        (<span data-en="Strikes:">Mga Strike:</span> <?= (int) ($residentFilingStatus['strikes'] ?? 0) ?> / <?= (int) ($residentFilingStatus['max_strikes'] ?? 3) ?>)
                         <?php if (!empty($residentFilingStatus['reason'])): ?>
                             — <?= htmlspecialchars((string) $residentFilingStatus['reason'], ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>
@@ -418,7 +420,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span id="residentVisibleCount" class="rd-visible-count"></span>
                     </div>
                     <div class="rd-toolbar-right">
-                        <input type="search" id="residentConcernSearch" class="rd-toolbar-search" value="<?= htmlspecialchars($initialSearchQuery, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search ref #, party, narrative..." aria-label="Search concerns">
+                        <input type="search" id="residentConcernSearch" class="rd-toolbar-search" value="<?= htmlspecialchars($initialSearchQuery, ENT_QUOTES, 'UTF-8') ?>" placeholder="Maghanap ng ref #, panig, salaysay..." data-en-placeholder="Search ref #, party, narrative..." aria-label="Maghanap ng sumbong" data-en-aria-label="Search concerns">
                     </div>
                 </div>
 
@@ -473,25 +475,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         <?php if (!$isVerifiedResident): ?>
                         <section class="resident-panel" id="resident-verify-profile" aria-labelledby="verify-profile-title" style="padding:18px; border:1.5px solid #fde68a; background:#fffbeb;">
-                            <p class="resident-dashboard-eyebrow" style="color:#b45309;">Identity Verification Tier</p>
-                            <h2 id="verify-profile-title" style="margin:0 0 6px; font-size:1.05rem; color:#78350f;">Complete Profile for BPSO Verification</h2>
-                            <p style="margin:0 0 12px; font-size:0.84rem; color:#92400e; line-height:1.45;">
-                                Your account (<strong><?= htmlspecialchars($residentHandle, ENT_QUOTES, 'UTF-8') ?></strong>) is currently <strong>Unverified / Pending Verification</strong>. Provide your legal name and Barangay Tumana address so BPSO can validate your grievance remotely without requiring a personal visit.
+                            <p class="resident-dashboard-eyebrow" style="color:#b45309;" data-en="Identity Verification Tier">Antas ng Beripikasyon ng Pagkakakilanlan</p>
+                            <h2 id="verify-profile-title" style="margin:0 0 6px; font-size:1.05rem; color:#78350f;" data-en="Complete Profile for BPSO Verification">Kumpletuhin ang Profile para sa Beripikasyon ng BPSO</h2>
+                            <p style="margin:0 0 12px; font-size:0.84rem; color:#92400e; line-height:1.45;" data-en="Your account is currently Unverified / Pending Verification. Provide your legal name and Barangay Tumana address so BPSO can validate your grievance remotely without requiring a personal visit.">
+                                Ang iyong account (<strong><?= htmlspecialchars($residentHandle, ENT_QUOTES, 'UTF-8') ?></strong>) ay kasalukuyang <strong>Hindi pa Beripikado / Naghihintay ng Beripikasyon</strong>. Ilagay ang iyong buong pangalan at tirahan sa Barangay Tumana upang masuri ng BPSO ang iyong sumbong nang hindi na kailangang pumunta nang personal.
                             </p>
                             <form id="residentProfileCompleteForm" style="display:grid; gap:8px;">
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                                    <input type="text" name="first_name" required maxlength="100" placeholder="First Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
-                                    <input type="text" name="last_name" required maxlength="100" placeholder="Last Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <input type="text" name="first_name" required maxlength="100" placeholder="Pangalan *" data-en-placeholder="First Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['first_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <input type="text" name="last_name" required maxlength="100" placeholder="Apelyido *" data-en-placeholder="Last Name *" value="<?= htmlspecialchars($isPlaceholderName ? '' : (string) ($profile['last_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 </div>
-                                <input type="tel" name="contact_no" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." placeholder="Mobile Number (e.g. 09171234567)" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,11)" value="<?= htmlspecialchars((string) ($profile['contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
-                                <input type="email" name="email" maxlength="150" placeholder="Gmail Address (e.g. name@gmail.com)" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <input type="tel" name="contact_no" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." placeholder="Numero ng Telepono (hal. 09171234567)" data-en-placeholder="Mobile Number (e.g. 09171234567)" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,11)" value="<?= htmlspecialchars((string) ($profile['contact_no'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <input type="email" name="email" maxlength="150" placeholder="Gmail Address (hal. pangalan@gmail.com)" data-en-placeholder="Gmail Address (e.g. name@gmail.com)" value="<?= htmlspecialchars((string) ($profile['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                                     <select name="purok" id="residentProfilePurok" aria-label="Block / Area" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#fff; color:#0f172a;">
                                         <?= BlockOptions::renderSelectOptions((string) ($profile['purok'] ?? ''), ['includeNonResident' => true, 'allowLegacy' => true]) ?>
                                     </select>
-                                    <input type="text" name="address" maxlength="255" placeholder="Street / House No. *" value="<?= htmlspecialchars((string) ($profile['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                    <input type="text" name="address" maxlength="255" placeholder="Kalye / Numero ng Bahay *" data-en-placeholder="Street / House No. *" value="<?= htmlspecialchars((string) ($profile['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 </div>
-                                <button type="submit" id="btnSaveResidentProfile" class="rd-hero-cta" style="border:none; cursor:pointer; justify-content:center; padding:9px 14px; font-size:0.86rem;">Save Details for Verification</button>
+                                <button type="submit" id="btnSaveResidentProfile" class="rd-hero-cta" style="border:none; cursor:pointer; justify-content:center; padding:9px 14px; font-size:0.86rem;" data-en="Save Details for Verification">I-save ang mga Detalye para sa Beripikasyon</button>
                             </form>
                             <div id="residentProfileMsg" hidden style="margin-top:8px; font-size:0.82rem; font-weight:600;"></div>
                         </section>
@@ -579,9 +581,16 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyState.hidden = !(rows.length > 0 && visible === 0);
         }
         if (countLabel) {
-            countLabel.textContent = rows.length ? `${visible} of ${rows.length} shown` : '';
+            const isEn = typeof window.getAppLanguage === 'function'
+                ? window.getAppLanguage() === 'en'
+                : document.documentElement.getAttribute('data-agap-lang') === 'en';
+            countLabel.textContent = rows.length
+                ? (isEn ? `${visible} of ${rows.length} shown` : `${visible} sa ${rows.length} ang ipinapakita`)
+                : '';
         }
     }
+
+    window.addEventListener('agapLanguageChanged', applyConcernFilter);
 
     filterSel?.addEventListener('change', applyConcernFilter);
     searchInput?.addEventListener('input', applyConcernFilter);

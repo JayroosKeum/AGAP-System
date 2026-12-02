@@ -676,25 +676,48 @@ window.closeKpDocumentPreviewModal = closeKpDocumentPreviewModal;
 /* 2-Panel 50/50 Split-Screen Live Editor Layout for KP Document Modal */
 .kp-doc-split-workspace {
     display: grid;
-    grid-template-columns: 50% 50%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     flex: 1 1 0;
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
     background: #f8fafc;
 }
 
 .kp-doc-split-workspace.kp-preview-only {
-    grid-template-columns: 0px 100%;
+    grid-template-columns: 0px minmax(0, 1fr);
 }
 
 .kp-doc-split-workspace.kp-preview-only .kp-doc-live-editor-panel {
     display: none;
 }
 
-@media (max-width: 1024px) {
+.kp-doc-live-editor-panel,
+.fit-document-canvas {
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
     .kp-doc-split-workspace {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-direction: column;
         overflow-y: auto;
+    }
+    .kp-doc-live-editor-panel {
+        height: auto;
+        flex: 0 0 auto;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .kp-live-editor-scroll {
+        flex: 0 0 auto;
+        max-height: 38vh;
+    }
+    .fit-document-canvas {
+        flex: 0 0 auto !important;
+        min-height: 520px !important;
+        overflow-y: auto !important;
     }
     .pangkat-tri-grid {
         grid-template-columns: 1fr !important;

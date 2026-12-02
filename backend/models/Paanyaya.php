@@ -1461,7 +1461,9 @@ class Paanyaya
                     error_log('Could not start Mediation stage on escalation: ' . $se->getMessage());
                 }
             } else {
-                (new FilingFeeService($this->conn))->ensureReadyForDocketing($complaintId, $escalationData, $userId ?? 0);
+                if (empty($escalationData['skip_filing_fee_gate'])) {
+                    (new FilingFeeService($this->conn))->ensureReadyForDocketing($complaintId, $escalationData, $userId ?? 0);
+                }
                 // Fetch complaint details to determine case_type
                 $cStmt = $this->conn->prepare('SELECT case_type FROM complaints WHERE complaint_id = ? LIMIT 1');
                 $cStmt->execute([$complaintId]);
@@ -1824,7 +1826,9 @@ class Paanyaya
                 if (!in_array($complaint['status'] ?? '', $eligibleStatuses, true) || $minutes->fetchColumn() !== 'Escalate_Mediation') {
                     throw new DomainException('Record dialogue minutes with a mediation outcome before docketing this complaint.');
                 }
-                (new FilingFeeService($this->conn))->ensureReadyForDocketing($complaintId, $feeData, $userId);
+                if (empty($feeData['skip_filing_fee_gate'])) {
+                    (new FilingFeeService($this->conn))->ensureReadyForDocketing($complaintId, $feeData, $userId);
+                }
                 if (!(new CaseModel($this->conn))->create(['complaint_id' => $complaintId, 'case_type' => $complaint['case_type']])) {
                     throw new RuntimeException('Unable to create the formal case.');
                 }
@@ -3331,7 +3335,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
                     'complaint_id' => $complaintId,
                     'case_id' => $docketResult['case_id'] ?? null,
                     'case_number' => $docketResult['case_number'] ?? null,
-                    'message' => 'Matagumpay na nai-akyat ang Paanyaya sa Pormal na Mediation (Stage 1). Nailipat ang Salaysay at rekord ng Pagdalo!'
+                    'message' => 'Paanyaya successfully escalated to Formal Mediation (Stage 1). Narrative and attendance records transferred.'
                 ];
             }
         }
@@ -3364,7 +3368,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
 
             return [
                 'success' => true,
-                'message' => 'Matagumpay na naitala ang kasunduan at naging "Resolved" ang Paanyaya.'
+                'message' => 'Agreement recorded and Paanyaya marked as Resolved.'
             ];
         }
 
@@ -3396,7 +3400,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
 
             return [
                 'success' => true,
-                'message' => 'Opisyal nang na-dismiss ang usapin at naitala ang hindi pagdalo.'
+                'message' => 'Matter dismissed and complainant non-appearance recorded.'
             ];
         }
 
@@ -3415,7 +3419,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
 
         return [
             'success' => true,
-            'message' => 'Matagumpay na naitala ang Pagdalo (Attendance) at mga Tala ng Paanyaya.'
+            'message' => 'Paanyaya attendance and dialogue notes saved successfully.'
         ];
     }
 
@@ -3682,7 +3686,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
                 'case_id' => $docketResult['case_id'] ?? null,
                 'case_number' => $docketResult['case_number'] ?? $complaintNo,
                 'hearing' => $docketResult['hearing'] ?? null,
-                'message' => 'Matagumpay na nai-akyat ang Paanyaya sa Pormal na Mediation (Stage 1). Nailipat ang Salaysay at rekord ng Pagdalo!'
+                'message' => 'Paanyaya successfully escalated to Formal Mediation (Stage 1). Narrative and attendance records transferred.'
             ];
         } catch (DomainException $e) {
             $this->conn->rollBack();
@@ -3877,7 +3881,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
             return [
                 'success' => true,
                 'new_paanyaya_id' => $newPaanyayaId,
-                'message' => 'Matagumpay na nai-iskedyul ang Ikalawang Paanyaya (2nd Paanyaya)!'
+                'message' => '2nd Paanyaya scheduled successfully!'
             ];
         } catch (Throwable $e) {
             if ($this->conn->inTransaction()) {
@@ -3886,7 +3890,7 @@ require_once __DIR__ . '/../services/BlockOptions.php';
             error_log("Error in scheduleSecondPaanyaya: " . $e->getMessage());
             return [
                 'success' => false,
-                'message' => 'Nabigo sa pag-iskedyul ng Ikalawang Paanyaya: ' . $e->getMessage()
+                'message' => 'Failed to schedule 2nd Paanyaya: ' . $e->getMessage()
             ];
         }
     }

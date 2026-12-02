@@ -98,7 +98,22 @@ final class SecretaryDashboardService
                     ELSE 0
                 END AS cfa_count,
                 CASE WHEN cs.case_id IS NOT NULL
-                    THEN (SELECT sd.delivery_status FROM summon_deliveries sd WHERE sd.case_id = cs.case_id ORDER BY COALESCE(sd.served_at, sd.attempted_at, sd.created_at) DESC, sd.delivery_id DESC LIMIT 1)
+                    THEN (
+                        SELECT sd.delivery_status
+                        FROM summon_deliveries sd
+                        LEFT JOIN hearings hh ON hh.hearing_id = sd.hearing_id
+                        WHERE sd.case_id = cs.case_id
+                          AND COALESCE(sd.delivery_status, '') <> 'Superseded'
+                        ORDER BY
+                            CASE WHEN cs.case_status IN ('Settled', 'Arbitration Award', 'CFA Issued', 'Closed', 'Dismissed', 'Archived')
+                                      AND sd.delivery_status = 'Served' THEN 0 ELSE 1 END,
+                            CASE WHEN hh.hearing_id IS NOT NULL THEN 0 ELSE 1 END,
+                            COALESCE(sd.hearing_id, 0) DESC,
+                            CASE WHEN sd.delivery_status = 'Served' THEN 0 WHEN sd.delivery_status IN ('Unserved', 'Failed') THEN 1 ELSE 2 END,
+                            COALESCE(sd.served_at, sd.attempted_at, sd.created_at) DESC,
+                            sd.delivery_id DESC
+                        LIMIT 1
+                    )
                     ELSE NULL
                 END AS summon_delivery_status,
                 (SELECT psa.outcome FROM paanyaya_service_attempts psa WHERE psa.complaint_id = c.complaint_id ORDER BY psa.attempt_id DESC LIMIT 1) AS paanyaya_delivery_outcome,

@@ -20,7 +20,7 @@ $navSettingsHref = $isResidentNav || !(in_array($navRoleId, [1, 2], true) || in_
         <div class="navbar-context"><span class="navbar-eyebrow">Barangay Tumana</span><span class="navbar-title">Katarungang Pambarangay</span></div>
         <form class="navbar-search" id="globalNavSearchForm" action="../resident/dashboard.php" method="get" role="search">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-            <input type="search" id="globalNavSearchInput" name="q" placeholder="Search Case #, Complaint, or Party..." aria-label="Search complaints and cases" autocomplete="off">
+            <input type="search" id="globalNavSearchInput" name="q" placeholder="Maghanap ng Kaso #, Sumbong, o Panig..." data-en-placeholder="Search Case #, Complaint, or Party..." aria-label="Maghanap ng mga sumbong at kaso" data-en-aria-label="Search complaints and cases" autocomplete="off">
         </form>
     <?php else: ?>
         <div class="navbar-context"><span class="navbar-eyebrow">Barangay Tumana</span><span class="navbar-title">Katarungang Pambarangay</span></div>
@@ -33,7 +33,7 @@ $navSettingsHref = $isResidentNav || !(in_array($navRoleId, [1, 2], true) || in_
         <!-- Global Offline / Cloud Sync Status Pill (Approach 1: IndexedDB + Azure Sync) -->
         <button type="button" class="nav-sync-pill" id="navOfflineSyncBtn" data-sync-state="online" data-agap-no-lock="1" title="Local &amp; Cloud Sync Queue" aria-label="Open Local &amp; Cloud Sync Queue">
             <span class="sync-dot" aria-hidden="true"></span>
-            <span class="sync-label-full" id="navOfflineSyncText">Cloud Synced</span>
+            <span class="sync-label-full" id="navOfflineSyncText"<?= $isResidentNav ? ' data-en="Cloud Synced"' : '' ?>><?= $isResidentNav ? 'Naka-sync sa Cloud' : 'Cloud Synced' ?></span>
         </button>
 
         <!-- Global UI Language Switch Toggle (English / Tagalog) -->

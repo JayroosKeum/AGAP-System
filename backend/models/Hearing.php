@@ -2225,7 +2225,7 @@ class Hearing
 
             return [
                 'success' => true,
-                'message' => "Matagumpay na nai-reschedule ang " . count($activeHearings) . " hearing patungo sa susunod na Martes, {$formattedTuesday}.",
+                'message' => 'Successfully rescheduled ' . count($activeHearings) . " hearing(s) to next Tuesday, {$formattedTuesday}.",
                 'rescheduled_count' => count($activeHearings),
                 'target_date' => $targetDate,
                 'next_hearing_day' => $nextHearingDay,

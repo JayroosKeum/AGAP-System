@@ -158,7 +158,15 @@ final class OfficialReportService
             LEFT JOIN complaint_categories cat ON cat.category_id = co.category_id
             LEFT JOIN settlements s ON s.case_id = c.case_id
             LEFT JOIN arbitration_records ar ON ar.case_id = c.case_id
-            LEFT JOIN cfa_records cfa ON cfa.case_id = c.case_id
+            LEFT JOIN (
+                SELECT cfa1.*
+                FROM cfa_records cfa1
+                INNER JOIN (
+                    SELECT case_id, MAX(cfa_id) AS max_cfa_id
+                    FROM cfa_records
+                    GROUP BY case_id
+                ) cfa_m ON cfa_m.max_cfa_id = cfa1.cfa_id
+            ) cfa ON cfa.case_id = c.case_id
             WHERE c.deleted_at IS NULL
               AND co.deleted_at IS NULL
         ";

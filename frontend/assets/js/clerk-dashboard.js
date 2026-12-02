@@ -201,6 +201,8 @@
         setW('bentoClerkSegCfa', Math.round((other / denom) * 100));
 
         const rate = total > 0 ? Math.round((settled / total) * 100) : 0;
+        setText('clerkKpiSettledPct', `${rate}%`);
+        setText('clerkKpiTotalCases', `/ ${total.toLocaleString()}`);
         setText('bentoClerkGaugePct', `${rate}%`);
         setText('bentoClerkGaugeSub', `${settled} of ${total} cases settled`);
         const arc = document.getElementById('bentoClerkGaugeArc');

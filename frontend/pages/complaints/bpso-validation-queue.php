@@ -68,8 +68,8 @@ foreach ($pendingQueue as $item) {
         'status_tone' => $statusTone,
         'bucket' => 'pending',
         'is_anonymous' => $isAnonymous ? 1 : 0,
-        'blotter_url' => 'bpso-validation-details.php?id=' . $cid,
-        'review_url' => 'complaint-details.php?id=' . $cid . '&tab=overview',
+        'blotter_url' => 'blotter-print.php?id=' . $cid,
+        'review_url' => 'complaint-details.php?id=' . $cid . '&tab=overview#bpso-validation',
         'review_label' => 'Review',
     ];
 }
@@ -79,6 +79,8 @@ foreach ($processedQueue as $item) {
     $ref = (string) ($item['bpso_blotter_no'] ?: ($item['intake_reference'] ?: ('CMP-' . $cid)));
     $isAnonymous = (($item['identity_submission_mode'] ?? '') === 'Withheld');
     $isRejected = ($item['bpso_status'] ?? '') === 'Rejected';
+    $isGrievanceRetained = strcasecmp((string) ($item['concern_type'] ?? ''), 'Grievance') === 0
+        && (($item['assigned_queue'] ?? '') === 'BPSO_GRIEVANCE' || ($item['status'] ?? '') === 'BPSO Grievance');
     $compName = $isAnonymous ? 'Unverified / Anonymous' : (trim((string) ($item['complainant_names'] ?? '')) ?: 'Complainant');
     $respName = trim((string) ($item['respondent_names'] ?? '')) ?: 'Respondent';
     $place = trim(implode(', ', array_filter([$item['incident_location'] ?? '', $item['incident_purok'] ?? '']))) ?: 'Tumana';
@@ -86,6 +88,9 @@ foreach ($processedQueue as $item) {
     if ($isRejected) {
         $statusLabel = 'Incomplete / Rejected';
         $statusTone = 'is-rejected';
+    } elseif ($isGrievanceRetained) {
+        $statusLabel = 'Grievance (BPSO Queue)';
+        $statusTone = 'is-clarify';
     } else {
         $kpStatus = (string) ($item['status'] ?? '');
         $screeningDecision = (string) ($item['screening_decision'] ?? 'Pending');
@@ -115,7 +120,7 @@ foreach ($processedQueue as $item) {
         'status_tone' => $statusTone,
         'bucket' => $isRejected ? 'rejected' : 'forwarded',
         'is_anonymous' => $isAnonymous ? 1 : 0,
-        'blotter_url' => 'bpso-validation-details.php?id=' . $cid,
+        'blotter_url' => 'blotter-print.php?id=' . $cid,
         'review_url' => 'bpso-validation-details.php?id=' . $cid,
         'review_label' => 'View Action',
     ];

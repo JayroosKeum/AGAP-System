@@ -3364,7 +3364,15 @@ class PDFService
                 if (trim($rName) !== '') $respList[] = trim($rName);
             }
         }
-        $targetParty = !empty($data['moving_party_name']) ? $this->escape((string) $data['moving_party_name']) : (!empty($data['target_party_name']) ? $this->escape((string) $data['target_party_name']) : (!empty($respList) ? implode(' / ', $respList) : 'Inirereklamo'));
+        $movingIsRespondent = !empty($data['moving_party_role']) && stripos((string) $data['moving_party_role'], 'respondent') !== false;
+        $movingRoleLabel = $movingIsRespondent ? 'Inirereklamo (Nagmosyon)' : 'Nagrereklamo (Nagmosyon)';
+        $targetParty = !empty($data['moving_party_name'])
+            ? $this->escape((string) $data['moving_party_name'])
+            : (!empty($data['target_party_name'])
+                ? $this->escape((string) $data['target_party_name'])
+                : ($movingIsRespondent
+                    ? (!empty($respList) ? $this->escape(implode(' / ', $respList)) : 'Inirereklamo')
+                    : (!empty($compList) ? $this->escape(implode(' / ', $compList)) : 'Nagrereklamo')));
 
         $compLines = '';
         foreach ($compList as $c) { $compLines .= '<div style="border-bottom: 1px solid #111; min-height: 18px; margin-bottom: 5px; font-weight: bold;">' . $this->escape($c) . '</div>'; }
@@ -3466,7 +3474,7 @@ class PDFService
             <td style="width: 55%; vertical-align: top; text-align: right;">
                 <div style="display: inline-block; text-align: center;">
                     <div style="border-top: 1px solid #111; width: 240px; margin-bottom: 4px; font-weight: bold; padding-top: 4px;">' . $targetParty . '</div>
-                    <div style="font-size: 10pt;">Inirereklamo</div>
+                    <div style="font-size: 10pt;">' . $movingRoleLabel . '</div>
                 </div>
             </td>
         </tr>
