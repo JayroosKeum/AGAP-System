@@ -24,13 +24,14 @@ require_once __DIR__ . '/../../../backend/services/CsrfService.php';
 require_once __DIR__ . '/../../../backend/services/ComplaintRoutingService.php';
 require_once __DIR__ . '/../../../backend/services/ClosureEvidenceService.php';
 require_once __DIR__ . '/../../../backend/services/PiiCryptoService.php';
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO'])) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO', 'Barangay Secretary', 'Secretary'])) {
     agapRedirectUnauthorizedPage();
 }
 
 $activeRoleName = agapGetRoleName();
 $isBpsoUser = ($activeRoleName === 'BPSO');
-$isLuponReadOnly = ($roleId === 3 || $isBpsoUser);
+$isSecretaryUser = in_array($activeRoleName, ['Barangay Secretary', 'Secretary'], true);
+$isLuponReadOnly = ($roleId === 3 || $isBpsoUser || $isSecretaryUser);
 $canScreenClassification = in_array($roleId, [1, 2, 3], true);
 $canValidateBpsoIntake = in_array($activeRoleName, ['BPSO', 'Administrator', 'Super Administrator'], true);
 $canAuthorizePastDate = $roleId === 1;

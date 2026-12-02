@@ -14,7 +14,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
-if (!isset($_SESSION['role_id']) || !in_array((int) $_SESSION['role_id'], [1, 2, 3], true)) {
+if (
+    !isset($_SESSION['role_id'])
+    || (
+        !in_array((int) $_SESSION['role_id'], [1, 2, 3], true)
+        && !in_array(trim((string) ($_SESSION['role_name'] ?? '')), ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Barangay Secretary', 'Secretary'], true)
+    )
+) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
     exit;

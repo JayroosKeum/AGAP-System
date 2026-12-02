@@ -20,7 +20,12 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 
-if (!in_array((int) $_SESSION['role_id'], [1, 2, 3, 4], true)) {
+$syncRoleId = (int) ($_SESSION['role_id'] ?? 0);
+$syncRoleName = trim((string) ($_SESSION['role_name'] ?? ''));
+if (
+    !in_array($syncRoleId, [1, 2, 3, 4], true)
+    && !in_array($syncRoleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary', 'Secretary'], true)
+) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
     exit;

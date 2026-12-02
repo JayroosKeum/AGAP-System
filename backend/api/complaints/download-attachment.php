@@ -10,7 +10,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit('Authentication required.');
 }
 $db = (new Database())->connect();
-agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Resident'], $db);
+agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Barangay Secretary', 'Secretary', 'Resident'], $db);
 
 $attachmentId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if (!$attachmentId) {

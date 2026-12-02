@@ -165,16 +165,26 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Collect multi-select array checkboxes (e.g. mediation_days[])
-        const medDays = [];
-        settingsForm.querySelectorAll('input[name="mediation_days[]"]:checked').forEach(cb => {
-            medDays.push(cb.value);
-        });
-        payload['mediation_days'] = medDays;
-        payload['mediation_day_of_week'] = medDays.join(',');
+        // Collect multi-select array checkboxes only when rendered in DOM
+        const medDayInputs = settingsForm.querySelectorAll('input[name="mediation_days[]"]');
+        if (medDayInputs.length > 0) {
+            const medDays = [];
+            settingsForm.querySelectorAll('input[name="mediation_days[]"]:checked').forEach(cb => {
+                medDays.push(cb.value);
+            });
+            payload['mediation_days'] = medDays;
+            payload['mediation_day_of_week'] = medDays.join(',');
+        }
 
-        // Holidays JSON
-        payload['configured_holidays'] = JSON.stringify(window.currentHolidaysList || []);
+        // Holidays JSON only when holidays section is rendered
+        if (document.getElementById('holidaysTableTbody')) {
+            payload['configured_holidays'] = JSON.stringify(window.currentHolidaysList || []);
+        }
+
+        // Purok & Blocks JSON when Barangay Purok & Blocks panel is rendered
+        if (document.getElementById('purokBlocksList')) {
+            payload['barangay_puroks'] = JSON.stringify(collectPuroksPayload());
+        }
 
         try {
             const res = await fetch('../../../backend/api/settings/index.php', {
@@ -853,4 +863,86 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initialize Holidays Table on initial load
     renderHolidaysTable();
+
+    // 7. Barangay Purok & Blocks Management (Barangay Secretary)
+    function collectPuroksPayload() {
+        const listEl = document.getElementById('purokBlocksList');
+        if (!listEl) return [];
+        const items = [];
+        listEl.querySelectorAll('.purok-block-row').forEach((row) => {
+            const name = (row.querySelector('.purok-name-input')?.value || '').trim();
+            const blocks = (row.querySelector('.purok-blocks-input')?.value || '').trim();
+            if (name !== '') {
+                items.push({ name, blocks });
+            }
+        });
+        return items;
+    }
+
+    window.savePurokBlocksNow = async function(successMsg = 'Purok & blocks saved.') {
+        const listEl = document.getElementById('purokBlocksList');
+        if (!listEl) return;
+        const btn = document.getElementById('btnSavePuroks');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('../../../backend/api/settings/index.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({
+                    barangay_puroks: JSON.stringify(collectPuroksPayload())
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to save Purok & blocks.');
+            }
+            formDirty = false;
+            if (floatingBar) floatingBar.classList.remove('visible');
+            showToast(successMsg, 'success');
+        } catch (err) {
+            showToast(err.message || 'Failed to save Purok & blocks.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.addPurokBlockRow = async function() {
+        const listEl = document.getElementById('purokBlocksList');
+        const nameInput = document.getElementById('newPurokName');
+        const blocksInput = document.getElementById('newPurokBlocks');
+        if (!listEl || !nameInput) return;
+
+        const name = nameInput.value.trim();
+        const blocks = (blocksInput?.value || '').trim();
+        if (!name) {
+            showToast('Enter a Purok name before adding.', 'error');
+            nameInput.focus();
+            return;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'purok-block-row';
+        row.style.cssText = 'display:grid; grid-template-columns: minmax(140px, 0.36fr) minmax(220px, 1fr) auto; gap:10px; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;';
+        row.innerHTML = `
+            <input type="text" class="form-control purok-name-input" value="${escapeHtml(name)}" placeholder="Purok name" aria-label="Purok name">
+            <input type="text" class="form-control purok-blocks-input" value="${escapeHtml(blocks)}" placeholder="Blocks / streets" aria-label="Blocks or streets">
+            <button type="button" class="btn-danger btn-sm" onclick="removePurokBlockRow(this)">Remove</button>
+        `;
+        listEl.appendChild(row);
+        nameInput.value = '';
+        if (blocksInput) blocksInput.value = '';
+
+        await window.savePurokBlocksNow(`Added "${name}" and saved changes.`);
+    };
+
+    window.removePurokBlockRow = async function(btn) {
+        const row = btn?.closest('.purok-block-row');
+        if (!row) return;
+        const name = (row.querySelector('.purok-name-input')?.value || 'this entry').trim();
+        row.remove();
+        await window.savePurokBlocksNow(`Removed "${name}" and saved changes.`);
+    };
 });

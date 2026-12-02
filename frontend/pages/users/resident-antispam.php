@@ -12,9 +12,13 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
 }
 
 $rbacDb = (new Database())->connect();
-if (!agapHasRole(['Administrator', 'Super Administrator'], $rbacDb)) {
+if (!agapHasRole(['Administrator', 'Super Administrator', 'Barangay Secretary', 'Secretary'], $rbacDb)) {
     agapRedirectUnauthorizedPage();
 }
+$antispamRoleName = agapGetRoleName($rbacDb);
+$isSecretaryAntiSpam = in_array($antispamRoleName, ['Barangay Secretary', 'Secretary'], true);
+$antispamDashboardUrl = agapDashboardUrl($rbacDb);
+$antispamStageLabel = $isSecretaryAntiSpam ? 'Barangay Secretary' : 'Administrator Enforcement';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -246,17 +250,17 @@ include '../../layouts/header.php';
                     <div>
                         <div class="ras-title-row">
                             <h1>🛡️ Resident Anti-Spam &amp; Online Filing Control</h1>
-                            <span class="agap-stage-pill">Administrator Enforcement</span>
+                            <span class="agap-stage-pill"><?php echo htmlspecialchars($antispamStageLabel, ENT_QUOTES, 'UTF-8'); ?></span>
                         </div>
                         <p class="ras-subtitle">
-                            Manage resident submission cooldowns, strike limits, and 24-hour / 7-day / permanent filing locks. Every action is logged immutably in the System Audit Trail.
+                            Manage resident submission cooldowns, strike limits, and 24-hour / 7-day / permanent filing locks (<?php echo htmlspecialchars($antispamStageLabel, ENT_QUOTES, 'UTF-8'); ?>). Every action is logged immutably in the System Audit Trail.
                         </p>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <select id="rasResidentSelect" class="ras-select" aria-label="Select Active Resident" style="min-width:230px;">
                             <option value="">Loading residents...</option>
                         </select>
-                        <a href="../dashboard/admin-dashboard.php" class="ras-btn">← Dashboard</a>
+                        <a href="<?php echo htmlspecialchars($antispamDashboardUrl, ENT_QUOTES, 'UTF-8'); ?>" class="ras-btn">← Dashboard</a>
                     </div>
                 </div>
 

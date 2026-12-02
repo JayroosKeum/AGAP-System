@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../../middleware/rbac.php';
 require_once __DIR__ . '/../../controllers/ReportController.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit('Method not allowed.'); }
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk'])) { http_response_code(403); exit('Unauthorized.'); }
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Barangay Secretary', 'Secretary'])) { http_response_code(403); exit('Unauthorized.'); }
 $reportId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $record = $reportId ? (new ReportController())->getDownload((int) $reportId) : null;
 $storage = realpath(dirname(__DIR__, 3) . '/storage/generated-reports');

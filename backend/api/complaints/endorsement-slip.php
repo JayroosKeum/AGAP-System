@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../services/PiiCryptoService.php';
 $db = (new Database())->connect();
 $userId = agapSessionUserId();
 $roleName = agapGetRoleName($db);
-if ($userId <= 0 || !in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO', 'Resident'], true)) {
+if ($userId <= 0 || !in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'BPSO', 'Barangay Secretary', 'Secretary', 'Resident'], true)) {
     http_response_code(403);
     exit('Unauthorized access.');
 }

@@ -1549,7 +1549,8 @@ INSERT INTO roles (role_name) VALUES
     ('Summons Server'),
     ('Resident'),
     ('Super Administrator'),
-    ('BPSO')
+    ('BPSO'),
+    ('Barangay Secretary')
 ON DUPLICATE KEY UPDATE role_name = VALUES(role_name);
 
 -- Initial local accounts. Default strong seed password: PassTumana2026!
@@ -1595,6 +1596,7 @@ FROM (
     UNION ALL SELECT 'Roberto', 'T.', 'Mercado', 'luponmember', 'luponmember@agap.test', '09181234563', 'Lupon Member'
     UNION ALL SELECT 'Ricardo', 'G.', 'Dalisay', 'summonsserver', 'summonsserver@agap.test', '09191234567', 'Summons Server'
     UNION ALL SELECT 'Danilo', 'R.', 'Mendoza', 'bpso', 'bpso@agap.test', '09171234568', 'BPSO'
+    UNION ALL SELECT 'Pamela', 'D.', 'Consulta', 'p.consulta', 'secretary@agap.test', '09171234569', 'Barangay Secretary'
 ) AS seed
 INNER JOIN roles ON roles.role_name = seed.role_name
 WHERE NOT EXISTS (

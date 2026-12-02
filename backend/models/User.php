@@ -335,7 +335,7 @@ class User {
                        (u.password_hash IS NOT NULL AND u.password_hash <> '') AS has_password
                 FROM users u INNER JOIN roles r ON r.role_id = u.role_id";
         if ($staffOnly) {
-            $sql .= " WHERE r.role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO')";
+            $sql .= " WHERE r.role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary')";
         }
         $stmt = $this->db->query($sql . ' ORDER BY u.last_name, u.first_name');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -349,7 +349,7 @@ class User {
 
     public function getStaffRoles(): array
     {
-        return $this->db->query("SELECT role_id, role_name FROM roles WHERE role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO') ORDER BY role_id")
+        return $this->db->query("SELECT role_id, role_name FROM roles WHERE role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary') ORDER BY role_id")
             ->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -364,7 +364,7 @@ class User {
             // concurrent requests cannot both disable the last administrator.
             $admins = $this->db->query("SELECT user_id FROM users WHERE role_id = 1 AND status = 'Active' ORDER BY user_id FOR UPDATE")
                 ->fetchAll(PDO::FETCH_COLUMN);
-            $statement = $this->db->prepare("SELECT u.role_id, u.status, u.password_hash FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ? AND r.role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO') FOR UPDATE");
+            $statement = $this->db->prepare("SELECT u.role_id, u.status, u.password_hash FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ? AND r.role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary') FOR UPDATE");
             $statement->execute([$id]);
             $user = $statement->fetch(PDO::FETCH_ASSOC);
             if (!$user) {

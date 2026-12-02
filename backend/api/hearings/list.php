@@ -15,6 +15,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $db = (new Database())->connect();
-agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'], $db);
+agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Barangay Secretary', 'Secretary'], $db);
 
 echo json_encode((new HearingController())->index($_GET));

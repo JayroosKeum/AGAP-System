@@ -60,17 +60,22 @@ final class CsrfService
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        if (($_SESSION['role_name'] ?? '') === 'Resident') {
+        $roleName = trim((string) ($_SESSION['role_name'] ?? ''));
+        if ($roleName === 'Resident') {
             return $frontendPagesPrefix . 'resident/dashboard.php';
+        }
+        if ($roleName === 'BPSO') {
+            return $frontendPagesPrefix . 'dashboard/bpso-dashboard.php';
+        }
+        if (in_array($roleName, ['Barangay Secretary', 'Secretary'], true)) {
+            return $frontendPagesPrefix . 'dashboard/secretary-dashboard.php';
         }
         return match ((int) ($_SESSION['role_id'] ?? 0)) {
             1 => $frontendPagesPrefix . 'dashboard/admin-dashboard.php',
             2 => $frontendPagesPrefix . 'dashboard/clerk-dashboard.php',
             3 => $frontendPagesPrefix . 'dashboard/lupon-dashboard.php',
             4 => $frontendPagesPrefix . 'dashboard/server-dashboard.php',
-            5 => ($_SESSION['role_name'] ?? '') === 'BPSO'
-                ? $frontendPagesPrefix . 'dashboard/bpso-dashboard.php'
-                : $frontendPagesPrefix . 'resident/dashboard.php',
+            5 => $frontendPagesPrefix . 'resident/dashboard.php',
             6 => $frontendPagesPrefix . 'resident/dashboard.php',
             default => $frontendPagesPrefix . 'auth/login.php',
         };

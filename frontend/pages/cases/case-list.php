@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 $roleName = agapGetRoleName();
-if ($roleId === 2 || $roleName === 'Lupon Clerk') {
+if (in_array($roleId, [1, 2, 6], true) || in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk'], true)) {
     $_SESSION['complaint_flash'] = [
         'type' => 'info',
         'title' => 'Consolidated Case Management',
@@ -14,9 +14,7 @@ if ($roleId === 2 || $roleName === 'Lupon Clerk') {
     header('Location: ../complaints/complaint-list.php?status=' . urlencode('Ongoing Docket'), true, 303);
     exit;
 }
-if (!agapHasRole(['Super Administrator', 'Administrator'])) {
-    agapRedirectUnauthorizedPage();
-}
+agapRedirectUnauthorizedPage();
 
 include '../../layouts/header.php';
 

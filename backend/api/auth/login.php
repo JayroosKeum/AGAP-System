@@ -31,6 +31,11 @@ if (($_SESSION['role_name'] ?? '') === 'BPSO') {
     exit;
 }
 
+if (in_array(trim((string) ($_SESSION['role_name'] ?? '')), ['Barangay Secretary', 'Secretary'], true)) {
+    header('Location: ../../../frontend/pages/dashboard/secretary-dashboard.php', true, 303);
+    exit;
+}
+
 switch ((int) $_SESSION['role_id']) {
     case 1:
         header('Location: ../../../frontend/pages/dashboard/admin-dashboard.php', true, 303);

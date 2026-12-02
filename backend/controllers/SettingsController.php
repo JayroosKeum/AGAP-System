@@ -97,8 +97,9 @@ class SettingsController
         // 1. Barangay Info & Signatories
         $infoKeys = [
             'barangay_name', 'city_name', 'province_name', 'barangay_hall_address',
-            'barangay_contact', 'barangay_email', 'captain_name', 'barangay_secretary_name',
-            'lupon_secretary_name', 'legal_officer_name', 'signature_style'
+            'barangay_contact', 'barangay_email', 'captain_name', 'mayor_name',
+            'barangay_population', 'land_area', 'barangay_ira',
+            'barangay_secretary_name', 'lupon_secretary_name', 'legal_officer_name', 'signature_style'
         ];
         foreach ($infoKeys as $k) {
             if (isset($data[$k])) {
@@ -112,6 +113,7 @@ class SettingsController
             'officer_daily_hearing_capacity' => [1, 10],
             'mediation_default_duration_min' => [15, 120],
             'mediation_max_duration_min' => [30, 180],
+            'paanyaya_default_duration_min' => [15, 120],
             'conciliation_default_duration_min' => [15, 120],
             'conciliation_max_duration_min' => [30, 180],
             'mediation_max_sessions' => [1, 2], // Barangay Tumana rule: strict two-session cap
@@ -170,7 +172,7 @@ class SettingsController
         // String & toggle settings
         $miscKeys = [
             'working_hours_start', 'working_hours_end',
-            'mediation_hours_start', 'mediation_hours_end', 'mediation_venue',
+            'mediation_hours_start', 'mediation_hours_end', 'mediation_venue', 'default_hearing_venue',
             'jurisdiction_auto_referral_notice', 'default_map_latitude', 'default_map_longitude',
             'default_map_zoom', 'document_paper_size', 'auto_serve_complainant_notice',
             'kp_header_title', 'kp_lgu_header', 'gemini_model', 'ai_narrative_refinement_enabled',
@@ -213,12 +215,52 @@ class SettingsController
         if (isset($data['barangay_puroks'])) {
             $puroks = is_array($data['barangay_puroks']) ? $data['barangay_puroks'] : json_decode((string)$data['barangay_puroks'], true);
             if (is_array($puroks)) {
-                $toUpdate['barangay_puroks'] = json_encode(array_values($puroks));
+                $cleanPuroks = [];
+                foreach ($puroks as $entry) {
+                    if (is_string($entry)) {
+                        $n = trim($entry);
+                        if ($n !== '') {
+                            $cleanPuroks[] = ['name' => $n, 'blocks' => ''];
+                        }
+                    } elseif (is_array($entry)) {
+                        $n = trim((string) ($entry['name'] ?? ($entry['purok'] ?? '')));
+                        $b = trim((string) ($entry['blocks'] ?? ($entry['streets'] ?? '')));
+                        if ($n !== '') {
+                            $cleanPuroks[] = ['name' => $n, 'blocks' => $b];
+                        }
+                    }
+                }
+                $toUpdate['barangay_puroks'] = json_encode($cleanPuroks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
         }
 
         if (empty($toUpdate)) {
             return ['success' => false, 'message' => 'No valid settings data provided for update.'];
+        }
+
+        if (in_array(trim((string) $roleName), ['Barangay Secretary', 'Secretary'], true)) {
+            $secretaryAllowedKeys = [
+                'barangay_puroks',
+                'mediation_default_duration_min',
+                'mediation_max_duration_min',
+                'conciliation_default_duration_min',
+                'conciliation_max_duration_min',
+                'paanyaya_default_duration_min',
+                'working_hours_start',
+                'working_hours_end',
+                'mediation_hours_start',
+                'mediation_hours_end',
+                'mediation_venue',
+                'mediation_day_of_week',
+            ];
+            $toUpdate = array_intersect_key($toUpdate, array_flip($secretaryAllowedKeys));
+            if (empty($toUpdate)) {
+                return [
+                    'success' => false,
+                    'code' => 'ADMIN_ONLY_SETTING',
+                    'message' => 'Barangay Secretary may only modify Barangay Purok & Blocks and Session Durations & Office Hours.',
+                ];
+            }
         }
 
         $ok = $this->model->setMultiple($toUpdate);

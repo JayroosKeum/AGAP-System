@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../services/KpFormService.php';
 require_once __DIR__ . '/../../services/ComplaintLifecycleService.php';
 
 $conn = (new Database())->connect();
-if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || !agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server'], $conn)) {
+if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || !agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Barangay Secretary', 'Secretary'], $conn)) {
     http_response_code(403);
     exit('Unauthorized access.');
 }

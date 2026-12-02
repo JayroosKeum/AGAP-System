@@ -23,8 +23,20 @@ $isGroupActive = static function (array $dirs, array $pages = []) use ($currentF
 $dashboardLink = match (true) {
     $roleName === 'Resident' => '../resident/dashboard.php',
     $roleName === 'BPSO' => '../dashboard/bpso-dashboard.php',
+    in_array($roleName, ['Barangay Secretary', 'Secretary'], true) => '../dashboard/secretary-dashboard.php',
     default => ([1 => '../dashboard/admin-dashboard.php', 2 => '../dashboard/clerk-dashboard.php', 3 => '../dashboard/lupon-dashboard.php', 4 => '../dashboard/server-dashboard.php'][$roleId] ?? '../auth/login.php'),
 };
+$isSecretarySidebar = in_array($roleName, ['Barangay Secretary', 'Secretary'], true);
+$secretaryUnreadBadge = 0;
+if ($isSecretarySidebar && isset($_SESSION['user_id']) && isset($db) && $db instanceof PDO) {
+    try {
+        $secNotifStmt = $db->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0');
+        $secNotifStmt->execute([(int) $_SESSION['user_id']]);
+        $secretaryUnreadBadge = (int) ($secNotifStmt->fetchColumn() ?: 0);
+    } catch (Throwable $secEx) {
+        $secretaryUnreadBadge = 0;
+    }
+}
 ?>
 <aside class="sidebar" id="appSidebar">
     <div class="sidebar-brand">
@@ -50,7 +62,7 @@ $dashboardLink = match (true) {
         <details class="nav-group" open data-nav-group="workspace">
             <summary>Workspace</summary>
             <div class="nav-group-links">
-                <a href="<?php echo $dashboardLink; ?>"<?php echo $isActive(['admin-dashboard.php', 'clerk-dashboard.php', 'lupon-dashboard.php', 'server-dashboard.php', 'bpso-dashboard.php', 'dashboard.php'], $isResidentSidebar ? 'resident' : 'dashboard'); ?> title="Dashboard">
+                <a href="<?php echo $dashboardLink; ?>"<?php echo $isActive(['admin-dashboard.php', 'clerk-dashboard.php', 'lupon-dashboard.php', 'server-dashboard.php', 'bpso-dashboard.php', 'secretary-dashboard.php', 'dashboard.php'], $isResidentSidebar ? 'resident' : 'dashboard'); ?> title="Dashboard">
                     <span class="nav-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
                     </span>
@@ -61,6 +73,9 @@ $dashboardLink = match (true) {
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                     </span>
                     <span class="nav-link-label">Notifications</span>
+                    <?php if ($isSecretarySidebar): ?>
+                        <span style="margin-left:auto; font-size:0.72rem; font-weight:700; padding:1px 7px; border-radius:999px; background:#e2e8f0; color:#334155;"><?= $secretaryUnreadBadge ?></span>
+                    <?php endif; ?>
                 </a>
             </div>
         </details>
@@ -110,6 +125,37 @@ $dashboardLink = match (true) {
             </details>
         <?php endif; ?>
 
+        <?php if ($isSecretarySidebar): ?>
+            <details class="nav-group" open data-nav-group="operations">
+                <summary>Operations</summary>
+                <div class="nav-group-links">
+                    <a href="../reports/report-list.php"<?php echo $isActive(['report-list.php'], 'reports'); ?> title="LTIA &amp; Transmittals">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+                        </span>
+                        <span class="nav-link-label">LTIA &amp; Transmittals</span>
+                    </a>
+                </div>
+            </details>
+            <details class="nav-group" open data-nav-group="administration">
+                <summary>Administration</summary>
+                <div class="nav-group-links">
+                    <a href="../users/resident-antispam.php"<?php echo $isActive(['resident-antispam.php'], 'users'); ?> title="Resident Anti-Spam">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </span>
+                        <span class="nav-link-label">Resident Anti-Spam</span>
+                    </a>
+                    <a href="../settings/index.php"<?php echo $isActive(['index.php'], 'settings'); ?> title="Settings">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        </span>
+                        <span class="nav-link-label">Settings</span>
+                    </a>
+                </div>
+            </details>
+        <?php endif; ?>
+
         <?php if (in_array($roleId, [1, 2], true)): ?>
             <?php
             $isClerkNav = ($roleId === 2 || $roleName === 'Lupon Clerk');
@@ -129,14 +175,6 @@ $dashboardLink = match (true) {
                         </span>
                         <span class="nav-link-label">Complaints</span>
                     </a>
-                    <?php if (!$isClerkNav): ?>
-                        <a href="../cases/case-list.php"<?php echo $isActive(['case-list.php', 'case-assignment.php'], 'cases'); ?> title="Cases and assignments">
-                            <span class="nav-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg>
-                            </span>
-                            <span class="nav-link-label">Cases and assignments</span>
-                        </a>
-                    <?php endif; ?>
                 </div>
             </details>
             <details class="nav-group"<?php echo $isGroupActive(['gps'], ['report-list.php']) ? ' open' : ''; ?> data-nav-group="operations">
@@ -256,6 +294,7 @@ $dashboardLink = match (true) {
             </details>
         <?php else: ?>
             <?php $isUnifiedPersonalAdmin = ($isResidentSidebar || $roleId === 3 || $roleName === 'Lupon Member' || $roleId === 4 || $roleName === 'Summons Server' || $roleName === 'BPSO'); ?>
+            <?php if (!$isSecretarySidebar): ?>
             <details class="nav-group" open data-nav-group="personal">
                 <summary><?php echo $isUnifiedPersonalAdmin ? 'Administration' : 'Personal'; ?></summary>
                 <div class="nav-group-links">
@@ -267,6 +306,7 @@ $dashboardLink = match (true) {
                     </a>
                 </div>
             </details>
+            <?php endif; ?>
         <?php endif; ?>
     </nav>
 </aside>

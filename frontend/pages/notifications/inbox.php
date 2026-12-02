@@ -7,7 +7,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 $inboxDb = (new Database())->connect();
-if (!agapHasRole(['Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Resident'], $inboxDb)) {
+if (!agapHasRole(['Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary', 'Secretary', 'Resident'], $inboxDb)) {
     agapRedirectUnauthorizedPage($inboxDb);
 }
 $inboxRoleId = (int) $_SESSION['role_id'];
@@ -22,9 +22,11 @@ $inboxRoleLabel = match ($inboxRoleId) {
 };
 if ($inboxRoleName === 'BPSO') {
     $inboxRoleLabel = 'BPSO';
+} elseif (in_array($inboxRoleName, ['Barangay Secretary', 'Secretary'], true)) {
+    $inboxRoleLabel = 'Barangay Secretary';
 }
 $backDashboardUrl = agapDashboardUrl($inboxDb);
-$settingsUrl = in_array($inboxRoleId, [1, 2], true)
+$settingsUrl = (in_array($inboxRoleId, [1, 2], true) || in_array($inboxRoleName, ['Barangay Secretary', 'Secretary'], true))
     ? '../settings/index.php'
     : '../settings/index.php?tab=profile';
 

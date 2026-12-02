@@ -4,7 +4,7 @@ $navRoleId = (int) ($_SESSION['role_id'] ?? 0);
 $sessionNavRole = trim((string) ($_SESSION['role_name'] ?? ''));
 $isResidentNav = ($sessionNavRole === 'Resident' || $navRoleId === 5);
 $roleName = $sessionNavRole !== '' ? $sessionNavRole : ($roleNames[$navRoleId] ?? ($isResidentNav ? 'Resident' : 'Staff Member'));
-$navSettingsHref = $isResidentNav || !in_array($navRoleId, [1, 2], true)
+$navSettingsHref = $isResidentNav || !(in_array($navRoleId, [1, 2], true) || in_array($roleName, ['Administrator', 'Super Administrator', 'Lupon Clerk', 'Barangay Secretary', 'Secretary'], true))
     ? '../settings/index.php?tab=profile'
     : '../settings/index.php';
 ?>

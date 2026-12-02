@@ -16,7 +16,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     header('Location: ../../../frontend/pages/auth/login.php?error=login_required');
     exit;
 }
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'])) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Barangay Secretary', 'Secretary'])) {
     http_response_code(403);
     exit('Access denied for this role.');
 }
@@ -24,6 +24,9 @@ if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon 
 require_once __DIR__ . '/../../controllers/ReportController.php';
 require_once __DIR__ . '/../../models/Setting.php';
 require_once __DIR__ . '/../../services/DocxTemplateService.php';
+require_once __DIR__ . '/../../services/OfficialReportService.php';
+
+$isPdf = strtolower(trim((string) ($_GET['format'] ?? ''))) === 'pdf';
 
 $year  = filter_var($_GET['year'] ?? date('Y'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2000, 'max_range' => 2100]]) ?: (int) date('Y');
 $month = filter_var($_GET['month'] ?? date('n'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]) ?: (int) date('n');
@@ -190,7 +193,9 @@ $firstMondayTs = strtotime('first monday of ' . date('F Y', $monthTimestamp));
 $assemblyDateFormatted = date('F j, Y', $firstMondayTs ?: time());
 $printedAt = date('F j, Y \a\t h:i A');
 $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
-?><!DOCTYPE html>
+?>
+<?php if ($isPdf) { ob_start(); } ?>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -207,11 +212,11 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
             padding: 0;
         }
         body {
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
             font-size: 8.5pt;
             line-height: 1.3;
             color: #111827;
-            background: #cbd5e1;
+            background: <?php echo $isPdf ? '#ffffff' : '#cbd5e1'; ?>;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -671,6 +676,7 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
 <body>
 
 <!-- Screen-Only Action & Period Selector Bar -->
+<?php if (!$isPdf): ?>
 <div class="no-print-toolbar">
     <div class="toolbar-left">
         <span class="toolbar-badge">Official 1-Page Executive Brief</span>
@@ -691,15 +697,19 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
                 </option>
             <?php endfor; ?>
         </select>
+        <a href="council_brief.php?year=<?php echo (int) $year; ?>&amp;month=<?php echo (int) $month; ?>&amp;format=pdf" class="btn-toolbar btn-toolbar-print" style="background:#1d4ed8;text-decoration:none;">
+            Download PDF
+        </a>
         <button type="button" class="btn-toolbar btn-toolbar-print" onclick="window.print()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-            Print 1-Page Brief / Save PDF
+            Print Brief
         </button>
         <button type="button" class="btn-toolbar btn-toolbar-secondary" onclick="window.close()">
             Close
         </button>
     </form>
 </div>
+<?php endif; ?>
 
 <div class="council-brief-sheet">
     <!-- Subtle Official Barangay Tumana Seal Watermark -->
@@ -1011,10 +1021,15 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
 <script>
     window.addEventListener('load', () => {
         window.focus();
-        <?php if (!empty($_GET['autoprint'])): ?>
+        <?php if (!empty($_GET['autoprint']) && !$isPdf): ?>
         setTimeout(() => window.print(), 350);
         <?php endif; ?>
     });
 </script>
 </body>
 </html>
+<?php
+if ($isPdf) {
+    $briefHtml = (string) ob_get_clean();
+    OfficialReportService::streamPdfDownload($briefHtml, sprintf('agap-council-brief-%d-%02d.pdf', $year, $month), 'portrait', 'legal');
+}

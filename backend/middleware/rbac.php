@@ -161,6 +161,10 @@ if (!function_exists('agapCanAccessComplaint')) {
             return true;
         }
 
+        if (in_array($roleName, ['Barangay Secretary', 'Secretary'], true)) {
+            return $mode === 'read';
+        }
+
         if ($roleName === 'BPSO') {
             if ($mode === 'read') {
                 return true;
@@ -510,7 +514,7 @@ if (!function_exists('agapBuildComplaintVisibilitySql')) {
             ? '1 = 1'
             : "{$complaintAlias}.deleted_at IS NULL";
 
-        if (in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'BPSO'], true)) {
+        if (in_array($roleName, ['Super Administrator', 'Administrator', 'Lupon Clerk', 'BPSO', 'Barangay Secretary', 'Secretary'], true)) {
             return [$deletedClause, []];
         }
 
@@ -576,6 +580,7 @@ if (!function_exists('agapDashboardUrl')) {
         return match (true) {
             $roleName === 'Resident' || $roleId === 5 => '../resident/dashboard.php',
             $roleName === 'BPSO' => '../dashboard/bpso-dashboard.php',
+            $roleName === 'Barangay Secretary' || $roleName === 'Secretary' => '../dashboard/secretary-dashboard.php',
             $roleName === 'Summons Server' || $roleId === 4 => '../dashboard/server-dashboard.php',
             $roleName === 'Lupon Member' || $roleId === 3 => '../dashboard/lupon-dashboard.php',
             $roleName === 'Lupon Clerk' || $roleId === 2 => '../dashboard/clerk-dashboard.php',

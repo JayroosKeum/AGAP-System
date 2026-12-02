@@ -13,33 +13,31 @@ require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/middleware/rbac.php';
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 $roleName = (string) ($_SESSION['role_name'] ?? '');
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk'])) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Barangay Secretary', 'Secretary'])) {
     agapRedirectUnauthorizedPage();
 }
+$isSecretaryReports = in_array($roleName, ['Barangay Secretary', 'Secretary'], true);
 require_once __DIR__ . '/../../../backend/models/CaseTransmittal.php';
 require_once __DIR__ . '/../../../backend/models/Setting.php';
+require_once __DIR__ . '/../../../backend/services/OfficialReportService.php';
+require_once __DIR__ . '/../../../backend/services/SecretaryDashboardService.php';
 
 $transmittalQueue = [];
 $transmittalError = false;
 $trStats = ['total' => 0, 'ready' => 0, 'locked' => 0, 'transmitted' => 0];
 
-$form6Year = filter_var($_GET['form6_year'] ?? date('Y'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2020, 'max_range' => 2100]]) ?: (int) date('Y');
+$form6PeriodInfo = OfficialReportService::resolvePeriodParams([
+    'year' => $_GET['form6_year'] ?? date('Y'),
+    'period' => $_GET['form6_period'] ?? 'yearly',
+]);
+$form6Year = $form6PeriodInfo['year'];
 $rawForm6Period = (string) ($_GET['form6_period'] ?? 'yearly');
-$form6Period = in_array($rawForm6Period, ['yearly', 'q1', 'q2', 'q3', 'q4'], true)
-    ? $rawForm6Period
-    : 'yearly';
-$f6PeriodMonths = match ($form6Period) {
-    'q1' => [1, 2, 3],
-    'q2' => [4, 5, 6],
-    'q3' => [7, 8, 9],
-    'q4' => [10, 11, 12],
-    default => range(1, 12),
-};
-$f6MonthNames = [1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR', 5 => 'MAY', 6 => 'JUN', 7 => 'JUL', 8 => 'AUG', 9 => 'SEP', 10 => 'OCT', 11 => 'NOV', 12 => 'DEC'];
+$form6Period = in_array($rawForm6Period, ['yearly', 'q1', 'q2', 'q3', 'q4'], true) ? $rawForm6Period : 'yearly';
+$f6PeriodMonths = $form6PeriodInfo['months'];
 $f6Months = [];
 foreach ($f6PeriodMonths as $mNum) {
     $f6Months[$mNum] = [
-        'label' => $f6MonthNames[$mNum],
+        'label' => OfficialReportService::MONTH_SHORT[$mNum],
         'crim' => 0, 'civil' => 0, 'oth' => 0, 'nat_tot' => 0,
         'med' => 0, 'conc' => 0, 'arb' => 0, 'set_tot' => 0,
         'pend' => 0, 'dism' => 0, 'rep' => 0, 'cfa' => 0, 'drop' => 0, 'uns_tot' => 0,
@@ -63,6 +61,7 @@ $f6Meta = [
     'population' => 'Not configured',
     'land_area' => 'Not configured',
 ];
+$f6SettledPct = 0;
 
 try {
     $db = (new Database())->connect();
@@ -81,102 +80,17 @@ try {
         }
     }
 
-    $cfgSettings = (new Setting($db))->getAllSettings();
-    $f6Meta = [
-        'barangay_name' => trim((string) ($cfgSettings['barangay_name'] ?? 'Barangay Tumana')) ?: 'Barangay Tumana',
-        'city_name' => trim((string) ($cfgSettings['city_name'] ?? 'City of Marikina')) ?: 'City of Marikina',
-        'province_name' => trim((string) ($cfgSettings['province_name'] ?? 'NCR, Second District')) ?: 'NCR, Second District',
-        'captain_name' => trim((string) ($cfgSettings['captain_name'] ?? '')) ?: 'Not configured',
-        'mayor_name' => trim((string) ($cfgSettings['mayor_name'] ?? '')) ?: 'Not configured',
-        'barangay_ira' => trim((string) ($cfgSettings['barangay_ira'] ?? '')) ?: 'Not configured',
-        'population' => trim((string) ($cfgSettings['barangay_population'] ?? '')) ?: 'Not configured',
-        'land_area' => trim((string) ($cfgSettings['land_area'] ?? '')) ?: 'Not configured',
-    ];
-
-    $yrRows = $db->query("SELECT DISTINCT YEAR(COALESCE(docket_date, DATE(created_at))) AS yr FROM cases WHERE deleted_at IS NULL AND COALESCE(docket_date, DATE(created_at)) IS NOT NULL ORDER BY yr DESC")->fetchAll(PDO::FETCH_COLUMN);
-    foreach ($yrRows as $yrVal) {
-        $yi = (int) $yrVal;
-        if ($yi >= 2020 && $yi <= 2100 && !in_array($yi, $f6AvailableYears, true)) {
-            $f6AvailableYears[] = $yi;
-        }
-    }
-    if (!in_array($form6Year, $f6AvailableYears, true)) {
-        $f6AvailableYears[] = $form6Year;
-    }
-    rsort($f6AvailableYears);
-
-    $f6Sql = "
-        SELECT MONTH(COALESCE(c.docket_date, DATE(c.created_at))) AS docket_month,
-               c.case_type,
-               c.case_status,
-               s.settlement_date,
-               ar.award_date,
-               cfa.issuance_date AS cfa_date,
-               (SELECT COUNT(*) FROM hearings h WHERE h.case_id = c.case_id AND h.hearing_type = 'Conciliation' AND h.status = 'Completed') AS completed_conciliation
-        FROM cases c
-        JOIN complaints co ON co.complaint_id = c.complaint_id
-        LEFT JOIN settlements s ON s.case_id = c.case_id
-        LEFT JOIN arbitration_records ar ON ar.case_id = c.case_id
-        LEFT JOIN cfa_records cfa ON cfa.case_id = c.case_id
-        WHERE c.deleted_at IS NULL
-          AND co.deleted_at IS NULL
-          AND YEAR(COALESCE(c.docket_date, DATE(c.created_at))) = ?
-    ";
-    $f6Stmt = $db->prepare($f6Sql);
-    $f6Stmt->execute([$form6Year]);
-    foreach ($f6Stmt->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
-        $mNum = (int) ($cRow['docket_month'] ?? 0);
-        if (!isset($f6Months[$mNum])) {
-            continue;
-        }
-        $nature = strtolower((string) ($cRow['case_type'] ?? ''));
-        $natKey = $nature === 'criminal' ? 'crim' : ($nature === 'civil' ? 'civil' : 'oth');
-        $f6Months[$mNum][$natKey]++;
-        $f6Months[$mNum]['nat_tot']++;
-        $f6Months[$mNum]['total']++;
-        $f6Totals[$natKey]++;
-        $f6Totals['nat_tot']++;
-        $f6Totals['total']++;
-
-        $cStatus = strtolower((string) ($cRow['case_status'] ?? ''));
-        if (!empty($cRow['award_date']) || $cStatus === 'arbitration') {
-            $dispKey = 'arb';
-            $isSettledDisp = true;
-        } elseif (!empty($cRow['settlement_date']) || $cStatus === 'settled') {
-            $dispKey = ((int) ($cRow['completed_conciliation'] ?? 0) > 0) ? 'conc' : 'med';
-            $isSettledDisp = true;
-        } elseif (str_contains($cStatus, 'repudiat')) {
-            $dispKey = 'rep';
-            $isSettledDisp = false;
-        } elseif (str_contains($cStatus, 'drop') || str_contains($cStatus, 'withdraw') || str_contains($cStatus, 'refer')) {
-            $dispKey = 'drop';
-            $isSettledDisp = false;
-        } elseif (str_contains($cStatus, 'dismiss')) {
-            $dispKey = 'dism';
-            $isSettledDisp = false;
-        } elseif (!empty($cRow['cfa_date']) || str_contains($cStatus, 'cfa')) {
-            $dispKey = 'cfa';
-            $isSettledDisp = false;
-        } else {
-            $dispKey = 'pend';
-            $isSettledDisp = false;
-        }
-
-        $f6Months[$mNum][$dispKey]++;
-        $f6Totals[$dispKey]++;
-        if ($isSettledDisp) {
-            $f6Months[$mNum]['set_tot']++;
-            $f6Totals['set_tot']++;
-        } else {
-            $f6Months[$mNum]['uns_tot']++;
-            $f6Totals['uns_tot']++;
-        }
-    }
+    $f6Dataset = OfficialReportService::buildReportDataset($db, 'form6', $form6Year, $f6PeriodMonths);
+    $f6Months = $f6Dataset['months_matrix'];
+    $f6Totals = $f6Dataset['totals'];
+    $f6Meta = $f6Dataset['meta'];
+    $f6AvailableYears = $f6Dataset['available_years'];
+    $f6SettledPct = $f6Dataset['settled_pct'];
+    $secReportOverview = $isSecretaryReports ? SecretaryDashboardService::getOverviewData($db, 150) : null;
 } catch (Throwable $e) {
     error_log('LTIA & Transmittals queue load failed: ' . $e->getMessage());
     $transmittalError = true;
 }
-$f6SettledPct = $f6Totals['total'] > 0 ? (int) round(($f6Totals['set_tot'] / $f6Totals['total']) * 100) : 0;
 
 $activeHubTab = (($_GET['tab'] ?? '') === 'transmittals') ? 'transmittals' : 'reports';
 $currentYear = (int) date('Y');
@@ -234,6 +148,126 @@ include '../../layouts/header.php';
                      TAB 1: LTIA & DILG REPORTS
                      =============================================================== -->
                 <div id="tabReportsPanel" <?= $activeHubTab === 'reports' ? '' : 'hidden' ?>>
+                    <?php if ($isSecretaryReports && is_array($secReportOverview ?? null)): ?>
+                        <?php
+                        $secKpis = $secReportOverview['kpis'];
+                        $secRows = $secReportOverview['items'];
+                        ?>
+                        <section class="report-card" id="secOverviewSection" style="margin-bottom:18px;">
+                            <div class="report-card-head" style="margin-bottom:14px;">
+                                <div>
+                                    <h2>Barangay Secretary &mdash; Documents, Minutes &amp; LTIA/DILG Reports</h2>
+                                    <p>Overview of generated KP Forms, dialogue/hearing minutes, and monthly Barangay Justice summary</p>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                                <a href="#inlineLtiaForm06Card"
+                                   class="btn-report-primary"
+                                   onclick="document.getElementById('inlineLtiaForm06Card')?.scrollIntoView({behavior:'smooth', block:'start'}); return false;"
+                                   style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                    <span>Generate LTIA Form 06 Report &rarr;</span>
+                                </a>
+                                <select id="secReportStatusFilter" class="ltia-inline-select" aria-label="Filter secretary overview records">
+                                    <option value="all">All Records</option>
+                                    <option value="paanyaya">In Paanyaya</option>
+                                    <option value="settled">Settled</option>
+                                    <option value="docketed">Docketed (KP 7)</option>
+                                    <option value="minutes">With Minutes</option>
+                                </select>
+                                <input type="search"
+                                       id="secReportSearchInput"
+                                       placeholder="Search ref #, parties..."
+                                       aria-label="Search secretary records"
+                                       style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#0f172a; font-size:0.84rem; min-width:220px;">
+                            </div>
+
+                            <div class="ltia-inline-kpi-grid" style="margin-bottom:16px;">
+                                <div class="ltia-inline-kpi">
+                                    <div class="ltia-inline-kpi-label">Total Submissions</div>
+                                    <div class="ltia-inline-kpi-val"><?= (int) ($secKpis['total'] ?? 0) ?></div>
+                                </div>
+                                <div class="ltia-inline-kpi">
+                                    <div class="ltia-inline-kpi-label">In Paanyaya</div>
+                                    <div class="ltia-inline-kpi-val" style="color:#2563eb;"><?= (int) ($secKpis['in_paanyaya'] ?? 0) ?></div>
+                                </div>
+                                <div class="ltia-inline-kpi">
+                                    <div class="ltia-inline-kpi-label">Settled</div>
+                                    <div class="ltia-inline-kpi-val" style="color:#15803d;"><?= (int) ($secKpis['settled'] ?? 0) ?></div>
+                                </div>
+                                <div class="ltia-inline-kpi">
+                                    <div class="ltia-inline-kpi-label">Docketed (KP 7)</div>
+                                    <div class="ltia-inline-kpi-val" style="color:#0f172a;"><?= (int) ($secKpis['docketed_kp7'] ?? 0) ?></div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive" style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#ffffff;">
+                                <table class="agap-list-table" id="secOverviewTable" style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+                                    <thead>
+                                        <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                                            <th style="text-align:left; padding:11px 14px; color:#475569; font-weight:700;">Ref #</th>
+                                            <th style="text-align:left; padding:11px 14px; color:#475569; font-weight:700;">Parties</th>
+                                            <th style="text-align:left; padding:11px 14px; color:#475569; font-weight:700;">Category</th>
+                                            <th style="text-align:left; padding:11px 14px; color:#475569; font-weight:700;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php if (empty($secRows)): ?>
+                                            <tr><td colspan="4" style="padding:18px; text-align:center; color:#64748b;">No records found.</td></tr>
+                                        <?php else: ?>
+                                            <?php foreach ($secRows as $sRow): ?>
+                                                <tr data-paanyaya="<?= $sRow['is_paanyaya'] ? '1' : '0' ?>"
+                                                    data-settled="<?= $sRow['is_settled'] ? '1' : '0' ?>"
+                                                    data-docketed="<?= $sRow['has_case'] ? '1' : '0' ?>"
+                                                    data-minutes="<?= (int) $sRow['minutes_count'] ?>"
+                                                    data-search="<?= htmlspecialchars(strtolower($sRow['ref'] . ' ' . $sRow['parties'] . ' ' . $sRow['category'] . ' ' . $sRow['status_label']), ENT_QUOTES, 'UTF-8') ?>"
+                                                    style="border-bottom:1px solid #f1f5f9;">
+                                                    <td style="padding:10px 14px; font-weight:700; white-space:nowrap;">
+                                                        <a href="<?= htmlspecialchars($sRow['details_url'], ENT_QUOTES, 'UTF-8') ?>" style="color:#2563eb; text-decoration:none;">
+                                                            <?= htmlspecialchars($sRow['ref'], ENT_QUOTES, 'UTF-8') ?>
+                                                        </a>
+                                                    </td>
+                                                    <td style="padding:10px 14px; color:#0f172a; font-weight:600;"><?= htmlspecialchars($sRow['parties'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                    <td style="padding:10px 14px; color:#475569;"><?= htmlspecialchars($sRow['category'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                    <td style="padding:10px 14px; color:#334155;"><?= htmlspecialchars($sRow['status_label'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                        <tr id="secOverviewEmptyRow" style="display:none;">
+                                            <td colspan="4" style="padding:18px; text-align:center; color:#64748b;">No records match your search or filter.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <script>
+                        document.addEventListener('DOMContentLoaded', () => {
+                            const sel = document.getElementById('secReportStatusFilter');
+                            const qEl = document.getElementById('secReportSearchInput');
+                            const rows = Array.from(document.querySelectorAll('#secOverviewTable tbody tr[data-search]'));
+                            const emptyRow = document.getElementById('secOverviewEmptyRow');
+                            function filterSecRows() {
+                                const f = sel ? sel.value : 'all';
+                                const q = (qEl ? qEl.value : '').trim().toLowerCase();
+                                let shown = 0;
+                                rows.forEach((tr) => {
+                                    let ok = true;
+                                    if (f === 'paanyaya') ok = tr.dataset.paanyaya === '1';
+                                    else if (f === 'settled') ok = tr.dataset.settled === '1';
+                                    else if (f === 'docketed') ok = tr.dataset.docketed === '1';
+                                    else if (f === 'minutes') ok = Number(tr.dataset.minutes || 0) > 0;
+                                    if (ok && q !== '') ok = (tr.dataset.search || '').includes(q);
+                                    tr.style.display = ok ? '' : 'none';
+                                    if (ok) shown++;
+                                });
+                                if (emptyRow) emptyRow.style.display = (rows.length > 0 && shown === 0) ? '' : 'none';
+                            }
+                            sel?.addEventListener('change', filterSecRows);
+                            qEl?.addEventListener('input', filterSecRows);
+                        });
+                        </script>
+                    <?php endif; ?>
+
                     <section class="report-card" id="inlineLtiaForm06Card">
                         <div class="report-card-head">
                             <div>
@@ -253,12 +287,19 @@ include '../../layouts/header.php';
                                     <option value="q3" <?= $form6Period === 'q3' ? 'selected' : '' ?>>Q3 (Jul–Sep)</option>
                                     <option value="q4" <?= $form6Period === 'q4' ? 'selected' : '' ?>>Q4 (Oct–Dec)</option>
                                 </select>
-                                <a href="../../../backend/api/reports/official.php?type=form6&amp;year=<?= (int) $form6Year ?>&amp;month=<?= (int) end($f6PeriodMonths) ?>"
+                                <a href="../../../backend/api/reports/official.php?type=form6&amp;year=<?= (int) $form6Year ?>&amp;period=<?= urlencode($form6Period) ?>"
                                    target="_blank"
                                    rel="noopener"
-                                   class="btn-export"
+                                   class="btn-report-secondary"
+                                   id="btnInlinePrintForm06"
                                    style="text-decoration:none;">
-                                    Print / Export LTIA Form 06
+                                    Print Form 06
+                                </a>
+                                <a href="../../../backend/api/reports/official.php?type=form6&amp;year=<?= (int) $form6Year ?>&amp;period=<?= urlencode($form6Period) ?>&amp;format=pdf"
+                                   class="btn-export"
+                                   id="btnInlinePdfForm06"
+                                   style="text-decoration:none;">
+                                    Download PDF
                                 </a>
                             </form>
                         </div>
@@ -750,9 +791,20 @@ include '../../layouts/header.php';
                     <label for="officialReportYear">Calendar Year</label>
                     <input id="officialReportYear" name="year" type="number" min="2020" max="2100" value="<?= $currentYear ?>" required>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="officialPeriodGroup">
+                    <label for="officialReportPeriod">Period Scope</label>
+                    <select id="officialReportPeriod" name="period">
+                        <option value="yearly" selected>Yearly (Jan – Dec)</option>
+                        <option value="q1">Q1 (Jan – Mar)</option>
+                        <option value="q2">Q2 (Apr – Jun)</option>
+                        <option value="q3">Q3 (Jul – Sep)</option>
+                        <option value="q4">Q4 (Oct – Dec)</option>
+                        <option value="monthly">Single Month</option>
+                    </select>
+                </div>
+                <div class="form-group" id="officialMonthGroup">
                     <label for="officialReportMonth">Month</label>
-                    <select id="officialReportMonth" name="month" required></select>
+                    <select id="officialReportMonth" name="month"></select>
                 </div>
             </div>
 
@@ -776,8 +828,9 @@ include '../../layouts/header.php';
                 </div>
             </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px; flex-wrap:wrap;">
                 <button type="button" id="officialReportCancel" class="btn-report-secondary">Cancel</button>
+                <button type="button" id="officialReportPdfBtn" class="btn-export">Download PDF</button>
                 <button type="submit" class="btn-report-primary">Open Printable Report</button>
             </div>
         </form>

@@ -23,7 +23,7 @@ try {
     require_once __DIR__ . '/../../config/database.php';
     require_once __DIR__ . '/../../middleware/rbac.php';
     $db = (new Database())->connect();
-    if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Resident', 'BPSO'], $db)) {
+    if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Resident', 'BPSO', 'Barangay Secretary', 'Secretary'], $db)) {
         http_response_code(403);
         echo json_encode([
             'status' => 'error',

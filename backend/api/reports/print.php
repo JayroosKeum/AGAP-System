@@ -20,7 +20,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     header('Location: ../../../frontend/pages/auth/login.php?error=login_required');
     exit;
 }
-if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk'])) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Barangay Secretary', 'Secretary'])) {
     http_response_code(403);
     exit('Access denied for this role.');
 }

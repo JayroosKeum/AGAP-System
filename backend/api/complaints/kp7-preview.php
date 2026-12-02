@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../services/AuditService.php';
 require_once __DIR__ . '/../../services/ComplaintLifecycleService.php';
 require_once __DIR__ . '/../../services/PiiCryptoService.php';
 
-if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || !agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server'])) {
+if (!isset($_SESSION['user_id'], $_SESSION['role_id']) || !agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'Barangay Secretary', 'Secretary'])) {
     header('Content-Type: application/json; charset=utf-8');
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Authentication required.']);

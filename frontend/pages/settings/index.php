@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../../backend/config/database.php';
 require_once __DIR__ . '/../../../backend/models/Setting.php';
 require_once __DIR__ . '/../../../backend/services/CsrfService.php';
 require_once __DIR__ . '/../../../backend/services/SettingsAccessPolicy.php';
+require_once __DIR__ . '/../../../backend/services/SecretaryDashboardService.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -19,20 +20,30 @@ if ($userId <= 0) {
 
 $isAdmin = SettingsAccessPolicy::canManageOperational($roleId, $roleName);
 $canManageSensitiveSettings = SettingsAccessPolicy::canManageSensitive($roleId, $roleName);
+$isLuponClerk = ($roleId === 2 || $roleName === 'Lupon Clerk');
+$isBarangaySecretary = in_array(trim($roleName), ['Barangay Secretary', 'Secretary'], true);
 $isResident = (($_SESSION['role_name'] ?? '') === 'Resident' || $roleId === 5);
 $activeTab = trim((string)($_GET['tab'] ?? ''));
 if (!$activeTab) {
-    $activeTab = $isAdmin ? 'tab-barangay' : 'tab-profile';
+    $activeTab = $isBarangaySecretary ? 'tab-puroks' : ($isLuponClerk ? 'tab-logistics' : ($isAdmin ? 'tab-barangay' : 'tab-profile'));
 }
 if (!str_starts_with($activeTab, 'tab-')) {
     $activeTab = 'tab-' . $activeTab;
 }
 if ($activeTab === 'tab-documents') {
-    $activeTab = 'tab-barangay';
+    $activeTab = $isBarangaySecretary ? 'tab-puroks' : ($isLuponClerk ? 'tab-logistics' : 'tab-barangay');
 }
 $sensitiveTabs = ['tab-external', 'tab-security'];
 if (!$canManageSensitiveSettings && in_array($activeTab, $sensitiveTabs, true)) {
-    $activeTab = $isAdmin ? 'tab-barangay' : 'tab-profile';
+    $activeTab = $isBarangaySecretary ? 'tab-puroks' : ($isLuponClerk ? 'tab-logistics' : ($isAdmin ? 'tab-barangay' : 'tab-profile'));
+}
+$allowedClerkTabs = ['tab-logistics', 'tab-profile', 'tab-password'];
+if ($isLuponClerk && !in_array($activeTab, $allowedClerkTabs, true)) {
+    $activeTab = 'tab-logistics';
+}
+$allowedSecretaryTabs = ['tab-puroks', 'tab-hours', 'tab-profile', 'tab-password'];
+if ($isBarangaySecretary && !in_array($activeTab, $allowedSecretaryTabs, true)) {
+    $activeTab = 'tab-puroks';
 }
 $allowedPersonalTabs = ['tab-profile', 'tab-password'];
 if (!$isAdmin && !in_array($activeTab, $allowedPersonalTabs, true)) {
@@ -58,7 +69,7 @@ $profile = $settingModel->getUserProfile($userId) ?: [];
 
 $holidaysJson = $settings['configured_holidays'] ?? '[]';
 $workingDays = json_decode($settings['working_days'] ?? '["Mon","Tue","Wed","Thu","Fri"]', true) ?: ["Mon","Tue","Wed","Thu","Fri"];
-$puroksList = json_decode($settings['barangay_puroks'] ?? '[]', true) ?: [];
+$puroksList = SecretaryDashboardService::normalizePuroks((string) ($settings['barangay_puroks'] ?? ''));
 
 $pageTitle = 'System & Personal Settings';
 include '../../layouts/header.php';
@@ -86,6 +97,7 @@ include '../../layouts/header.php';
                 <div>
                     <?php
                     $settingsHeaderTitle = match (true) {
+                        $isBarangaySecretary => 'System &amp; Account Settings — Barangay Secretary',
                         ($roleId === 2 || $roleName === 'Lupon Clerk') => 'System &amp; Account Settings — Lupon Clerk',
                         ($roleId === 4 || $roleName === 'Summons Server') => 'System &amp; Account Settings — Summons Server',
                         $canManageSensitiveSettings => 'System &amp; Account Settings — Administrator',
@@ -93,7 +105,7 @@ include '../../layouts/header.php';
                         default => 'Personal Account Settings',
                     };
                     $settingsHeaderSubtitle = match (true) {
-                        ($roleId === 2 || $roleName === 'Lupon Clerk' || $roleId === 4 || $roleName === 'Summons Server' || $canManageSensitiveSettings)
+                        ($isBarangaySecretary || $roleId === 2 || $roleName === 'Lupon Clerk' || $roleId === 4 || $roleName === 'Summons Server' || $canManageSensitiveSettings)
                             => 'Organized by category so settings stay clean and focused.',
                         $isAdmin => 'Manage Barangay Tumana operational settings, KP rules, categories, and Lupon duty schedules.',
                         default => 'Manage your personal user profile, security credentials, notifications, and language preferences.',
@@ -146,6 +158,12 @@ include '../../layouts/header.php';
                             &larr; Dashboard
                         </a>
                     </div>
+                <?php elseif ($isBarangaySecretary): ?>
+                    <div>
+                        <a href="../dashboard/secretary-dashboard.php" class="btn-secondary" title="Return to Secretary Dashboard">
+                            &larr; Dashboard
+                        </a>
+                    </div>
                 <?php endif; ?>
             </div>
 
@@ -156,18 +174,35 @@ include '../../layouts/header.php';
                     <?php if ($isAdmin): ?>
                         <div class="settings-nav-header">Administrative Controls</div>
                         <ul class="settings-nav-list">
+                            <?php if ($isBarangaySecretary): ?>
+                            <li class="settings-nav-item">
+                                <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-puroks' ? 'active' : ''; ?>" data-tab="tab-puroks">
+                                    <span class="nav-icon">🗺️</span>
+                                    <span>Barangay Purok &amp; Blocks</span>
+                                </button>
+                            </li>
+                            <li class="settings-nav-item">
+                                <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-hours' ? 'active' : ''; ?>" data-tab="tab-hours">
+                                    <span class="nav-icon">⏱️</span>
+                                    <span>Session Durations &amp; Office Hours</span>
+                                </button>
+                            </li>
+                            <?php else: ?>
+                            <?php if (!$isLuponClerk): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-barangay' ? 'active' : ''; ?>" data-tab="tab-barangay">
                                     <span class="nav-icon">🏛️</span>
                                     <span>Barangay &amp; Signatories</span>
                                 </button>
                             </li>
+                            <?php endif; ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-logistics' ? 'active' : ''; ?>" data-tab="tab-logistics">
                                     <span class="nav-icon">⚖️</span>
                                     <span>KP Rules &amp; Logistics</span>
                                 </button>
                             </li>
+                            <?php if (!$isLuponClerk): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-categories' ? 'active' : ''; ?>" data-tab="tab-categories">
                                     <span class="nav-icon">📁</span>
@@ -195,6 +230,8 @@ include '../../layouts/header.php';
                                     <span>Security &amp; Maintenance</span>
                                 </button>
                             </li>
+                            <?php endif; ?>
+                            <?php endif; ?>
                             <?php endif; ?>
                         </ul>
                         <div class="settings-nav-divider"></div>
@@ -227,7 +264,132 @@ include '../../layouts/header.php';
                 <div class="settings-content-column">
                     <form id="settingsMainForm" onsubmit="event.preventDefault(); saveAllSettings();">
                         
-                        <?php if ($isAdmin): ?>
+                        <?php if ($isAdmin && $isBarangaySecretary): ?>
+                            <!-- ===================================================================
+                                 BARANGAY SECRETARY TAB 1: PUROK & BLOCKS MANAGEMENT
+                                 =================================================================== -->
+                            <div class="settings-tab-pane <?php echo $activeTab === 'tab-puroks' ? 'active' : ''; ?>" id="tab-puroks">
+                                <div class="settings-card">
+                                    <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                                        <div>
+                                            <h3 class="settings-card-title">🗺️ Barangay Purok &amp; Blocks Management</h3>
+                                            <p class="settings-card-subtitle">Edit existing Purok blocks/streets or add new ones for Barangay Tumana.</p>
+                                        </div>
+                                        <button type="button" class="btn-primary btn-sm" id="btnSavePuroks" onclick="savePurokBlocksNow()">Save Purok Changes &#10003;</button>
+                                    </div>
+                                    <div class="settings-card-body">
+                                        <div id="purokBlocksList" style="display:flex; flex-direction:column; gap:10px;">
+                                            <?php foreach ($puroksList as $purokItem): ?>
+                                                <div class="purok-block-row" style="display:grid; grid-template-columns: minmax(140px, 0.36fr) minmax(220px, 1fr) auto; gap:10px; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                                                    <input type="text" class="form-control purok-name-input" value="<?php echo htmlspecialchars($purokItem['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Purok name" aria-label="Purok name">
+                                                    <input type="text" class="form-control purok-blocks-input" value="<?php echo htmlspecialchars($purokItem['blocks'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Blocks / streets" aria-label="Blocks or streets">
+                                                    <button type="button" class="btn-danger btn-sm" onclick="removePurokBlockRow(this)">Remove</button>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+
+                                        <div style="margin-top:14px; border:1.5px dashed #cbd5e1; border-radius:12px; padding:14px; background:#f8fafc;">
+                                            <div style="font-size:0.8rem; font-weight:800; color:#2563eb; margin-bottom:10px;">+ Add New Purok / Block</div>
+                                            <div style="display:grid; grid-template-columns: minmax(140px, 0.36fr) minmax(220px, 1fr) auto; gap:10px; align-items:center;">
+                                                <input type="text" id="newPurokName" class="form-control" data-no-dirty="1" placeholder="e.g., Purok 8" aria-label="New Purok name">
+                                                <input type="text" id="newPurokBlocks" class="form-control" data-no-dirty="1" placeholder="e.g., Block 1 – Block 4 (Ilang-Ilang St.)" aria-label="New Purok blocks">
+                                                <button type="button" class="btn-primary btn-sm" id="btnAddPurokBlock" onclick="addPurokBlockRow()">Add +</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===================================================================
+                                 BARANGAY SECRETARY TAB 2: SESSION DURATIONS & OFFICE HOURS
+                                 =================================================================== -->
+                            <div class="settings-tab-pane <?php echo $activeTab === 'tab-hours' ? 'active' : ''; ?>" id="tab-hours">
+                                <div class="settings-card">
+                                    <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                                        <div>
+                                            <h3 class="settings-card-title">⏱️ Session Durations &amp; Office Hours</h3>
+                                            <p class="settings-card-subtitle">Standard durations consumed by schedule conflict validators and calendar managers.</p>
+                                        </div>
+                                        <button type="button" class="btn-primary btn-sm" onclick="saveAllSettings()">Save Office Hours &#10003;</button>
+                                    </div>
+                                    <div class="settings-card-body">
+                                        <div class="form-grid-2">
+                                            <div class="form-group">
+                                                <label class="form-label">Mediation Duration (Default / Max)</label>
+                                                <div style="display: flex; gap: 8px;">
+                                                    <input type="number" name="mediation_default_duration_min" class="form-control" value="<?php echo htmlspecialchars($settings['mediation_default_duration_min'] ?? '45'); ?>" min="15" max="120" placeholder="Default min">
+                                                    <input type="number" name="mediation_max_duration_min" class="form-control" value="<?php echo htmlspecialchars($settings['mediation_max_duration_min'] ?? '60'); ?>" min="30" max="180" placeholder="Max min">
+                                                </div>
+                                                <div class="form-help">Minutes allocated per Punong Barangay session.</div>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label class="form-label">Conciliation Duration (Default / Max)</label>
+                                                <div style="display: flex; gap: 8px;">
+                                                    <input type="number" name="conciliation_default_duration_min" class="form-control" value="<?php echo htmlspecialchars($settings['conciliation_default_duration_min'] ?? '60'); ?>" min="15" max="120" placeholder="Default min">
+                                                    <input type="number" name="conciliation_max_duration_min" class="form-control" value="<?php echo htmlspecialchars($settings['conciliation_max_duration_min'] ?? '90'); ?>" min="30" max="180" placeholder="Max min">
+                                                </div>
+                                                <div class="form-help">Minutes allocated per Pangkat conciliation session.</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-grid-2" style="margin-top: 14px;">
+                                            <div class="form-group">
+                                                <label class="form-label">Barangay Working Hours Start</label>
+                                                <input type="time" name="working_hours_start" class="form-control" value="<?php echo htmlspecialchars($settings['working_hours_start'] ?? '08:00'); ?>">
+                                                <div class="form-help">Opening time of Barangay Lupon office.</div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Barangay Working Hours End</label>
+                                                <input type="time" name="working_hours_end" class="form-control" value="<?php echo htmlspecialchars($settings['working_hours_end'] ?? '17:00'); ?>">
+                                                <div class="form-help">Closing time of Barangay Lupon office.</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-grid-2" style="margin-top: 14px;">
+                                            <div class="form-group">
+                                                <label class="form-label">Mediation Session Window (Start / End)</label>
+                                                <div style="display: flex; gap: 8px;">
+                                                    <input type="time" name="mediation_hours_start" class="form-control" value="<?php echo htmlspecialchars($settings['mediation_hours_start'] ?? '13:00'); ?>">
+                                                    <input type="time" name="mediation_hours_end" class="form-control" value="<?php echo htmlspecialchars($settings['mediation_hours_end'] ?? '16:30'); ?>">
+                                                </div>
+                                                <div class="form-help">Operating hours window for Punong Barangay formal mediation docket calls.</div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Mediation Hearing Venue</label>
+                                                <input type="text" name="mediation_venue" class="form-control" value="<?php echo htmlspecialchars($settings['mediation_venue'] ?? 'Lupon Court Room'); ?>">
+                                                <div class="form-help">Designated room or hall for mediation hearings.</div>
+                                            </div>
+                                        </div>
+
+                                        <?php
+                                        $secMedDays = [];
+                                        $rawSecMedDays = $settings['mediation_day_of_week'] ?? 'Tue';
+                                        if (is_string($rawSecMedDays)) {
+                                            $dec = json_decode($rawSecMedDays, true);
+                                            $secMedDays = is_array($dec) ? $dec : array_filter(array_map('trim', explode(',', $rawSecMedDays)));
+                                        }
+                                        if (empty($secMedDays)) {
+                                            $secMedDays = ['Tue'];
+                                        }
+                                        $secWeekdays = ['Mon' => 'Monday', 'Tue' => 'Tuesday', 'Wed' => 'Wednesday', 'Thu' => 'Thursday', 'Fri' => 'Friday', 'Sat' => 'Saturday'];
+                                        ?>
+                                        <div class="form-group" style="margin-top: 14px;">
+                                            <label class="form-label">Mediation Days of Week</label>
+                                            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+                                                <?php foreach ($secWeekdays as $code => $lbl): $isChecked = in_array($code, $secMedDays, true); ?>
+                                                    <label style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: <?= $isChecked ? '#f0f9ff' : '#f8fafc' ?>; border: 1.5px solid <?= $isChecked ? '#0284c7' : '#cbd5e1' ?>; border-radius: 8px; cursor: pointer; font-size: 0.86rem; font-weight: 600; color: <?= $isChecked ? '#0369a1' : '#334155' ?>;">
+                                                        <input type="checkbox" name="mediation_days[]" value="<?= $code ?>" <?= $isChecked ? 'checked' : '' ?> onchange="this.parentElement.style.borderColor = this.checked ? '#0284c7' : '#cbd5e1'; this.parentElement.style.background = this.checked ? '#f0f9ff' : '#f8fafc'; this.parentElement.style.color = this.checked ? '#0369a1' : '#334155';">
+                                                        <?= $lbl ?>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php elseif ($isAdmin): ?>
+                            <?php if (!$isLuponClerk): ?>
                             <!-- ===================================================================
                                  TAB 1: BARANGAY INFO & SIGNATORIES
                                  =================================================================== -->
@@ -270,6 +432,21 @@ include '../../layouts/header.php';
                                                 <input type="email" name="barangay_email" class="form-control" maxlength="150" value="<?php echo htmlspecialchars($settings['barangay_email'] ?? ''); ?>">
                                             </div>
                                         </div>
+
+                                        <div class="form-grid-3" style="margin-top: 12px;">
+                                            <div class="form-group">
+                                                <label class="form-label">Barangay Population (LTIA)</label>
+                                                <input type="text" name="barangay_population" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['barangay_population'] ?? '60,000+'); ?>" placeholder="e.g. 60,000+">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Land Area (LTIA)</label>
+                                                <input type="text" name="land_area" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['land_area'] ?? '191.4 Hectares'); ?>" placeholder="e.g. 191.4 Hectares">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Barangay IRA (LTIA)</label>
+                                                <input type="text" name="barangay_ira" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['barangay_ira'] ?? '₱63M+'); ?>" placeholder="e.g. ₱63M+">
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -298,6 +475,10 @@ include '../../layouts/header.php';
                                             <div class="form-group">
                                                 <label class="form-label">Legal Officer / City Legal Consultant</label>
                                                 <input type="text" name="legal_officer_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['legal_officer_name'] ?? 'ATTY. CARLOS M. VALDEZ'); ?>">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">City Mayor (LTIA Form 06)</label>
+                                                <input type="text" name="mayor_name" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($settings['mayor_name'] ?? 'MARJORIE ANN TEODORO'); ?>" placeholder="e.g. MARJORIE ANN TEODORO">
                                             </div>
                                         </div>
 
@@ -362,10 +543,54 @@ include '../../layouts/header.php';
                                 </div>
                             </div>
 
+                            <?php endif; ?>
+
                             <!-- ===================================================================
                                  TAB 2: KP RULES & HEARING LOGISTICS
                                  =================================================================== -->
                             <div class="settings-tab-pane <?php echo $activeTab === 'tab-logistics' ? 'active' : ''; ?>" id="tab-logistics">
+                                <?php if ($isLuponClerk): ?>
+                                    <?php
+                                        $clerkVenue = trim((string) ($settings['default_hearing_venue'] ?? ''));
+                                        if ($clerkVenue === '') {
+                                            $clerkVenue = 'Barangay Tumana Session Hall';
+                                        }
+                                        $clerkDuration = (int) ($settings['paanyaya_default_duration_min'] ?? 30);
+                                        if (!in_array($clerkDuration, [15, 30, 45, 60], true)) {
+                                            $clerkDuration = 30;
+                                        }
+                                    ?>
+                                    <div class="settings-card">
+                                        <div class="settings-card-header">
+                                            <div>
+                                                <h3 class="settings-card-title">⚖️ KP Rules &amp; Logistics</h3>
+                                                <p class="settings-card-subtitle">Default session venue and dialogue duration for Paanyaya &amp; hearings.</p>
+                                            </div>
+                                        </div>
+                                        <div class="settings-card-body">
+                                            <div class="form-grid-2">
+                                                <div class="form-group">
+                                                    <label class="form-label" for="clerkDefaultVenue">Default Paanyaya Venue</label>
+                                                    <input type="text" id="clerkDefaultVenue" name="default_hearing_venue" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($clerkVenue, ENT_QUOTES, 'UTF-8'); ?>" required>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label class="form-label" for="clerkDialogueDuration">Dialogue Duration</label>
+                                                    <select id="clerkDialogueDuration" name="paanyaya_default_duration_min" class="form-control">
+                                                        <option value="15" <?php echo $clerkDuration === 15 ? 'selected' : ''; ?>>15 minutes</option>
+                                                        <option value="30" <?php echo $clerkDuration === 30 ? 'selected' : ''; ?>>30 minutes</option>
+                                                        <option value="45" <?php echo $clerkDuration === 45 ? 'selected' : ''; ?>>45 minutes</option>
+                                                        <option value="60" <?php echo $clerkDuration === 60 ? 'selected' : ''; ?>>60 minutes</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                                                <button type="button" class="btn-primary btn-sm" id="btnSaveKpSettings" onclick="saveAllSettings()">
+                                                    Save KP Settings &#10003;
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
@@ -563,8 +788,10 @@ include '../../layouts/header.php';
                                         </div>
                                     </div>
                                 </div>
+                                <?php endif; ?>
                             </div>
 
+                            <?php if (!$isLuponClerk): ?>
                             <!-- ===================================================================
                                  TAB 3: DISPUTE CATEGORIES & GEOGRAPHIC SCREENING
                                  =================================================================== -->
@@ -838,6 +1065,7 @@ include '../../layouts/header.php';
                                     </div>
                                 </div>
                             </div>
+                            <?php endif; ?>
 
                             <!-- ===================================================================
                                  TAB 5: SECURITY, BACKUPS & MAINTENANCE

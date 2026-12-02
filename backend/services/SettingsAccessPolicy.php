@@ -9,7 +9,7 @@ final class SettingsAccessPolicy
     {
         $normalizedRole = trim((string) $roleName);
         return in_array($roleId, [1, 2], true)
-            || in_array($normalizedRole, ['Administrator', 'Super Administrator', 'Lupon Clerk'], true);
+            || in_array($normalizedRole, ['Administrator', 'Super Administrator', 'Lupon Clerk', 'Barangay Secretary', 'Secretary'], true);
     }
 
     public static function canManageSensitive(int $roleId, ?string $roleName = null): bool

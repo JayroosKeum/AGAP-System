@@ -14,6 +14,8 @@ if (!isset($_SESSION['user_id']) || ($sessionRoleId !== 4 && $sessionRoleName !=
         header('Location: lupon-dashboard.php', true, 303);
     } elseif ($sessionRoleName === 'BPSO') {
         header('Location: bpso-dashboard.php', true, 303);
+    } elseif (in_array($sessionRoleName, ['Barangay Secretary', 'Secretary'], true)) {
+        header('Location: secretary-dashboard.php', true, 303);
     } else {
         header('Location: ../auth/login.php', true, 303);
     }

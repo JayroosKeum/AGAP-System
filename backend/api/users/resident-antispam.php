@@ -14,7 +14,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
 $db = (new Database())->connect();
-agapRequireApiRoles(['Administrator', 'Super Administrator'], $db);
+agapRequireApiRoles(['Administrator', 'Super Administrator', 'Barangay Secretary', 'Secretary'], $db);
 $actorUserId = agapSessionUserId();
 $service = new ResidentAntiSpamService($db);
 
