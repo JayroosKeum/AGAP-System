@@ -450,14 +450,14 @@
     async function flushQueue(manual = false) {
         if (flushing) return { skipped: true };
         if (navigator.onLine === false) {
-            if (manual) window.agapNotify?.('Device is still offline. Connect to internet before syncing.', 'warning', 'Offline Sync');
+            if (manual) notifyDrawerOrToast('Device is still offline. Connect to internet before syncing.', 'warning', 'Offline Sync');
             return { offline: true };
         }
         const items = await idbGetAllOutbox(getUserScope());
         const pending = items.filter((item) => item.status === 'pending' || (manual && item.status === 'failed'));
         if (pending.length === 0) {
             await refreshUi();
-            if (manual) window.agapNotify?.('All local records are already synced to the cloud.', 'success', 'Cloud Sync');
+            if (manual) notifyDrawerOrToast('All local records are already synced to the cloud.', 'success', 'Cloud Sync');
             return { synced: 0, failed: 0 };
         }
 
@@ -585,13 +585,30 @@
                     });
                 }
                 await refreshUi();
-                if (manual) window.agapNotify?.('Offline reference data & pages updated on this device.', 'success', 'Offline Cache Ready');
+                if (manual) notifyDrawerOrToast('Offline reference data & pages updated on this device.', 'success', 'Offline Cache Ready');
                 return true;
             }
         } catch (_) {
-            if (manual) window.agapNotify?.('Unable to preload cache right now.', 'warning');
+            if (manual) notifyDrawerOrToast('Unable to preload cache right now.', 'warning');
         }
         return false;
+    }
+
+    let drawerNoticeTimer = null;
+    function notifyDrawerOrToast(message, type = 'info', title = '') {
+        if (drawerEls?.backdrop?.classList.contains('is-open')) {
+            const box = document.getElementById('agapSyncDrawerNotice');
+            if (box) {
+                box.className = `agap-sync-notice is-visible ${type === 'success' ? 'success' : (type === 'warning' ? 'warning' : 'info')}`;
+                box.textContent = title ? `${title}: ${message}` : message;
+                clearTimeout(drawerNoticeTimer);
+                drawerNoticeTimer = setTimeout(() => {
+                    box.classList.remove('is-visible');
+                }, 4500);
+                return;
+            }
+        }
+        window.agapNotify?.(message, type, title);
     }
 
     async function getCachedSnapshot() {
@@ -627,6 +644,8 @@
                     <span id="agapSyncConnLabel">Status: Checking...</span>
                     <span id="agapSyncCacheTime">Cache: Not loaded</span>
                 </div>
+                <div class="agap-sync-cache-bar" id="agapSyncCacheSummary">IndexedDB Cache: Not preloaded yet</div>
+                <div class="agap-sync-notice" id="agapSyncDrawerNotice" role="status" aria-live="polite"></div>
                 <div class="agap-sync-list" id="agapSyncList"></div>
             </aside>
         `;
@@ -717,6 +736,19 @@
             cacheLbl.textContent = cacheEntry?.updatedAt
                 ? `Cache: ${new Date(cacheEntry.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                 : 'Cache: Not preloaded';
+        }
+        const cacheSummary = document.getElementById('agapSyncCacheSummary');
+        if (cacheSummary) {
+            const snap = cacheEntry?.value;
+            if (snap && (snap.canonical_blocks || snap.categories || snap.residents || snap.complaints)) {
+                const blocks = Array.isArray(snap.canonical_blocks) ? snap.canonical_blocks.length : 0;
+                const cats = Array.isArray(snap.categories) ? snap.categories.length : 0;
+                const res = Array.isArray(snap.residents) ? snap.residents.length : 0;
+                const cases = Array.isArray(snap.complaints) ? snap.complaints.length : 0;
+                cacheSummary.textContent = `IndexedDB Cache: ${blocks} Blocks · ${cats} Categories · ${res} Residents · ${cases} Cases saved locally`;
+            } else {
+                cacheSummary.textContent = 'IndexedDB Cache: Click "Preload Offline Cache" to download reference data for offline use.';
+            }
         }
 
         const listEl = document.getElementById('agapSyncList');
