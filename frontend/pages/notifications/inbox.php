@@ -7,10 +7,22 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
     exit;
 }
 $inboxDb = (new Database())->connect();
-if (!agapHasRole(['Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO'], $inboxDb)) {
+if (!agapHasRole(['Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Resident'], $inboxDb)) {
     agapRedirectUnauthorizedPage($inboxDb);
 }
 $inboxRoleId = (int) $_SESSION['role_id'];
+$inboxRoleName = (string) ($_SESSION['role_name'] ?? '');
+$inboxRoleLabel = match ($inboxRoleId) {
+    1, 6 => 'Administrator',
+    2 => 'Lupon Clerk',
+    3 => 'Lupon / LISO',
+    4 => 'Summons Server',
+    5 => 'Resident',
+    default => ($inboxRoleName !== '' ? $inboxRoleName : ''),
+};
+if ($inboxRoleName === 'BPSO') {
+    $inboxRoleLabel = 'BPSO';
+}
 $backDashboardUrl = agapDashboardUrl($inboxDb);
 $settingsUrl = in_array($inboxRoleId, [1, 2], true)
     ? '../settings/index.php'
@@ -28,21 +40,27 @@ include '../../layouts/header.php';
 
         <div class="notifications-page-container">
             <div class="notif-shell-card">
-                <div class="notif-shell-top">
-                    <a href="<?php echo htmlspecialchars($backDashboardUrl, ENT_QUOTES, 'UTF-8'); ?>" class="notif-back-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="19" y1="12" x2="5" y2="12"></line>
-                            <polyline points="12 19 5 12 12 5"></polyline>
-                        </svg>
-                        <span>Back to Dashboard</span>
-                    </a>
-                </div>
-
                 <!-- Header Row -->
                 <div class="notif-page-header">
                     <div class="notif-header-copy">
-                        <h1 class="notif-page-title">Notifications</h1>
+                        <h1 class="notif-page-title">Notifications<?php echo $inboxRoleLabel !== '' ? ' &mdash; ' . htmlspecialchars($inboxRoleLabel, ENT_QUOTES, 'UTF-8') : ''; ?></h1>
                         <p class="notif-page-subtitle">Stay updated with your latest case activities, hearings, and barangay notices.</p>
+                    </div>
+                    <div class="notif-header-actions">
+                        <div class="notif-status-pills" role="group" aria-label="Quick status filter" style="margin:0;">
+                            <button type="button" class="notif-status-pill-btn is-active" data-status-filter="all" onclick="setStatusFilter('all')">All</button>
+                            <button type="button" class="notif-status-pill-btn" data-status-filter="unread" onclick="setStatusFilter('unread')">Unread (<span id="headerUnreadCount">0</span>)</button>
+                        </div>
+                        <button type="button" id="btnMarkAllRead" class="notif-btn-mark-all" onclick="markAllAsRead()" disabled>
+                            <span>Mark all as read &#10003;</span>
+                        </button>
+                        <a href="<?php echo htmlspecialchars($backDashboardUrl, ENT_QUOTES, 'UTF-8'); ?>" class="notif-back-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                            <span>Dashboard</span>
+                        </a>
                     </div>
                 </div>
 

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/Attachment.php';
 require_once __DIR__ . '/../models/Location.php';
 require_once __DIR__ . '/../models/ComplaintScannedDocument.php';
 require_once __DIR__ . '/../services/AuditService.php';
+require_once __DIR__ . '/../services/ResidentAntiSpamService.php';
 require_once __DIR__ . '/../middleware/rbac.php';
 require_once __DIR__ . '/../services/PiiCryptoService.php';
 
@@ -236,6 +237,30 @@ class ComplaintController
             }
         }
         $isFormalDirect = $wantsFormalDirect && empty($data['is_draft']);
+        $isResidentOnlineSubmit = ($sourcePaanyayaId === null)
+            && $actorId > 0
+            && (($_SESSION['role_name'] ?? '') === 'Resident')
+            && empty($data['is_draft']);
+
+        if ($isResidentOnlineSubmit) {
+            $antiSpam = new ResidentAntiSpamService($this->conn, $this->audit);
+            $eligibility = $antiSpam->checkUserFilingEligibility($actorId);
+            if (empty($eligibility['allowed'])) {
+                $this->audit->log(
+                    $actorId,
+                    'Blocked Resident Submission (' . ($eligibility['code'] ?? 'RESTRICTED') . ')',
+                    'Resident Anti-Spam',
+                    $eligibility['resident_id'] ?? null,
+                    ['after' => ['code' => $eligibility['code'] ?? '', 'strikes' => $eligibility['strikes'] ?? 0]]
+                );
+                return [
+                    'success' => false,
+                    'code' => 'RESIDENT_FILING_BLOCKED',
+                    'block_code' => $eligibility['code'] ?? 'RESTRICTED',
+                    'message' => (string) ($eligibility['reason'] ?? 'Online submission is currently restricted.'),
+                ];
+            }
+        }
 
         if ($sourcePaanyayaId !== null) {
             $result = $this->createFromPaanyaya($sourcePaanyayaId, $actorId, $data);
@@ -250,6 +275,13 @@ class ComplaintController
 
             if ($sourcePaanyayaId === null) {
                 $this->audit->log($actorId ?: 1, 'Created Complaint', 'Complaints', $complaintId ?: null);
+            }
+            if ($isResidentOnlineSubmit) {
+                try {
+                    (new ResidentAntiSpamService($this->conn, $this->audit))->recordOnlineSubmission($actorId);
+                } catch (Throwable $ce) {
+                    error_log('Resident submission cooldown record warning: ' . $ce->getMessage());
+                }
             }
 
             // Handle evidence attachments

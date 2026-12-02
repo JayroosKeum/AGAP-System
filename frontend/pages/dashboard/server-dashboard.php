@@ -20,6 +20,33 @@ if (!isset($_SESSION['user_id']) || ($sessionRoleId !== 4 && $sessionRoleName !=
     exit;
 }
 
+$serverDisplayName = trim((string) ($_SESSION['full_name'] ?? ''));
+if ($serverDisplayName === '' && !empty($_SESSION['user_id'])) {
+    try {
+        require_once '../../../backend/config/database.php';
+        require_once '../../../backend/services/PiiCryptoService.php';
+        $srvDb = (new Database())->connect();
+        $uStmt = $srvDb->prepare('SELECT first_name, last_name, username FROM users WHERE user_id = ? LIMIT 1');
+        $uStmt->execute([(int) $_SESSION['user_id']]);
+        $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
+        if ($uRow) {
+            $uRow = PiiCryptoService::decryptPayload($uRow);
+            $serverDisplayName = trim(implode(' ', array_filter([
+                $uRow['first_name'] ?? '',
+                ($uRow['last_name'] ?? '') !== '-' ? ($uRow['last_name'] ?? '') : '',
+            ])));
+            if ($serverDisplayName === '') {
+                $serverDisplayName = (string) ($uRow['username'] ?? '');
+            }
+        }
+    } catch (Throwable $e) {
+        $serverDisplayName = '';
+    }
+}
+if ($serverDisplayName === '') {
+    $serverDisplayName = trim((string) ($_SESSION['username'] ?? 'Summons Server'));
+}
+
 include '../../layouts/header.php';
 ?>
 
@@ -34,94 +61,103 @@ include '../../layouts/header.php';
 
         <?php include '../../layouts/navbar.php'; ?>
 
-        <section class="dashboard-overview server-dispatch-view" id="serverDispatchRoot" aria-label="Summons &amp; Field Dispatch">
+        <section class="dashboard-overview server-dispatch-view srv-shell" id="serverDispatchRoot" aria-label="Summons &amp; Field Dispatch">
+            <div class="srv-shell-card">
+                <!-- ── 1. Dashboard Header ────────────────────────────────────────── -->
+                <header class="dispatch-page-header" id="dispatchPageHeader">
+                    <div>
+                        <h1 class="dispatch-main-title">Summons Server Dashboard &mdash; <?php echo htmlspecialchars($serverDisplayName, ENT_QUOTES, 'UTF-8'); ?></h1>
+                        <p class="srv-subtitle">Pending field deliveries, Officer's Returns, and served notices.</p>
+                    </div>
+                    <div class="dispatch-header-actions">
+                        <a href="../gps/proof-service.php" class="srv-primary-btn">Open Proof of Service &rarr;</a>
+                        <button type="button" class="dispatch-header-btn" id="btnMobilePreview" aria-pressed="false" title="Toggle compact mobile field preview">
+                            <span aria-hidden="true">📱</span>
+                            <span>Mobile</span>
+                        </button>
+                        <button type="button" class="dispatch-header-btn" id="btnDispatchReset" title="Refresh dispatch tasks">
+                            <span aria-hidden="true">&#8635;</span>
+                        </button>
+                    </div>
+                </header>
 
-            <!-- ── 1. Dashboard Header ──────────────────────────────────────────── -->
-            <header class="dispatch-page-header" id="dispatchPageHeader">
-                <div>
-                    <div class="dispatch-overline">BARANGAY TUMANA &middot; KATARUNGANG PAMBARANGAY</div>
-                    <h1 class="dispatch-main-title">Summons &amp; Field Dispatch</h1>
-                </div>
-                <div class="dispatch-header-actions">
-                    <button type="button" class="dispatch-header-btn" id="btnMobilePreview" aria-pressed="false">
-                        <span aria-hidden="true">📱</span>
-                        <span>Mobile Preview</span>
-                    </button>
-                    <button type="button" class="dispatch-header-btn" id="btnDispatchReset">
-                        <span aria-hidden="true">&#8635;</span>
-                        <span>Reset</span>
-                    </button>
-                </div>
-            </header>
-
-            <!-- ── 2. Dispatch List Workspace ───────────────────────────────────── -->
-            <div id="dispatchListView">
-                <!-- 3 Top Summary KPI Cards -->
-                <section class="server-kpis-grid" aria-label="Dispatch Summary KPIs">
-                    <div class="server-kpi-card kpi-pending" id="kpiPendingCard">
-                        <div class="kpi-card-header">
-                            <span class="server-kpi-label">Pending</span>
-                            <span class="server-kpi-icon" aria-hidden="true">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
-                            </span>
+                <!-- ── 2. Dispatch List Workspace ─────────────────────────────────── -->
+                <div id="dispatchListView">
+                    <!-- Split Pipeline + Delivery Rate Cards -->
+                    <section class="srv-overview-grid" aria-label="Field Dispatch Pipeline">
+                        <div class="srv-subcard">
+                            <div class="srv-subcard-head">
+                                <div>
+                                    <h2>Field Dispatch &amp; Service Pipeline</h2>
+                                    <p>Paanyaya, KP 8/KP 9 Summons, and optional Settlement Certificates</p>
+                                </div>
+                                <span class="srv-pipeline-total" id="kpiPipelineTotal">0</span>
+                            </div>
+                            <div class="srv-stat-grid">
+                                <button type="button" class="srv-stat-tile is-selected" data-kpi-filter="pending">
+                                    <span class="srv-stat-label">Nakatakda (Pending)</span>
+                                    <span class="srv-stat-val is-amber" id="kpiPendingDelivery">0</span>
+                                </button>
+                                <button type="button" class="srv-stat-tile" data-kpi-filter="served">
+                                    <span class="srv-stat-label">Naihatid (Served)</span>
+                                    <span class="srv-stat-val is-green" id="kpiServedTotal">0</span>
+                                    <span class="srv-stat-sub">Today: <strong id="kpiServedToday">0</strong></span>
+                                </button>
+                                <button type="button" class="srv-stat-tile" data-kpi-filter="unserved">
+                                    <span class="srv-stat-label">Follow-up Needed</span>
+                                    <span class="srv-stat-val is-red" id="kpiUnservedFollowup">0</span>
+                                </button>
+                                <button type="button" class="srv-stat-tile" data-kpi-filter="all">
+                                    <span class="srv-stat-label">Total Assigned</span>
+                                    <span class="srv-stat-val" id="kpiTotalAssigned">0</span>
+                                </button>
+                            </div>
                         </div>
-                        <div class="server-kpi-val" id="kpiPendingDelivery">0</div>
-                        <span class="server-kpi-sub">Target ngayong araw</span>
-                    </div>
 
-                    <div class="server-kpi-card kpi-served" id="kpiServedCard">
-                        <div class="kpi-card-header">
-                            <span class="server-kpi-label">Served Today</span>
-                            <span class="server-kpi-icon" aria-hidden="true">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            </span>
+                        <div class="srv-subcard srv-rate-card">
+                            <div>
+                                <div class="srv-subcard-head" style="margin-bottom:6px;">
+                                    <div>
+                                        <h2>Delivery Rate</h2>
+                                        <p id="kpiDeliveryRatio">0 of 0 served</p>
+                                    </div>
+                                </div>
+                                <div class="srv-rate-pct" id="kpiDeliveryPct">0%</div>
+                            </div>
+                            <a href="../gps/proof-service.php" class="srv-primary-btn" style="width:100%;">Open Field Dispatch &rarr;</a>
                         </div>
-                        <div class="server-kpi-val" id="kpiServedToday">0</div>
-                        <span class="server-kpi-sub">Matagumpay na naihatid</span>
-                    </div>
+                    </section>
 
-                    <div class="server-kpi-card kpi-unserved" id="kpiUnservedCard">
-                        <div class="kpi-card-header">
-                            <span class="server-kpi-label">Follow-up</span>
-                            <span class="server-kpi-icon" aria-hidden="true">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                            </span>
-                        </div>
-                        <div class="server-kpi-val" id="kpiUnservedFollowup">0</div>
-                        <span class="server-kpi-sub">'Di mahanap / tumanggi</span>
-                    </div>
-                </section>
-
-                <!-- Filter Tabs, Route Selector, Search & Dispatch Queue Cards -->
-                <div class="server-dispatch-panel">
-                    <div class="server-status-tabs" role="tablist" aria-label="Status Filter">
-                        <button type="button" class="btn-status-filter active" data-status="pending" role="tab" aria-selected="true">
-                            Scheduled (<span id="tabCountPending">0</span>)
-                        </button>
-                        <button type="button" class="btn-status-filter" data-status="served" role="tab" aria-selected="false">
-                            Served (<span id="tabCountServed">0</span>)
-                        </button>
-                        <button type="button" class="btn-status-filter" data-status="unserved" role="tab" aria-selected="false">
-                            Unserved (<span id="tabCountUnserved">0</span>)
-                        </button>
-                        <button type="button" class="btn-status-filter" data-status="all" role="tab" aria-selected="false">
-                            All
-                        </button>
-                    </div>
-
-                    <div class="server-filter-bar">
-                        <div class="server-filter-col">
-                            <select id="purokRouteSelect" class="dispatch-control" aria-label="Purok Route Filter">
-                                <option value="all">All Puroks (All Routes)</option>
+                    <!-- Status Filter Strip + Route Dropdown + Search -->
+                    <div class="srv-toolbar">
+                        <div class="srv-toolbar-left">
+                            <select id="purokRouteSelect" class="dispatch-control srv-select" aria-label="Purok Route Filter">
+                                <option value="all">All Concerns &amp; Routes</option>
                             </select>
+                            <div class="server-status-tabs srv-status-pills" role="tablist" aria-label="Status Filter">
+                                <button type="button" class="btn-status-filter active" data-status="pending" role="tab" aria-selected="true">
+                                    Pending (<span id="tabCountPending">0</span>)
+                                </button>
+                                <button type="button" class="btn-status-filter" data-status="served" role="tab" aria-selected="false">
+                                    Served (<span id="tabCountServed">0</span>)
+                                </button>
+                                <button type="button" class="btn-status-filter" data-status="unserved" role="tab" aria-selected="false">
+                                    Follow-up (<span id="tabCountUnserved">0</span>)
+                                </button>
+                                <button type="button" class="btn-status-filter" data-status="all" role="tab" aria-selected="false">
+                                    All
+                                </button>
+                            </div>
                         </div>
-                        <div class="server-filter-col">
-                            <input type="search"
-                                   id="dispatchSearchInput"
-                                   class="dispatch-control"
-                                   placeholder="Search party name or case #..."
-                                   aria-label="Search dispatch items by name or case reference">
-                        </div>
+                        <input type="search"
+                               id="dispatchSearchInput"
+                               class="dispatch-control srv-search"
+                               placeholder="Search ref #, party, narrative..."
+                               aria-label="Search dispatch items by name or case reference">
+                    </div>
+
+                    <div class="srv-stream-head">
+                        <h3><span id="dispatchStreamHeading">Pending Deliveries</span> (<span id="dispatchStreamCount">0</span>)</h3>
                     </div>
 
                     <div class="dispatch-tasks-stream" id="dispatchTasksContainer">
@@ -132,7 +168,6 @@ include '../../layouts/header.php';
                         </div>
                     </div>
                 </div>
-            </div>
 
             <!-- ── 3. Service Logging View (Log Service ->) ─────────────────────── -->
             <div id="serviceLoggingView" style="display: none;" aria-label="Service Logging View">
@@ -225,7 +260,7 @@ include '../../layouts/header.php';
                     </form>
                 </div>
             </div>
-
+            </div>
         </section>
 
     </div>

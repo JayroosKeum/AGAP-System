@@ -17,10 +17,52 @@ if (!agapHasRole(['Super Administrator', 'Administrator', 'Lupon Clerk'])) {
     agapRedirectUnauthorizedPage();
 }
 require_once __DIR__ . '/../../../backend/models/CaseTransmittal.php';
+require_once __DIR__ . '/../../../backend/models/Setting.php';
 
 $transmittalQueue = [];
 $transmittalError = false;
 $trStats = ['total' => 0, 'ready' => 0, 'locked' => 0, 'transmitted' => 0];
+
+$form6Year = filter_var($_GET['form6_year'] ?? date('Y'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2020, 'max_range' => 2100]]) ?: (int) date('Y');
+$rawForm6Period = (string) ($_GET['form6_period'] ?? 'yearly');
+$form6Period = in_array($rawForm6Period, ['yearly', 'q1', 'q2', 'q3', 'q4'], true)
+    ? $rawForm6Period
+    : 'yearly';
+$f6PeriodMonths = match ($form6Period) {
+    'q1' => [1, 2, 3],
+    'q2' => [4, 5, 6],
+    'q3' => [7, 8, 9],
+    'q4' => [10, 11, 12],
+    default => range(1, 12),
+};
+$f6MonthNames = [1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR', 5 => 'MAY', 6 => 'JUN', 7 => 'JUL', 8 => 'AUG', 9 => 'SEP', 10 => 'OCT', 11 => 'NOV', 12 => 'DEC'];
+$f6Months = [];
+foreach ($f6PeriodMonths as $mNum) {
+    $f6Months[$mNum] = [
+        'label' => $f6MonthNames[$mNum],
+        'crim' => 0, 'civil' => 0, 'oth' => 0, 'nat_tot' => 0,
+        'med' => 0, 'conc' => 0, 'arb' => 0, 'set_tot' => 0,
+        'pend' => 0, 'dism' => 0, 'rep' => 0, 'cfa' => 0, 'drop' => 0, 'uns_tot' => 0,
+        'total' => 0,
+    ];
+}
+$f6Totals = [
+    'crim' => 0, 'civil' => 0, 'oth' => 0, 'nat_tot' => 0,
+    'med' => 0, 'conc' => 0, 'arb' => 0, 'set_tot' => 0,
+    'pend' => 0, 'dism' => 0, 'rep' => 0, 'cfa' => 0, 'drop' => 0, 'uns_tot' => 0,
+    'total' => 0,
+];
+$f6AvailableYears = [(int) date('Y')];
+$f6Meta = [
+    'barangay_name' => 'Barangay Tumana',
+    'city_name' => 'City of Marikina',
+    'province_name' => 'NCR, Second District',
+    'captain_name' => 'Not configured',
+    'mayor_name' => 'Not configured',
+    'barangay_ira' => 'Not configured',
+    'population' => 'Not configured',
+    'land_area' => 'Not configured',
+];
 
 try {
     $db = (new Database())->connect();
@@ -38,10 +80,103 @@ try {
             $trStats['locked']++;
         }
     }
+
+    $cfgSettings = (new Setting($db))->getAllSettings();
+    $f6Meta = [
+        'barangay_name' => trim((string) ($cfgSettings['barangay_name'] ?? 'Barangay Tumana')) ?: 'Barangay Tumana',
+        'city_name' => trim((string) ($cfgSettings['city_name'] ?? 'City of Marikina')) ?: 'City of Marikina',
+        'province_name' => trim((string) ($cfgSettings['province_name'] ?? 'NCR, Second District')) ?: 'NCR, Second District',
+        'captain_name' => trim((string) ($cfgSettings['captain_name'] ?? '')) ?: 'Not configured',
+        'mayor_name' => trim((string) ($cfgSettings['mayor_name'] ?? '')) ?: 'Not configured',
+        'barangay_ira' => trim((string) ($cfgSettings['barangay_ira'] ?? '')) ?: 'Not configured',
+        'population' => trim((string) ($cfgSettings['barangay_population'] ?? '')) ?: 'Not configured',
+        'land_area' => trim((string) ($cfgSettings['land_area'] ?? '')) ?: 'Not configured',
+    ];
+
+    $yrRows = $db->query("SELECT DISTINCT YEAR(COALESCE(docket_date, DATE(created_at))) AS yr FROM cases WHERE deleted_at IS NULL AND COALESCE(docket_date, DATE(created_at)) IS NOT NULL ORDER BY yr DESC")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($yrRows as $yrVal) {
+        $yi = (int) $yrVal;
+        if ($yi >= 2020 && $yi <= 2100 && !in_array($yi, $f6AvailableYears, true)) {
+            $f6AvailableYears[] = $yi;
+        }
+    }
+    if (!in_array($form6Year, $f6AvailableYears, true)) {
+        $f6AvailableYears[] = $form6Year;
+    }
+    rsort($f6AvailableYears);
+
+    $f6Sql = "
+        SELECT MONTH(COALESCE(c.docket_date, DATE(c.created_at))) AS docket_month,
+               c.case_type,
+               c.case_status,
+               s.settlement_date,
+               ar.award_date,
+               cfa.issuance_date AS cfa_date,
+               (SELECT COUNT(*) FROM hearings h WHERE h.case_id = c.case_id AND h.hearing_type = 'Conciliation' AND h.status = 'Completed') AS completed_conciliation
+        FROM cases c
+        JOIN complaints co ON co.complaint_id = c.complaint_id
+        LEFT JOIN settlements s ON s.case_id = c.case_id
+        LEFT JOIN arbitration_records ar ON ar.case_id = c.case_id
+        LEFT JOIN cfa_records cfa ON cfa.case_id = c.case_id
+        WHERE c.deleted_at IS NULL
+          AND co.deleted_at IS NULL
+          AND YEAR(COALESCE(c.docket_date, DATE(c.created_at))) = ?
+    ";
+    $f6Stmt = $db->prepare($f6Sql);
+    $f6Stmt->execute([$form6Year]);
+    foreach ($f6Stmt->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
+        $mNum = (int) ($cRow['docket_month'] ?? 0);
+        if (!isset($f6Months[$mNum])) {
+            continue;
+        }
+        $nature = strtolower((string) ($cRow['case_type'] ?? ''));
+        $natKey = $nature === 'criminal' ? 'crim' : ($nature === 'civil' ? 'civil' : 'oth');
+        $f6Months[$mNum][$natKey]++;
+        $f6Months[$mNum]['nat_tot']++;
+        $f6Months[$mNum]['total']++;
+        $f6Totals[$natKey]++;
+        $f6Totals['nat_tot']++;
+        $f6Totals['total']++;
+
+        $cStatus = strtolower((string) ($cRow['case_status'] ?? ''));
+        if (!empty($cRow['award_date']) || $cStatus === 'arbitration') {
+            $dispKey = 'arb';
+            $isSettledDisp = true;
+        } elseif (!empty($cRow['settlement_date']) || $cStatus === 'settled') {
+            $dispKey = ((int) ($cRow['completed_conciliation'] ?? 0) > 0) ? 'conc' : 'med';
+            $isSettledDisp = true;
+        } elseif (str_contains($cStatus, 'repudiat')) {
+            $dispKey = 'rep';
+            $isSettledDisp = false;
+        } elseif (str_contains($cStatus, 'drop') || str_contains($cStatus, 'withdraw') || str_contains($cStatus, 'refer')) {
+            $dispKey = 'drop';
+            $isSettledDisp = false;
+        } elseif (str_contains($cStatus, 'dismiss')) {
+            $dispKey = 'dism';
+            $isSettledDisp = false;
+        } elseif (!empty($cRow['cfa_date']) || str_contains($cStatus, 'cfa')) {
+            $dispKey = 'cfa';
+            $isSettledDisp = false;
+        } else {
+            $dispKey = 'pend';
+            $isSettledDisp = false;
+        }
+
+        $f6Months[$mNum][$dispKey]++;
+        $f6Totals[$dispKey]++;
+        if ($isSettledDisp) {
+            $f6Months[$mNum]['set_tot']++;
+            $f6Totals['set_tot']++;
+        } else {
+            $f6Months[$mNum]['uns_tot']++;
+            $f6Totals['uns_tot']++;
+        }
+    }
 } catch (Throwable $e) {
     error_log('LTIA & Transmittals queue load failed: ' . $e->getMessage());
     $transmittalError = true;
 }
+$f6SettledPct = $f6Totals['total'] > 0 ? (int) round(($f6Totals['set_tot'] / $f6Totals['total']) * 100) : 0;
 
 $activeHubTab = (($_GET['tab'] ?? '') === 'transmittals') ? 'transmittals' : 'reports';
 $currentYear = (int) date('Y');
@@ -99,6 +234,133 @@ include '../../layouts/header.php';
                      TAB 1: LTIA & DILG REPORTS
                      =============================================================== -->
                 <div id="tabReportsPanel" <?= $activeHubTab === 'reports' ? '' : 'hidden' ?>>
+                    <section class="report-card" id="inlineLtiaForm06Card">
+                        <div class="report-card-head">
+                            <div>
+                                <h2>Complaint Statistics &amp; LTIA Form 06 Report</h2>
+                                <p>Generate timely Summary of Cases reports (Yearly, Quarterly, or Selected Months).</p>
+                            </div>
+                            <form method="GET" action="report-list.php" class="ltia-inline-controls">
+                                <select name="form6_year" class="ltia-inline-select" aria-label="Calendar Year" onchange="this.form.submit()">
+                                    <?php foreach ($f6AvailableYears as $yrOpt): ?>
+                                        <option value="<?= (int) $yrOpt ?>" <?= $yrOpt === $form6Year ? 'selected' : '' ?>>CY <?= (int) $yrOpt ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <select name="form6_period" class="ltia-inline-select" aria-label="Report Period" onchange="this.form.submit()">
+                                    <option value="yearly" <?= $form6Period === 'yearly' ? 'selected' : '' ?>>Yearly (Jan–Dec)</option>
+                                    <option value="q1" <?= $form6Period === 'q1' ? 'selected' : '' ?>>Q1 (Jan–Mar)</option>
+                                    <option value="q2" <?= $form6Period === 'q2' ? 'selected' : '' ?>>Q2 (Apr–Jun)</option>
+                                    <option value="q3" <?= $form6Period === 'q3' ? 'selected' : '' ?>>Q3 (Jul–Sep)</option>
+                                    <option value="q4" <?= $form6Period === 'q4' ? 'selected' : '' ?>>Q4 (Oct–Dec)</option>
+                                </select>
+                                <a href="../../../backend/api/reports/official.php?type=form6&amp;year=<?= (int) $form6Year ?>&amp;month=<?= (int) end($f6PeriodMonths) ?>"
+                                   target="_blank"
+                                   rel="noopener"
+                                   class="btn-export"
+                                   style="text-decoration:none;">
+                                    Print / Export LTIA Form 06
+                                </a>
+                            </form>
+                        </div>
+
+                        <div class="ltia-inline-kpi-grid">
+                            <div class="ltia-inline-kpi">
+                                <div class="ltia-inline-kpi-label">Total Cases Filed</div>
+                                <div class="ltia-inline-kpi-val"><?= (int) $f6Totals['total'] ?></div>
+                            </div>
+                            <div class="ltia-inline-kpi">
+                                <div class="ltia-inline-kpi-label">Criminal / Civil</div>
+                                <div class="ltia-inline-kpi-val"><?= (int) $f6Totals['crim'] ?> / <?= (int) $f6Totals['civil'] ?></div>
+                            </div>
+                            <div class="ltia-inline-kpi">
+                                <div class="ltia-inline-kpi-label">Total Settled (<?= (int) $f6SettledPct ?>%)</div>
+                                <div class="ltia-inline-kpi-val" style="color:#15803d;"><?= (int) $f6Totals['set_tot'] ?></div>
+                            </div>
+                            <div class="ltia-inline-kpi">
+                                <div class="ltia-inline-kpi-label">Not Settled / CFA</div>
+                                <div class="ltia-inline-kpi-val" style="color:#b45309;"><?= (int) $f6Totals['uns_tot'] ?> (<?= (int) $f6Totals['cfa'] ?> CFA)</div>
+                            </div>
+                        </div>
+
+                        <div class="ltia-inline-sheet">
+                            <div class="ltia-inline-sheet-head">
+                                <h3><?= htmlspecialchars($f6Meta['barangay_name'], ENT_QUOTES, 'UTF-8') ?> Lupong Tagapamayapa CY <?= (int) $form6Year ?></h3>
+                                <p><?= htmlspecialchars($f6Meta['barangay_name'] . ', ' . $f6Meta['city_name'] . ', ' . $f6Meta['province_name'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <span class="ltia-inline-sheet-tag">LTIA Form 06 &mdash; Summary of Cases</span>
+                            </div>
+
+                            <div class="ltia-inline-meta">
+                                <div><span>Punong Barangay:</span><strong><?= htmlspecialchars($f6Meta['captain_name'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                <div><span>Population:</span><strong><?= htmlspecialchars($f6Meta['population'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                <div><span>City Mayor:</span><strong><?= htmlspecialchars($f6Meta['mayor_name'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                <div><span>Land Area:</span><strong><?= htmlspecialchars($f6Meta['land_area'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                <div><span>Brgy. IRA:</span><strong><?= htmlspecialchars($f6Meta['barangay_ira'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                                <div><span>Total No. of Cases:</span><strong><?= (int) $f6Totals['total'] ?></strong></div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="ltia-inline-table" aria-label="Inline LTIA Form 06 Summary of Cases">
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="2">MONTH</th>
+                                            <th colspan="4">NATURE OF CASES (1)</th>
+                                            <th colspan="4">SETTLED (2)</th>
+                                            <th colspan="6">NOT SETTLED (3)</th>
+                                            <th rowspan="2">TOTAL FILED</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Crim (1a)</th>
+                                            <th>Civil (1b)</th>
+                                            <th>Oth (1c)</th>
+                                            <th>Total (1d)</th>
+                                            <th>Med (2a)</th>
+                                            <th>Conc (2b)</th>
+                                            <th>Arb (2c)</th>
+                                            <th>Total (2d)</th>
+                                            <th>Pend (3a)</th>
+                                            <th>Dism (3b)</th>
+                                            <th>Rep (3c)</th>
+                                            <th>CFA (3d)</th>
+                                            <th>Drop (3e)</th>
+                                            <th>Total (3f)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($f6Months as $row): ?>
+                                            <tr>
+                                                <td class="is-month"><?= htmlspecialchars($row['label'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                <?php foreach (['crim', 'civil', 'oth', 'nat_tot', 'med', 'conc', 'arb', 'set_tot', 'pend', 'dism', 'rep', 'cfa', 'drop', 'uns_tot'] as $colKey): ?>
+                                                    <td class="<?= (int) $row[$colKey] === 0 ? 'ltia-val-zero' : '' ?>"><?= (int) $row[$colKey] ?></td>
+                                                <?php endforeach; ?>
+                                                <td class="is-total-col"><?= (int) $row['total'] ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td>TOTAL</td>
+                                            <td><?= (int) $f6Totals['crim'] ?></td>
+                                            <td><?= (int) $f6Totals['civil'] ?></td>
+                                            <td><?= (int) $f6Totals['oth'] ?></td>
+                                            <td><?= (int) $f6Totals['nat_tot'] ?></td>
+                                            <td><?= (int) $f6Totals['med'] ?></td>
+                                            <td><?= (int) $f6Totals['conc'] ?></td>
+                                            <td><?= (int) $f6Totals['arb'] ?></td>
+                                            <td><?= (int) $f6Totals['set_tot'] ?></td>
+                                            <td><?= (int) $f6Totals['pend'] ?></td>
+                                            <td><?= (int) $f6Totals['dism'] ?></td>
+                                            <td><?= (int) $f6Totals['rep'] ?></td>
+                                            <td><?= (int) $f6Totals['cfa'] ?></td>
+                                            <td><?= (int) $f6Totals['drop'] ?></td>
+                                            <td><?= (int) $f6Totals['uns_tot'] ?></td>
+                                            <td class="is-total-col"><?= (int) $f6Totals['total'] ?></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="report-card">
                         <div class="report-card-head">
                             <div>

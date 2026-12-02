@@ -5,6 +5,8 @@ let cachedResidents = [];
 let currentResidentFilter = 'all';
 let currentStaffCardFilter = 'all';
 let activePopoverTrigger = null;
+const LUPON_WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+let luponDutyByUserId = new Map();
 
 const AVATAR_PALETTES = [
     { bg: '#e0e7ff', fg: '#3730a3' },
@@ -221,6 +223,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
         syncStaffCardHighlight();
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('duty') === 'reschedule' || urlParams.get('focus') === 'duty') {
+            const banner = document.getElementById('dutyRescheduleBanner');
+            if (banner) banner.hidden = false;
+            currentStaffCardFilter = 'member';
+            syncStaffCardHighlight();
+        }
     }
 
     switchModuleTab(initialTab);
@@ -518,6 +527,15 @@ function renderStaffTable() {
         const isActive = (user.status || 'Active') === 'Active';
         const statusLabel = isActive ? 'Active' : (isPending ? 'Pending' : 'Disabled');
         const statusClass = isActive ? 'status-active' : (isPending ? 'status-pending' : 'status-disabled');
+        const isLuponMember = Number(user.role_id) === 3 || /lupon\s*members?/i.test(String(user.role_name || ''));
+        const assignedDays = luponDutyByUserId.get(uid) || [];
+        const primaryDutyDay = assignedDays[0] || '';
+        const dutyCellHtml = isLuponMember
+            ? `<select class="users-duty-day-select" data-duty-user-id="${uid}" data-prev-day="${esc(primaryDutyDay)}" aria-label="LISO Duty Day for ${esc(fullName)}">
+                    <option value="">— Unassigned —</option>
+                    ${LUPON_WEEKDAYS.map((day) => `<option value="${day}"${primaryDutyDay === day ? ' selected' : ''}>${day}</option>`).join('')}
+               </select>`
+            : '<span class="cell-muted">—</span>';
 
         return `
         <tr class="${!isActive && !isPending ? 'row-user-disabled' : ''}">
@@ -533,6 +551,7 @@ function renderStaffTable() {
             <td class="cell-muted">${esc(user.email)}</td>
             <td class="cell-muted">${esc(user.contact_no || '—')}</td>
             <td><span class="role-chip">${esc(user.role_name)}</span></td>
+            <td>${dutyCellHtml}</td>
             <td><span class="user-status-badge ${statusClass}">${esc(statusLabel)}</span></td>
             <td class="col-actions">
                 <button type="button" class="btn-kebab" data-staff-menu="${uid}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(fullName)}">
@@ -540,19 +559,95 @@ function renderStaffTable() {
                 </button>
             </td>
         </tr>`;
-    }).join('') || '<tr><td colspan="6" class="table-state-cell">No staff accounts match the current filter.</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="table-state-cell">No staff accounts match the current filter.</td></tr>';
 }
+
+function populateLuponDutyMap(rosterData) {
+    luponDutyByUserId = new Map();
+    const members = Array.isArray(rosterData?.members) ? rosterData.members : [];
+    members.forEach((m) => {
+        const mid = Number(m.member_id || m.user_id || 0);
+        if (mid > 0) {
+            luponDutyByUserId.set(mid, Array.isArray(m.assigned_days) ? m.assigned_days : []);
+        }
+    });
+}
+
+window.clearDutyRescheduleFilter = function () {
+    const banner = document.getElementById('dutyRescheduleBanner');
+    if (banner) banner.hidden = true;
+    setStaffCardFilter('all');
+};
+
+document.addEventListener('change', async (event) => {
+    const sel = event.target.closest('.users-duty-day-select');
+    if (!sel) return;
+    const uid = Number(sel.getAttribute('data-duty-user-id') || 0);
+    const prevDay = sel.getAttribute('data-prev-day') || '';
+    const nextDay = sel.value || '';
+    if (uid <= 0 || nextDay === prevDay) return;
+
+    const csrfToken = window.agapCsrfToken || document.querySelector('meta[name="agap-csrf-token"]')?.content || '';
+    sel.disabled = true;
+    try {
+        if (prevDay) {
+            await request('../../../backend/api/assignments/lupon-duty-schedules.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+                },
+                body: JSON.stringify({ action: 'remove', user_id: uid, duty_day: prevDay }),
+            });
+        }
+        let res = null;
+        if (nextDay) {
+            res = await request('../../../backend/api/assignments/lupon-duty-schedules.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+                },
+                body: JSON.stringify({ action: 'assign', user_id: uid, duty_day: nextDay }),
+            });
+        }
+        if (res?.data) {
+            populateLuponDutyMap(res.data);
+        } else {
+            const dutyRes = await request('../../../backend/api/assignments/lupon-duty-schedules.php');
+            populateLuponDutyMap(dutyRes?.data);
+        }
+        sel.setAttribute('data-prev-day', nextDay);
+        showMessage(
+            nextDay ? `LISO Duty Day updated to ${nextDay}.` : 'LISO Duty Day assignment removed.',
+            true
+        );
+    } catch (err) {
+        sel.value = prevDay;
+        showMessage(err.message || 'Unable to update LISO Duty Day.', false);
+    } finally {
+        sel.disabled = false;
+    }
+});
 
 async function loadUsers() {
     const tbody = document.getElementById('userTable');
     if (!tbody) return;
     const tracker = window.agapLatestRequest?.('users:list');
     try {
-        const data = await request('../../../backend/api/users/list.php', tracker ? { signal: tracker.signal } : {});
+        const [data, dutyRes] = await Promise.all([
+            request('../../../backend/api/users/list.php', tracker ? { signal: tracker.signal } : {}),
+            request('../../../backend/api/assignments/lupon-duty-schedules.php').catch(() => null),
+        ]);
         if (tracker && !tracker.isLatest()) return;
         users = Array.isArray(data.users) ? data.users : [];
         staffRoles = Array.isArray(data.roles) ? data.roles : [];
         currentUserId = Number(data.current_user_id || 0);
+        if (dutyRes?.data) {
+            populateLuponDutyMap(dutyRes.data);
+        }
         populateStaffRoleControls(staffRoles);
         updateStaffKpis();
 
@@ -561,10 +656,18 @@ async function loadUsers() {
             countBadge.textContent = String(users.length);
             countBadge.hidden = false;
         }
+        const urlParams = new URLSearchParams(window.location.search);
+        if ((urlParams.get('duty') === 'reschedule' || urlParams.get('focus') === 'duty') && currentStaffCardFilter === 'member') {
+            const roleSelect = document.getElementById('staffRoleFilter');
+            if (roleSelect && !roleSelect.value) {
+                const matchedRole = staffRoles.find((r) => matchesStaffCardCategory({ role_name: r.role_name, status: 'Active' }, 'member'));
+                if (matchedRole) roleSelect.value = String(matchedRole.role_id);
+            }
+        }
         renderStaffTable();
     } catch (error) {
         if (error?.name === 'AbortError' || (tracker && !tracker.isLatest())) return;
-        tbody.innerHTML = `<tr><td colspan="6" class="table-state-cell is-error">${esc(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="table-state-cell is-error">${esc(error.message)}</td></tr>`;
     }
 }
 

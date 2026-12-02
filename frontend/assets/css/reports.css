@@ -84,6 +84,57 @@
 .tr-badge.badge-blue { background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe; }
 .tr-badge.badge-slate { background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; }
 
+/* Inline LTIA Form 06 Summary Card (Light Theme) */
+.ltia-inline-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ltia-inline-select {
+    padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;
+    background:#fff; color:#0f172a; font-size:0.84rem; font-weight:700; cursor:pointer;
+}
+.ltia-inline-kpi-grid {
+    display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:18px;
+}
+.ltia-inline-kpi {
+    background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;
+}
+.ltia-inline-kpi-label { font-size:0.78rem; font-weight:600; color:#64748b; margin-bottom:4px; }
+.ltia-inline-kpi-val { font-size:1.45rem; font-weight:800; color:#0f172a; line-height:1.2; }
+.ltia-inline-sheet {
+    border:1px solid #cbd5e1; border-radius:12px; background:#fff; padding:18px 20px;
+    max-width:100%; overflow:hidden;
+}
+.ltia-inline-sheet .table-responsive {
+    width:100%; max-width:100%; overflow-x:auto; display:block;
+}
+.ltia-inline-sheet-head { text-align:center; margin-bottom:14px; }
+.ltia-inline-sheet-head h3 { margin:0; font-size:1.02rem; font-weight:800; color:#0f172a; }
+.ltia-inline-sheet-head p { margin:3px 0 0; font-size:0.8rem; color:#64748b; }
+.ltia-inline-sheet-tag {
+    display:inline-block; margin-top:6px; font-size:0.74rem; font-weight:800;
+    letter-spacing:.05em; color:#1b6553; text-transform:uppercase;
+}
+.ltia-inline-meta {
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 24px;
+    padding:10px 14px; margin-bottom:14px; border-radius:8px; background:#f8fafc;
+    border:1px solid #e2e8f0; font-size:0.8rem; color:#334155;
+}
+.ltia-inline-meta div { display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+.ltia-inline-meta span { color:#64748b; font-weight:600; }
+.ltia-inline-meta strong { color:#0f172a; font-weight:700; text-align:right; }
+.ltia-inline-table { width:100%; border-collapse:collapse; font-size:0.72rem; text-align:center; }
+.ltia-inline-table th, .ltia-inline-table td {
+    border:1px solid #cbd5e1; padding:6px 4px; white-space:nowrap;
+}
+.ltia-inline-table thead th { background:#f1f5f9; color:#0f172a; font-weight:800; font-size:0.74rem; }
+.ltia-inline-table tbody td.is-month { font-weight:800; color:#0f172a; background:#f8fafc; }
+.ltia-inline-table tbody td.is-total-col { font-weight:800; color:#1b6553; background:#eef6f2; }
+.ltia-inline-table tfoot td { background:#f1f5f9; font-weight:800; color:#0f172a; }
+.ltia-inline-table tfoot td.is-total-col { background:#1b6553; color:#fff; }
+.ltia-val-zero { color:#94a3b8; }
+
+@media (max-width: 900px) {
+    .ltia-inline-kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .ltia-inline-meta { grid-template-columns:1fr; }
+}
 @media (max-width: 760px) {
     .report-grid { grid-template-columns:1fr; }
     .official-months-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }

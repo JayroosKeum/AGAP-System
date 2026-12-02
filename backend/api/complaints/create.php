@@ -54,7 +54,11 @@ $result['message'] = trim((string)($result['message'] ?? '')) ?: (
 
 if ($isJson) {
     header('Content-Type: application/json; charset=utf-8');
-    $errorStatus = in_array($result['code'] ?? '', ['PAANYAYA_HANDOFF_FORBIDDEN', 'FORMAL_MEDIATION_FORBIDDEN'], true) ? 403 : 422;
+    $errorStatus = match ($result['code'] ?? '') {
+        'PAANYAYA_HANDOFF_FORBIDDEN', 'FORMAL_MEDIATION_FORBIDDEN' => 403,
+        'RESIDENT_FILING_BLOCKED' => (($result['block_code'] ?? '') === 'COOLDOWN' ? 429 : 403),
+        default => 422,
+    };
     http_response_code($result['success'] ? 201 : $errorStatus);
     echo json_encode($result);
     exit;

@@ -46,7 +46,16 @@ $filingFeeService = new FilingFeeService($db);
 $strictFilingFee = $filingFeeService->isStrictApiEnforcementEnabled();
 $defaultFilingFeeAmount = number_format($filingFeeService->getDefaultFeeAmount(), 2, '.', '');
 require_once __DIR__ . '/../../../backend/models/Setting.php';
+require_once __DIR__ . '/../../../backend/services/ResidentAntiSpamService.php';
 $intakeSysSettings = Setting::all($db);
+$residentFilingEligibility = ['allowed' => true, 'code' => 'OK', 'reason' => '', 'cooldown_remaining_sec' => 0, 'restriction_remaining_sec' => 0, 'strikes' => 0, 'max_strikes' => 3];
+if ($isResidentPortal && !empty($_SESSION['user_id'])) {
+    try {
+        $residentFilingEligibility = (new ResidentAntiSpamService($db))->checkUserFilingEligibility((int) $_SESSION['user_id']);
+    } catch (Throwable $antispamEx) {
+        error_log('Resident anti-spam eligibility check warning: ' . $antispamEx->getMessage());
+    }
+}
 $aiNarrativeEnabled = ((string) ($intakeSysSettings['ai_narrative_refinement_enabled'] ?? '1')) === '1';
 $aiOcrEnabled = ((string) ($intakeSysSettings['ai_ocr_processing_enabled'] ?? '1')) === '1';
 $defaultMapLat = (float) ($intakeSysSettings['default_map_latitude'] ?? 14.6644);
@@ -1172,6 +1181,64 @@ include '../../layouts/header.php';
                 </div>
                 <div id="walkinLookupResults" style="display:none; margin-top:12px;"></div>
             </section>
+            <?php endif; ?>
+
+            <?php if ($isResidentPortal && empty($residentFilingEligibility['allowed'])): ?>
+                <?php
+                $isCooldownBlock = ($residentFilingEligibility['code'] ?? '') === 'COOLDOWN';
+                $blockSecs = (int) ($residentFilingEligibility['cooldown_remaining_sec'] ?? 0);
+                ?>
+                <div id="residentFilingBlockBanner" data-cooldown-seconds="<?= $blockSecs ?>" style="background: <?= $isCooldownBlock ? '#fffbeb' : '#fef2f2' ?>; border: 1.5px solid <?= $isCooldownBlock ? '#fde68a' : '#fecaca' ?>; color: <?= $isCooldownBlock ? '#92400e' : '#991b1b' ?>; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div>
+                        <strong style="display:block; font-size:0.95rem; margin-bottom:2px;">
+                            <?= $isCooldownBlock ? 'Submission Cooldown Active' : 'Online Complaint Filing Restricted' ?>
+                        </strong>
+                        <span id="residentFilingBlockText" style="font-size:0.86rem;">
+                            <?= htmlspecialchars((string) ($residentFilingEligibility['reason'] ?? 'Online complaint submission is temporarily unavailable.'), ENT_QUOTES, 'UTF-8') ?>
+                        </span>
+                    </div>
+                    <?php if ($isCooldownBlock && $blockSecs > 0): ?>
+                        <span id="residentCooldownBadge" style="font-weight:800; font-size:0.9rem; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:5px 12px; border-radius:999px; white-space:nowrap;">
+                            Wait <?= $blockSecs ?>s
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const banner = document.getElementById('residentFilingBlockBanner');
+                    const badge = document.getElementById('residentCooldownBadge');
+                    const blockText = document.getElementById('residentFilingBlockText');
+                    const formEl = document.getElementById('createComplaintForm');
+                    const submitBtns = document.querySelectorAll('#btnSubmitComplaint');
+                    let remaining = parseInt(banner?.dataset.cooldownSeconds || '0', 10) || 0;
+                    const isHardBlock = <?= $isCooldownBlock ? 'false' : 'true' ?>;
+
+                    const setSubmitLocked = (locked) => {
+                        submitBtns.forEach((b) => { b.disabled = locked; });
+                    };
+                    setSubmitLocked(true);
+                    formEl?.addEventListener('submit', function(ev) {
+                        if (isHardBlock || remaining > 0) {
+                            ev.preventDefault();
+                            window.agapNotify?.(blockText?.textContent || 'Online filing is currently restricted.', 'warning', 'Submission Blocked');
+                        }
+                    });
+                    if (!isHardBlock && remaining > 0) {
+                        const timer = setInterval(() => {
+                            remaining = Math.max(0, remaining - 1);
+                            if (badge) badge.textContent = remaining > 0 ? `Wait ${remaining}s` : 'Ready';
+                            if (blockText && remaining > 0) {
+                                blockText.textContent = `Submission cooldown active. Please wait ${remaining} second(s) before submitting another online complaint.`;
+                            }
+                            if (remaining <= 0) {
+                                clearInterval(timer);
+                                setSubmitLocked(false);
+                                if (banner) banner.style.display = 'none';
+                            }
+                        }, 1000);
+                    }
+                });
+                </script>
             <?php endif; ?>
 
             <form id="createComplaintForm" action="../../../backend/api/complaints/create.php" method="POST" enctype="multipart/form-data" class="complaint-intake-form" novalidate>

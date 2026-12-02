@@ -84,28 +84,66 @@ include '../../layouts/header.php';
             <!-- Header -->
             <div class="settings-header">
                 <div>
+                    <?php
+                    $settingsHeaderTitle = match (true) {
+                        ($roleId === 2 || $roleName === 'Lupon Clerk') => 'System &amp; Account Settings — Lupon Clerk',
+                        ($roleId === 4 || $roleName === 'Summons Server') => 'System &amp; Account Settings — Summons Server',
+                        $canManageSensitiveSettings => 'System &amp; Account Settings — Administrator',
+                        $isAdmin => 'Operational Settings',
+                        default => 'Personal Account Settings',
+                    };
+                    $settingsHeaderSubtitle = match (true) {
+                        ($roleId === 2 || $roleName === 'Lupon Clerk' || $roleId === 4 || $roleName === 'Summons Server' || $canManageSensitiveSettings)
+                            => 'Organized by category so settings stay clean and focused.',
+                        $isAdmin => 'Manage Barangay Tumana operational settings, KP rules, categories, and Lupon duty schedules.',
+                        default => 'Manage your personal user profile, security credentials, notifications, and language preferences.',
+                    };
+                    ?>
                     <h1 class="settings-header-title">
                         <span>⚙️</span>
-                        <span><?php echo $canManageSensitiveSettings ? 'System & Operational Settings' : ($isAdmin ? 'Operational Settings' : 'Personal Account Settings'); ?></span>
+                        <span><?php echo $settingsHeaderTitle; ?></span>
                     </h1>
                     <p class="settings-header-subtitle">
-                        <?php echo $canManageSensitiveSettings
-                            ? 'Configure Barangay Tumana LGU profile, KP hearing statutory limits, categories, document templates, and system maintenance.'
-                            : ($isAdmin
-                            ? 'Manage Barangay Tumana operational settings, KP rules, categories, and Lupon duty schedules.'
-                            : 'Manage your personal user profile, security credentials, notifications, and language preferences.'); ?>
+                        <?php echo $settingsHeaderSubtitle; ?>
                     </p>
                 </div>
                 <?php if ($canManageSensitiveSettings): ?>
-                    <div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <a href="../../../backend/api/settings/backup-db.php" class="btn-secondary" title="Export complete database backup">
                             💾 Database Backup (.sql)
+                        </a>
+                        <a href="../dashboard/admin-dashboard.php" class="btn-secondary" title="Return to Administrator Dashboard">
+                            &larr; Dashboard
                         </a>
                     </div>
                 <?php elseif ($isResident): ?>
                     <div>
                         <a href="../resident/dashboard.php" class="btn-secondary" title="Return to Resident Dashboard">
                             &larr; Back to Resident Dashboard
+                        </a>
+                    </div>
+                <?php elseif ($roleId === 2 || $roleName === 'Lupon Clerk'): ?>
+                    <div>
+                        <a href="../dashboard/clerk-dashboard.php" class="btn-secondary" title="Return to Lupon Clerk Dashboard">
+                            &larr; Dashboard
+                        </a>
+                    </div>
+                <?php elseif ($roleId === 3 || $roleName === 'Lupon Member'): ?>
+                    <div>
+                        <a href="../dashboard/lupon-dashboard.php" class="btn-secondary" title="Return to Lupon / LISO Dashboard">
+                            &larr; Dashboard
+                        </a>
+                    </div>
+                <?php elseif ($roleId === 4 || $roleName === 'Summons Server'): ?>
+                    <div>
+                        <a href="../dashboard/server-dashboard.php" class="btn-secondary" title="Return to Summons Server Dashboard">
+                            &larr; Dashboard
+                        </a>
+                    </div>
+                <?php elseif ($roleName === 'BPSO'): ?>
+                    <div>
+                        <a href="../dashboard/bpso-dashboard.php" class="btn-secondary" title="Return to BPSO Desk Dashboard">
+                            &larr; Dashboard
                         </a>
                     </div>
                 <?php endif; ?>
@@ -174,6 +212,12 @@ include '../../layouts/header.php';
                             <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-password' ? 'active' : ''; ?>" data-tab="tab-password">
                                 <span class="nav-icon">🔑</span>
                                 <span>Change Password</span>
+                            </button>
+                        </li>
+                        <li class="settings-nav-item">
+                            <button type="button" class="settings-nav-btn" data-tab="tab-profile" id="btnNavLanguagePref" onclick="window.focusLanguagePreferences && window.focusLanguagePreferences()">
+                                <span class="nav-icon">🌐</span>
+                                <span>Language / Wika</span>
                             </button>
                         </li>
                     </ul>
@@ -729,6 +773,13 @@ include '../../layouts/header.php';
                                                 Select any active Lupon Member and assign them directly to a specific weekday (Monday through Friday). Changes save directly to the database and update member dashboards and duty hearing views without creating duty groups.
                                             </p>
                                         </div>
+                                        <?php if ($canManageSensitiveSettings): ?>
+                                            <div>
+                                                <a href="../users/user-list.php?tab=staff&amp;duty=reschedule" class="btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                                    Open Users &amp; Duty Day Assignments &rarr;
+                                                </a>
+                                            </div>
+                                        <?php endif; ?>
                                         <span id="weeklyDutyTotalBadge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; white-space: nowrap;">Loading schedule…</span>
                                     </div>
                                     <div class="settings-card-body">
@@ -825,8 +876,8 @@ include '../../layouts/header.php';
                                         <div style="margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                                             <span style="font-size: 0.8rem; color: #475569;">Resident anti-spam review queues and system audit trail logs are managed directly from their dedicated consoles.</span>
                                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                                <a href="../users/resident-verification.php" class="btn-secondary btn-sm">🛡️ Resident Anti-Spam Control</a>
-                                                <a href="../reports/report-list.php" class="btn-secondary btn-sm">📜 System Audit Trail</a>
+                                                <a href="../users/resident-antispam.php" class="btn-secondary btn-sm">🛡️ Resident Anti-Spam Control</a>
+                                                <a href="../reports/audit-trail.php" class="btn-secondary btn-sm">📜 System Audit Trail</a>
                                             </div>
                                         </div>
                                     </div>
@@ -1190,5 +1241,19 @@ include '../../layouts/header.php';
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="../../assets/js/settings.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/settings.js'); ?>"></script>
+<script>
+window.focusLanguagePreferences = function () {
+    if (typeof window.switchSettingsTab === 'function') {
+        window.switchSettingsTab('tab-profile');
+    }
+    const langNavBtn = document.getElementById('btnNavLanguagePref');
+    document.querySelectorAll('.settings-nav-btn').forEach(btn => btn.classList.remove('active'));
+    if (langNavBtn) langNavBtn.classList.add('active');
+    const card = document.getElementById('languageSettingsCard');
+    if (card) {
+        setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    }
+};
+</script>
 
 <?php include '../../layouts/footer.php'; ?>

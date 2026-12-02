@@ -45,10 +45,10 @@ include '../../layouts/header.php';
 
         <div class="users-page-header">
             <div class="users-page-heading">
-                <h1 id="usersPageTitle"><?php echo $isAdmin ? 'Users &amp; Resident Verification' : 'Resident Account Verification'; ?></h1>
+                <h1 id="usersPageTitle"><?php echo $isAdmin ? 'Admin / Punong Barangay &mdash; System Overview &amp; Staff Roles' : 'Resident Account Verification'; ?></h1>
                 <p id="usersPageSubtitle">
                     <?php if ($isAdmin): ?>
-                        Manage barangay staff accounts, roles, and resident portal residency verification.
+                        Manage staff accounts (including BPSO), assign weekday LISO Duty Days, and verify resident portal accounts.
                     <?php else: ?>
                         Review Email, Mobile Number, and Barangay Tumana Address submitted in the Resident Portal before verifying accounts.
                     <?php endif; ?>
@@ -85,7 +85,7 @@ include '../../layouts/header.php';
                     </button>
                     <button type="button" class="btn-pill-dark" id="btnAddStaffUser" onclick="openUserModal()"<?php echo $initialTab === 'staff' ? '' : ' hidden'; ?>>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>Add Staff User</span>
+                        <span>Create Staff Account</span>
                     </button>
                 </div>
             <?php endif; ?>
@@ -197,10 +197,18 @@ include '../../layouts/header.php';
                     </article>
                 </div>
 
+                <div id="dutyRescheduleBanner" class="duty-reschedule-banner" hidden>
+                    <div>
+                        <strong>Reschedule Lupon / LISO Duty Days</strong>
+                        <span>Update any Lupon Member&apos;s assigned Monday&ndash;Friday duty day directly using the LISO Duty Day selector below.</span>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" id="btnShowAllStaffFromDuty" onclick="clearDutyRescheduleFilter()">Show All Staff</button>
+                </div>
+
                 <div class="users-table-card">
                     <div class="users-card-toolbar">
                         <div class="users-card-title-group">
-                            <h2>All staff accounts</h2>
+                            <h2>Staff Accounts &amp; Roles (Admin Only)</h2>
                             <span class="users-shown-meta" id="staffShownMeta">0 of 0 shown</span>
                         </div>
 
@@ -220,12 +228,13 @@ include '../../layouts/header.php';
                                     <th>Email</th>
                                     <th>Contact Number</th>
                                     <th>Role</th>
+                                    <th>LISO Duty Day</th>
                                     <th>Status</th>
                                     <th class="col-actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="userTable">
-                                <tr><td colspan="6" class="table-state-cell">Loading staff accounts...</td></tr>
+                                <tr><td colspan="7" class="table-state-cell">Loading staff accounts...</td></tr>
                             </tbody>
                         </table>
                     </div>

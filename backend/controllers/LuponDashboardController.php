@@ -43,8 +43,31 @@ class LuponDashboardController
         $dutyHearings = $this->getDutyHearings($userId, $dutyDays);
 
         $pendingScreenings = $this->getPendingScreenings($userId);
+        $completedScreenings = $this->getCompletedScreenings($userId, 50);
+        $approvedPaanyayaCount = count(array_filter(
+            $completedScreenings,
+            static fn(array $row): bool => ($row['screening_decision'] ?? '') === 'Eligible'
+        ));
+        $visibleComplaintIds = [];
+        foreach ($pendingScreenings as $ps) {
+            if (!empty($ps['complaint_id'])) {
+                $visibleComplaintIds['c_' . (int) $ps['complaint_id']] = true;
+            }
+        }
+        foreach ($dutyHearings as $dh) {
+            if (!empty($dh['complaint_id'])) {
+                $visibleComplaintIds['c_' . (int) $dh['complaint_id']] = true;
+            } elseif (!empty($dh['case_id'])) {
+                $visibleComplaintIds['cs_' . (int) $dh['case_id']] = true;
+            }
+        }
+        foreach ($completedScreenings as $csRow) {
+            if (!empty($csRow['complaint_id'])) {
+                $visibleComplaintIds['c_' . (int) $csRow['complaint_id']] = true;
+            }
+        }
 
-        // 4. KPIs for Senior-Friendly Top Cards
+        // 4. KPIs for Top Cards
         $totalAssigned = count($assignedCases);
         $chairpersonCount = count(array_filter($assignedCases, fn($c) => ($c['my_role'] ?? '') === 'Chairman'));
         $secretaryCount = count(array_filter($assignedCases, fn($c) => ($c['my_role'] ?? '') === 'Secretary'));
@@ -67,19 +90,26 @@ class LuponDashboardController
                 'as_secretary' => $secretaryCount,
                 'as_member' => $memberCount,
                 'today_hearings' => $todayHearingsCount,
-                'pending_conciliations' => $pendingConciliations
+                'pending_conciliations' => $pendingConciliations,
+                'awaiting_screening' => count($pendingScreenings),
+                'scheduled_on_duty' => count($dutyHearings),
+                'approved_paanyaya' => $approvedPaanyayaCount,
+                'total_visible' => count($visibleComplaintIds),
             ],
             'duty_hearings' => $dutyHearings,
             'assigned_cases' => $assignedCases,
-            'pending_screenings' => $pendingScreenings
+            'pending_screenings' => $pendingScreenings,
+            'completed_screenings' => $completedScreenings,
         ];
     }
 
-    private function getPendingScreenings(int $userId): array
+    public function getPendingScreenings(int $userId): array
     {
         $statement = $this->conn->prepare(
-            "SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title, c.created_at,
-                    c.liso_assigned_at, c.bpso_reviewed_at, c.intake_source, cat.category_name,
+            "SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title,
+                    LEFT(COALESCE(c.narrative, ''), 220) AS narrative_excerpt,
+                    c.incident_location, c.incident_purok,
+                    c.created_at, c.liso_assigned_at, c.bpso_reviewed_at, c.intake_source, cat.category_name,
                     (SELECT MAX(ir.responded_at) FROM complaint_information_requests ir
                      WHERE ir.complaint_id = c.complaint_id) AS resident_replied_at,
                     TRIM(CONCAT_WS(' ', encoder.first_name, NULLIF(encoder.last_name, '-'))) AS encoded_by_name
@@ -456,7 +486,8 @@ class LuponDashboardController
                 LIMIT 40
             ");
             $stmt->execute(array_merge([$userId], $days));
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return $this->attachScreeningParties(is_array($rows) ? $rows : []);
         }
 
         $stmt = $this->conn->prepare("
@@ -493,7 +524,8 @@ class LuponDashboardController
             LIMIT 40
         ");
         $stmt->execute(array_merge([$userId], $days));
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->attachScreeningParties(is_array($rows) ? $rows : []);
     }
 
     /**

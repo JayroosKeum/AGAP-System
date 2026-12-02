@@ -9,20 +9,19 @@ $navSettingsHref = $isResidentNav || !in_array($navRoleId, [1, 2], true)
     : '../settings/index.php';
 ?>
 <nav class="navbar">
-    <?php if (!$isResidentNav): ?>
-        <button class="nav-menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-sidebar-toggle title="Toggle navigation">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-        </button>
-    <?php endif; ?>
+    <button class="nav-menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-sidebar-toggle title="Toggle navigation">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </button>
     <?php if ($isResidentNav): ?>
-        <a href="../resident/dashboard.php" class="navbar-context" style="text-decoration:none; color:inherit;" aria-label="Bumalik sa Talaan ng Residente" data-en-aria-label="Back to Resident Dashboard">
-            <span class="navbar-eyebrow">Barangay Tumana</span>
-            <span class="navbar-title" data-en="AGAP Resident Portal">AGAP Portal ng Residente</span>
-        </a>
+        <div class="navbar-context"><span class="navbar-eyebrow">Barangay Tumana</span><span class="navbar-title">Katarungang Pambarangay</span></div>
+        <form class="navbar-search" id="globalNavSearchForm" action="../resident/dashboard.php" method="get" role="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input type="search" id="globalNavSearchInput" name="q" placeholder="Search Case #, Complaint, or Party..." aria-label="Search complaints and cases" autocomplete="off">
+        </form>
     <?php else: ?>
         <div class="navbar-context"><span class="navbar-eyebrow">Barangay Tumana</span><span class="navbar-title">Katarungang Pambarangay</span></div>
         <form class="navbar-search" id="globalNavSearchForm" action="<?php echo $roleName === 'BPSO' ? '../complaints/bpso-validation-queue.php' : (($roleName === 'Lupon Member' || $navRoleId === 3) ? '../complaints/liso-completed-screenings.php' : '../complaints/complaint-list.php'); ?>" method="get" role="search">

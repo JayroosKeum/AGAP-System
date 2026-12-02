@@ -141,6 +141,15 @@
             setText('tabCountPending', counts.pending);
             setText('tabCountServed', counts.served);
             setText('tabCountUnserved', counts.unserved);
+            setText('kpiServedTotal', counts.served);
+            setText('kpiTotalAssigned', counts.all);
+            setText('kpiPipelineTotal', counts.all);
+
+            const servedCount = Number(counts.served || 0);
+            const totalAssigned = Number(counts.all || 0);
+            const pct = totalAssigned > 0 ? Math.round((servedCount / totalAssigned) * 100) : 0;
+            setText('kpiDeliveryPct', `${pct}%`);
+            setText('kpiDeliveryRatio', `${servedCount} of ${totalAssigned} served`);
         }
     };
 
@@ -183,6 +192,17 @@
 
         const items = getFilteredTasks();
         container.replaceChildren();
+
+        const headingLabels = {
+            pending: 'Pending Deliveries',
+            served: 'Served Notices',
+            unserved: 'Follow-up Needed',
+            all: 'All Assigned Notices'
+        };
+        const headingEl = document.getElementById('dispatchStreamHeading');
+        const countEl = document.getElementById('dispatchStreamCount');
+        if (headingEl) headingEl.textContent = headingLabels[state.status] || 'Pending Deliveries';
+        if (countEl) countEl.textContent = String(items.length);
 
         if (items.length === 0) {
             container.innerHTML = `
@@ -429,17 +449,28 @@
     };
 
     const initListeners = () => {
-        // Status Filter Tabs
+        // Status Filter Tabs + KPI Pipeline Tiles
+        const applyStatusSelection = (nextStatus) => {
+            state.status = nextStatus || 'pending';
+            document.querySelectorAll('.btn-status-filter').forEach((b) => {
+                const match = (b.dataset.status || '') === state.status;
+                b.classList.toggle('active', match);
+                b.setAttribute('aria-selected', match ? 'true' : 'false');
+            });
+            document.querySelectorAll('.srv-stat-tile[data-kpi-filter]').forEach((tile) => {
+                tile.classList.toggle('is-selected', (tile.dataset.kpiFilter || '') === state.status);
+            });
+            fetchServerData();
+        };
+
         document.querySelectorAll('.btn-status-filter').forEach((btn) => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.btn-status-filter').forEach((b) => {
-                    b.classList.remove('active');
-                    b.setAttribute('aria-selected', 'false');
-                });
-                btn.classList.add('active');
-                btn.setAttribute('aria-selected', 'true');
-                state.status = btn.dataset.status || 'pending';
-                fetchServerData();
+                applyStatusSelection(btn.dataset.status || 'pending');
+            });
+        });
+        document.querySelectorAll('.srv-stat-tile[data-kpi-filter]').forEach((tile) => {
+            tile.addEventListener('click', () => {
+                applyStatusSelection(tile.dataset.kpiFilter || 'pending');
             });
         });
 
@@ -481,6 +512,9 @@
                 const isPending = b.dataset.status === 'pending';
                 b.classList.toggle('active', isPending);
                 b.setAttribute('aria-selected', isPending ? 'true' : 'false');
+            });
+            document.querySelectorAll('.srv-stat-tile[data-kpi-filter]').forEach((tile) => {
+                tile.classList.toggle('is-selected', (tile.dataset.kpiFilter || '') === 'pending');
             });
 
             if (state.activeTask) {

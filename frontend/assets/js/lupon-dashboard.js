@@ -56,15 +56,27 @@
         document.body.classList.remove('font-size-large', 'high-contrast-mode');
     };
 
-    // Render KPI Top Cards
+    // Render KPI Top Cards & LISO Duty Overview
     const renderKpis = (kpis, dutyDay) => {
         if (!kpis) return;
+        const cleanDuty = dutyDay || 'No Duty Assigned';
         setText('kpiTotalAssigned', kpis.total_assigned ?? 0);
         setText('kpiChairmanCount', kpis.as_chairman ?? 0);
         setText('kpiSecretaryCount', kpis.as_secretary ?? 0);
         setText('kpiMemberCount', kpis.as_member ?? 0);
         setText('kpiTodayHearings', kpis.today_hearings ?? 0);
-        setText('dutyDayDisplay', dutyDay || 'No Duty Assigned');
+        setText('dutyDayDisplay', cleanDuty);
+
+        // Overview summary tiles & labels
+        setText('lisoHeaderDutyDay', cleanDuty);
+        setText('lisoOverviewDutyDay', cleanDuty);
+        setText('lisoAwaitingDayLabel', cleanDuty === 'No Duty Assigned' ? 'Pending' : cleanDuty);
+        setText('luponStreamDutyDayHeading', cleanDuty);
+        setText('kpiAwaitingScreening', kpis.awaiting_screening ?? 0);
+        setText('kpiScheduledOnDuty', kpis.scheduled_on_duty ?? 0);
+        setText('kpiApprovedPaanyaya', kpis.approved_paanyaya ?? 0);
+        setText('kpiTotalVisible', kpis.total_visible ?? 0);
+
         const sched = state.data?.duty_schedule || {};
         const gName = sched.group_name;
         const gStation = sched.station || 'Lupon Court Room';
@@ -74,11 +86,137 @@
             const bannerHeader = document.querySelector('.duty-day-info h3');
             if (bannerHeader) bannerHeader.textContent = `${gName} · ${gStation}`;
         } else if (!dutyDay || dutyDay === 'No Duty Assigned') {
-            setText('dutyDayDisplaySub', 'Wala pang nakatakdang araw ng duty');
+            setText('dutyDayDisplaySub', 'No assigned duty day yet');
         } else {
             const noteText = sched.notes ? ` · ${sched.notes}` : '';
             setText('dutyDayDisplaySub', `${dutyDay} Duty Schedule${noteText}`);
         }
+    };
+
+    const buildStreamItems = (data) => {
+        const items = [];
+        (data.pending_screenings || []).forEach((s) => {
+            const ref = s.intake_reference || s.complaint_number || `INT-${s.complaint_id}`;
+            const comp = s.complainant_names || 'Complainant';
+            const resp = s.respondent_names || 'Respondent';
+            const sub = s.narrative_excerpt || s.complaint_title || s.category_name || 'Awaiting LISO preliminary screening';
+            items.push({
+                bucket: 'awaiting',
+                tagLabel: s.resident_replied_at ? 'Resident Replied' : 'Awaiting Screening',
+                ref,
+                parties: `${comp} vs. ${resp}`,
+                title: s.complaint_title || '',
+                sub,
+                actionLabel: 'Screen Case →',
+                actionHref: `../complaints/liso-screening.php?id=${encodeURIComponent(s.complaint_id)}`,
+                caseId: null,
+                sortKey: s.liso_assigned_at || s.bpso_reviewed_at || s.created_at || '',
+            });
+        });
+
+        (data.duty_hearings || []).forEach((h) => {
+            const ref = h.case_number ? `Case #${h.case_number}` : `Hearing #${h.hearing_id}`;
+            const comp = h.complainant_names || 'Complainant';
+            const resp = h.respondent_names || 'Respondent';
+            const schedStr = [formatDateClean(h.hearing_date), formatTimeOnly(h.hearing_date), h.hearing_type || 'Hearing'].filter(Boolean).join(' · ');
+            const wsUrl = (h.hearing_type === 'Conciliation' || h.pangkat_id) ? '../cases/pangkat-workspace.php' : '../cases/mediation-workspace.php';
+            items.push({
+                bucket: 'scheduled',
+                tagLabel: h.hearing_type || 'Scheduled Hearing',
+                ref,
+                parties: `${comp} vs. ${resp}`,
+                title: h.complaint_title || '',
+                sub: `Scheduled: ${schedStr}${h.venue ? ' · ' + h.venue : ''}`,
+                actionLabel: 'View Details →',
+                actionHref: `${wsUrl}?case_id=${encodeURIComponent(h.case_id)}&hearing_id=${encodeURIComponent(h.hearing_id)}`,
+                caseId: h.case_id || null,
+                sortKey: h.hearing_date || '',
+            });
+        });
+
+        (data.completed_screenings || []).forEach((c) => {
+            const decision = c.screening_decision || '';
+            const isEligible = decision === 'Eligible';
+            const ref = c.intake_reference || c.complaint_number || `CMP-${c.complaint_id}`;
+            const comp = c.complainant_names || 'Complainant';
+            const resp = c.respondent_names || 'Respondent';
+            const sub = `${c.case_type || 'Civil'}${c.category_name ? ' — ' + c.category_name : ''} · Decision: ${decision || c.status || 'Screened'}`;
+            items.push({
+                bucket: isEligible ? 'approved' : 'completed',
+                tagLabel: isEligible ? 'Approved for Paanyaya' : (decision || 'Screened'),
+                ref,
+                parties: `${comp} vs. ${resp}`,
+                title: c.complaint_title || '',
+                sub,
+                actionLabel: 'View Details →',
+                actionHref: `../complaints/liso-screening-summary.php?id=${encodeURIComponent(c.complaint_id)}`,
+                caseId: null,
+                sortKey: c.liso_reviewed_at || c.updated_at || c.created_at || '',
+            });
+        });
+
+        return items;
+    };
+
+    const renderActionStream = () => {
+        const container = document.getElementById('luponActionStream');
+        if (!container || !state.data) return;
+
+        const filter = document.getElementById('luponStreamFilter')?.value || 'all';
+        const query = (document.getElementById('luponStreamSearch')?.value || '').trim().toLowerCase();
+        const countLabel = document.getElementById('luponStreamCountLabel');
+
+        document.querySelectorAll('.liso-stat-tile[data-stream-filter]').forEach((tile) => {
+            tile.classList.toggle('is-selected', tile.dataset.streamFilter === filter);
+        });
+
+        const allItems = buildStreamItems(state.data);
+        const filtered = allItems.filter((item) => {
+            const matchesBucket = filter === 'all'
+                || item.bucket === filter
+                || (filter === 'approved' && item.bucket === 'approved');
+            if (!matchesBucket) return false;
+            if (!query) return true;
+            const hay = `${item.ref} ${item.parties} ${item.title} ${item.sub} ${item.tagLabel}`.toLowerCase();
+            return hay.includes(query);
+        });
+
+        if (countLabel) {
+            countLabel.textContent = allItems.length ? `${filtered.length} of ${allItems.length} item(s)` : '';
+        }
+
+        container.replaceChildren();
+        if (!filtered.length) {
+            container.innerHTML = `
+                <div style="padding: 24px; text-align: center; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; font-size: 0.9rem;">
+                    No items match the current duty day filter.
+                </div>
+            `;
+            return;
+        }
+
+        filtered.slice(0, 20).forEach((item) => {
+            const row = document.createElement('article');
+            row.className = 'liso-stream-row';
+            const tagClass = item.bucket === 'awaiting' ? 'is-awaiting' : (item.bucket === 'scheduled' ? 'is-scheduled' : 'is-approved');
+            row.innerHTML = `
+                <div class="liso-stream-main">
+                    <div class="liso-stream-title">
+                        <span class="liso-stream-ref">${escapeHtml(item.ref)}</span>
+                        <span>&middot;</span>
+                        <span>${escapeHtml(item.parties)}</span>
+                        <span class="liso-stream-tag ${tagClass}">${escapeHtml(item.tagLabel)}</span>
+                    </div>
+                    <div class="liso-stream-sub">${escapeHtml(item.sub)}</div>
+                </div>
+                <div class="liso-stream-actions">
+                    ${item.caseId ? `<button type="button" class="liso-mini-btn" style="width:auto; padding:7px 12px;" data-stream-dossier="${item.caseId}">Dossier</button>` : ''}
+                    <a class="liso-cta-btn" style="padding:7px 14px; font-size:0.8rem;" href="${item.actionHref}">${escapeHtml(item.actionLabel)}</a>
+                </div>
+            `;
+            row.querySelector('[data-stream-dossier]')?.addEventListener('click', () => openCaseDossier(item.caseId));
+            container.appendChild(row);
+        });
     };
 
     const renderPendingScreenings = (screenings) => {
@@ -471,6 +609,7 @@
 
             // Render all UI components
             renderKpis(data.kpis, data.duty_day);
+            renderActionStream();
             renderPendingScreenings(data.pending_screenings);
             renderDutyHearings(data.duty_hearings, data.duty_day);
             renderAssignedCases(data.assigned_cases);
@@ -500,6 +639,20 @@
         // Print Dossier
         document.getElementById('dossierPrintBtn')?.addEventListener('click', () => {
             window.print();
+        });
+
+        // Stream Toolbar & Stat Tiles
+        const streamFilterSel = document.getElementById('luponStreamFilter');
+        const streamSearch = document.getElementById('luponStreamSearch');
+        streamFilterSel?.addEventListener('change', renderActionStream);
+        streamSearch?.addEventListener('input', renderActionStream);
+        document.querySelectorAll('.liso-stat-tile[data-stream-filter]').forEach((tile) => {
+            tile.addEventListener('click', () => {
+                if (streamFilterSel) {
+                    streamFilterSel.value = tile.dataset.streamFilter || 'all';
+                    renderActionStream();
+                }
+            });
         });
 
         // KPI Cards Click & Filter Navigation

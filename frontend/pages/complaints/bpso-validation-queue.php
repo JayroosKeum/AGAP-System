@@ -18,10 +18,14 @@ $queueData = (new BpsoIntakeService($db))->getValidationQueueData(200, 200);
 $pendingQueue = $queueData['pending_online'];
 $processedQueue = $queueData['recent_processed'];
 $initialSearch = trim((string) ($_GET['q'] ?? ''));
-$initialTab = trim((string) ($_GET['tab'] ?? 'pending'));
-if (!in_array($initialTab, ['pending', 'processed'], true)) {
-    $initialTab = 'pending';
-}
+$requestedTab = trim((string) ($_GET['tab'] ?? 'all'));
+$initialFilter = match ($requestedTab) {
+    'pending' => 'pending',
+    'processed' => 'forwarded',
+    'rejected', 'incomplete' => 'rejected',
+    'anonymous' => 'anonymous',
+    default => 'all',
+};
 
 $complaintFlash = $_SESSION['complaint_flash'] ?? null;
 unset($_SESSION['complaint_flash']);
@@ -32,37 +36,152 @@ if (!$complaintFlash && ($_GET['notice'] ?? '') === 'complaint_not_found') {
     ];
 }
 
+// Build unified blotter rows preserving pending first, then processed chronologically
+$blotterRows = [];
+foreach ($pendingQueue as $item) {
+    $cid = (int) $item['complaint_id'];
+    $ref = (string) ($item['intake_reference'] ?: ('CMP-' . $cid));
+    $isAnonymous = (($item['identity_submission_mode'] ?? '') === 'Withheld');
+    $isClarify = ($item['bpso_status'] ?? '') === 'Needs Clarification';
+    $compName = $isAnonymous ? 'Unverified / Pending Verification' : (trim((string) ($item['complainant_names'] ?? '')) ?: 'Complainant');
+    $respName = trim((string) ($item['respondent_names'] ?? '')) ?: 'Respondent';
+    $place = trim(implode(', ', array_filter([$item['incident_location'] ?? '', $item['incident_purok'] ?? '']))) ?: 'Not provided';
+
+    $statusText = $isAnonymous
+        ? 'Anonymous Complaint Filed'
+        : ($isClarify
+            ? (!empty($item['resident_replied_at']) ? 'Complainant Replied' : 'Needs Clarification')
+            : 'Pending BPSO Validation');
+    $statusTone = $isAnonymous ? 'is-anon' : ($isClarify ? 'is-clarify' : 'is-pending');
+
+    $blotterRows[] = [
+        'complaint_id' => $cid,
+        'ref' => $ref,
+        'date_sub' => !empty($item['created_at']) ? date('M j, Y g:i A', strtotime((string) $item['created_at'])) : '',
+        'title' => trim((string) ($item['narrative_excerpt'] ?: ($item['complaint_title'] ?? 'Community Concern'))),
+        'channel_pill' => $isAnonymous ? 'Anonymous' : (($item['intake_source'] ?? 'Online') === 'Walk-in' ? 'Walk-in Blotter' : 'Complaint Filed'),
+        'concern_type' => strtolower((string) ($item['concern_type'] ?? 'Unclassified')),
+        'place' => $place,
+        'complainant' => $compName,
+        'respondent' => $respName,
+        'status_label' => $statusText,
+        'status_tone' => $statusTone,
+        'bucket' => 'pending',
+        'is_anonymous' => $isAnonymous ? 1 : 0,
+        'blotter_url' => 'bpso-validation-details.php?id=' . $cid,
+        'review_url' => 'complaint-details.php?id=' . $cid . '&tab=overview',
+        'review_label' => 'Review',
+    ];
+}
+
+foreach ($processedQueue as $item) {
+    $cid = (int) $item['complaint_id'];
+    $ref = (string) ($item['bpso_blotter_no'] ?: ($item['intake_reference'] ?: ('CMP-' . $cid)));
+    $isAnonymous = (($item['identity_submission_mode'] ?? '') === 'Withheld');
+    $isRejected = ($item['bpso_status'] ?? '') === 'Rejected';
+    $compName = $isAnonymous ? 'Unverified / Anonymous' : (trim((string) ($item['complainant_names'] ?? '')) ?: 'Complainant');
+    $respName = trim((string) ($item['respondent_names'] ?? '')) ?: 'Respondent';
+    $place = trim(implode(', ', array_filter([$item['incident_location'] ?? '', $item['incident_purok'] ?? '']))) ?: 'Tumana';
+
+    if ($isRejected) {
+        $statusLabel = 'Incomplete / Rejected';
+        $statusTone = 'is-rejected';
+    } else {
+        $kpStatus = (string) ($item['status'] ?? '');
+        $screeningDecision = (string) ($item['screening_decision'] ?? 'Pending');
+        if ($screeningDecision === 'Eligible' && str_contains($kpStatus, 'Paanyaya')) {
+            $statusLabel = 'Forwarded → Paanyaya';
+        } elseif ($kpStatus === 'Mediation' || str_contains($kpStatus, 'Docketed')) {
+            $statusLabel = 'Forwarded → Mediation';
+        } else {
+            $statusLabel = 'Forwarded → LISO Screening';
+        }
+        $statusTone = 'is-endorsed';
+    }
+
+    $blotterRows[] = [
+        'complaint_id' => $cid,
+        'ref' => $ref,
+        'date_sub' => !empty($item['bpso_reviewed_at'])
+            ? date('M j, Y g:i A', strtotime((string) $item['bpso_reviewed_at']))
+            : (!empty($item['created_at']) ? date('M j, Y', strtotime((string) $item['created_at'])) : ''),
+        'title' => trim((string) ($item['narrative_excerpt'] ?: ($item['complaint_title'] ?? 'Complaint Record'))),
+        'channel_pill' => $isAnonymous ? 'Anonymous' : (($item['intake_source'] ?? 'Walk-in') === 'Walk-in' ? 'Walk-in Blotter' : 'Complaint Filed'),
+        'concern_type' => strtolower((string) ($item['concern_type'] ?? 'Unclassified')),
+        'place' => $place,
+        'complainant' => $compName,
+        'respondent' => $respName,
+        'status_label' => $statusLabel,
+        'status_tone' => $statusTone,
+        'bucket' => $isRejected ? 'rejected' : 'forwarded',
+        'is_anonymous' => $isAnonymous ? 1 : 0,
+        'blotter_url' => 'bpso-validation-details.php?id=' . $cid,
+        'review_url' => 'bpso-validation-details.php?id=' . $cid,
+        'review_label' => 'View Action',
+    ];
+}
+
+$cntAll = count($blotterRows);
+$cntPending = count(array_filter($blotterRows, static fn($r) => $r['bucket'] === 'pending'));
+$cntAnon = count(array_filter($blotterRows, static fn($r) => $r['is_anonymous'] === 1));
+$cntRejected = count(array_filter($blotterRows, static fn($r) => $r['bucket'] === 'rejected'));
+$cntForwarded = count(array_filter($blotterRows, static fn($r) => $r['bucket'] === 'forwarded'));
+
 include '../../layouts/header.php';
 ?>
 
 <link rel="stylesheet" href="../../assets/css/dashboard.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/dashboard.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/agap-list-layout.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/agap-list-layout.css'); ?>">
 <style>
-    .bpso-vq-shell { max-width: 1380px; margin: 0 auto; }
-    .bpso-vq-tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; margin-bottom: 16px; padding-bottom: 10px; }
-    .bpso-vq-tab { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px; color: #334155; cursor: pointer; font: inherit; font-size: 0.84rem; font-weight: 700; padding: 8px 14px; display: inline-flex; align-items: center; gap: 8px; }
-    .bpso-vq-tab.is-active { background: #1b6553; border-color: #1b6553; color: #ffffff; }
-    .bpso-vq-count { background: rgba(15, 23, 42, 0.1); border-radius: 999px; font-size: 0.74rem; padding: 2px 8px; }
+    .bpso-vq-page { background: #f8fafc; }
+    .bpso-vq-shell { max-width: 1440px; margin: 0 auto; padding: 20px clamp(14px, 2.2vw, 30px) 44px; box-sizing: border-box; }
+    .bpso-vq-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px 26px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04); }
+    .bpso-vq-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .bpso-vq-tab {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        color: #334155;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.81rem;
+        font-weight: 700;
+        padding: 7px 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .bpso-vq-tab.is-active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    .bpso-vq-count { background: rgba(148, 163, 184, 0.22); border-radius: 999px; font-size: 0.72rem; padding: 1px 7px; }
     .bpso-vq-tab.is-active .bpso-vq-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
-    .bpso-vq-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .bpso-vq-filters { display: flex; flex-wrap: wrap; gap: 7px; }
-    .bpso-vq-filter { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; color: #475569; cursor: pointer; font: inherit; font-size: 0.76rem; font-weight: 600; padding: 6px 11px; }
-    .bpso-vq-filter[aria-pressed="true"] { background: #1b6553; border-color: #1b6553; color: #ffffff; }
-    .bpso-vq-search { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; color: #0f172a; font: inherit; font-size: 0.84rem; min-height: 38px; padding: 8px 12px; width: min(320px, 100%); }
-    .bpso-vq-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; }
+    .bpso-vq-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .bpso-vq-search, .bpso-vq-select {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        color: #0f172a;
+        font: inherit;
+        font-size: 0.84rem;
+        min-height: 38px;
+        padding: 7px 12px;
+    }
+    .bpso-vq-search { width: min(320px, 100%); }
+    .bpso-vq-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; margin-top: 10px; }
     .bpso-vq-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    .bpso-vq-table th { background: #f8fafc; color: #64748b; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 11px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-    .bpso-vq-table td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .bpso-vq-table th { background: #f8fafc; color: #64748b; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 11px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    .bpso-vq-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .bpso-vq-table tr:last-child td { border-bottom: 0; }
     .bpso-vq-ref { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 700; color: #0f172a; display: block; }
     .bpso-vq-sub { color: #64748b; font-size: 0.75rem; display: block; margin-top: 2px; }
-    .bpso-vq-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+    .bpso-vq-type-chip { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155; font-size: 0.72rem; font-weight: 600; }
+    .bpso-vq-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
     .bpso-vq-pill.is-pending { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .bpso-vq-pill.is-anon { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
     .bpso-vq-pill.is-clarify { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
     .bpso-vq-pill.is-endorsed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
     .bpso-vq-pill.is-rejected { background: #ffe4e6; color: #9f1239; border-color: #fecdd3; }
-    .bpso-vq-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 8px; background: #1b6553; color: #ffffff; font-size: 0.78rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-    .bpso-vq-btn:hover { background: #145041; }
+    .bpso-vq-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 7px; background: #2563eb; color: #ffffff; font-size: 0.77rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .bpso-vq-btn:hover { background: #1d4ed8; color: #ffffff; }
     .bpso-vq-btn.is-secondary { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
     .bpso-vq-btn.is-secondary:hover { background: #f1f5f9; }
 </style>
@@ -70,7 +189,7 @@ include '../../layouts/header.php';
 <div class="dashboard-layout">
     <?php include '../../layouts/sidebar.php'; ?>
 
-    <div class="main-content">
+    <div class="main-content bpso-vq-page">
         <?php include '../../layouts/navbar.php'; ?>
 
         <?php if ($complaintFlash && !empty($complaintFlash['message'])): ?>
@@ -84,190 +203,125 @@ include '../../layouts/header.php';
             </script>
         <?php endif; ?>
 
-        <div class="agap-list-shell bpso-vq-shell">
-            <div class="agap-list-card">
-                <div class="agap-list-header">
+        <div class="bpso-vq-shell">
+            <div class="bpso-vq-card">
+                <div class="agap-list-header" style="margin-bottom:14px;">
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
-                            <h1>BPSO Validation Queue</h1>
+                            <h1>Blotter</h1>
                         </div>
-                        <p class="agap-list-subtitle">Validate online submissions, review complainant responses, and inspect actions recorded by BPSO.</p>
+                        <p class="agap-list-subtitle">Review incoming resident submissions or record a Barangay Public Safety Office (BPSO) Blotter entry.</p>
                     </div>
                     <div class="agap-list-header-actions">
-                        <a href="complaint-create.php" class="agap-list-primary-btn">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>Log Walk-in Blotter</span>
+                        <a href="complaint-create.php" class="bpso-vq-btn" style="padding:9px 15px; font-size:0.83rem;">
+                            + Record BPSO Blotter
                         </a>
                     </div>
                 </div>
 
-                <div class="bpso-vq-tabs" role="tablist" aria-label="BPSO Queue Views">
-                    <button type="button" class="bpso-vq-tab <?= $initialTab === 'pending' ? 'is-active' : '' ?>" data-vq-tab="pending" aria-selected="<?= $initialTab === 'pending' ? 'true' : 'false' ?>">
-                        <span>Pending Validation</span>
-                        <span class="bpso-vq-count"><?= count($pendingQueue) ?></span>
+                <!-- Pill Filter Tabs -->
+                <div class="bpso-vq-tabs" role="tablist" aria-label="BPSO Blotter Filters">
+                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'all' ? 'is-active' : '' ?>" data-vq-filter="all" aria-pressed="<?= $initialFilter === 'all' ? 'true' : 'false' ?>">
+                        <span>All</span>
+                        <span class="bpso-vq-count"><?= $cntAll ?></span>
                     </button>
-                    <button type="button" class="bpso-vq-tab <?= $initialTab === 'processed' ? 'is-active' : '' ?>" data-vq-tab="processed" aria-selected="<?= $initialTab === 'processed' ? 'true' : 'false' ?>">
-                        <span>BPSO Actions Taken</span>
-                        <span class="bpso-vq-count"><?= count($processedQueue) ?></span>
+                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'pending' ? 'is-active' : '' ?>" data-vq-filter="pending" aria-pressed="<?= $initialFilter === 'pending' ? 'true' : 'false' ?>">
+                        <span>Blotter / Pending</span>
+                        <span class="bpso-vq-count"><?= $cntPending ?></span>
+                    </button>
+                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'anonymous' ? 'is-active' : '' ?>" data-vq-filter="anonymous" aria-pressed="<?= $initialFilter === 'anonymous' ? 'true' : 'false' ?>">
+                        <span>Anonymous Filed</span>
+                        <span class="bpso-vq-count"><?= $cntAnon ?></span>
+                    </button>
+                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'rejected' ? 'is-active' : '' ?>" data-vq-filter="rejected" aria-pressed="<?= $initialFilter === 'rejected' ? 'true' : 'false' ?>">
+                        <span>Incomplete (Rejected)</span>
+                        <span class="bpso-vq-count"><?= $cntRejected ?></span>
+                    </button>
+                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'forwarded' ? 'is-active' : '' ?>" data-vq-filter="forwarded" aria-pressed="<?= $initialFilter === 'forwarded' ? 'true' : 'false' ?>">
+                        <span>Forwarded to Lupon</span>
+                        <span class="bpso-vq-count"><?= $cntForwarded ?></span>
                     </button>
                 </div>
 
+                <!-- Search & Type Filter -->
                 <div class="bpso-vq-toolbar">
-                    <div class="bpso-vq-filters" id="bpsoVqFilters">
-                        <button type="button" class="bpso-vq-filter" data-vq-concern="all" aria-pressed="true">All Concern Types</button>
-                        <button type="button" class="bpso-vq-filter" data-vq-concern="complaint" aria-pressed="false">Complaint</button>
-                        <button type="button" class="bpso-vq-filter" data-vq-concern="grievance" aria-pressed="false">Grievance</button>
-                        <button type="button" class="bpso-vq-filter" data-vq-concern="unclassified" aria-pressed="false">Unclassified</button>
+                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                        <input type="search" id="bpsoVqSearch" class="bpso-vq-search" value="<?= htmlspecialchars($initialSearch, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search complaints..." aria-label="Search BPSO blotter records">
+                        <select id="bpsoVqConcernSelect" class="bpso-vq-select" aria-label="Filter by concern type">
+                            <option value="all">Filter: All Types</option>
+                            <option value="complaint">Complaint</option>
+                            <option value="grievance">Grievance</option>
+                            <option value="unclassified">Unclassified</option>
+                        </select>
                     </div>
-                    <input type="search" id="bpsoVqSearch" class="bpso-vq-search" value="<?= htmlspecialchars($initialSearch, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search ref #, blotter #, party, place..." aria-label="Search BPSO queue">
+                    <span id="bpsoVqShowingCount" style="font-size:0.79rem; color:#64748b; font-weight:600;"></span>
                 </div>
 
-                <!-- Panel 1: Pending Validation -->
-                <div id="bpsoVqPanelPending" <?= $initialTab === 'pending' ? '' : 'hidden' ?>>
-                    <?php if (!$pendingQueue): ?>
-                        <div style="padding:28px; text-align:center; background:#f8fafc; border-radius:12px; color:#64748b;">
-                            No submissions are currently waiting for BPSO validation.
+                <div class="bpso-vq-table-wrap">
+                    <?php if (!$blotterRows): ?>
+                        <div style="padding:28px; text-align:center; color:#64748b;">
+                            No BPSO blotter or online submission records found.
                         </div>
                     <?php else: ?>
-                        <div class="bpso-vq-table-wrap">
-                            <table class="bpso-vq-table">
-                                <thead>
-                                    <tr>
-                                        <th>Ref #</th>
-                                        <th>Complainant</th>
-                                        <th>Respondent</th>
-                                        <th>Place of Incident</th>
-                                        <th>Submitted</th>
-                                        <th>Blotter Status</th>
-                                        <th>Action</th>
+                        <table class="bpso-vq-table" id="bpsoBlotterTable">
+                            <thead>
+                                <tr>
+                                    <th>Case / Ref No.</th>
+                                    <th>Complaint</th>
+                                    <th>Parties</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($blotterRows as $row):
+                                    $searchBlob = mb_strtolower(implode(' ', [
+                                        $row['ref'],
+                                        $row['title'],
+                                        $row['channel_pill'],
+                                        $row['concern_type'],
+                                        $row['place'],
+                                        $row['complainant'],
+                                        $row['respondent'],
+                                        $row['status_label'],
+                                    ]));
+                                ?>
+                                    <tr data-vq-row
+                                        data-vq-bucket="<?= htmlspecialchars($row['bucket'], ENT_QUOTES, 'UTF-8') ?>"
+                                        data-vq-anon="<?= (int) $row['is_anonymous'] ?>"
+                                        data-vq-concern="<?= htmlspecialchars($row['concern_type'], ENT_QUOTES, 'UTF-8') ?>"
+                                        data-vq-search="<?= htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8') ?>">
+                                        <td>
+                                            <span class="bpso-vq-ref"><?= htmlspecialchars($row['ref'], ENT_QUOTES, 'UTF-8') ?></span>
+                                            <?php if ($row['date_sub'] !== ''): ?>
+                                                <span class="bpso-vq-sub"><?= htmlspecialchars($row['date_sub'], ENT_QUOTES, 'UTF-8') ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight:700; color:#0f172a; max-width:340px;"><?= htmlspecialchars($row['title'], ENT_QUOTES, 'UTF-8') ?></div>
+                                            <span class="bpso-vq-type-chip"><?= htmlspecialchars($row['channel_pill'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        </td>
+                                        <td>
+                                            <div style="color:#1d4ed8; font-weight:700; font-size:0.82rem;">C: <?= htmlspecialchars($row['complainant'], ENT_QUOTES, 'UTF-8') ?></div>
+                                            <div style="color:#dc2626; font-weight:600; font-size:0.82rem; margin-top:2px;">R: <?= htmlspecialchars($row['respondent'], ENT_QUOTES, 'UTF-8') ?></div>
+                                        </td>
+                                        <td>
+                                            <span class="bpso-vq-pill <?= htmlspecialchars($row['status_tone'], ENT_QUOTES, 'UTF-8') ?>">
+                                                <?= htmlspecialchars($row['status_label'], ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </td>
+                                        <td style="text-align:right;">
+                                            <div style="display:inline-flex; gap:6px; justify-content:flex-end;">
+                                                <a class="bpso-vq-btn is-secondary" href="<?= htmlspecialchars($row['blotter_url'], ENT_QUOTES, 'UTF-8') ?>">Blotter</a>
+                                                <a class="bpso-vq-btn" href="<?= htmlspecialchars($row['review_url'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($row['review_label'], ENT_QUOTES, 'UTF-8') ?></a>
+                                            </div>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody id="bpsoVqPendingBody">
-                                    <?php foreach ($pendingQueue as $item): ?>
-                                        <?php
-                                            $cid = (int) $item['complaint_id'];
-                                            $ref = (string) ($item['intake_reference'] ?: ('CMP-' . $cid));
-                                            $isClarify = ($item['bpso_status'] ?? '') === 'Needs Clarification';
-                                            $replied = !empty($item['resident_replied_at']);
-                                            $hasPendingReq = !empty($item['pending_request_count']);
-                                            $place = trim(implode(', ', array_filter([$item['incident_location'] ?? '', $item['incident_purok'] ?? '']))) ?: 'Not provided';
-                                            $searchBlob = mb_strtolower(implode(' ', [
-                                                $ref,
-                                                $item['concern_type'] ?? 'Unclassified',
-                                                $item['complainant_names'] ?? '',
-                                                $item['respondent_names'] ?? '',
-                                                $item['respondent_addresses'] ?? '',
-                                                $place,
-                                                $item['complaint_title'] ?? '',
-                                                $item['bpso_status'] ?? '',
-                                            ]));
-                                        ?>
-                                        <tr data-vq-row data-vq-concern="<?= htmlspecialchars(strtolower((string) ($item['concern_type'] ?? 'Unclassified')), ENT_QUOTES, 'UTF-8') ?>" data-vq-search="<?= htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8') ?>">
-                                            <td>
-                                                <span class="bpso-vq-ref"><?= htmlspecialchars($ref, ENT_QUOTES, 'UTF-8') ?></span>
-                                                <span class="bpso-vq-sub"><?= htmlspecialchars((string) ($item['concern_type'] ?? 'Unclassified'), ENT_QUOTES, 'UTF-8') ?></span>
-                                            </td>
-                                            <td>
-                                                <strong><?= htmlspecialchars((string) $item['complainant_names'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                                <span class="bpso-vq-sub"><?= !empty($item['complainant_profile_verified']) ? 'Registered Resident' : 'Unverified / Pending' ?></span>
-                                            </td>
-                                            <td>
-                                                <strong><?= htmlspecialchars((string) $item['respondent_names'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                                <span class="bpso-vq-sub"><?= htmlspecialchars((string) $item['respondent_addresses'], ENT_QUOTES, 'UTF-8') ?></span>
-                                            </td>
-                                            <td><?= htmlspecialchars($place, ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td><span class="bpso-vq-sub"><?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) $item['created_at'])), ENT_QUOTES, 'UTF-8') ?></span></td>
-                                            <td>
-                                                <span class="bpso-vq-pill <?= $isClarify ? 'is-clarify' : 'is-pending' ?>">
-                                                    <?= htmlspecialchars((string) $item['bpso_status'], ENT_QUOTES, 'UTF-8') ?>
-                                                </span>
-                                                <?php if ($hasPendingReq): ?>
-                                                    <span class="bpso-vq-sub">Awaiting complainant reply</span>
-                                                <?php elseif ($replied): ?>
-                                                    <span class="bpso-vq-sub" style="color:#065f46;font-weight:600;">Complainant replied</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <a class="bpso-vq-btn" href="bpso-validation-details.php?id=<?= $cid ?>">Validate &rarr;</a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    <tr id="bpsoVqPendingEmpty" hidden><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">No pending records match your filter.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    <?php endif; ?>
-                </div>
-
-                <!-- Panel 2: Processed / Actions Done by BPSO -->
-                <div id="bpsoVqPanelProcessed" <?= $initialTab === 'processed' ? '' : 'hidden' ?>>
-                    <?php if (!$processedQueue): ?>
-                        <div style="padding:28px; text-align:center; background:#f8fafc; border-radius:12px; color:#64748b;">
-                            No BPSO actions have been recorded yet.
-                        </div>
-                    <?php else: ?>
-                        <div class="bpso-vq-table-wrap">
-                            <table class="bpso-vq-table">
-                                <thead>
-                                    <tr>
-                                        <th>Blotter / Intake Ref</th>
-                                        <th>Channel</th>
-                                        <th>Parties</th>
-                                        <th>Concern Type</th>
-                                        <th>Action Done by BPSO</th>
-                                        <th>Reviewed</th>
-                                        <th>View</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="bpsoVqProcessedBody">
-                                    <?php foreach ($processedQueue as $item): ?>
-                                        <?php
-                                            $cid = (int) $item['complaint_id'];
-                                            $isRejected = ($item['bpso_status'] ?? '') === 'Rejected';
-                                            $blotterRef = (string) ($item['bpso_blotter_no'] ?: ($item['intake_reference'] ?: ('CMP-' . $cid)));
-                                            $reviewedAt = !empty($item['bpso_reviewed_at'])
-                                                ? date('M j, Y · g:i A', strtotime((string) $item['bpso_reviewed_at']))
-                                                : date('M j, Y · g:i A', strtotime((string) $item['created_at']));
-                                            $searchBlob = mb_strtolower(implode(' ', [
-                                                $blotterRef,
-                                                $item['intake_reference'] ?? '',
-                                                $item['concern_type'] ?? 'Unclassified',
-                                                $item['complainant_names'] ?? '',
-                                                $item['respondent_names'] ?? '',
-                                                $item['complaint_title'] ?? '',
-                                                $item['bpso_status'] ?? '',
-                                            ]));
-                                        ?>
-                                        <tr data-vq-row data-vq-concern="<?= htmlspecialchars(strtolower((string) ($item['concern_type'] ?? 'Unclassified')), ENT_QUOTES, 'UTF-8') ?>" data-vq-search="<?= htmlspecialchars($searchBlob, ENT_QUOTES, 'UTF-8') ?>">
-                                            <td>
-                                                <span class="bpso-vq-ref"><?= htmlspecialchars($blotterRef, ENT_QUOTES, 'UTF-8') ?></span>
-                                                <?php if (!empty($item['intake_reference']) && $item['intake_reference'] !== $blotterRef): ?>
-                                                    <span class="bpso-vq-sub"><?= htmlspecialchars((string) $item['intake_reference'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td><?= htmlspecialchars((string) ($item['intake_source'] ?? 'Walk-in'), ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td>
-                                                <strong><?= htmlspecialchars((string) $item['complainant_names'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                                vs. <?= htmlspecialchars((string) $item['respondent_names'], ENT_QUOTES, 'UTF-8') ?>
-                                            </td>
-                                            <td><?= htmlspecialchars((string) ($item['concern_type'] ?? 'Unclassified'), ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td>
-                                                <span class="bpso-vq-pill <?= $isRejected ? 'is-rejected' : 'is-endorsed' ?>">
-                                                    <?= htmlspecialchars((string) $item['bpso_status'], ENT_QUOTES, 'UTF-8') ?>
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span class="bpso-vq-sub"><?= htmlspecialchars((string) ($item['bpso_reviewer_name'] ?: 'BPSO Officer'), ENT_QUOTES, 'UTF-8') ?></span>
-                                                <span class="bpso-vq-sub"><?= htmlspecialchars($reviewedAt, ENT_QUOTES, 'UTF-8') ?></span>
-                                            </td>
-                                            <td>
-                                                <a class="bpso-vq-btn is-secondary" href="bpso-validation-details.php?id=<?= $cid ?>">View Action &rarr;</a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    <tr id="bpsoVqProcessedEmpty" hidden><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">No processed records match your filter.</td></tr>
-                                </tbody>
-                            </table>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                        <div id="bpsoVqEmptyFiltered" hidden style="padding:26px; text-align:center; color:#64748b;">
+                            No records match your selected filter or search term.
                         </div>
                     <?php endif; ?>
                 </div>
@@ -278,60 +332,52 @@ include '../../layouts/header.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const tabs = [...document.querySelectorAll('[data-vq-tab]')];
-    const panelPending = document.getElementById('bpsoVqPanelPending');
-    const panelProcessed = document.getElementById('bpsoVqPanelProcessed');
-    const concernBtns = [...document.querySelectorAll('[data-vq-concern]')];
+    const filterBtns = [...document.querySelectorAll('.bpso-vq-tab[data-vq-filter]')];
+    const concernSelect = document.getElementById('bpsoVqConcernSelect');
     const searchInput = document.getElementById('bpsoVqSearch');
-    let selectedConcern = 'all';
+    const rows = [...document.querySelectorAll('#bpsoBlotterTable tbody tr[data-vq-row]')];
+    const emptyEl = document.getElementById('bpsoVqEmptyFiltered');
+    const countEl = document.getElementById('bpsoVqShowingCount');
+
+    let activeFilter = <?= json_encode($initialFilter, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
     const applyFilters = () => {
+        const concern = concernSelect ? concernSelect.value : 'all';
         const q = (searchInput?.value || '').trim().toLowerCase();
-        [
-            { bodyId: 'bpsoVqPendingBody', emptyId: 'bpsoVqPendingEmpty' },
-            { bodyId: 'bpsoVqProcessedBody', emptyId: 'bpsoVqProcessedEmpty' },
-        ].forEach(({ bodyId, emptyId }) => {
-            const body = document.getElementById(bodyId);
-            const empty = document.getElementById(emptyId);
-            if (!body) return;
-            let visible = 0;
-            body.querySelectorAll('tr[data-vq-row]').forEach((row) => {
-                const matchConcern = selectedConcern === 'all' || row.dataset.vqConcern === selectedConcern;
-                const matchSearch = q === '' || (row.dataset.vqSearch || '').includes(q);
-                const show = matchConcern && matchSearch;
-                row.hidden = !show;
-                if (show) visible++;
-            });
-            if (empty) empty.hidden = visible !== 0;
+
+        filterBtns.forEach((btn) => {
+            const isActive = (btn.dataset.vqFilter || 'all') === activeFilter;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
         });
+
+        let visible = 0;
+        rows.forEach((row) => {
+            const bucket = row.dataset.vqBucket || '';
+            const isAnon = row.dataset.vqAnon === '1';
+            const rowConcern = row.dataset.vqConcern || 'unclassified';
+
+            const matchBucket = activeFilter === 'all'
+                || (activeFilter === 'anonymous' ? isAnon : bucket === activeFilter);
+            const matchConcern = concern === 'all' || rowConcern === concern;
+            const matchQuery = !q || (row.dataset.vqSearch || '').includes(q);
+            const show = matchBucket && matchConcern && matchQuery;
+            row.hidden = !show;
+            if (show) visible++;
+        });
+
+        if (emptyEl) emptyEl.hidden = !(rows.length > 0 && visible === 0);
+        if (countEl) countEl.textContent = rows.length ? `Showing ${visible} of ${rows.length} records` : '';
     };
 
-    tabs.forEach((btn) => {
+    filterBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-            const target = btn.dataset.vqTab;
-            tabs.forEach((t) => {
-                const active = t === btn;
-                t.classList.toggle('is-active', active);
-                t.setAttribute('aria-selected', String(active));
-            });
-            if (panelPending) panelPending.hidden = target !== 'pending';
-            if (panelProcessed) panelProcessed.hidden = target !== 'processed';
-            try {
-                const url = new URL(window.location.href);
-                url.searchParams.set('tab', target);
-                window.history.replaceState({}, '', url);
-            } catch (_) {}
-        });
-    });
-
-    concernBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            selectedConcern = btn.dataset.vqConcern || 'all';
-            concernBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            activeFilter = btn.dataset.vqFilter || 'all';
             applyFilters();
         });
     });
 
+    concernSelect?.addEventListener('change', applyFilters);
     searchInput?.addEventListener('input', applyFilters);
     applyFilters();
 });

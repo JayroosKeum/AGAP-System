@@ -125,13 +125,13 @@ $safeBarangayName = htmlspecialchars($barangayName ?? 'Barangay Tumana', ENT_QUO
                             Users, Staff &amp; Duty Days <span id="adminUsersCount"></span>
                         </span>
                     </a>
-                    <a href="../users/resident-verification.php" data-guard-nav>
+                    <a href="../users/resident-antispam.php" data-guard-nav>
                         <span class="admin-brief__control-label">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
                             Resident Anti-Spam Control
                         </span>
                     </a>
-                    <a href="../reports/report-list.php" data-guard-nav>
+                    <a href="../reports/audit-trail.php" data-guard-nav>
                         <span class="admin-brief__control-label">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                             System Audit Trail <span id="adminAuditCount"></span>
@@ -149,7 +149,7 @@ $safeBarangayName = htmlspecialchars($barangayName ?? 'Barangay Tumana', ENT_QUO
             <section class="admin-brief__panel" aria-labelledby="recentActivityTitle">
                 <header class="admin-brief__panel-head admin-brief__panel-head--inline">
                     <h2 id="recentActivityTitle">Recent Staff Activity</h2>
-                    <a href="../reports/report-list.php" data-guard-nav>All <span aria-hidden="true">→</span></a>
+                    <a href="../reports/audit-trail.php" data-guard-nav>All <span aria-hidden="true">→</span></a>
                 </header>
                 <div id="adminRecentActivity" class="admin-brief__activity">
                     <div class="admin-brief__empty">Loading staff activity…</div>

@@ -59,8 +59,22 @@ $countTotal = count($allList);
 $countScheduled = 0;
 $countCompleted = 0;
 $countCancelled = 0;
+$countNeedsSetup = 0;
+$countFirstAttempt = 0;
+$countSecondAttempt = 0;
 foreach ($allList as $item) {
     $st = (string) ($item['workflow_status'] ?? ($item['display_status'] ?? 'Scheduled'));
+    $latestRow = $item['latest'] ?? $item;
+    $isPrepItem = !empty($latestRow['is_complaint_preparation']) || ((int) ($latestRow['paanyaya_id'] ?? 0) <= 0);
+    $itemAttempt = (int) ($latestRow['step_index'] ?? ($latestRow['attempt_number'] ?? 1));
+    $has2nd = !empty($item['has_second_paanyaya']) || $itemAttempt >= 2;
+    if ($isPrepItem) {
+        $countNeedsSetup++;
+    } elseif ($has2nd) {
+        $countSecondAttempt++;
+    } else {
+        $countFirstAttempt++;
+    }
     if (in_array($st, ['1st Paanyaya', '2nd Paanyaya', 'Scheduled', 'Pending', 'Docketed', 'Mediation', 'Conciliation', 'Arbitration', 'CFA Issued'], true)) $countScheduled++;
     elseif (str_starts_with($st, 'Settled') || in_array($st, ['Resolved', 'Completed', 'Settled', 'Archived'], true)) $countCompleted++;
     elseif (in_array($st, ['Escalated', 'Dismissed', 'Cancelled', 'Failed', 'DISMISSED_BARRED', 'RESPONDENT_DEFAULT', 'Repudiated'], true)) $countCancelled++;
@@ -1813,9 +1827,9 @@ tr[data-paanyaya-row="1"].is-expanded td {
                     <div class="agap-list-title-wrap">
                         <div class="agap-list-title-row">
                             <h1>Paanyaya</h1>
-                            <span class="agap-stage-pill">Stage 0 &middot; LISO-Approved Only</span>
+                            <span class="agap-stage-pill">Stage 0 &middot; Informal Dialogue</span>
                         </div>
-                        <p class="agap-list-subtitle">LISO-approved pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
+                        <p class="agap-list-subtitle">Pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
                     </div>
                     <?php if ($canEditPaanyaya): ?>
                         <button type="button" class="agap-list-primary-btn" id="btnOpenScheduleModal">
@@ -1835,6 +1849,29 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             <span>All</span>
                             <span class="agap-tab-count"><?php echo $countTotal; ?></span>
                         </a>
+                        <?php if ($statusFilter === ''): ?>
+                        <button type="button"
+                                class="agap-tab-item"
+                                data-stage-filter="needs_setup"
+                                id="paanyayaStageNeedsSetup">
+                            <span>Needs Paanyaya</span>
+                            <span class="agap-tab-count" style="background:#fef3c7;color:#92400e;"><?php echo $countNeedsSetup; ?></span>
+                        </button>
+                        <button type="button"
+                                class="agap-tab-item"
+                                data-stage-filter="first"
+                                id="paanyayaStageFirst">
+                            <span>1st Paanyaya</span>
+                            <span class="agap-tab-count"><?php echo $countFirstAttempt; ?></span>
+                        </button>
+                        <button type="button"
+                                class="agap-tab-item"
+                                data-stage-filter="second"
+                                id="paanyayaStageSecond">
+                            <span>2nd Paanyaya</span>
+                            <span class="agap-tab-count"><?php echo $countSecondAttempt; ?></span>
+                        </button>
+                        <?php endif; ?>
                         <a href="index.php?status=Scheduled<?php echo $searchFilter !== '' ? '&search=' . urlencode($searchFilter) : ''; ?>"
                            class="agap-tab-item <?php echo $statusFilter === 'Scheduled' ? 'active' : ''; ?>"
                            data-status="Scheduled"
@@ -2081,9 +2118,12 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                             ? (string)$p['venue']
                                             : 'Informal Dialogue';
                                         $sortDateVal = trim((string)($p['scheduled_date'] ?? '0000-00-00')) . ' ' . trim((string)($p['scheduled_time'] ?? '00:00:00'));
+                                        $isRowPrep = !empty($p['is_complaint_preparation']) || ((int)($p['paanyaya_id'] ?? 0) <= 0);
+                                        $rowStageBucket = $isRowPrep ? 'needs_setup' : (($hasSecond || $latestAttempt >= 2) ? 'second' : 'first');
                                     ?>
                                     <tr data-paanyaya-row="1"
                                         data-group-key="<?php echo htmlspecialchars($groupKey, ENT_QUOTES); ?>"
+                                        data-stage-bucket="<?php echo htmlspecialchars($rowStageBucket, ENT_QUOTES); ?>"
                                         data-search="<?php echo htmlspecialchars($searchBlob . ' ' . strtolower($recordRefLabel . ' ' . $recordSubLabel), ENT_QUOTES); ?>"
                                         data-sort-ref="<?php echo htmlspecialchars(strtolower($recordRefLabel), ENT_QUOTES); ?>"
                                         data-sort-complainant="<?php echo htmlspecialchars(strtolower($compName), ENT_QUOTES); ?>"
@@ -5390,6 +5430,26 @@ document.addEventListener('DOMContentLoaded', function() {
     const paanyayaControls = document.getElementById('paanyayaPaginationControls');
     let paanyayaCurrentPage = 1;
     let paanyayaPageSize = Number(paanyayaPageSizeEl?.value || 10) || 10;
+    let paanyayaStageFilter = '';
+
+    const stageFilterBtns = Array.from(document.querySelectorAll('[data-stage-filter]'));
+    stageFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetBucket = btn.dataset.stageFilter || '';
+            const allCard = document.getElementById('paanyayaCardAll');
+            if (paanyayaStageFilter === targetBucket) {
+                paanyayaStageFilter = '';
+                btn.classList.remove('active');
+                if (allCard) allCard.classList.add('active');
+            } else {
+                paanyayaStageFilter = targetBucket;
+                stageFilterBtns.forEach(b => b.classList.toggle('active', b === btn));
+                if (allCard) allCard.classList.remove('active');
+            }
+            paanyayaCurrentPage = 1;
+            renderPaanyayaPage();
+        });
+    });
 
     function syncPaanyayaEmptyRow(showEmpty) {
         if (!paanyayaTbody) return;
@@ -5498,9 +5558,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (paanyayaClearBtn) {
             paanyayaClearBtn.style.display = q ? 'block' : 'none';
         }
-        const matched = q
-            ? paanyayaRows.filter(tr => (tr.dataset.search || '').includes(q))
-            : paanyayaRows;
+        const matched = paanyayaRows.filter(tr => {
+            const matchesStage = !paanyayaStageFilter || tr.dataset.stageBucket === paanyayaStageFilter;
+            const matchesQuery = !q || (tr.dataset.search || '').includes(q);
+            return matchesStage && matchesQuery;
+        });
 
         const total = matched.length;
         const totalPages = Math.max(1, Math.ceil(total / paanyayaPageSize));

@@ -61,6 +61,38 @@
 .btn-pill-dark[hidden] {
     display: none;
 }
+.duty-reschedule-banner {
+    margin: 0 30px 14px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1e3a8a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.duty-reschedule-banner[hidden] { display: none; }
+.duty-reschedule-banner strong { display: block; font-size: 0.9rem; font-weight: 800; color: #0f172a; }
+.duty-reschedule-banner span { font-size: 0.82rem; color: #334155; }
+.users-duty-day-select {
+    min-width: 126px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.users-duty-day-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
 
 /* Segmented Role Tabs */
 .users-segmented-tabs {

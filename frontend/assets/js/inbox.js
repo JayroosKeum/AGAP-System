@@ -137,6 +137,8 @@ function updateTabBadges() {
 
     if (allBadge) allBadge.textContent = totalCount;
     if (unreadBadge) unreadBadge.textContent = unreadCount;
+    const headerUnreadEl = document.getElementById('headerUnreadCount');
+    if (headerUnreadEl) headerUnreadEl.textContent = unreadCount;
     if (readBadge) readBadge.textContent = readCount;
 
     const statTotal = document.getElementById('notifStatTotal');

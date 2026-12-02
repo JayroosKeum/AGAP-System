@@ -233,9 +233,9 @@ try {
     assertClerkSeg(
         !str_contains($dash['body'], 'Resident Verification')
         && !str_contains($dash['body'], 'user-list.php')
-        && str_contains($dash['body'], 'Complaints &amp; Paanyaya')
-        && !str_contains($dash['body'], '<span class="nav-link-label">Paanyaya</span>'),
-        'Lupon Clerk sidebar hides Resident Verification link and keeps combined Complaints & Paanyaya navigation'
+        && str_contains($dash['body'], '<span class="nav-link-label">Paanyaya</span>')
+        && str_contains($dash['body'], '<span class="nav-link-label">Complaints</span>'),
+        'Lupon Clerk sidebar hides Resident Verification link and separates Paanyaya and Complaints navigation'
     );
 
     $statsRes = clerkSegHttp($base, $clerkSess, '/backend/api/dashboard/statistics.php');
@@ -269,9 +269,8 @@ try {
         $compList['status'] === 200
         && !str_contains($compList['body'], 'id="tabCountPaanyaya"')
         && !str_contains($compList['body'], 'id="tabCountReview"')
-        && str_contains($compList['body'], 'id="paanyayaSegregatedSection"')
-        && str_contains($compList['body'], 'LISO-Approved Only'),
-        'complaint-list.php removes informal Paanyaya and LISO Screening tabs from formal table and provides segregated LISO-approved Paanyaya section'
+        && !str_contains($compList['body'], 'id="paanyayaSegregatedSection"'),
+        'complaint-list.php separates Paanyaya onto its own module and excludes informal Paanyaya and LISO Screening tabs from formal complaints'
     );
 
     $formalSearchRes = clerkSegHttp($base, $clerkSess, '/backend/api/search/records.php?q=' . urlencode($suffix));

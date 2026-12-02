@@ -369,6 +369,18 @@ final class BpsoIntakeService
             ]);
 
             $this->db->commit();
+            if (!empty($complaint['submitted_by']) && !empty($payload['flag_spam'])) {
+                try {
+                    require_once __DIR__ . '/ResidentAntiSpamService.php';
+                    $antiSpam = new ResidentAntiSpamService($this->db, $this->audit);
+                    $resId = $antiSpam->resolveResidentIdByUserId((int) $complaint['submitted_by']);
+                    if ($resId) {
+                        $antiSpam->addStrike($resId, $actorUserId, 'BPSO rejected submission as spam: ' . $reason);
+                    }
+                } catch (Throwable $se) {
+                    error_log('BpsoIntakeService anti-spam strike warning: ' . $se->getMessage());
+                }
+            }
             if (!empty($complaint['submitted_by'])) {
                 $this->notifyResident(
                     (int) $complaint['submitted_by'],
@@ -410,6 +422,10 @@ final class BpsoIntakeService
             'endorsed_today' => 0,
             'walkin_today' => 0,
             'rejected_total' => 0,
+            'endorsed_total' => 0,
+            'anonymous_total' => 0,
+            'total_pipeline' => 0,
+            'forwarding_rate' => 0,
         ];
 
         $counts = $this->db->query(
@@ -418,15 +434,23 @@ final class BpsoIntakeService
                 SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND bpso_status = 'Needs Clarification' THEN 1 ELSE 0 END) AS needs_clarification,
                 SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND bpso_status = 'Endorsed to LISO' AND DATE(bpso_reviewed_at) = CURDATE() THEN 1 ELSE 0 END) AS endorsed_today,
                 SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND intake_source = 'Walk-in' AND DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS walkin_today,
-                SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND bpso_status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_total
+                SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND bpso_status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_total,
+                SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND bpso_status = 'Endorsed to LISO' THEN 1 ELSE 0 END) AS endorsed_total,
+                SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL AND identity_submission_mode = 'Withheld' THEN 1 ELSE 0 END) AS anonymous_total,
+                SUM(CASE WHEN is_draft = 0 AND deleted_at IS NULL THEN 1 ELSE 0 END) AS total_pipeline
              FROM complaints"
         )->fetch(PDO::FETCH_ASSOC);
 
         if ($counts) {
             foreach ($summary as $k => $_) {
-                $summary[$k] = (int) ($counts[$k] ?? 0);
+                if (array_key_exists($k, $counts)) {
+                    $summary[$k] = (int) ($counts[$k] ?? 0);
+                }
             }
         }
+        $summary['forwarding_rate'] = $summary['total_pipeline'] > 0
+            ? (int) round(($summary['endorsed_total'] / $summary['total_pipeline']) * 100)
+            : 0;
 
         $pendingOnline = $this->fetchQueueRows(
             "c.is_draft = 0 AND c.deleted_at IS NULL AND c.bpso_status IN ('Pending BPSO Review', 'Needs Clarification')",
@@ -449,7 +473,9 @@ final class BpsoIntakeService
 
     private function fetchQueueRows(string $whereClause, string $orderClause, int $limit): array
     {
-        $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_title, c.intake_source, c.concern_type,
+        $sql = "SELECT c.complaint_id, c.intake_reference, c.complaint_number, c.complaint_title,
+                       LEFT(COALESCE(c.narrative, ''), 220) AS narrative_excerpt,
+                       c.intake_source, c.concern_type, c.identity_submission_mode,
                        c.bpso_status, c.bpso_blotter_no, c.bpso_respondent_in_tumana,
                        c.bpso_identity_verified, c.bpso_private_notes, c.bpso_rejection_reason, c.bpso_reviewed_at,
                        c.status, c.screening_decision, c.incident_purok, c.incident_location,

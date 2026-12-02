@@ -8,7 +8,35 @@ if (!isset($_SESSION['user_id']) || !in_array((int) ($_SESSION['role_id'] ?? 0),
     exit;
 }
 
+require_once __DIR__ . '/../../../backend/config/database.php';
+require_once __DIR__ . '/../../../backend/services/PiiCryptoService.php';
+
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$officerName = trim((string) ($_SESSION['full_name'] ?? ''));
+if ($officerName === '' && $userId > 0) {
+    try {
+        $db = (new Database())->connect();
+        $uStmt = $db->prepare('SELECT first_name, last_name, username FROM users WHERE user_id = ? LIMIT 1');
+        $uStmt->execute([$userId]);
+        $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
+        if ($uRow) {
+            $uRow = PiiCryptoService::decryptPayload($uRow);
+            $officerName = trim(implode(' ', array_filter([
+                $uRow['first_name'] ?? '',
+                ($uRow['last_name'] ?? '') !== '-' ? ($uRow['last_name'] ?? '') : '',
+            ])));
+            if ($officerName === '') {
+                $officerName = (string) ($uRow['username'] ?? 'Lupon Member');
+            }
+        }
+    } catch (Throwable $e) {
+        $officerName = 'Lupon Member';
+    }
+}
+if ($officerName === '') {
+    $officerName = 'Lupon Member';
+}
 
 include '../../layouts/header.php';
 ?>
@@ -20,146 +48,157 @@ include '../../layouts/header.php';
 
     <?php include '../../layouts/sidebar.php'; ?>
 
-    <div class="main-content">
+    <div class="main-content liso-light-canvas">
 
         <?php include '../../layouts/navbar.php'; ?>
 
-        <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
-            <div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <h1 style="margin: 0; font-size: 1.6rem; color: #0f172a;">Lupon Member &amp; Conciliator Dashboard</h1>
-                </div>
-            </div>
-        </div>
-
-        <section class="dashboard-overview" aria-label="Lupon Member Dashboard Overview">
-
-            <?php if ($roleId === 3): ?>
-                <section class="liso-duty-card" aria-labelledby="lisoDutyTitle">
+        <div class="liso-dash-shell">
+            <section class="liso-dash-card">
+                <!-- Header Row -->
+                <header class="liso-dash-header">
                     <div>
-                        <p class="liso-duty-eyebrow">Walk-in intake screening</p>
-                        <h2 id="lisoDutyTitle">LISO Duty</h2>
-                        <p id="lisoDutyStatus" class="liso-duty-status" aria-live="polite">Checking your duty availability…</p>
+                        <h1>
+                            Lupon / LISO Dashboard — <?= htmlspecialchars($officerName, ENT_QUOTES, 'UTF-8') ?>
+                            <span class="liso-header-duty-tag">(Duty: <span id="lisoHeaderDutyDay">...</span>)</span>
+                        </h1>
+                        <p class="liso-dash-subtitle">
+                            Blotters forwarded to LISO on your assigned duty day, plus cases you approved for Paanyaya and scheduled hearings.
+                        </p>
                     </div>
-                    <div class="liso-duty-actions">
-                        <button type="button" class="btn-liso-duty" id="btnLisoDutyStart">Start LISO Duty</button>
-                        <button type="button" class="btn-liso-duty btn-liso-duty-end" id="btnLisoDutyEnd" hidden>End LISO Duty</button>
-                    </div>
-                </section>
+                    <a href="../complaints/liso-completed-screenings.php" class="liso-cta-btn">
+                        Open Cases &amp; Assignments &rarr;
+                    </a>
+                </header>
 
-                <section class="liso-screenings-panel jurisdiction-queue-panel" id="jurisdictionQueue" aria-labelledby="lisoScreeningsTitle">
-                    <div class="liso-screenings-header">
-                        <div>
-                            <h2 id="lisoScreeningsTitle">My Intake Screenings</h2>
+                <!-- Two-Card Overview Row -->
+                <div class="liso-overview-grid">
+                    <!-- Left Overview Card -->
+                    <section class="liso-subcard" aria-label="LISO Duty & Screening Overview">
+                        <div class="liso-subcard-head">
+                            <div>
+                                <h2>LISO Duty &amp; Screening Overview</h2>
+                                <p>Blotters forwarded on your duty day &amp; scheduled Paanyaya / Conciliation</p>
+                            </div>
+                            <span class="liso-duty-pill">Duty: <strong id="lisoOverviewDutyDay">...</strong></span>
                         </div>
-                        <span class="liso-screenings-count" id="lisoScreeningsCount">0 pending</span>
+
+                        <div class="liso-stat-grid">
+                            <button type="button" class="liso-stat-tile" data-stream-filter="awaiting">
+                                <span class="liso-stat-label">Awaiting (<span id="lisoAwaitingDayLabel">Duty</span>)</span>
+                                <strong class="liso-stat-value is-amber" id="kpiAwaitingScreening">0</strong>
+                            </button>
+                            <button type="button" class="liso-stat-tile" data-stream-filter="scheduled">
+                                <span class="liso-stat-label">Scheduled on Duty</span>
+                                <strong class="liso-stat-value is-blue" id="kpiScheduledOnDuty">0</strong>
+                            </button>
+                            <button type="button" class="liso-stat-tile" data-stream-filter="approved">
+                                <span class="liso-stat-label">Approved for Paanyaya</span>
+                                <strong class="liso-stat-value is-green" id="kpiApprovedPaanyaya">0</strong>
+                            </button>
+                            <button type="button" class="liso-stat-tile is-selected" data-stream-filter="all">
+                                <span class="liso-stat-label">Total Visible</span>
+                                <strong class="liso-stat-value" id="kpiTotalVisible">0</strong>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Right Duty Day & LISO Availability Card -->
+                    <aside class="liso-subcard liso-duty-aside" aria-label="Assigned Duty Day">
+                        <div>
+                            <div class="liso-aside-kicker">Assigned Duty Day</div>
+                            <div class="liso-aside-sub">Set by Admin</div>
+                            <div class="liso-aside-day" id="dutyDayDisplay">Loading...</div>
+                            <div class="liso-aside-meta" id="dutyDayDisplaySub">Checking assigned schedule…</div>
+                        </div>
+
+                        <div class="liso-aside-actions">
+                            <a href="../complaints/liso-completed-screenings.php" class="liso-cta-btn liso-cta-block">
+                                Open LISO Cases &rarr;
+                            </a>
+                            <?php if ($roleId === 3): ?>
+                                <div class="liso-duty-toggle-box">
+                                    <p id="lisoDutyStatus" class="liso-duty-mini-status" aria-live="polite">Checking duty status…</p>
+                                    <div class="liso-duty-toggle-btns">
+                                        <button type="button" class="liso-mini-btn is-start" id="btnLisoDutyStart">LISO Duty: OFF &middot; Go ON</button>
+                                        <button type="button" class="liso-mini-btn is-end" id="btnLisoDutyEnd" hidden>LISO Duty: ON ✓ &middot; Go OFF</button>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </aside>
+                </div>
+
+                <!-- Filter & Search Bar -->
+                <div class="liso-stream-toolbar">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <select id="luponStreamFilter" class="liso-select" aria-label="Filter stream">
+                            <option value="all">All Concerns &amp; Cases</option>
+                            <option value="awaiting">Awaiting Screening (Duty Day)</option>
+                            <option value="scheduled">Scheduled on Duty</option>
+                            <option value="approved">Approved for Paanyaya</option>
+                        </select>
+                        <span id="luponStreamCountLabel" style="font-size:0.8rem; color:#64748b; font-weight:600;"></span>
                     </div>
-                    <div id="lisoScreeningsList" class="liso-screenings-list" aria-live="polite">
-                        <div class="agap-skeleton agap-skeleton--compact" role="status" aria-label="Loading your assigned screenings"><span class="agap-skeleton-line"></span><span class="agap-skeleton-line" style="width:78%"></span><span class="agap-skeleton-line" style="width:60%"></span></div>
+                    <input type="search" id="luponStreamSearch" class="liso-search-input" placeholder="Search ref #, party, narrative..." aria-label="Search LISO stream">
+                </div>
+
+                <!-- Duty Day Action & Schedule Stream -->
+                <section aria-labelledby="luponStreamHeading">
+                    <h2 id="luponStreamHeading" class="liso-section-heading">
+                        Duty Day Action &amp; Schedule Stream (<span id="luponStreamDutyDayHeading">...</span>)
+                    </h2>
+                    <div id="luponActionStream" class="liso-action-stream" aria-live="polite">
+                        <div class="agap-skeleton agap-skeleton--compact" role="status" aria-label="Loading duty day stream">
+                            <span class="agap-skeleton-line"></span>
+                            <span class="agap-skeleton-line" style="width:78%"></span>
+                            <span class="agap-skeleton-line" style="width:60%"></span>
+                        </div>
                     </div>
                 </section>
-            <?php endif; ?>
-
-            <!-- ── Top KPIs Summary Cards (Senior-Friendly, High Contrast) ─────── -->
-            <section class="lupon-kpis-grid" aria-label="Lupon Member KPIs">
-                <!-- Duty Day Indicator -->
-                <article class="lupon-kpi-card kpi-duty" data-lupon-card="duty">
-                    <div class="kpi-card-header">
-                        <span class="lupon-kpi-label">Araw ng Duty</span>
-                        <span class="lupon-kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
-                    </div>
-                    <div class="lupon-kpi-value" id="dutyDayDisplay">Wednesday</div>
-                    <span class="lupon-kpi-sub" id="dutyDayDisplaySub">Nakatalagang araw ng pagseserbisyo</span>
-                </article>
-
-                <!-- Total Assigned Cases -->
-                <article class="lupon-kpi-card kpi-assigned" data-lupon-card="assigned">
-                    <div class="kpi-card-header">
-                        <span class="lupon-kpi-label">Hawak na Kaso</span>
-                        <span class="lupon-kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span>
-                    </div>
-                    <div class="lupon-kpi-value" id="kpiTotalAssigned">0</div>
-                    <span class="lupon-kpi-sub">Kabuuang active pangkat cases</span>
-                </article>
-
-                <!-- As Chairperson -->
-                <article class="lupon-kpi-card kpi-chair" data-lupon-card="chair">
-                    <div class="kpi-card-header">
-                        <span class="lupon-kpi-label">Bilang Chairperson</span>
-                        <span class="lupon-kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg></span>
-                    </div>
-                    <div class="lupon-kpi-value" id="kpiChairmanCount">0</div>
-                    <span class="lupon-kpi-sub">Pinamumunuang panel</span>
-                </article>
-
-                <!-- Hearings Today -->
-                <article class="lupon-kpi-card kpi-today" data-lupon-card="today">
-                    <div class="kpi-card-header">
-                        <span class="lupon-kpi-label">Pagdinig Ngayong Araw</span>
-                        <span class="lupon-kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
-                    </div>
-                    <div class="lupon-kpi-value" id="kpiTodayHearings">0</div>
-                    <span class="lupon-kpi-sub">Nakatakdang sesyon ngayon</span>
-                </article>
             </section>
 
-            <!-- ── Main Two-Column View: Duty Hearings & Assigned Cases ────────── -->
-
-            <div class="lupon-main-layout">
-
-                <!-- Left Column: My Duty Day Hearing Calendar & Schedule -->
-                <section class="lupon-panel-card" aria-label="My Duty Day Hearing Calendar">
-                    <div class="lupon-panel-header">
-                        <div class="lupon-panel-title-wrap">
-                            <h2>My Duty Day Hearing Calendar</h2>
-                        </div>
+            <!-- Compact Pangkat & Hearing Calendar Section (Preserves Full Conciliation Workflow & Dossier Preview) -->
+            <section class="liso-dash-card" id="assignedCasesSection" aria-label="Assigned Pangkat Cases and Hearing Calendar">
+                <div class="liso-subcard-head" style="margin-bottom:14px;">
+                    <div>
+                        <h2 style="font-size:1.08rem;">Pangkat Conciliation &amp; Duty Hearings</h2>
+                        <p>Active cases assigned to you as Chairperson, Secretary, or Member with one-click Digital Case Dossier access.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <span class="lupon-panel-badge" id="dutyHearingsCountBadge">0 Schedules</span>
-                    </div>
-
-                    <!-- Duty Banner -->
-                    <div class="duty-day-banner">
-                        <div class="duty-day-info">
-                            <h3>Lupon Chamber / Court Room Conciliation</h3>
-                            <p>Awtomatikong nakalaan para sa mga pagdinig ng inyong nakatalagang Pangkat Duty Team.</p>
-                        </div>
-                        <div class="duty-day-team-pill">
-                            <span>Active Duty Panel</span>
-                        </div>
-                    </div>
-
-                    <!-- Hearings Stream -->
-                    <div class="duty-hearings-stream" id="luponDutyHearingsContainer">
-                        <div class="agap-skeleton" role="status" aria-label="Loading duty day hearings"><span class="agap-skeleton-line"></span><span class="agap-skeleton-line" style="width:82%"></span><span class="agap-skeleton-line" style="width:66%"></span></div>
-                    </div>
-                </section>
-
-                <!-- Right Column: My Assigned Pangkat Cases -->
-                <section class="lupon-panel-card" id="assignedCasesSection" aria-label="My Assigned Pangkat Cases">
-                    <div class="lupon-panel-header">
-                        <div class="lupon-panel-title-wrap">
-                            <h3>My Assigned Pangkat Cases</h3>
-                        </div>
                         <span class="lupon-panel-badge" id="assignedCasesCountBadge">0 Kaso</span>
                     </div>
+                </div>
 
-                    <p style="margin: 0 0 16px; color: #475569; font-size: 0.95rem;">
-                        Mga aktibong kaso kung saan ikaw ay nakatalaga bilang <strong>Chairperson</strong>, <strong>Secretary</strong>, o <strong>Member</strong>:
-                    </p>
+                <div class="lupon-main-layout">
+                    <section class="lupon-panel-card" aria-label="My Duty Day Hearing Calendar">
+                        <div class="lupon-panel-header">
+                            <div class="lupon-panel-title-wrap">
+                                <h3>My Duty Day Hearing Calendar</h3>
+                            </div>
+                        </div>
+                        <div class="duty-hearings-stream" id="luponDutyHearingsContainer">
+                            <div class="agap-skeleton" role="status" aria-label="Loading duty day hearings"><span class="agap-skeleton-line"></span><span class="agap-skeleton-line" style="width:82%"></span></div>
+                        </div>
+                    </section>
 
-                    <div class="pangkat-cases-grid" id="luponAssignedCasesContainer">
-                        <div class="agap-skeleton" role="status" aria-label="Loading assigned Pangkat cases"><span class="agap-skeleton-line"></span><span class="agap-skeleton-line" style="width:80%"></span><span class="agap-skeleton-line" style="width:64%"></span></div>
-                    </div>
-                </section>
-
-            </div>
-
-        </section>
-
+                    <section class="lupon-panel-card" aria-label="My Assigned Pangkat Cases">
+                        <div class="lupon-panel-header">
+                            <div class="lupon-panel-title-wrap">
+                                <h3>My Assigned Pangkat Cases</h3>
+                            </div>
+                        </div>
+                        <div class="pangkat-cases-grid" id="luponAssignedCasesContainer">
+                            <div class="agap-skeleton" role="status" aria-label="Loading assigned Pangkat cases"><span class="agap-skeleton-line"></span><span class="agap-skeleton-line" style="width:80%"></span></div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </div>
     </div>
-
 </div>
 
-<!-- ── Digital Case Dossier Modal (High Contrast & Senior-Friendly) ──────────── -->
+<!-- Digital Case Dossier Modal -->
 <div id="digitalCaseDossierModal" class="dossier-modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="dossierModalTitle">
     <div class="dossier-modal-container">
         <header class="dossier-modal-header">

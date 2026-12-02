@@ -95,6 +95,36 @@ window.AGAP_SETTINGS = <?php echo json_encode([
         <?php include '../../layouts/navbar.php'; ?>
 
         <div class="agap-list-shell">
+            <?php if (in_array($roleId, [1, 4], true)): ?>
+                <section class="agap-list-card" id="proofDispatchOverviewCard" style="margin-bottom:20px;" aria-label="Summons and Field Dispatch Summary">
+                    <div class="agap-list-header" style="margin-bottom:14px;">
+                        <div class="agap-list-title-wrap">
+                            <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#64748b; margin-bottom:4px;">BARANGAY TUMANA &middot; KATARUNGANG PAMBARANGAY</div>
+                            <div class="agap-list-title-row">
+                                <h1 style="margin:0;">Summons &amp; Field Dispatch</h1>
+                            </div>
+                        </div>
+                        <span class="agap-stage-pill" style="background:#f0fdf4; border-color:#bbf7d0; color:#15803d;">Service of Notice</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px;">
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
+                            <div style="font-size:0.78rem; font-weight:700; color:#475569;">Pending</div>
+                            <div id="proofOverviewPending" style="font-size:1.7rem; font-weight:800; color:#d97706; line-height:1.2; margin:4px 0;">0</div>
+                            <div style="font-size:0.76rem; color:#64748b;">Target ngayong araw</div>
+                        </div>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
+                            <div style="font-size:0.78rem; font-weight:700; color:#475569;">Served Today</div>
+                            <div id="proofOverviewServedToday" style="font-size:1.7rem; font-weight:800; color:#16a34a; line-height:1.2; margin:4px 0;">0</div>
+                            <div style="font-size:0.76rem; color:#64748b;">Matagumpay na naihatid</div>
+                        </div>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">
+                            <div style="font-size:0.78rem; font-weight:700; color:#475569;">Follow-up</div>
+                            <div id="proofOverviewFollowup" style="font-size:1.7rem; font-weight:800; color:#dc2626; line-height:1.2; margin:4px 0;">0</div>
+                            <div style="font-size:0.76rem; color:#64748b;">'Di mahanap / tumanggi</div>
+                        </div>
+                    </div>
+                </section>
+            <?php endif; ?>
             <?php if ($roleId === 4 || $paanyayaGroups): ?>
                 <?php include __DIR__ . '/paanyaya-assignments.php'; ?>
             <?php endif; ?>
@@ -452,4 +482,23 @@ window.AGAP_SETTINGS = <?php echo json_encode([
 <?php endif; ?>
 
 <script src="../../assets/js/gps.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/gps.js'); ?>"></script>
+<?php if (in_array($roleId, [1, 4], true)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    fetch('../../../backend/api/dashboard/server-dispatch.php?status=pending', { credentials: 'same-origin' })
+        .then(r => r.ok ? r.json() : null)
+        .then(payload => {
+            const kpis = payload?.data?.kpis;
+            if (!kpis) return;
+            const p = document.getElementById('proofOverviewPending');
+            const s = document.getElementById('proofOverviewServedToday');
+            const f = document.getElementById('proofOverviewFollowup');
+            if (p) p.textContent = String(kpis.pending_delivery ?? 0);
+            if (s) s.textContent = String(kpis.served_today ?? 0);
+            if (f) f.textContent = String(kpis.unserved_followup ?? 0);
+        })
+        .catch(() => {});
+});
+</script>
+<?php endif; ?>
 <?php include '../../layouts/footer.php'; ?>

@@ -9,7 +9,7 @@ if ($roleId === 2 || $roleName === 'Lupon Clerk') {
     $_SESSION['complaint_flash'] = [
         'type' => 'info',
         'title' => 'Consolidated Case Management',
-        'message' => 'Docketed cases are managed directly under Complaints & Paanyaya → Ongoing Docket.'
+        'message' => 'Docketed cases are managed directly under Complaints → Ongoing Docket.'
     ];
     header('Location: ../complaints/complaint-list.php?status=' . urlencode('Ongoing Docket'), true, 303);
     exit;
