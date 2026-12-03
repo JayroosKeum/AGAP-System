@@ -94,11 +94,10 @@ if (!$hearing) {
 }
 
 require_once __DIR__ . '/../../services/SummonDeliveryService.php';
-if ((new SummonDeliveryService($db))->hasReplacementNotices((int) $hearing['hearing_id'])) {
-    http_response_code(409);
-    echo json_encode(['success' => false, 'message' => 'Open Proof of Service for the recipient-specific replacement notices.']);
-    exit;
-}
+$deliveryService = new SummonDeliveryService($db);
+$replacementNotices = $deliveryService->hasReplacementNotices((int) $hearing['hearing_id'])
+    ? $deliveryService->replacementNotices((int) $hearing['hearing_id'])
+    : [];
 
 // Fetch parties
 $partiesStmt = $db->prepare("
@@ -189,117 +188,168 @@ $fullDir = $root . '/' . $relativeDir;
 $hTimestamp = strtotime($hearingDateTime);
 $hTime = $hTimestamp;
 
+$resolveReplacementNotice = static function (array $notices, string $partyType) use ($db): ?array {
+    $fallback = null;
+    foreach ($notices as $row) {
+        if (($row['party_type'] ?? '') !== $partyType || empty($row['document_id'])) {
+            continue;
+        }
+        if ($fallback === null) {
+            $fallback = $row;
+        }
+        if (empty($row['is_superseded'])) {
+            $fallback = $row;
+            break;
+        }
+    }
+    if (!$fallback) {
+        return null;
+    }
+    $stmt = $db->prepare('SELECT form_data FROM hearing_reschedule_notices WHERE document_id = ? LIMIT 1');
+    $stmt->execute([(int) $fallback['document_id']]);
+    $raw = $stmt->fetchColumn();
+    $decoded = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($decoded)) {
+        return null;
+    }
+    $fallback['decoded_form_data'] = $decoded;
+    return $fallback;
+};
+
+$repKp8 = $resolveReplacementNotice($replacementNotices, 'Complainant');
+$repKp9 = $resolveReplacementNotice($replacementNotices, 'Respondent');
+
 // -------------------------------------------------------------------------
 // 1. Fetch & Verify KP Form 8 (Notice of Hearing for Complainant)
 // -------------------------------------------------------------------------
-$docKp8 = null;
-$dKp8Stmt = $db->prepare("
-    SELECT gd.*, dt.template_name
-    FROM generated_documents gd
-    INNER JOIN document_templates dt ON dt.template_id = gd.template_id
-    WHERE gd.case_id = ? AND dt.template_name = 'KP Form 8'
-      AND NOT EXISTS (SELECT 1 FROM hearing_reschedule_notices n WHERE n.document_id = gd.document_id)
-    ORDER BY gd.generated_at DESC, gd.document_id DESC
-    LIMIT 1
-");
-$dKp8Stmt->execute([$caseId]);
-$docKp8 = $dKp8Stmt->fetch(PDO::FETCH_ASSOC);
+$kp8TargetName = $primaryComplainant['full_name'] ?? 'Complainant';
+if ($repKp8) {
+    $docIdKp8 = (int) $repKp8['document_id'];
+    $kp8FormCode = (string) ($repKp8['form_type'] ?: 'KP Form 8');
+    $kp8TargetName = (string) ($repKp8['notice_recipient'] ?: $kp8TargetName);
+    $previewHtmlKp8 = $pdfService->renderNoticeHtml($kp8FormCode, $repKp8['decoded_form_data']);
+} else {
+    $docKp8 = null;
+    $dKp8Stmt = $db->prepare("
+        SELECT gd.*, dt.template_name
+        FROM generated_documents gd
+        INNER JOIN document_templates dt ON dt.template_id = gd.template_id
+        WHERE gd.case_id = ? AND dt.template_name = 'KP Form 8'
+          AND NOT EXISTS (SELECT 1 FROM hearing_reschedule_notices n WHERE n.document_id = gd.document_id)
+        ORDER BY gd.generated_at DESC, gd.document_id DESC
+        LIMIT 1
+    ");
+    $dKp8Stmt->execute([$caseId]);
+    $docKp8 = $dKp8Stmt->fetch(PDO::FETCH_ASSOC);
 
-$kp8Data = [
-    'case_number' => $case['case_number'],
-    'complaint_title' => $case['complaint_title'],
-    'complainants' => $complainants,
-    'respondents' => $respondents,
-    'target_party_name' => $primaryComplainant['full_name'] ?? '',
-    'venue' => $venue,
-    'hearing_date' => $hearingDateTime,
-    'notice_date' => date('Y-m-d'),
-    'official_name' => $officialName,
-];
+    $kp8Data = [
+        'case_number' => $case['case_number'],
+        'complaint_title' => $case['complaint_title'],
+        'complainants' => $complainants,
+        'respondents' => $respondents,
+        'target_party_name' => $primaryComplainant['full_name'] ?? '',
+        'venue' => $venue,
+        'hearing_date' => $hearingDateTime,
+        'notice_date' => date('Y-m-d'),
+        'official_name' => $officialName,
+    ];
 
-if (!$docKp8 || empty($docKp8['document_id'])) {
-    try {
-        $tStmt8 = $db->prepare("SELECT template_id FROM document_templates WHERE template_name = 'KP Form 8' LIMIT 1");
-        $tStmt8->execute();
-        $templateId8 = (int) $tStmt8->fetchColumn() ?: 2;
-        $userId = (int) ($_SESSION['user_id'] ?? 1);
+    if (!$docKp8 || empty($docKp8['document_id'])) {
+        try {
+            $tStmt8 = $db->prepare("SELECT template_id FROM document_templates WHERE template_name = 'KP Form 8' LIMIT 1");
+            $tStmt8->execute();
+            $templateId8 = (int) $tStmt8->fetchColumn() ?: 2;
+            $userId = (int) ($_SESSION['user_id'] ?? 1);
 
-        $insDoc8 = $db->prepare("
-            INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
-            VALUES (?, ?, ?, '', 'Served', 'KP Form 8 automatically marked served with current hearing schedule')
-        ");
-        $insDoc8->execute([$caseId, $templateId8, $userId]);
-        $newDocId8 = (int) $db->lastInsertId();
+            $insDoc8 = $db->prepare("
+                INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
+                VALUES (?, ?, ?, '', 'Served', 'KP Form 8 automatically marked served with current hearing schedule')
+            ");
+            $insDoc8->execute([$caseId, $templateId8, $userId]);
+            $newDocId8 = (int) $db->lastInsertId();
 
-        $updDeliv8 = $db->prepare("
-            UPDATE summon_deliveries
-            SET document_id = ?
-            WHERE hearing_id = ? AND party_type = 'Complainant' AND delivery_status = 'Pending' AND document_id IS NULL
-        ");
-        $updDeliv8->execute([$newDocId8, $hearing['hearing_id']]);
+            $updDeliv8 = $db->prepare("
+                UPDATE summon_deliveries
+                SET document_id = ?
+                WHERE hearing_id = ? AND party_type = 'Complainant' AND delivery_status = 'Pending' AND document_id IS NULL
+            ");
+            $updDeliv8->execute([$newDocId8, $hearing['hearing_id']]);
 
-        $docKp8 = [
-            'document_id' => $newDocId8,
-            'case_id' => $caseId,
-            'file_path' => null,
-            'service_status' => 'Served',
-            'template_name' => 'KP Form 8'
-        ];
-    } catch (Throwable $e) {
-        error_log('Error initializing KP Form 8 record: ' . $e->getMessage());
+            $docKp8 = [
+                'document_id' => $newDocId8,
+                'case_id' => $caseId,
+                'file_path' => null,
+                'service_status' => 'Served',
+                'template_name' => 'KP Form 8'
+            ];
+        } catch (Throwable $e) {
+            error_log('Error initializing KP Form 8 record: ' . $e->getMessage());
+        }
     }
-}
 
-$previewHtmlKp8 = $pdfService->renderNoticeHtml('KP Form 8', $kp8Data);
-$docIdKp8 = !empty($docKp8['document_id']) ? (int) $docKp8['document_id'] : 0;
+    $previewHtmlKp8 = $pdfService->renderNoticeHtml('KP Form 8', $kp8Data);
+    $docIdKp8 = !empty($docKp8['document_id']) ? (int) $docKp8['document_id'] : 0;
+}
 
 // -------------------------------------------------------------------------
 // 2. Fetch & Verify KP Form 9 (Summons for Respondent)
 // -------------------------------------------------------------------------
-if (!$doc || empty($doc['document_id'])) {
-    try {
-        // Fetch or create template
-        $tStmt = $db->prepare("SELECT template_id FROM document_templates WHERE template_name = 'KP Form 9' LIMIT 1");
-        $tStmt->execute();
-        $templateId = (int) $tStmt->fetchColumn();
-        if (!$templateId) {
-            $tIns = $db->prepare("INSERT INTO document_templates (template_name, description) VALUES ('KP Form 9', 'Summons')");
-            $tIns->execute();
-            $templateId = (int) $db->lastInsertId();
+$kp9TargetName = $primaryRespondent['full_name'] ?? 'Respondent';
+if ($repKp9) {
+    $docIdKp9 = (int) $repKp9['document_id'];
+    $kp9FormCode = (string) ($repKp9['form_type'] ?: 'KP Form 9');
+    $kp9TargetName = (string) ($repKp9['notice_recipient'] ?: $kp9TargetName);
+    $previewHtmlKp9 = $pdfService->renderNoticeHtml($kp9FormCode, $repKp9['decoded_form_data']);
+    $doc = [
+        'document_id' => $docIdKp9,
+        'service_status' => $repKp9['delivery_status'] ?? 'For Service',
+    ];
+} else {
+    if (!$doc || empty($doc['document_id'])) {
+        try {
+            // Fetch or create template
+            $tStmt = $db->prepare("SELECT template_id FROM document_templates WHERE template_name = 'KP Form 9' LIMIT 1");
+            $tStmt->execute();
+            $templateId = (int) $tStmt->fetchColumn();
+            if (!$templateId) {
+                $tIns = $db->prepare("INSERT INTO document_templates (template_name, description) VALUES ('KP Form 9', 'Summons')");
+                $tIns->execute();
+                $templateId = (int) $db->lastInsertId();
+            }
+
+            $userId = (int) ($_SESSION['user_id'] ?? 1);
+
+            $insDoc = $db->prepare("
+                INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
+                VALUES (?, ?, ?, '', 'For Service', 'Synchronized with current saved hearing schedule')
+            ");
+            $insDoc->execute([$caseId, $templateId, $userId]);
+            $newDocId = (int) $db->lastInsertId();
+
+            // Update summon_deliveries for Respondent
+            $updDeliv = $db->prepare("
+                UPDATE summon_deliveries
+                SET document_id = ?
+                WHERE hearing_id = ? AND party_type = 'Respondent' AND delivery_status = 'Pending' AND document_id IS NULL
+            ");
+            $updDeliv->execute([$newDocId, $hearing['hearing_id']]);
+
+            $doc = [
+                'document_id' => $newDocId,
+                'case_id' => $caseId,
+                'file_path' => null,
+                'service_status' => 'For Service',
+                'template_name' => 'KP Form 9'
+            ];
+        } catch (Throwable $e) {
+            error_log('Error initializing summons preview record: ' . $e->getMessage());
         }
-
-        $userId = (int) ($_SESSION['user_id'] ?? 1);
-
-        $insDoc = $db->prepare("
-            INSERT INTO generated_documents (case_id, template_id, generated_by, file_path, service_status, regeneration_reason)
-            VALUES (?, ?, ?, '', 'For Service', 'Synchronized with current saved hearing schedule')
-        ");
-        $insDoc->execute([$caseId, $templateId, $userId]);
-        $newDocId = (int) $db->lastInsertId();
-
-        // Update summon_deliveries for Respondent
-        $updDeliv = $db->prepare("
-            UPDATE summon_deliveries
-            SET document_id = ?
-            WHERE hearing_id = ? AND party_type = 'Respondent' AND delivery_status = 'Pending' AND document_id IS NULL
-        ");
-        $updDeliv->execute([$newDocId, $hearing['hearing_id']]);
-
-        $doc = [
-            'document_id' => $newDocId,
-            'case_id' => $caseId,
-            'file_path' => null,
-            'service_status' => 'For Service',
-            'template_name' => 'KP Form 9'
-        ];
-    } catch (Throwable $e) {
-        error_log('Error initializing summons preview record: ' . $e->getMessage());
     }
-}
 
-// Generate the official HTML for KP Form 9
-$previewHtmlKp9 = $pdfService->renderNoticeHtml('KP Form 9', $kp9Data);
-$docIdKp9 = !empty($doc['document_id']) ? (int) $doc['document_id'] : 0;
+    // Generate the official HTML for KP Form 9
+    $previewHtmlKp9 = $pdfService->renderNoticeHtml('KP Form 9', $kp9Data);
+    $docIdKp9 = !empty($doc['document_id']) ? (int) $doc['document_id'] : 0;
+}
 
 $kp8PdfUrl = $docIdKp8 > 0
     ? ('../../../backend/api/documents/download.php?id=' . $docIdKp8)
@@ -328,9 +378,9 @@ echo json_encode([
     'venue' => $venue,
     'complainants' => $complainants,
     'respondents' => $respondents,
-    'primary_complainant' => $primaryComplainant['full_name'] ?? 'Complainant',
-    'primary_respondent' => $primaryRespondent['full_name'] ?? 'Respondent',
-    'target_party_name' => $primaryRespondent['full_name'] ?? 'Respondent',
+    'primary_complainant' => $kp8TargetName,
+    'primary_respondent' => $kp9TargetName,
+    'target_party_name' => $kp9TargetName,
     'official_name' => $officialName,
     'service_status' => $doc['service_status'] ?? 'For Service',
     'pdf_url' => $kp9PdfUrl,
@@ -342,7 +392,7 @@ echo json_encode([
         'html' => $previewHtmlKp8,
         'pdf_url' => $kp8PdfUrl,
         'download_url' => $kp8DownloadUrl,
-        'target_party_name' => $primaryComplainant['full_name'] ?? 'Complainant',
+        'target_party_name' => $kp8TargetName,
         'form_name' => 'KP Form No. 8',
         'form_title' => 'Patalastas ng Pagdinig (Notice of Hearing)'
     ],
@@ -351,7 +401,7 @@ echo json_encode([
         'html' => $previewHtmlKp9,
         'pdf_url' => $kp9PdfUrl,
         'download_url' => $kp9DownloadUrl,
-        'target_party_name' => $primaryRespondent['full_name'] ?? 'Respondent',
+        'target_party_name' => $kp9TargetName,
         'form_name' => 'KP Form No. 9',
         'form_title' => 'Patawag (Summons)'
     ],
