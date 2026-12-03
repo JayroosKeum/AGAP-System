@@ -369,6 +369,7 @@ include '../../layouts/header.php';
 
         <form id="userForm" method="POST" action="../../../backend/api/users/create.php">
             <input type="hidden" id="userId" name="user_id">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($headerCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
             <div id="userMessage" role="alert" style="display: none;"></div>
 
             <div class="grid">
@@ -468,6 +469,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!fileInput || !fileInput.files.length) return;
         var fd = new FormData();
         fd.append('csv_file', fileInput.files[0]);
+        var csrfToken = window.agapCsrfToken || document.querySelector('meta[name="agap-csrf-token"]')?.content || '';
+        if (csrfToken) fd.append('csrf_token', csrfToken);
         form.dataset.submitting = '1';
         if (submitBtn) {
             submitBtn.disabled = true;
@@ -479,7 +482,12 @@ document.addEventListener('DOMContentLoaded', function () {
         resultBox.textContent = 'Importing CSV...';
         var reloading = false;
         try {
-            var res = await fetch('../../../backend/api/users/import.php', { method: 'POST', body: fd, agapTriggerEl: submitBtn });
+            var res = await fetch('../../../backend/api/users/import.php', {
+                method: 'POST',
+                headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+                body: fd,
+                agapTriggerEl: submitBtn
+            });
             var data = await res.json();
             resultBox.style.background = data.success ? '#dcfce7' : '#fee2e2';
             resultBox.style.color = data.success ? '#166534' : '#991b1b';

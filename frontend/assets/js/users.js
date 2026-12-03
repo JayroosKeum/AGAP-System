@@ -56,8 +56,23 @@ const showMessage = (message, success = false) => {
     }
 };
 
+const getCsrfToken = () => window.agapCsrfToken
+    || document.querySelector('meta[name="agap-csrf-token"]')?.content
+    || '';
+
 const request = async (url, options = {}) => {
-    const response = await fetch(url, options);
+    const method = String(options.method || 'GET').toUpperCase();
+    const requestOptions = { ...options };
+    if (method !== 'GET' && method !== 'HEAD') {
+        const headers = new Headers(options.headers || {});
+        const csrfToken = getCsrfToken();
+        if (csrfToken && !headers.has('X-CSRF-Token')) {
+            headers.set('X-CSRF-Token', csrfToken);
+        }
+        requestOptions.headers = headers;
+    }
+
+    const response = await fetch(url, requestOptions);
     const data = await response.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
     if (!response.ok || data.success === false) throw new Error(data.message || 'Request failed.');
     return data;
@@ -347,7 +362,11 @@ async function toggleResidentVerification(userId, verified, triggerBtn = null) {
         try {
             const resp = await fetch('../../../backend/api/users/resident-verification.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-Token': getCsrfToken(),
+                },
                 body: JSON.stringify({ user_id: userId, verified }),
                 agapTriggerEl: triggerBtn || undefined,
             });
