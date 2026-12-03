@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/ComplaintInformationService.php';
 require_once __DIR__ . '/PaanyayaPreparationService.php';
+require_once __DIR__ . '/PiiCryptoService.php';
 
 final class ResidentComplaintTimeline
 {
@@ -34,14 +35,58 @@ final class ResidentComplaintTimeline
                 c.status, c.screening_decision, c.bpso_status, c.bpso_blotter_no, c.bpso_rejection_reason, c.bpso_reviewed_at,
                 c.liso_endorsement_agency, c.liso_counseling_notes, c.liso_endorsed_at,
                 c.filing_fee_status, c.filing_fee_or_number, c.filing_fee_paid_at,
+                c.incident_date, c.incident_time, c.incident_purok, c.incident_location, c.identity_submission_mode,
+                cc.category_name, cc.tagalog_name,
                 c.created_at, c.updated_at, c.liso_reviewed_at,
                 cs.case_id, cs.case_status, cs.docket_date, cs.updated_at AS case_updated_at, c.docketed_at
-            FROM complaints c LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
+            FROM complaints c
+            LEFT JOIN cases cs ON cs.complaint_id = c.complaint_id
+            LEFT JOIN complaint_categories cc ON cc.category_id = c.category_id
             WHERE c.complaint_id = ? AND c.submitted_by = ? AND c.is_draft = 0 AND c.deleted_at IS NULL');
         $query->execute([$id, $residentUserId]);
         $complaint = $query->fetch();
         if (!$complaint) {
             return null;
+        }
+
+        $parties = ['complainants' => [], 'respondents' => []];
+        $partyStmt = $this->db->prepare(
+            "SELECT cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix,
+                    r.contact_no, r.address, r.purok, r.residency_verified
+             FROM complaint_parties cp
+             INNER JOIN residents r ON r.resident_id = cp.resident_id
+             WHERE cp.complaint_id = ? AND cp.party_type IN ('Complainant', 'Respondent')
+             ORDER BY FIELD(cp.party_type, 'Complainant', 'Respondent'), cp.party_id ASC"
+        );
+        $partyStmt->execute([$id]);
+        $partyRows = PiiCryptoService::decryptPayload($partyStmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+        foreach ($partyRows as $row) {
+            $ln = trim((string) ($row['last_name'] ?? ''));
+            $fullName = trim(implode(' ', array_filter([
+                trim((string) ($row['first_name'] ?? '')),
+                trim((string) ($row['middle_name'] ?? '')),
+                $ln !== '-' ? $ln : '',
+                trim((string) ($row['suffix'] ?? '')),
+            ])));
+            $addr = trim((string) ($row['address'] ?? ''));
+            $purok = trim((string) ($row['purok'] ?? ''));
+            if ($purok !== '' && ($addr === '' || stripos($addr, $purok) === false)) {
+                $fullAddr = trim(implode(', ', array_filter([$addr, $purok])));
+            } else {
+                $fullAddr = $addr;
+            }
+            $item = [
+                'name' => $fullName !== '' ? $fullName : 'Not specified',
+                'contact_no' => trim((string) ($row['contact_no'] ?? '')),
+                'purok' => $purok,
+                'address' => $fullAddr,
+                'residency_verified' => !empty($row['residency_verified']),
+            ];
+            if (strcasecmp((string) ($row['party_type'] ?? ''), 'Complainant') === 0) {
+                $parties['complainants'][] = $item;
+            } else {
+                $parties['respondents'][] = $item;
+            }
         }
 
         $requests = (new ComplaintInformationService($this->db))->history($id);
@@ -245,7 +290,7 @@ final class ResidentComplaintTimeline
             }
             return ($left['sequence'] <=> $right['sequence']);
         });
-        return ['complaint' => $complaint, 'events' => $events, 'request' => $openRequest, 'pending_closure' => $pendingClosure];
+        return ['complaint' => $complaint, 'parties' => $parties, 'events' => $events, 'request' => $openRequest, 'pending_closure' => $pendingClosure];
     }
 
     private static function appointmentDetails(string $date, string $venue): string

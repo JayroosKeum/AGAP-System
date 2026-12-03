@@ -339,9 +339,6 @@ include '../../layouts/header.php';
                         <h1>BPSO Desk Dashboard — <?= htmlspecialchars($officerName, ENT_QUOTES, 'UTF-8') ?></h1>
                         <p>Incoming grievances needing verification, blotter recording, and LISO forwarding.</p>
                     </div>
-                    <a href="../complaints/bpso-validation-queue.php" class="bpso-primary-btn">
-                        Open Complaints Table &rarr;
-                    </a>
                 </header>
 
                 <!-- Overview Split Cards -->
@@ -457,9 +454,6 @@ include '../../layouts/header.php';
                         </a>
                         <a href="../complaints/bpso-validation-queue.php" class="bpso-secondary-btn" style="width:100%; box-sizing:border-box;">
                             Open Complaints &amp; Blotter Desk &rarr;
-                        </a>
-                        <a href="../users/user-list.php?tab=residents" class="bpso-secondary-btn" style="width:100%; box-sizing:border-box;">
-                            Verify Resident Accounts &rarr;
                         </a>
                     </aside>
                 </div>

@@ -89,6 +89,15 @@ if ($confirmed) {
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $complaint = $timeline['complaint'] ?? null;
 $request = $timeline['request'] ?? null;
+$parties = $timeline['parties'] ?? ['complainants' => [], 'respondents' => []];
+$complainants = $parties['complainants'] ?? [];
+$respondents = $parties['respondents'] ?? [];
+$compNamesSummary = $complainants
+    ? implode(', ', array_map(static fn (array $p): string => (string) ($p['name'] ?? ''), $complainants))
+    : ((($complaint['identity_submission_mode'] ?? '') === 'Withheld') ? 'Identity Withheld' : '');
+$respNamesSummary = $respondents
+    ? implode(', ', array_map(static fn (array $p): string => (string) ($p['name'] ?? ''), $respondents))
+    : '';
 ?>
 <!doctype html>
 <html lang="tl" data-agap-lang="tl" data-default-lang="tl" data-resident-portal="1">
@@ -118,9 +127,61 @@ $request = $timeline['request'] ?? null;
                 <div class="rd-hero-copy">
                     <p class="rd-hero-sub"><?= $escape($complaint['intake_reference'] ?: $complaint['complaint_number'] ?: 'Naisumiteng sumbong') ?></p>
                     <h1 id="concern-title"><?= $escape($complaint['complaint_title']) ?></h1>
+                    <?php if ($compNamesSummary !== '' || $respNamesSummary !== ''): ?>
+                        <p style="margin: 4px 0 0; font-size: 0.92rem; color: rgba(255, 255, 255, 0.9); font-weight: 600;">
+                            <?= $escape($compNamesSummary !== '' ? $compNamesSummary : 'Nagreklamo') ?>
+                            <?php if ($respNamesSummary !== ''): ?>
+                                <span style="opacity: 0.78; font-weight: 400;">vs.</span>
+                                <?= $escape($respNamesSummary) ?>
+                            <?php endif; ?>
+                        </p>
+                    <?php endif; ?>
                     <?php if ($request): ?><a class="resident-primary-action" href="#reply" data-en="Reply to information request">Sumagot sa kahilingan ng impormasyon</a><?php endif; ?>
                 </div>
             </section>
+            <?php if ($complainants || $respondents): ?>
+                <section class="resident-panel resident-concerns-panel" aria-labelledby="parties-involved-title" style="padding: 18px 22px;">
+                    <h2 id="parties-involved-title" style="margin: 0 0 12px; font-size: 16px;" data-en="Parties Involved">Mga Panig sa Usapin</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                        <div style="background: #f8faf9; border: 1px solid #d9e6de; border-radius: 10px; padding: 12px 14px;">
+                            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #1b6553; margin-bottom: 6px;" data-en="Complainant">Nagreklamo (Complainant)</div>
+                            <?php if (!$complainants): ?>
+                                <div style="font-size: 13px; color: #526762;" data-en="Identity withheld / not listed">Hindi nakalista</div>
+                            <?php else: ?>
+                                <?php foreach ($complainants as $idx => $comp): ?>
+                                    <div style="<?= $idx > 0 ? 'margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d9e6de;' : '' ?>">
+                                        <div style="font-size: 14px; font-weight: 700; color: #102b2d;"><?= $escape($comp['name']) ?></div>
+                                        <?php if (!empty($comp['contact_no'])): ?>
+                                            <div style="font-size: 12px; color: #475569; margin-top: 2px;"><span data-en="Contact:">Telepono:</span> <?= $escape($comp['contact_no']) ?></div>
+                                        <?php endif; ?>
+                                        <?php if (!empty($comp['address'])): ?>
+                                            <div style="font-size: 12px; color: #475569; margin-top: 2px;"><span data-en="Address:">Tirahan:</span> <?= $escape($comp['address']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                        <div style="background: #f8faf9; border: 1px solid #d9e6de; border-radius: 10px; padding: 12px 14px;">
+                            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #b45309; margin-bottom: 6px;" data-en="Respondent">Inireklamo (Respondent)</div>
+                            <?php if (!$respondents): ?>
+                                <div style="font-size: 13px; color: #526762;" data-en="Not specified">Hindi nakalagay</div>
+                            <?php else: ?>
+                                <?php foreach ($respondents as $idx => $resp): ?>
+                                    <div style="<?= $idx > 0 ? 'margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d9e6de;' : '' ?>">
+                                        <div style="font-size: 14px; font-weight: 700; color: #102b2d;"><?= $escape($resp['name']) ?></div>
+                                        <?php if (!empty($resp['contact_no'])): ?>
+                                            <div style="font-size: 12px; color: #475569; margin-top: 2px;"><span data-en="Contact:">Telepono:</span> <?= $escape($resp['contact_no']) ?></div>
+                                        <?php endif; ?>
+                                        <?php if (!empty($resp['address'])): ?>
+                                            <div style="font-size: 12px; color: #475569; margin-top: 2px;"><span data-en="Address:">Tirahan:</span> <?= $escape($resp['address']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </section>
+            <?php endif; ?>
             <?php if ($error): ?><p class="resident-detail-feedback tone-attention" role="alert"><?= $escape($error) ?></p><?php endif; ?>
             <?php if ($closureFeedback): ?><p id="closure-verification" class="resident-detail-feedback tone-progress" role="status"><?= $escape($closureFeedback) ?></p><?php endif; ?>
             <?php if ($pendingClosure): ?>

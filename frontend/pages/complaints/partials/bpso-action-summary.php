@@ -31,54 +31,70 @@ if ($bpsoLisoTarget === '' && $bpsoStatusVal === 'Endorsed to LISO') {
 $bpsoAdditionalDetails = trim((string) ($intakeScreeningMeta['additional_details'] ?? ''));
 ?>
 <style>
-    .bpso-review-top { align-items:center; display:flex; justify-content:space-between; margin:0 0 14px; gap:10px; flex-wrap:wrap; }
-    .bpso-review-back { border:1px solid #cbd5e1; border-radius:8px; color:#334155; font-size:.8rem; font-weight:700; padding:7px 12px; text-decoration:none; background:#fff; }
-    .bpso-review-back:hover { background:#f8fafc; }
-    .bpso-review-case { border-bottom:1px solid #e2e8f0; padding-bottom:15px; }
-    .bpso-review-case-line { align-items:center; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
-    .bpso-review-badge { background:#0f172a; border-radius:5px; color:#fff; font-size:.68rem; font-weight:800; padding:4px 7px; }
-    .bpso-review-status { border:1px solid transparent; border-radius:999px; font-size:.74rem; font-weight:700; padding:4px 11px; }
-    .bpso-review-party { color:#0f172a; font-size:1.02rem; margin:8px 0 3px; }
-    .bpso-review-meta { color:#64748b; font-size:.78rem; }
-    .bpso-review-summary { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 12px; }
-    .bpso-review-summary-card,.bpso-review-narrative { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; }
-    .bpso-review-summary-card span,.bpso-review-narrative span { color:#64748b; display:block; font-size:.7rem; margin-bottom:5px; text-transform:uppercase; font-weight:700; }
-    .bpso-review-summary-card strong,.bpso-review-narrative strong { color:#0f172a; font-size:.84rem; }
+    .bpso-review-case { border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; }
+    .bpso-review-case-line { align-items:center; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; }
+    .bpso-review-channel-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .bpso-review-badge { background:#0f172a; border-radius:6px; color:#fff; font-size:.7rem; font-weight:800; letter-spacing:0.03em; padding:4px 9px; }
+    .bpso-review-filed { color:#64748b; font-size:.8rem; font-weight:600; }
+    .bpso-review-status { border:1px solid transparent; border-radius:999px; font-size:.74rem; font-weight:700; padding:4px 12px; }
+    .bpso-party-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:12px; }
+    .bpso-party-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:13px 15px; display:grid; gap:6px; }
+    .bpso-party-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .bpso-party-role { font-size:.7rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#64748b; }
+    .bpso-party-pill { font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid transparent; }
+    .bpso-party-pill.is-ok { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+    .bpso-party-pill.is-info { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+    .bpso-party-pill.is-warn { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+    .bpso-party-name { font-size:.96rem; font-weight:800; color:#0f172a; margin:0; }
+    .bpso-party-detail { font-size:.8rem; color:#475569; line-height:1.45; }
+    .bpso-incident-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:12px; }
+    .bpso-review-summary-card,.bpso-review-narrative { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 15px; }
+    .bpso-review-summary-card span,.bpso-review-narrative span { color:#64748b; display:block; font-size:.7rem; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.04em; font-weight:700; }
+    .bpso-review-summary-card strong { color:#0f172a; font-size:.86rem; font-weight:700; display:block; line-height:1.4; }
+    .bpso-review-narrative strong { color:#0f172a; font-size:.86rem; font-weight:600; display:block; line-height:1.55; }
     .bpso-review-narrative { margin-bottom:16px; }
     .bpso-action-summary-grid { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px; }
     .bpso-action-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; }
-    @media(max-width:900px){.bpso-review-summary,.bpso-action-summary-grid{grid-template-columns:1fr 1fr}}
-    @media(max-width:540px){.bpso-review-summary,.bpso-action-summary-grid{grid-template-columns:1fr}}
+    @media(max-width:900px){.bpso-party-grid,.bpso-incident-grid,.bpso-action-summary-grid{grid-template-columns:1fr}}
 </style>
-
-<div class="bpso-review-top">
-    <a class="bpso-review-back" href="bpso-validation-queue.php">&larr; Back to BPSO Validation Queue</a>
-    <strong style="font-size:.82rem; color:#64748b;">BPSO Validation &amp; Action Record</strong>
-</div>
 
 <section id="bpso-action-record" class="liso-compact-card" style="margin-bottom:18px;" aria-labelledby="bpso-action-record-title">
     <div class="bpso-review-case">
         <div class="bpso-review-case-line">
-            <div>
-                <span style="font-family:monospace;font-size:.76rem;color:#334155;font-weight:700;"><?= htmlspecialchars((string) ($intakeScreeningMeta['intake_reference'] ?: ('CMP-' . $complaintId)), ENT_QUOTES, 'UTF-8') ?></span>
+            <div class="bpso-review-channel-wrap">
                 <span class="bpso-review-badge"><?= (($intakeScreeningMeta['intake_source'] ?? 'Online') === 'Online') ? 'ONLINE GRIEVANCE SUBMISSION' : 'WALK-IN BLOTTER SUBMISSION' ?></span>
+                <span class="bpso-review-filed">Submitted <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
             <span class="bpso-review-status" style="<?= $bpsoActionBadgeClass ?>"><?= htmlspecialchars($bpsoDisplayPill, ENT_QUOTES, 'UTF-8') ?></span>
         </div>
-        <h2 id="bpso-action-record-title" class="bpso-review-party">
-            <?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?>
-            <?= !empty($intakeScreeningMeta['submitted_by']) ? ' · Registered Resident' : ' · Walk-in / Direct Intake' ?>
-        </h2>
-        <div class="bpso-review-meta">
-            <?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?>
-            &middot; <?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?>
-            &middot; Submitted <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?>
+    </div>
+
+    <div class="bpso-party-grid">
+        <div class="bpso-party-card">
+            <div class="bpso-party-head">
+                <span class="bpso-party-role" id="bpso-action-record-title">Complainant</span>
+                <span class="bpso-party-pill <?= !empty($intakeScreeningMeta['submitted_by']) ? 'is-info' : 'is-warn' ?>">
+                    <?= !empty($intakeScreeningMeta['submitted_by']) ? 'Registered Resident' : 'Walk-in / Direct Intake' ?>
+                </span>
+            </div>
+            <h2 class="bpso-party-name"><?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?></h2>
+            <div class="bpso-party-detail">
+                <div><?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?></div>
+                <div><?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?></div>
+            </div>
+        </div>
+        <div class="bpso-party-card">
+            <div class="bpso-party-head">
+                <span class="bpso-party-role">Respondent</span>
+            </div>
+            <div class="bpso-party-name"><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></div>
+            <div class="bpso-party-detail">
+                <div><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></div>
+            </div>
         </div>
     </div>
 
-    <div class="bpso-review-summary">
-        <div class="bpso-review-summary-card"><span>Respondent Name(s)</span><strong><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></strong></div>
-        <div class="bpso-review-summary-card"><span>Respondent Address</span><strong><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></strong></div>
+    <div class="bpso-incident-grid">
         <div class="bpso-review-summary-card"><span>Place of Incident</span><strong><?= htmlspecialchars($bpsoPlace, ENT_QUOTES, 'UTF-8') ?></strong></div>
         <div class="bpso-review-summary-card"><span>Date &amp; Time of Incident</span><strong><?= htmlspecialchars($bpsoIncidentDateTime ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?></strong></div>
     </div>

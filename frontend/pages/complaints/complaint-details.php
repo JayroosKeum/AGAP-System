@@ -1110,20 +1110,26 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <div id="cdUnifiedShell" class="cd-unified-shell is-hydrating" aria-busy="true">
             <header class="cd-shell-header">
                 <div class="cd-breadcrumb-row">
-                    <nav class="cd-breadcrumb" aria-label="Breadcrumb">
-                        <span><?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO Desk &amp; Blotter' : 'Katarungang Pambarangay' ?></span>
-                        <span>&rsaquo;</span>
-                        <?php if ($isBpsoUser || $isBpsoScreeningView): ?>
-                            <a href="bpso-validation-queue.php">BPSO Validation Queue</a>
-                        <?php else: ?>
-                            <a href="complaint-list.php">Complaints</a>
-                        <?php endif; ?>
-                        <span>&rsaquo;</span>
-                        <span id="cdBreadcrumbCaseNum" class="cd-breadcrumb-current">Case #—</span>
-                    </nav>
-                    <span class="cd-office-pill">
-                        <?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO Desk &amp; Blotter Validation' : 'Office of the Lupong Tagapamayapa' ?>
-                    </span>
+                    <?php if ($isBpsoScreeningView || $isBpsoActionOnlyView): ?>
+                        <a href="bpso-validation-queue.php" class="cd-btn-soft" style="padding: 6px 12px; font-size: 0.8rem;">&larr; Back to BPSO Validation Queue</a>
+                        <span id="cdBreadcrumbCaseNum" style="display:none;">Case #—</span>
+                        <span class="cd-office-pill">BPSO Desk &amp; Blotter Validation</span>
+                    <?php else: ?>
+                        <nav class="cd-breadcrumb" aria-label="Breadcrumb">
+                            <span><?= $isBpsoUser ? 'BPSO Desk &amp; Blotter' : 'Katarungang Pambarangay' ?></span>
+                            <span>&rsaquo;</span>
+                            <?php if ($isBpsoUser): ?>
+                                <a href="bpso-validation-queue.php">BPSO Validation Queue</a>
+                            <?php else: ?>
+                                <a href="complaint-list.php">Complaints</a>
+                            <?php endif; ?>
+                            <span>&rsaquo;</span>
+                            <span id="cdBreadcrumbCaseNum" class="cd-breadcrumb-current">Case #—</span>
+                        </nav>
+                        <span class="cd-office-pill">
+                            <?= $isBpsoUser ? 'BPSO Desk &amp; Blotter Validation' : 'Office of the Lupong Tagapamayapa' ?>
+                        </span>
+                    <?php endif; ?>
                 </div>
 
                 <div class="cd-title-row">
@@ -1132,7 +1138,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     <span id="sophosHeroCaseNum" class="sophos-ref-pill">#—</span>
                     <span id="complaintNumber" style="display:none;">Case #—</span>
                 </div>
-                <p class="cd-subtitle"><?= ($isBpsoUser || $isBpsoScreeningView) ? 'BPSO preliminary blotter intake, complainant verification, and Tumana residency validation.' : 'Case record, hearings, and proceedings under the Katarungang Pambarangay Law (R.A. 7160).' ?></p>
+                <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
+                    <p class="cd-subtitle"><?= $isBpsoUser ? 'BPSO preliminary blotter intake, complainant verification, and Tumana residency validation.' : 'Case record, hearings, and proceedings under the Katarungang Pambarangay Law (R.A. 7160).' ?></p>
+                <?php endif; ?>
 
                 <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                 <div class="cd-action-row">
@@ -1475,20 +1483,28 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     $defaultHoldKey = (string) ($bpsoAdvisory['suggested_hold_action'] ?: 'incomplete_story');
                 ?>
                 <style>
-                    .bpso-review-top { align-items:center; display:flex; justify-content:space-between; margin:0 0 14px; gap:10px; flex-wrap:wrap; }
-                    .bpso-review-back { border:1px solid #cbd5e1; border-radius:8px; color:#334155; font-size:.8rem; font-weight:700; padding:7px 11px; text-decoration:none; background:#fff; }
-                    .bpso-review-back:hover { background:#f8fafc; }
-                    .bpso-review-case { border-bottom:1px solid #e2e8f0; padding-bottom:15px; }
-                    .bpso-review-case-line { align-items:center; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
-                    .bpso-review-badge { background:#0f172a; border-radius:5px; color:#fff; font-size:.68rem; font-weight:800; padding:4px 7px; }
-                    .bpso-review-status { border:1px solid #93c5fd; background:#eff6ff; border-radius:999px; color:#1d4ed8; font-size:.72rem; font-weight:700; padding:4px 10px; }
-                    .bpso-review-party { color:#0f172a; font-size:1rem; margin:8px 0 3px; }
-                    .bpso-review-meta { color:#64748b; font-size:.76rem; }
-                    .bpso-review-summary { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 12px; }
-                    .bpso-review-summary-card,.bpso-review-narrative { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; }
-                    .bpso-review-summary-card span,.bpso-review-narrative span { color:#64748b; display:block; font-size:.7rem; margin-bottom:5px; }
-                    .bpso-review-summary-card strong,.bpso-review-narrative strong { color:#0f172a; font-size:.82rem; }
-                    .bpso-review-narrative { margin-bottom:14px; }
+                    .bpso-review-case { border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; }
+                    .bpso-review-case-line { align-items:center; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; }
+                    .bpso-review-channel-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+                    .bpso-review-badge { background:#0f172a; border-radius:6px; color:#fff; font-size:.7rem; font-weight:800; letter-spacing:0.03em; padding:4px 9px; }
+                    .bpso-review-filed { color:#64748b; font-size:.8rem; font-weight:600; }
+                    .bpso-review-status { border:1px solid #93c5fd; background:#eff6ff; border-radius:999px; color:#1d4ed8; font-size:.74rem; font-weight:700; padding:4px 12px; }
+                    .bpso-party-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:12px; }
+                    .bpso-party-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:13px 15px; display:grid; gap:6px; }
+                    .bpso-party-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+                    .bpso-party-role { font-size:.7rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#64748b; }
+                    .bpso-party-pill { font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid transparent; }
+                    .bpso-party-pill.is-ok { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+                    .bpso-party-pill.is-info { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+                    .bpso-party-pill.is-warn { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+                    .bpso-party-name { font-size:.96rem; font-weight:800; color:#0f172a; margin:0; }
+                    .bpso-party-detail { font-size:.8rem; color:#475569; line-height:1.45; }
+                    .bpso-incident-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:12px; }
+                    .bpso-review-summary-card,.bpso-review-narrative { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 15px; }
+                    .bpso-review-summary-card span,.bpso-review-narrative span { color:#64748b; display:block; font-size:.7rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; margin-bottom:4px; }
+                    .bpso-review-summary-card strong { color:#0f172a; font-size:.86rem; font-weight:700; display:block; line-height:1.4; }
+                    .bpso-review-narrative strong { color:#0f172a; font-size:.86rem; font-weight:600; display:block; line-height:1.55; }
+                    .bpso-review-narrative { margin-bottom:16px; }
                     .bpso-pending-lock-banner { background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; color:#92400e; font-size:0.84rem; margin-bottom:14px; padding:12px 14px; }
 
                     /* AI Suggestion Card */
@@ -1531,30 +1547,49 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     .bpso-strike-impact { padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-size:0.82rem; }
                     .bpso-strike-impact.is-strike { border-color:#fca5a5; background:#fef2f2; color:#991b1b; }
 
-                    @media(max-width:900px){ .bpso-review-summary,.bpso-decision-cards,.bpso-two-col{ grid-template-columns:1fr; } }
+                    @media(max-width:900px){ .bpso-party-grid,.bpso-incident-grid,.bpso-decision-cards,.bpso-two-col{ grid-template-columns:1fr; } }
                 </style>
-
-                <div class="bpso-review-top">
-                    <a class="bpso-review-back" href="bpso-validation-queue.php">&larr; Back to BPSO Validation Queue</a>
-                    <strong style="font-size:.8rem;color:#64748b;">BPSO Review and Blotter Screening</strong>
-                </div>
 
                 <section id="bpso-validation" class="liso-compact-card" style="margin-bottom:18px;" aria-labelledby="bpso-validation-title">
                     <div class="bpso-review-case">
                         <div class="bpso-review-case-line">
-                            <div>
-                                <span style="font-family:monospace;font-size:.74rem;"><?= htmlspecialchars((string) ($intakeScreeningMeta['intake_reference'] ?: ('CMP-' . $complaintId)), ENT_QUOTES, 'UTF-8') ?></span>
+                            <div class="bpso-review-channel-wrap">
                                 <span class="bpso-review-badge"><?= (($intakeScreeningMeta['intake_source'] ?? 'Online') === 'Online') ? 'ONLINE SUBMISSION' : 'WALK-IN SUBMISSION' ?></span>
+                                <span class="bpso-review-filed">Filed <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <span class="bpso-review-status"><?= htmlspecialchars($bpsoStatusVal, ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
-                        <h2 id="bpso-validation-title" class="bpso-review-party"><?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?><?= !empty($intakeScreeningMeta['submitted_by']) ? ' · Registered Resident' : ' · Unverified / Identity Withheld' ?></h2>
-                        <div class="bpso-review-meta"><?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars(date('M j, Y · g:i A', strtotime((string) ($intakeScreeningMeta['created_at'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></div>
                     </div>
 
-                    <div class="bpso-review-summary">
-                        <div class="bpso-review-summary-card"><span>Respondent Name(s)</span><strong><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></strong></div>
-                        <div class="bpso-review-summary-card"><span>Respondent Address</span><strong><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></strong></div>
+                    <div class="bpso-party-grid">
+                        <div class="bpso-party-card">
+                            <div class="bpso-party-head">
+                                <span class="bpso-party-role" id="bpso-validation-title">Complainant</span>
+                                <span class="bpso-party-pill <?= $hasResidentAccount ? ($bpsoCompVerified ? 'is-ok' : 'is-info') : 'is-warn' ?>">
+                                    <?= $hasResidentAccount ? ($bpsoCompVerified ? 'Verified Account' : 'Registered Account') : 'Unverified / Withheld' ?>
+                                </span>
+                            </div>
+                            <h2 class="bpso-party-name"><?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?></h2>
+                            <div class="bpso-party-detail">
+                                <div><?= htmlspecialchars((string) ($bpsoComplainant['contact_no'] ?? 'No mobile number'), ENT_QUOTES, 'UTF-8') ?></div>
+                                <div><?= htmlspecialchars($bpsoComplainantAddress, ENT_QUOTES, 'UTF-8') ?></div>
+                            </div>
+                        </div>
+                        <div class="bpso-party-card">
+                            <div class="bpso-party-head">
+                                <span class="bpso-party-role">Respondent</span>
+                                <span class="bpso-party-pill <?= $bpsoTumanaHint ? 'is-ok' : 'is-warn' ?>">
+                                    <?= $bpsoTumanaHint ? 'Tumana Address Detected' : 'Verify Address' ?>
+                                </span>
+                            </div>
+                            <div class="bpso-party-name"><?= htmlspecialchars($bpsoRespondentName, ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="bpso-party-detail">
+                                <div><?= htmlspecialchars($bpsoRespondentAddress, ENT_QUOTES, 'UTF-8') ?></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bpso-incident-grid">
                         <div class="bpso-review-summary-card"><span>Place of Incident</span><strong><?= htmlspecialchars($bpsoPlace, ENT_QUOTES, 'UTF-8') ?></strong></div>
                         <div class="bpso-review-summary-card"><span>Date &amp; Time of Incident</span><strong><?= htmlspecialchars($bpsoIncidentDateTime ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?></strong></div>
                     </div>
@@ -1570,13 +1605,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     </div>
 
                     <div class="liso-compact-body">
-                        <div class="liso-compact-meta-bar" style="margin-bottom:12px;">
-                            <div class="liso-compact-meta-items">
-                                <span>Account Status: <strong><?= $hasResidentAccount ? ($bpsoCompVerified ? 'Verified Registered Account' : 'Registered Account (' . $bpsoStatusVal . ')') : 'Unverified / Identity Withheld' ?></strong></span>
-                                <span>&middot;</span>
-                                <span>Respondent Residency: <strong style="color:<?= $bpsoTumanaHint ? '#047857' : '#b45309' ?>;"><?= $bpsoTumanaHint ? 'Tumana Address Detected' : 'Verify Address' ?></strong></span>
-                            </div>
-                        </div>
 
                         <?php if ($hasPendingBpsoRequest): ?>
                             <div id="bpsoPendingRequestLockBanner" class="bpso-pending-lock-banner" role="status">

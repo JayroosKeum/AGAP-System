@@ -66,6 +66,41 @@ try {
     );
     $complaintsStatement->execute([$userId]);
     $complaints = $complaintsStatement->fetchAll(PDO::FETCH_ASSOC);
+    if ($complaints) {
+        $cIds = array_values(array_unique(array_filter(array_map(static fn (array $r): int => (int) ($r['complaint_id'] ?? 0), $complaints))));
+        if ($cIds) {
+            $ph = implode(',', array_fill(0, count($cIds), '?'));
+            $pStmt = $db->prepare(
+                "SELECT cp.complaint_id, cp.party_type, r.first_name, r.middle_name, r.last_name, r.suffix
+                 FROM complaint_parties cp
+                 INNER JOIN residents r ON r.resident_id = cp.resident_id
+                 WHERE cp.complaint_id IN ({$ph}) AND cp.party_type IN ('Complainant', 'Respondent')
+                 ORDER BY FIELD(cp.party_type, 'Complainant', 'Respondent'), cp.party_id ASC"
+            );
+            $pStmt->execute($cIds);
+            $partyRows = PiiCryptoService::decryptPayload($pStmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+            $partyMap = [];
+            foreach ($partyRows as $pr) {
+                $cid = (int) ($pr['complaint_id'] ?? 0);
+                $ln = trim((string) ($pr['last_name'] ?? ''));
+                $nm = trim(implode(' ', array_filter([
+                    trim((string) ($pr['first_name'] ?? '')),
+                    trim((string) ($pr['middle_name'] ?? '')),
+                    $ln !== '-' ? $ln : '',
+                    trim((string) ($pr['suffix'] ?? '')),
+                ])));
+                if ($nm === '') continue;
+                $ptype = strcasecmp((string) ($pr['party_type'] ?? ''), 'Complainant') === 0 ? 'complainants' : 'respondents';
+                $partyMap[$cid][$ptype][] = $nm;
+            }
+            foreach ($complaints as &$cRow) {
+                $cid = (int) ($cRow['complaint_id'] ?? 0);
+                $cRow['complainant_names'] = !empty($partyMap[$cid]['complainants']) ? implode(', ', array_unique($partyMap[$cid]['complainants'])) : '';
+                $cRow['respondent_names'] = !empty($partyMap[$cid]['respondents']) ? implode(', ', array_unique($partyMap[$cid]['respondents'])) : '';
+            }
+            unset($cRow);
+        }
+    }
     $residentFilingStatus = (new ResidentAntiSpamService($db))->checkUserFilingEligibility($userId);
 } catch (PDOException $exception) {
     error_log('Resident dashboard query failed: ' . $exception->getMessage());
@@ -277,11 +312,18 @@ $renderConcernRow = static function (array $complaint, int $index) use ($statusD
     $dateEn = 'Submitted ' . date('M j, Y', strtotime((string) $complaint['created_at']));
     $showCategoryMeta = strcasecmp(trim((string) $complaint['complaint_title']), trim($catEn)) !== 0
         && strcasecmp(trim((string) $complaint['complaint_title']), trim($catTl)) !== 0;
+    $compNames = trim((string) ($complaint['complainant_names'] ?? ''));
+    $respNames = trim((string) ($complaint['respondent_names'] ?? ''));
+    $partySummary = ($compNames !== '' && $respNames !== '')
+        ? ($compNames . ' vs. ' . $respNames)
+        : ($respNames !== '' ? 'Respondent: ' . $respNames : $compNames);
     $searchBlob = mb_strtolower(implode(' ', [
         $refEn,
         (string) ($complaint['complaint_number'] ?? ''),
         (string) ($complaint['complaint_title'] ?? ''),
         (string) ($complaint['narrative_excerpt'] ?? ''),
+        $compNames,
+        $respNames,
         $catEn,
         $catTl,
         $detail['label_en'],
@@ -295,6 +337,9 @@ $renderConcernRow = static function (array $complaint, int $index) use ($statusD
         <div class="resident-concern-main">
             <div class="resident-reference"><?= htmlspecialchars($refEn, ENT_QUOTES, 'UTF-8') ?></div>
             <h3><?= htmlspecialchars((string) $complaint['complaint_title'], ENT_QUOTES, 'UTF-8') ?></h3>
+            <?php if ($partySummary !== ''): ?>
+                <p style="font-weight: 600; color: #28463d; margin-bottom: 3px;"><?= htmlspecialchars($partySummary, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <p><?php if ($showCategoryMeta): ?><span data-en="<?= htmlspecialchars($catEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catTl, ENT_QUOTES, 'UTF-8') ?></span> · <?php endif; ?><span data-en="<?= htmlspecialchars($dateEn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dateTl, ENT_QUOTES, 'UTF-8') ?></span></p>
             <a class="resident-text-link resident-concern-link" href="<?= htmlspecialchars($link['url'], ENT_QUOTES, 'UTF-8') ?>" data-en="<?= htmlspecialchars($link['label_en'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?></a>
         </div>
