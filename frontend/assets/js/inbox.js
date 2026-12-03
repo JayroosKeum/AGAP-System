@@ -899,9 +899,25 @@ function formatNotificationTime(dateString) {
 function resolveActionUrl(item) {
     const roleId = document.querySelector('meta[name="agap-role-id"]')?.getAttribute('content') || '';
     const roleName = document.querySelector('meta[name="agap-role-name"]')?.getAttribute('content') || '';
+    const isResident = (roleId === '5' || roleName === 'Resident');
     const isLuponMember = (roleId === '3' || roleName === 'Lupon Member');
 
     let url = (item.action_url && !item.action_url.includes('records.php')) ? item.action_url : '';
+    if (isResident) {
+        if (item.complaint_id) {
+            return `../resident/complaint.php?id=${encodeURIComponent(item.complaint_id)}#timeline`;
+        }
+
+        const complaintMatch = url.match(/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)/i)
+            || url.match(/resident\/complaint\.php\?(?:[^#]*&)?id=([0-9]+)/i);
+        if (complaintMatch?.[1]) {
+            return `../resident/complaint.php?id=${encodeURIComponent(complaintMatch[1])}#timeline`;
+        }
+
+        // A case-only notification cannot be exposed through a staff case route.
+        // The Resident dashboard is the safe lookup surface for the user's linked concerns.
+        return '../resident/dashboard.php#my-concerns';
+    }
     if (isLuponMember && url) {
         const match = url.match(/complaint-details\.php\?(?:[^#]*&)?id=([0-9]+)(?:[^#]*)(#(?:intake-screening|intake-request-history))?/i);
         if (match && (match[2] || (!url.includes('tab=') && /\b(liso|bpso|endorsed|screening|re-?screen|clarification)\b/i.test(`${item.title || ''} ${item.message || ''}`)))) {

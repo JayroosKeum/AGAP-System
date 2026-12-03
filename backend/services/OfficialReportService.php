@@ -277,6 +277,13 @@ final class OfficialReportService
             ? (float) $settings['kp_estimated_savings_rate']
             : (float) ($profile['ltia_savings_per_case'] ?? 9500);
 
+        $configuredDemographic = static function (mixed $value, string $legacyPlaceholder): string {
+            $normalized = trim((string) $value);
+            return ($normalized === '' || strcasecmp($normalized, $legacyPlaceholder) === 0)
+                ? 'Not Configured'
+                : $normalized;
+        };
+
         $meta = [
             'barangay_name' => trim((string) ($settings['barangay_name'] ?? 'Barangay Tumana')) ?: 'Barangay Tumana',
             'city_name' => trim((string) ($settings['city_name'] ?? 'City of Marikina')) ?: 'City of Marikina',
@@ -284,14 +291,21 @@ final class OfficialReportService
             'region_name' => trim((string) ($settings['region_name'] ?? 'National Capital Region (NCR)')) ?: 'National Capital Region (NCR)',
             'captain_name' => trim((string) ($settings['captain_name'] ?? '')) ?: 'HON. AKIKO LYNNE CENTENO',
             'mayor_name' => trim((string) ($settings['mayor_name'] ?? '')) ?: 'MARJORIE ANN TEODORO',
-            'barangay_ira' => trim((string) ($settings['barangay_ira'] ?? '')) ?: '₱63M+',
-            'population' => trim((string) ($settings['barangay_population'] ?? '')) ?: '60,000+',
-            'land_area' => trim((string) ($settings['land_area'] ?? '')) ?: '191.4 Hectares',
+            'barangay_ira' => $configuredDemographic($settings['barangay_ira'] ?? '', '₱63M+'),
+            'population' => $configuredDemographic($settings['barangay_population'] ?? '', '60,000+'),
+            'land_area' => $configuredDemographic($settings['land_area'] ?? '', '191.4 Hectares'),
             'secretary_name' => trim((string) ($settings['lupon_secretary_name'] ?? ($settings['barangay_secretary_name'] ?? ''))) ?: 'Lupon Secretary',
             'lupon_count' => trim((string) ($settings['number_of_lupons'] ?? '')),
             'lupon_male' => trim((string) ($settings['lupon_male_count'] ?? '')),
             'lupon_female' => trim((string) ($settings['lupon_female_count'] ?? '')),
         ];
+
+        $missingDemographics = [];
+        foreach (['population', 'land_area', 'barangay_ira'] as $requiredMetaKey) {
+            if ($meta[$requiredMetaKey] === 'Not Configured') {
+                $missingDemographics[] = $requiredMetaKey;
+            }
+        }
 
         return [
             'year' => $year,
@@ -304,6 +318,7 @@ final class OfficialReportService
             'estimated_savings' => round($totals['set_tot'] * $savingsRate, 2),
             'available_years' => $availableYears,
             'meta' => $meta,
+            'missing_demographics' => $missingDemographics,
         ];
     }
 

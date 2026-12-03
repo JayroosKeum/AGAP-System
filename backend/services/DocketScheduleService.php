@@ -2374,7 +2374,9 @@ class DocketScheduleService
             if ($managed) {
                 $notifMessage .= ' The revised appointment is awaiting confirmed delivery.';
             }
-            $actionUrl = $complaintId > 0 ? "../complaints/complaint-details.php?id={$complaintId}&tab=paanyaya" : "../complaints/paanyaya-list.php";
+            $actionUrl = $complaintId > 0
+                ? "../complaints/complaint-details.php?id={$complaintId}&tab=paanyaya"
+                : "../paanyaya/index.php?paanyaya_id={$paanyayaId}";
             $this->notifications->notifyRoles(['Administrator', 'Lupon Clerk'], $notifTitle, $notifMessage, $userId, 'info', $actionUrl);
             foreach ($assignedServerIds as $sId) {
                 $this->notifications->notifyUser((int) $sId, $notifTitle, $notifMessage, $userId, 'info', $actionUrl);

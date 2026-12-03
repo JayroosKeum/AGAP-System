@@ -294,7 +294,7 @@ http://localhost/AGAP-System/
 
 ## Local Test Credentials
 
-For a clean local test database, import `database/schema.sql`. It creates all seven active staff accounts below. Sign in through the staff login page with the username and the shared local test password `PassTumana2026!`.
+For a clean local test database, import `database/schema.sql`. It creates all nine active staff accounts below. Sign in through the staff login page with the username and the shared local test password `PassTumana2026!`.
 
 | Username | Role | Description |
 | :--- | :--- | :--- |
@@ -305,6 +305,8 @@ For a clean local test database, import `database/schema.sql`. It creates all se
 | `luponsecretary` | Lupon Member | Secretary of the seeded Wednesday Pangkat panel |
 | `luponmember` | Lupon Member | Member of the seeded Wednesday Pangkat panel |
 | `summonsserver` | Summons Server | Field delivery and proof-of-service recording |
+| `bpso` | BPSO | Blotter intake and resident validation |
+| `p.consulta` | Barangay Secretary | LTIA reporting, anti-spam controls, and operational settings |
 
 > **Note**: These credentials are strictly for local development and testing. Passwords must be changed before deploying to staging or production.
 

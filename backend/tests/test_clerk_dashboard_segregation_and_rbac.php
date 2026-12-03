@@ -15,8 +15,7 @@ require_once __DIR__ . '/TestDataCleanup.php';
 function assertClerkSeg(bool $cond, string $msg): void
 {
     if (!$cond) {
-        fwrite(STDERR, "ASSERTION FAILED: {$msg}\n");
-        exit(1);
+        throw new RuntimeException("ASSERTION FAILED: {$msg}");
     }
     echo "PASS: {$msg}\n";
 }

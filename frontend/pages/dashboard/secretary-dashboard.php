@@ -410,7 +410,7 @@ include '../../layouts/header.php';
                         </div>
                         <div class="sec-stat-grid">
                             <button type="button" class="sec-stat-tile" data-sec-tab-jump="active">
-                                <span class="sec-stat-label">Active Hearings</span>
+                                <span class="sec-stat-label">Cases with Active Sessions</span>
                                 <span class="sec-stat-val is-blue"><?php echo (int) $kpis['active_hearings']; ?></span>
                             </button>
                             <button type="button" class="sec-stat-tile" data-sec-tab-jump="settled">
@@ -447,7 +447,7 @@ include '../../layouts/header.php';
                         <option value="all">All Concerns &amp; Cases</option>
                         <option value="cases">Formal Cases (Docketed)</option>
                         <option value="paanyaya">Paanyaya / Pre-Docket</option>
-                        <option value="active">Active Hearings</option>
+                        <option value="active">Cases with Active Sessions</option>
                         <option value="settled">Settled (KP 16)</option>
                         <option value="minutes">With Recorded Minutes</option>
                     </select>

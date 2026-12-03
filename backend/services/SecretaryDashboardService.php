@@ -93,6 +93,26 @@ final class SecretaryDashboardService
                     ELSE 0
                 END AS hearing_minutes_count,
                 (SELECT COUNT(*) FROM paanyayas pa WHERE pa.complaint_id = c.complaint_id) AS paanyaya_count,
+                (
+                    SELECT COUNT(*)
+                    FROM paanyayas pa_active
+                    WHERE pa_active.complaint_id = c.complaint_id
+                      AND pa_active.status NOT IN ('Cancelled', 'Completed', 'Resolved', 'Unresolved', 'Escalated')
+                ) AS active_paanyaya_count,
+                CASE WHEN cs.case_id IS NOT NULL
+                    THEN (
+                        SELECT COUNT(*)
+                        FROM hearings h_active
+                        WHERE h_active.case_id = cs.case_id
+                          AND h_active.status NOT IN ('Cancelled', 'Office Cancelled', 'Completed', 'Rescheduled')
+                          AND COALESCE(h_active.queue_status, 'Waiting') <> 'Concluded'
+                    )
+                    ELSE 0
+                END AS active_hearing_count,
+                CASE WHEN cs.case_id IS NOT NULL
+                    THEN (SELECT COUNT(*) FROM settlements st WHERE st.case_id = cs.case_id AND st.settlement_date IS NOT NULL)
+                    ELSE 0
+                END AS settlement_count,
                 CASE WHEN cs.case_id IS NOT NULL
                     THEN (SELECT COUNT(*) FROM cfa_records cfa WHERE cfa.case_id = cs.case_id)
                     ELSE 0
@@ -183,14 +203,14 @@ final class SecretaryDashboardService
                 $deliveryLabel = $outcome !== '' ? ($outcome === 'Delivered' ? 'Served' : $outcome) : 'Pending';
             }
 
-            $isSettled = in_array($cStatus, ['Settled', 'Closed'], true)
-                || in_array($caseStatus, ['Settled', 'Closed', 'Arbitration Award'], true);
+            $isSettled = in_array($caseStatus, ['Settled', 'Arbitration Award'], true)
+                || (int) ($row['settlement_count'] ?? 0) > 0;
             $isCfa = ((int) ($row['cfa_count'] ?? 0) > 0)
                 || str_contains(strtolower($cStatus), 'cfa')
                 || str_contains(strtolower($caseStatus), 'cfa');
             $isTerminalNonActive = in_array($cStatus, ['Rejected', 'Dismissed', 'Referred', 'Archived'], true)
                 || in_array($caseStatus, ['Dismissed', 'Withdrawn', 'Archived', 'Closed'], true);
-            $isActive = !$isSettled && !$isCfa && !$isTerminalNonActive;
+            $isActive = ((int) ($row['active_hearing_count'] ?? 0) + (int) ($row['active_paanyaya_count'] ?? 0)) > 0;
 
             $isInPaanyaya = ($cStatus === 'Pre-Docketed (Paanyaya)' || $cStatus === 'Accepted' || ((int) ($row['paanyaya_count'] ?? 0) > 0 && !$hasCase && !$isSettled));
 

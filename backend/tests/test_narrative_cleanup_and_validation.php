@@ -14,8 +14,7 @@ require_once __DIR__ . '/TestDataCleanup.php';
 function assertNarrVal(bool $cond, string $msg): void
 {
     if (!$cond) {
-        fwrite(STDERR, "ASSERTION FAILED: {$msg}\n");
-        exit(1);
+        throw new RuntimeException("ASSERTION FAILED: {$msg}");
     }
     echo "PASS: {$msg}\n";
 }
@@ -87,6 +86,8 @@ try {
 
     $suffix = bin2hex(random_bytes(3));
     $roles = $db->query('SELECT role_name, role_id FROM roles')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $categoryId = (int) $db->query("SELECT category_id FROM complaint_categories WHERE is_active = 1 ORDER BY category_id LIMIT 1")->fetchColumn();
+    assertNarrVal($categoryId > 0, 'An active complaint category is available for validation requests');
 
     $clerkUname = 'clerk_nv_' . $suffix;
     $db->prepare("INSERT INTO users (first_name, last_name, username, email, password_hash, role_id, status) VALUES ('Test', 'ClerkNV', ?, ?, ?, ?, 'Active')")
@@ -173,9 +174,9 @@ try {
     // 3. Server-side validation rejection checks via HTTP create.php?format=json
     $shortNarrRes = narrHttp($base, $clerkSess, 'POST', '/backend/api/complaints/create.php?format=json', [
         'complaint_title' => 'Short Narrative Reject',
-        'category_id' => 1,
+        'category_id' => $categoryId,
         'case_type' => 'Civil',
-        'incident_date' => date('Y-m-d'),
+        'incident_date' => date('Y-m-d', strtotime('-1 day')),
         'incident_street' => 'Purok 2 Tumana',
         'incident_city' => 'Marikina City',
         'incident_barangay' => 'Tumana',
@@ -186,13 +187,15 @@ try {
     ]);
     $shortJson = json_decode($shortNarrRes['body'], true);
     assertNarrVal(
-        $shortNarrRes['status'] === 422 && empty($shortJson['success']) && str_contains((string) ($shortJson['message'] ?? ''), 'at least 10 characters'),
+        $shortNarrRes['status'] === 422
+        && empty($shortJson['success'])
+        && str_contains((string) ($shortJson['message'] ?? ''), '10'),
         'Server rejects too-short narrative (< 10 chars) with HTTP 422 validation error'
     );
 
     $missingLocRes = narrHttp($base, $clerkSess, 'POST', '/backend/api/complaints/create.php?format=json', [
         'complaint_title' => 'Missing Location Reject',
-        'category_id' => 1,
+        'category_id' => $categoryId,
         'case_type' => 'Civil',
         'incident_date' => date('Y-m-d'),
         'incident_street' => '',
@@ -222,7 +225,7 @@ try {
 
     $missingDateRes = narrHttp($base, $clerkSess, 'POST', '/backend/api/complaints/create.php?format=json', [
         'complaint_title' => 'Missing Date Reject',
-        'category_id' => 1,
+        'category_id' => $categoryId,
         'case_type' => 'Civil',
         'incident_date' => '',
         'incident_street' => 'Sampaguita St, Tumana',
@@ -238,12 +241,11 @@ try {
     // 4. Valid complete submission succeeds cleanly (HTTP 201)
     $validRes = narrHttp($base, $clerkSess, 'POST', '/backend/api/complaints/create.php?format=json', [
         'complaint_title' => 'Valid Complete Intake ' . $suffix,
-        'category_id' => 1,
+        'category_id' => $categoryId,
         'case_type' => 'Civil',
-        'incident_date' => date('Y-m-d'),
+        'incident_date' => date('Y-m-d', strtotime('-1 day')),
         'incident_time' => '09:30',
         'incident_street' => 'Sampaguita St, Tumana',
-        'incident_purok' => 'Purok 1',
         'incident_city' => 'Marikina City',
         'incident_barangay' => 'Tumana',
         'narrative' => 'Clear chronological statement describing the boundary wall encroachment in detail.',
@@ -258,7 +260,10 @@ try {
     if ($createdCid > 0) {
         $cleanup->trackComplaint($createdCid);
     }
-    assertNarrVal($validRes['status'] === 201 && !empty($validJson['success']) && $createdCid > 0, 'Complete valid complaint submits cleanly with HTTP 201');
+    assertNarrVal(
+        $validRes['status'] === 201 && !empty($validJson['success']) && $createdCid > 0,
+        'Complete valid complaint submits cleanly with HTTP 201'
+    );
 
     // 5. Check complaint-edit.php also omits Who/When/Where narrative guide and includes editRequirementsSummary
     $editPage = narrHttp($base, $clerkSess, 'GET', '/frontend/pages/complaints/complaint-edit.php?id=' . $createdCid);

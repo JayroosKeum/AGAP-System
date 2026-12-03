@@ -12,8 +12,7 @@ require_once __DIR__ . '/../models/User.php';
 function assertSec(bool $cond, string $msg): void
 {
     if (!$cond) {
-        fwrite(STDERR, "FAIL: {$msg}\n");
-        exit(1);
+        throw new RuntimeException("FAIL: {$msg}");
     }
     echo "PASS: {$msg}\n";
 }
@@ -62,17 +61,23 @@ assertSec($blockedRes['success'] === false && ($blockedRes['code'] ?? '') === 'A
 $before = $settingsCtrl->getSettings($roleId, 'Barangay Secretary')['settings']['barangay_puroks'] ?? '';
 $testPuroks = SecretaryDashboardService::normalizePuroks((string) $before);
 $testPuroks[] = ['name' => 'Purok Test', 'blocks' => 'Block Test'];
-$saveRes = $settingsCtrl->updateSettings(['barangay_puroks' => $testPuroks], (int) $secUser['user_id'], $roleId, 'Barangay Secretary');
-assertSec($saveRes['success'] === true, 'SettingsController saves Secretary barangay_puroks cleanly');
+$overviewAfterAdd = [];
+try {
+    $saveRes = $settingsCtrl->updateSettings(['barangay_puroks' => $testPuroks], (int) $secUser['user_id'], $roleId, 'Barangay Secretary');
+    assertSec($saveRes['success'] === true, 'SettingsController saves Secretary barangay_puroks cleanly');
 
-$overviewAfterAdd = SecretaryDashboardService::getOverviewData($db, 20);
-$purokNames = array_column($overviewAfterAdd['puroks'], 'name');
-assertSec(in_array('Purok Test', $purokNames, true), 'SecretaryDashboardService reflects added Purok from DB');
-
-// Restore original puroks
-$origPuroks = SecretaryDashboardService::normalizePuroks((string) $before);
-$restoreRes = $settingsCtrl->updateSettings(['barangay_puroks' => $origPuroks], (int) $secUser['user_id'], $roleId, 'Barangay Secretary');
-assertSec($restoreRes['success'] === true, 'Original barangay_puroks cleanly restored');
+    $overviewAfterAdd = SecretaryDashboardService::getOverviewData($db, 20);
+    $purokNames = array_column($overviewAfterAdd['puroks'], 'name');
+    assertSec(in_array('Purok Test', $purokNames, true), 'SecretaryDashboardService reflects added Purok from DB');
+} finally {
+    // Always restore the operational setting, including assertion failures.
+    $origPuroks = SecretaryDashboardService::normalizePuroks((string) $before);
+    $restoreRes = $settingsCtrl->updateSettings(['barangay_puroks' => $origPuroks], (int) $secUser['user_id'], $roleId, 'Barangay Secretary');
+    if (($restoreRes['success'] ?? false) !== true) {
+        fwrite(STDERR, "WARNING: Original barangay_puroks could not be restored.\n");
+    }
+}
+assertSec(($restoreRes['success'] ?? false) === true, 'Original barangay_puroks cleanly restored');
 
 // 5. Overview data structure check
 assertSec(isset($overviewAfterAdd['kpis']['total'], $overviewAfterAdd['kpis']['settled'], $overviewAfterAdd['kpis']['minutes_recorded'], $overviewAfterAdd['kpis']['settlement_rate']), 'SecretaryDashboardService returns expected KPI keys');

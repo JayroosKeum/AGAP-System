@@ -50,6 +50,30 @@ $cases = $report['cases'];
 $monthsMatrix = $report['months_matrix'];
 $totals = $report['totals'];
 $meta = $report['meta'];
+$missingDemographics = $report['missing_demographics'] ?? [];
+if ($type === 'form6' && !empty($missingDemographics)) {
+    http_response_code(422);
+    $missingLabels = array_map(
+        static fn (string $key): string => match ($key) {
+            'population' => 'Barangay Population',
+            'land_area' => 'Land Area',
+            'barangay_ira' => 'Barangay IRA',
+            default => $key,
+        },
+        $missingDemographics
+    );
+    $message = 'Official LTIA report generation is blocked until these demographic settings are configured: ' . implode(', ', $missingLabels) . '.';
+    if (strtolower(value('format')) === 'pdf') {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $message;
+    } else {
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>LTIA Configuration Required</title>'
+            . '<body style="font-family:Arial,sans-serif;padding:32px;color:#172033"><h1>LTIA Configuration Required</h1><p>'
+            . h($message) . '</p><p><a href="../../../frontend/pages/settings/index.php?tab=barangay">Open Settings</a></p></body></html>';
+    }
+    exit;
+}
 $savingsRate = $report['savings_rate'];
 $estimatedSavings = $report['estimated_savings'];
 

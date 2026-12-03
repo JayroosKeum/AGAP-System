@@ -70,6 +70,13 @@ $profile = $settingModel->getUserProfile($userId) ?: [];
 $holidaysJson = $settings['configured_holidays'] ?? '[]';
 $workingDays = json_decode($settings['working_days'] ?? '["Mon","Tue","Wed","Thu","Fri"]', true) ?: ["Mon","Tue","Wed","Thu","Fri"];
 $puroksList = SecretaryDashboardService::normalizePuroks((string) ($settings['barangay_puroks'] ?? ''));
+$ltiaDemographicValue = static function (mixed $value, string $legacyPlaceholder): string {
+    $normalized = trim((string) $value);
+    return strcasecmp($normalized, $legacyPlaceholder) === 0 ? '' : $normalized;
+};
+$ltiaPopulation = $ltiaDemographicValue($settings['barangay_population'] ?? '', '60,000+');
+$ltiaLandArea = $ltiaDemographicValue($settings['land_area'] ?? '', '191.4 Hectares');
+$ltiaIra = $ltiaDemographicValue($settings['barangay_ira'] ?? '', '₱63M+');
 
 $pageTitle = 'System & Personal Settings';
 include '../../layouts/header.php';
@@ -442,15 +449,15 @@ include '../../layouts/header.php';
                                         <div class="form-grid-3" style="margin-top: 12px;">
                                             <div class="form-group">
                                                 <label class="form-label">Barangay Population (LTIA)</label>
-                                                <input type="text" name="barangay_population" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['barangay_population'] ?? '60,000+'); ?>" placeholder="e.g. 60,000+">
+                                                <input type="text" name="barangay_population" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($ltiaPopulation); ?>" placeholder="Not configured">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Land Area (LTIA)</label>
-                                                <input type="text" name="land_area" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['land_area'] ?? '191.4 Hectares'); ?>" placeholder="e.g. 191.4 Hectares">
+                                                <input type="text" name="land_area" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($ltiaLandArea); ?>" placeholder="Not configured">
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label">Barangay IRA (LTIA)</label>
-                                                <input type="text" name="barangay_ira" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($settings['barangay_ira'] ?? '₱63M+'); ?>" placeholder="e.g. ₱63M+">
+                                                <input type="text" name="barangay_ira" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($ltiaIra); ?>" placeholder="Not configured">
                                             </div>
                                         </div>
                                     </div>
