@@ -4008,6 +4008,7 @@ function openComplaintHearingReschedule(hearingId, stageType = 'Mediation') {
         return;
     }
     const hearingDate = String(session.hearing_date || '');
+    const caseNumber = session.case_number || window.complaintData?.case_number || window.complaintData?.complaint?.case_number || '';
     controller.openRescheduleModal({
         type: 'hearing',
         id: Number(session.hearing_id),
@@ -4020,9 +4021,9 @@ function openComplaintHearingReschedule(hearingId, stageType = 'Mediation') {
         presiding_officer_name: session.presiding_officer_name || '',
         updated_at: session.updated_at || '',
         queue_order: Number(session.queue_order || 0),
-        title: `${session.case_number || 'Case hearing'} — ${stageType}`,
-        is_locked: false,
-        lock_reason: ''
+        title: `${caseNumber || 'Case hearing'} — ${stageType}`,
+        is_locked: Boolean(session.is_locked),
+        lock_reason: session.lock_reason || ''
     }, hearingDate.slice(0, 10), {
         apiUrl: '../../../backend/api/hearings/queue.php',
         onRefresh: async () => {
@@ -4177,11 +4178,17 @@ function renderHearingSessionCards(sessions, containerId, badgeId, stageType, ca
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                             FORM(S)
                         </button>
-                        ${!isConcluded && !window.__agapLuponReadOnly ? `
-                            <button type="button" class="btn-secondary" onclick="openComplaintHearingReschedule(${Number(s.hearing_id)}, '${escapeHtml(stageType)}')" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; border-color: #d97706; color: #b45309; background: #fffbeb; font-weight: 600;" title="Reschedule this hearing date, time, or venue">
-                                Reschedule
-                            </button>
-                        ` : ''}
+                        ${(() => {
+                            const roleName = document.querySelector('meta[name="agap-role-name"]')?.content || '';
+                            const canReschedRole = ['Administrator', 'Lupon Clerk'].includes(roleName);
+                            if (isConcluded || window.__agapLuponReadOnly || !canReschedRole) return '';
+                            const locked = Boolean(s.is_locked);
+                            return `
+                                <button type="button" class="btn-secondary" ${locked ? 'disabled' : `onclick="openComplaintHearingReschedule(${Number(s.hearing_id)}, '${escapeHtml(stageType)}')"`} style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; ${locked ? 'border-color: #cbd5e1; color: #94a3b8; background: #f8fafc; cursor: not-allowed;' : 'border-color: #d97706; color: #b45309; background: #fffbeb;'} font-weight: 600;" title="${locked ? escapeHtml(s.lock_reason || 'Locked session') : 'Reschedule this hearing date, time, or venue'}">
+                                    Reschedule
+                                </button>
+                            `;
+                        })()}
                         <button type="button" class="btn-create" data-readonly-exempt="true" data-hearing-wizard-id="${Number(s.hearing_id)}" onclick="openHearingSessionWizard(${Number(s.hearing_id)}, '${escapeHtml(stageType)}', ${Number(caseId)})" style="font-size: 0.78rem; padding: 5px 14px; display: inline-flex; align-items: center; gap: 5px; background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700;" title="${isFinalized ? 'View the saved 3-step session record' : `Open ${escapeHtml(sessionLabel)} in the 3-step recording modal`}">
                             ${isFinalized ? '📄 View Session Minutes' : `Open ${escapeHtml(sessionLabel)} &rarr;`}
                         </button>

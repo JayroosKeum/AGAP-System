@@ -775,6 +775,13 @@
         const submitBtn = document.getElementById('agapRescheduleSubmitBtn');
         if (!slotsContainer || !modalState.item) return;
 
+        if (!modalState.targetDate || !/^\d{4}-\d{2}-\d{2}$/.test(modalState.targetDate)) {
+            slotsContainer.innerHTML = '<div style="grid-column: 1 / -1; color:#64748b; font-size:0.82rem; padding:10px;">Select a valid target date to check available time slots.</div>';
+            if (submitBtn) submitBtn.disabled = true;
+            updateComparisonBoxes();
+            return;
+        }
+
         slotsContainer.innerHTML = '<div style="grid-column: 1 / -1; color:#64748b; font-size:0.82rem; padding:10px;">Checking configured schedule rules and slot availability...</div>';
         setModalAlert('');
 
@@ -921,7 +928,11 @@
             titleEl.textContent = itemMeta.title ? `Reschedule: ${itemMeta.title}` : 'Confirm Appointment Reschedule';
         }
         const dateInput = document.getElementById('agapRescheduleDateInput');
-        if (dateInput) dateInput.value = modalState.targetDate;
+        if (dateInput) {
+            const now = new Date();
+            dateInput.min = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            dateInput.value = modalState.targetDate;
+        }
         const reasonInput = document.getElementById('agapRescheduleReasonInput');
         if (reasonInput) reasonInput.value = '';
         const confirmCheck = document.getElementById('agapRescheduleConfirmCheck');
@@ -993,15 +1004,24 @@
         candidates.forEach((item) => {
             const option = document.createElement('option');
             option.value = String(item.id);
-            option.disabled = Boolean(item.is_locked);
             option.textContent = `${item.title || `Hearing #${item.id}`} — ${formatDateReadable(item.queue_date)} ${formatTimeReadable(item.official_time)}${item.is_locked ? ' (Locked)' : ''}`;
             select.appendChild(option);
         });
-        const firstAvailable = candidates.find((item) => !item.is_locked);
+        const firstAvailable = candidates.find((item) => !item.is_locked) || candidates[0] || null;
         if (firstAvailable) select.value = String(firstAvailable.id);
-        alertBox.style.display = candidates.length ? 'none' : 'block';
-        alertBox.textContent = candidates.length ? '' : 'There are no active mediation hearings available to reschedule.';
-        select.onchange = showSelected;
+        const hasUnlocked = candidates.some((item) => !item.is_locked);
+        alertBox.style.display = hasUnlocked ? 'none' : 'block';
+        alertBox.textContent = !candidates.length
+            ? 'There are no active mediation hearings available to reschedule.'
+            : (!hasUnlocked ? `Locked: ${firstAvailable?.lock_reason || 'All active mediation hearings are currently locked from rescheduling.'}` : '');
+        select.onchange = () => {
+            const picked = candidates.find((candidate) => String(candidate.id) === select.value);
+            alertBox.style.display = (!picked || picked.is_locked) ? 'block' : 'none';
+            alertBox.textContent = !picked
+                ? 'There are no active mediation hearings available to reschedule.'
+                : (picked.is_locked ? `Locked: ${picked.lock_reason || 'This hearing is locked and cannot be rescheduled.'}` : '');
+            showSelected();
+        };
         continueBtn.onclick = () => {
             const item = candidates.find((candidate) => String(candidate.id) === select.value);
             if (!item || item.is_locked) return;

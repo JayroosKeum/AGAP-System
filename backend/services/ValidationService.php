@@ -174,7 +174,8 @@ class ValidationService
     {
         $value = trim($value);
         if ($value === '') return true;
-        if (self::mobile($value, false)) return true;
+        $compact = preg_replace('/[\s\-().]+/', '', $value) ?? $value;
+        if (self::mobile($compact, false)) return true;
         if (!$allowLandline) return false;
         if (preg_match('/^\\+?[0-9 .()\\-]+$/', $value) !== 1) return false;
         $digits = preg_replace('/\\D/', '', $value);

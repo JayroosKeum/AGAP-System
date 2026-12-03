@@ -1213,8 +1213,10 @@ class CaseStage
         $inClause = implode("','", $types);
 
         $stmt = $this->conn->prepare("
-            SELECT h.hearing_id, h.case_id, h.hearing_type, h.hearing_date, h.venue, h.status,
-                   h.queue_status, h.actual_start_time, h.actual_end_time, h.actual_duration_minutes,
+            SELECT h.hearing_id, h.case_id, c.case_number, c.case_status,
+                   h.hearing_type, h.hearing_date, h.venue, h.status,
+                   h.queue_status, COALESCE(h.queue_order, 0) AS queue_order,
+                   h.updated_at, h.actual_start_time, h.actual_end_time, h.actual_duration_minutes,
                    h.mediation_attempt, h.attempt_exception_reason, h.cancellation_category, h.rescheduled_from_id,
                    (SELECT next_h.hearing_id
                     FROM hearings next_h
@@ -1237,6 +1239,7 @@ class CaseStage
                    TRIM(CONCAT_WS(' ', fin_u.first_name, fin_u.middle_name, fin_u.last_name)) AS finalized_by_name,
                    hm.finalized_at
             FROM hearings h
+            INNER JOIN cases c ON c.case_id = h.case_id
             LEFT JOIN users po ON po.user_id = h.presiding_officer_id
             LEFT JOIN users sp ON sp.user_id = h.substitute_presider_id
             LEFT JOIN hearing_minutes hm ON hm.hearing_id = h.hearing_id
@@ -1318,12 +1321,15 @@ class CaseStage
         }
 
         require_once __DIR__ . '/../services/SummonDeliveryService.php';
+        require_once __DIR__ . '/../services/DocketScheduleService.php';
         $deliveryService = new SummonDeliveryService($this->conn);
+        $docketScheduleService = new DocketScheduleService($this->conn);
 
         $sessions = [];
         $index = 1;
         foreach ($hearings as $h) {
             $hId = (int) $h['hearing_id'];
+            $elig = $docketScheduleService->evaluateItemEligibility($h, 'hearing');
             $partyStmt->execute([$hId, $caseId]);
             $parties = $partyStmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($parties as &$partyRow) {
@@ -1373,12 +1379,20 @@ class CaseStage
                 'rescheduled_from_id' => $h['rescheduled_from_id'] ? (int) $h['rescheduled_from_id'] : null,
                 'rescheduled_to_id' => $h['rescheduled_to_id'] ? (int) $h['rescheduled_to_id'] : null,
                 'hearing_id' => $hId,
+                'case_id' => (int) ($h['case_id'] ?? $caseId),
+                'case_number' => $h['case_number'] ?? null,
+                'case_status' => $h['case_status'] ?? null,
                 'hearing_type' => $h['hearing_type'],
                 'hearing_date' => $h['hearing_date'],
                 'venue' => $h['venue'],
                 'parties' => $parties,
                 'status' => $h['status'],
                 'queue_status' => $h['queue_status'] ?? 'Waiting',
+                'queue_order' => (int) ($h['queue_order'] ?? 0),
+                'updated_at' => $h['updated_at'] ?? null,
+                'is_locked' => !empty($elig['is_locked']),
+                'lock_code' => $elig['lock_code'] ?? null,
+                'lock_reason' => $elig['lock_reason'] ?? null,
                 'actual_start_time' => $h['actual_start_time'] ?? null,
                 'actual_end_time' => $h['actual_end_time'] ?? null,
                 'actual_duration_minutes' => $h['actual_duration_minutes'] ? (int) $h['actual_duration_minutes'] : null,
