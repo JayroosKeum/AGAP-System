@@ -39,17 +39,17 @@ try {
     $queries = [
         'complaints' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(updated_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', complaint_id, status, updated_at))), 0) AS checksum
+            COALESCE(MAX(complaint_id), 0) AS checksum
             FROM complaints",
 
         'cases' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(updated_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', case_id, case_status, updated_at))), 0) AS checksum
+            COALESCE(MAX(case_id), 0) AS checksum
             FROM cases",
 
         'assignments' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(created_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', assignment_id, case_id, member_id, assignment_role, assigned_date))), 0) AS checksum
+            COALESCE(MAX(assignment_id), 0) AS checksum
             FROM case_assignments",
 
         'pangkat' => "SELECT
@@ -58,22 +58,22 @@ try {
                 COALESCE((SELECT MAX(created_at) FROM pangkat_groups), '1970-01-01 00:00:00'),
                 COALESCE((SELECT MAX(created_at) FROM pangkat_members), '1970-01-01 00:00:00')
             ) AS last_change,
-            COALESCE((SELECT SUM(CRC32(CONCAT_WS('|', pangkat_id, case_id, formation_date))) FROM pangkat_groups), 0)
-            + COALESCE((SELECT SUM(CRC32(CONCAT_WS('|', pangkat_member_id, pangkat_id, member_id, position))) FROM pangkat_members), 0) AS checksum",
+            COALESCE((SELECT MAX(pangkat_id) FROM pangkat_groups), 0)
+            + COALESCE((SELECT MAX(pangkat_member_id) FROM pangkat_members), 0) AS checksum",
 
         'hearings' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(updated_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', hearing_id, case_id, hearing_type, hearing_date, venue, status, updated_at))), 0) AS checksum
+            COALESCE(MAX(hearing_id), 0) AS checksum
             FROM hearings",
 
         'deadlines' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(updated_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', deadline_id, case_id, deadline_type, due_date, status, updated_at))), 0) AS checksum
+            COALESCE(MAX(deadline_id), 0) AS checksum
             FROM case_deadlines",
 
         'history' => "SELECT COUNT(*) AS row_count,
             COALESCE(MAX(updated_at), '1970-01-01 00:00:00') AS last_change,
-            COALESCE(SUM(CRC32(CONCAT_WS('|', history_id, case_id, status, updated_at))), 0) AS checksum
+            COALESCE(MAX(history_id), 0) AS checksum
             FROM case_history"
     ];
 

@@ -12,6 +12,7 @@ if (!in_array($roleId, [1, 2, 3], true)) {
     exit;
 }
 
+session_write_close();
 $controller = new CFAController();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

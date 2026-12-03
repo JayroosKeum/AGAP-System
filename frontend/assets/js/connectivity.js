@@ -19,6 +19,7 @@
     let banner, bannerText, retryButton, restoredTimer, probePromise, pollTimer;
     let lastNotice = 0;
     let pendingLoadFailure = false;
+    let consecutiveProbeFailures = 0;
 
     const tl = () => (window.getAppLanguage?.() || document.documentElement.dataset.agapLang) === 'tl';
     const tr = (en, tagalog) => tl() ? tagalog : en;
@@ -75,7 +76,7 @@
         retryButton = document.createElement('button');
         retryButton.type = 'button';
         retryButton.dataset.agapNoLock = '1';
-        retryButton.addEventListener('click', () => checkNow());
+        retryButton.addEventListener('click', () => checkNow(true));
         banner.append(bannerText, retryButton);
         document.body.prepend(banner);
         new ResizeObserver(resizeBanner).observe(banner);
@@ -99,11 +100,11 @@
         }
         window.dispatchEvent(new CustomEvent('agap:request-failed', { detail: { error, form } }));
     }
-    async function checkNow() {
-        if (navigator.onLine === false) { setState('offline'); return false; }
+    async function checkNow(immediate = false) {
+        if (navigator.onLine === false) { consecutiveProbeFailures = 0; setState('offline'); return false; }
         if (probePromise) return probePromise;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
+        const timer = setTimeout(() => controller.abort(), 10000);
         probePromise = (async () => {
             try {
                 const url = new URL(healthUrl);
@@ -111,9 +112,16 @@
                 const response = await rawFetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal });
                 const data = await response.json();
                 if (!response.ok || data?.service !== 'agap' || data?.status !== 'ok') throw new Error('Unreachable');
+                consecutiveProbeFailures = 0;
                 setState('online');
                 return true;
-            } catch (_) { setState('unreachable'); return false; }
+            } catch (_) {
+                consecutiveProbeFailures += 1;
+                if (immediate || state !== 'online' || consecutiveProbeFailures >= 2) {
+                    setState('unreachable');
+                }
+                return false;
+            }
             finally { clearTimeout(timer); probePromise = null; }
         })();
         return probePromise;
@@ -186,7 +194,9 @@
     function timeoutFor(url, init) {
         const requested = Number(init.agapTimeoutMs);
         if (Number.isFinite(requested) && requested > 0) return Math.min(requested, 180000);
-        return /\/ai\/|upload|scanned-document|proof-service/.test(url.pathname) ? 120000 : 30000;
+        if (/\/ai\/|upload|scanned-document|proof-service/.test(url.pathname)) return 120000;
+        if (/\/documents\/|\/stages\/|\/pangkat\/|\/transmittals\/|\/complaints\//.test(url.pathname)) return 60000;
+        return 30000;
     }
     async function guardedFetch(input, init = {}) {
         init = init || {};
@@ -222,9 +232,11 @@
             sent = true;
             const operation = (async () => {
                 const response = await rawFetch(input, { ...init, signal: controller.signal });
-                // Include stalled/truncated response bodies in the deadline. Preserve the
-                // original Response (URL, redirects, headers, clone and body methods).
-                if (response.body && response.type !== 'opaque') await response.clone().arrayBuffer();
+                // Include stalled/truncated JSON responses in the deadline while avoiding buffering large PDFs/HTML.
+                const cType = (response.headers.get('Content-Type') || '').toLowerCase();
+                if (response.body && response.type !== 'opaque' && cType.includes('application/json')) {
+                    await response.clone().arrayBuffer();
+                }
                 return response;
             })();
             const response = await Promise.race([operation, aborted]);
@@ -238,7 +250,8 @@
             if (sourceSignal?.aborted && !timedOut && !dropped) { cancelled.add(caught instanceof Object ? caught : {}); throw caught; }
             const error = caught?.agapNetworkError ? caught : errorFor(timedOut ? 'timeout' : 'failed', mutation && sent);
             if (navigator.onLine === false) setState('offline');
-            else if (sameOrigin && !timedOut) setState('unreachable');
+            else if (sameOrigin && mutation && !timedOut) setState('unreachable');
+            else if (sameOrigin) checkNow();
             if (timedOut || !sameOrigin) checkNow();
             ui.fail(error);
             throw error;
@@ -496,7 +509,11 @@
     });
     function startPolling() {
         clearInterval(pollTimer);
-        pollTimer = setInterval(() => { if (!document.hidden) checkNow(); }, 10000);
+        pollTimer = setInterval(() => {
+            if (document.hidden) return;
+            if (state === 'online' && Math.random() < 0.5) return;
+            checkNow();
+        }, 15000);
     }
     startPolling();
     if (document.body) mountBanner();

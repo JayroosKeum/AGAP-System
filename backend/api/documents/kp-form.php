@@ -30,6 +30,7 @@ if ($complaintId && !agapCanAccessComplaint($conn, (int) $complaintId, agapSessi
     http_response_code(403);
     exit('Unauthorized access to this complaint.');
 }
+session_write_close();
 $rawFormCode = trim((string) ($_GET['form_code'] ?? ($_GET['form'] ?? '')));
 if (!$documentId && $rawFormCode === '') {
     http_response_code(400);

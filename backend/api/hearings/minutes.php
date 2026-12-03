@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../services/AuditService.php';
 $db = (new Database())->connect();
 agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member'], $db);
 $userId = agapSessionUserId();
+session_write_close();
 $model = new HearingMinutes();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

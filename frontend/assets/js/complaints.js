@@ -83,11 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!window.__agapComplaintHydrated) return;
                 if (document.querySelector('.modal[style*="flex"], .modal[style*="block"]')) return;
                 const activePane = document.querySelector('.case-tab-pane.active');
-                if (activePane?.id === 'tab-mediation') {
-                    loadHearingSessions('Mediation');
-                } else if (activePane?.id === 'tab-conciliation') {
-                    loadHearingSessions('Conciliation');
-                } else if (activePane?.id === 'tab-paanyaya') {
+                if (activePane?.id === 'tab-paanyaya') {
                     const prepWrap = document.getElementById('paanyaya-preparation');
                     if (prepWrap && !prepWrap.querySelector('input:focus, select:focus, textarea:focus, input[type="checkbox"]:checked')) {
                         fetch(window.location.href, { cache: 'no-store' })
@@ -8275,6 +8271,7 @@ window.addEventListener('agap:data-changed', async (event) => {
     if (!changed.some((name) => ['complaints', 'cases', 'assignments', 'pangkat', 'hearings', 'deadlines', 'history'].includes(name))) {
         return;
     }
+    if (document.querySelector('.modal[style*="flex"], .modal[style*="block"]')) return;
     const complaintId = new URLSearchParams(window.location.search).get('id');
     if (!complaintId || document.body.dataset.complaintSyncRefreshing === '1') return;
     document.body.dataset.complaintSyncRefreshing = '1';
@@ -9377,6 +9374,7 @@ async function generateAiCaseBrief() {
         return;
     }
 
+    if (document.querySelector('.modal[style*="flex"], .modal[style*="block"]')) return;
     const complaintId = new URLSearchParams(window.location.search).get('id');
     if (!complaintId) return;
 
@@ -13231,6 +13229,7 @@ async function runLisoScreeningAiCheck(processingMode = 'gemini') {
 
 async function submitLisoReviewDecision(decision) {
     if (window.__agapSubmittingLisoReview) return;
+    if (document.querySelector('.modal[style*="flex"], .modal[style*="block"]')) return;
     const complaintId = new URLSearchParams(window.location.search).get('id');
     if (!complaintId) return;
     const notes = document.getElementById('lisoScreeningDecisionNotes')?.value?.trim() || '';

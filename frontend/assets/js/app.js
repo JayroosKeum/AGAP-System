@@ -4,7 +4,7 @@
     const endpoint = '../../../backend/api/sync/state.php';
     const eventName = 'agap:data-changed';
     const storageKey = 'agap:data-sync';
-    const pollInterval = 2500;
+    const pollInterval = 15000;
     const subscribers = new Set();
     let currentState = null;
     let pollTimer = null;

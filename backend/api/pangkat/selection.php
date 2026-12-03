@@ -31,6 +31,7 @@ if (!$caseId) {
 }
 
 $userId = (int) $_SESSION['user_id'];
+session_write_close();
 $service = new PangkatService();
 $result = $service->recordSelectionProcess($caseId, $input, $userId);
 

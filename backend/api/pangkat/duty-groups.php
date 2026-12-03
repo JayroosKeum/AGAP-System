@@ -21,6 +21,7 @@ if ($userId <= 0 || !in_array($roleId, [1, 2, 3], true)) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
     exit;
 }
+session_write_close();
 
 try {
     $service = new PangkatDutyGroupService();

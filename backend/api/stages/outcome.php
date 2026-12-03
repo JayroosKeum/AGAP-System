@@ -35,6 +35,7 @@ if (!$caseId || !$stageType || !$outcome) {
 }
 
 $userId = (int) $_SESSION['user_id'];
+session_write_close();
 $stageModel = new CaseStage();
 $result = $stageModel->recordOutcome($caseId, $stageType, $outcome, $remarks ?: null, $userId);
 

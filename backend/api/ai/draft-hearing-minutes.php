@@ -53,6 +53,7 @@ if (!AiRequestRateLimit::consume()) {
     echo json_encode(['success' => false, 'message' => 'Please wait a moment before requesting another AI draft.']);
     exit;
 }
+session_write_close();
 
 try {
     $db = (new Database())->connect();

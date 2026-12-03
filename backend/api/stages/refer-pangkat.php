@@ -31,6 +31,7 @@ if (!$caseId) {
 }
 
 $userId = (int) $_SESSION['user_id'];
+session_write_close();
 $stageModel = new CaseStage();
 $result = $stageModel->referToPangkat($caseId, $input, $userId);
 
