@@ -701,21 +701,13 @@ function openKpFormModal(caseId, formCode, hearingId = null, proceedToOfficerLog
 
 
 
-    // Set officer log destination URL for proof of service
+    // Set officer log destination URL for proof of service (summons/notices only)
 
+    const isServiceNoticeForm = ['KP Form 8', 'KP Form 9', 'KP Form 12'].includes(String(formCode || '').trim());
+    const shouldOfferOfficerLog = proceedToOfficerLog === true && isServiceNoticeForm;
     const officerLogUrl = `../gps/proof-service.php?case_id=${encodeURIComponent(activeCaseId)}${hearingId ? `&hearing_id=${encodeURIComponent(hearingId)}` : ''}`;
 
-    if (proceedToOfficerLog) {
-
-        window._kpPreviewProceedUrl = officerLogUrl;
-
-    } else {
-
-        window._kpPreviewProceedUrl = null;
-
-    }
-
-
+    window._kpPreviewProceedUrl = shouldOfferOfficerLog ? officerLogUrl : null;
 
     const btnProceed = document.getElementById('btnKpDocProceedOfficerLog');
 
@@ -723,7 +715,7 @@ function openKpFormModal(caseId, formCode, hearingId = null, proceedToOfficerLog
 
         btnProceed.href = officerLogUrl;
 
-        btnProceed.style.display = 'inline-flex';
+        btnProceed.style.display = isServiceNoticeForm ? 'inline-flex' : 'none';
 
     }
 
@@ -733,7 +725,7 @@ function openKpFormModal(caseId, formCode, hearingId = null, proceedToOfficerLog
 
         btnHeaderProceed.href = officerLogUrl;
 
-        btnHeaderProceed.style.display = 'inline-flex';
+        btnHeaderProceed.style.display = isServiceNoticeForm ? 'inline-flex' : 'none';
 
     }
 

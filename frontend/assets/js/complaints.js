@@ -11949,19 +11949,23 @@ window.syncEditSettlementAttestationButton = syncEditSettlementAttestationButton
 
 function getDraftSettlementTermsFallback(hearingId = null) {
     const allSessions = [
-        ...(window.embeddedHearingsState?.conciliation_sessions || []),
         ...(window.embeddedHearingsState?.mediation_sessions || []),
-    ];
+        ...(window.embeddedHearingsState?.conciliation_sessions || []),
+    ].sort((a, b) => Number(a.hearing_id || 0) - Number(b.hearing_id || 0));
+
     if (hearingId) {
         const matched = allSessions.find(s => Number(s.hearing_id) === Number(hearingId));
         const text = (matched?.agreements_action_items || matched?.settlement_discussion_notes || '').trim();
         if (text) return text;
     }
-    const settledFirst = allSessions
+
+    const withTerms = allSessions
         .slice()
         .reverse()
-        .find(s => (s.agreements_action_items || s.settlement_discussion_notes || '').trim() !== '');
-    return (settledFirst?.agreements_action_items || settledFirst?.settlement_discussion_notes || '').trim();
+        .filter(s => (s.agreements_action_items || s.settlement_discussion_notes || '').trim() !== '');
+    const settledSession = withTerms.find(s => ['Settled', 'Amicably Settled'].includes(String(s.session_outcome || '').trim()));
+    const chosen = settledSession || withTerms[0];
+    return (chosen?.agreements_action_items || chosen?.settlement_discussion_notes || '').trim();
 }
 
 function openEditSettlementTermsModal(hearingId = null) {

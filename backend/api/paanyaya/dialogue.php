@@ -33,7 +33,6 @@ if (!PaanyayaPreparationService::managesDialogue($db, $id)) {
 $model = new Paanyaya($db);
 $pendingMed = $_SESSION['paanyaya_pending_mediation'][$id] ?? [];
 $docketPayload = $_POST;
-$docketPayload['skip_filing_fee_gate'] = true;
 if ($action === 'docket') {
     if (trim((string) ($docketPayload['mediation_date'] ?? '')) === '' && !empty($pendingMed['mediation_date'])) {
         $docketPayload['mediation_date'] = $pendingMed['mediation_date'];
@@ -79,7 +78,7 @@ if ($action === 'docket' && !empty($result['success'])) {
 
 $old = [];
 if (!$result['success'] && in_array($action, ['minutes', 'docket'], true)) {
-    foreach (['dialogue_date', 'complainant_attended', 'respondent_attended', 'outcome', 'discussion_summary', 'agreed_terms', 'mediation_date', 'mediation_time', 'allow_immediate_escalation'] as $field) {
+    foreach (['dialogue_date', 'complainant_attended', 'respondent_attended', 'outcome', 'discussion_summary', 'agreed_terms', 'mediation_date', 'mediation_time', 'allow_immediate_escalation', 'filing_fee_status', 'filing_fee_or_number', 'filing_fee_amount', 'filing_fee_waiver_reason'] as $field) {
         if (is_string($_POST[$field] ?? null)) {
             $old[$field] = mb_substr($_POST[$field], 0, 10000);
         }

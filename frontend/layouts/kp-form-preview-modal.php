@@ -329,7 +329,7 @@
             </div>
 
             <!-- RIGHT 50% PANEL: Live A4/Legal Paper Preview -->
-            <div id="kpDocPreviewCanvasPanel" class="fit-document-canvas" style="flex: 1 1 0; min-height: 0; background: #334155; padding: 20px; overflow-y: auto; overflow-x: hidden; display: flex; justify-content: center; box-sizing: border-box;">
+            <div id="kpDocPreviewCanvasPanel" class="fit-document-canvas" style="flex: 1 1 0; min-height: 0; background: #334155; padding: 20px; overflow-y: auto; overflow-x: auto; display: flex; justify-content: center; box-sizing: border-box;">
                 <div id="kpPaperSheetContainer" class="document-paper-container" style="width: 100%; max-width: 820px; min-height: 1080px; background: #ffffff; border-radius: 4px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; flex-direction: column;">
                     <iframe id="kpDocPreviewIframe" title="Official KP Document Preview" style="width: 100%; height: 100%; min-height: 1080px; flex: 1 1 auto; border: none; background: #ffffff;"></iframe>
                 </div>
@@ -407,6 +407,11 @@ function hydrateKpLiveEditorFromIframe() {
                 const fc = String(currentKpLiveMeta.form_code || '');
                 saveBar.style.display = fc.includes('16') ? 'flex' : 'none';
             }
+        }
+
+        const canvasPanel = document.getElementById('kpDocPreviewCanvasPanel');
+        if (canvasPanel && canvasPanel.clientWidth > 0 && canvasPanel.clientWidth < 840) {
+            zoomDocModal('fit-width', 'kpDocPreviewIframe');
         }
 
         // Attach reverse two-way sync when user types directly on the paper sheet
@@ -698,57 +703,6 @@ window.closeKpDocumentPreviewModal = closeKpDocumentPreviewModal;
     min-width: 0;
 }
 
-@media (max-width: 900px) {
-    .kp-doc-split-workspace {
-        display: flex;
-        flex-direction: column;
-        overflow-y: auto;
-    }
-    .kp-doc-live-editor-panel {
-        height: auto;
-        flex: 0 0 auto;
-        border-right: none;
-        border-bottom: 1px solid #cbd5e1;
-    }
-    .kp-live-editor-scroll {
-        flex: 0 0 auto;
-        max-height: 38vh;
-    }
-    .fit-document-canvas {
-        flex: 0 0 auto !important;
-        min-height: 520px !important;
-        overflow-y: auto !important;
-    }
-    .pangkat-tri-grid {
-        grid-template-columns: 1fr !important;
-        overflow-y: auto;
-    }
-}
-
-@media (max-width: 640px) {
-    .fit-document-modal,
-    .pangkat-modal-content {
-        width: 100vw !important;
-        height: 100vh !important;
-        max-height: 100vh !important;
-        border-radius: 0 !important;
-    }
-    .fit-document-toolbar,
-    .pangkat-modal-content .modal-header {
-        padding: 10px 12px !important;
-        flex-wrap: wrap !important;
-        gap: 8px !important;
-    }
-    .kp-live-grid-2,
-    .kp-live-grid-3 {
-        grid-template-columns: 1fr !important;
-    }
-    .kp-live-editor-banner {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-
 .kp-doc-live-editor-panel {
     display: flex;
     flex-direction: column;
@@ -880,6 +834,57 @@ window.closeKpDocumentPreviewModal = closeKpDocumentPreviewModal;
 
 .kp-direct-edit-bar input {
     margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+    .kp-doc-split-workspace {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+    .kp-doc-live-editor-panel {
+        height: auto;
+        flex: 0 0 auto;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .kp-live-editor-scroll {
+        flex: 0 0 auto;
+        max-height: 38vh;
+    }
+    .fit-document-canvas {
+        flex: 0 0 auto !important;
+        min-height: 520px !important;
+        overflow-y: auto !important;
+    }
+    .pangkat-tri-grid {
+        grid-template-columns: 1fr !important;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .fit-document-modal,
+    .pangkat-modal-content {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+    }
+    .fit-document-toolbar,
+    .pangkat-modal-content .modal-header {
+        padding: 10px 12px !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+    .kp-live-grid-2,
+    .kp-live-grid-3 {
+        grid-template-columns: 1fr !important;
+    }
+    .kp-live-editor-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }
 
 @media print {

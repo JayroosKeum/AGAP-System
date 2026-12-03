@@ -151,16 +151,86 @@ $initEarlyEsc = !empty($formValues['allow_immediate_escalation']);
                 <a class="btn-case-primary" href="<?= $escapePrep($dialogueSecondPrepUrl ?? '#paanyaya-invitation-2') ?>" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">Continue to the second invitation →</a>
             </div>
         <?php elseif ($canRecordPreparedDialogue && $paanyayaMinutes['complainant_choice'] === 'Escalate_Mediation' && $dialogueStatus === 'Pre-Docketed (Paanyaya)'): ?>
+            <?php
+                require_once __DIR__ . '/../../../../backend/services/FilingFeeService.php';
+                $dlgFeeStatus = (new FilingFeeService($preparationDb))->getStatus($complaintId);
+                $dlgFeePaid = in_array($dlgFeeStatus['filing_fee_status'], ['Paid', 'Exempt / Indigent'], true);
+                $dlgFeeFormStatus = in_array(($formValues['filing_fee_status'] ?? ''), ['Paid', 'Exempt / Indigent'], true)
+                    ? $formValues['filing_fee_status']
+                    : 'Paid';
+            ?>
             <form method="post" action="<?= $dialogueEndpoint ?>" style="margin-top: 12px;"
-                  onsubmit="if(this.dataset.submitting==='1'){event.preventDefault();return false;}this.dataset.submitting='1';this.style.pointerEvents='none';const b=this.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='Creating formal docket...';}">
+                  onsubmit="if(this.dataset.submitting==='1'){event.preventDefault();return false;}if(!this.reportValidity()){event.preventDefault();return false;}this.dataset.submitting='1';this.style.pointerEvents='none';const b=this.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='Creating formal docket...';}">
                 <input type="hidden" name="csrf_token" value="<?= $prepCsrf ?>">
                 <input type="hidden" name="complaint_id" value="<?= $complaintId ?>">
                 <input type="hidden" name="invitation_number" value="<?= $invitationNumber ?>">
                 <input type="hidden" name="action" value="docket">
+                <input type="hidden" name="enforce_filing_fee" value="1">
                 <?php if (!empty($dialogueReturnTo)): ?>
                     <input type="hidden" name="return_to" value="<?= $escapePrep($dialogueReturnTo) ?>">
                     <input type="hidden" name="return_ctx" value="<?= $escapePrep($dialogueReturnCtx ?? '') ?>">
                 <?php endif; ?>
+
+                <div class="att-esc-drawer" style="margin-top: 0; margin-bottom: 12px;">
+                    <div class="att-esc-drawer-head">
+                        <span class="att-esc-drawer-title">Step 5 &middot; Official KP Form No. 7 Filing Fee</span>
+                        <span class="att-esc-rule-pill"><?= $dlgFeePaid ? $escapePrep($dlgFeeStatus['filing_fee_status']) : ('Fee: PHP ' . number_format((float) $dlgFeeStatus['default_fee_amount'], 2)) ?></span>
+                    </div>
+                    <?php if ($dlgFeePaid): ?>
+                        <p style="margin:0; font-size:0.84rem; color:#166534; font-weight:600;">
+                            <?= $dlgFeeStatus['filing_fee_status'] === 'Paid'
+                                ? ('Official Receipt Recorded: ' . $escapePrep((string) $dlgFeeStatus['filing_fee_or_number']) . ' (PHP ' . number_format((float) $dlgFeeStatus['filing_fee_amount'], 2) . ')')
+                                : ('Filing Fee Exempted: ' . $escapePrep((string) $dlgFeeStatus['filing_fee_waiver_reason'])) ?>
+                        </p>
+                    <?php else: ?>
+                        <div style="display:grid; gap:10px;" data-fee-group="<?= $invitationNumber ?>">
+                            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.82rem; font-weight:600; color:#0f172a;">
+                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                                    <input type="radio" name="filing_fee_status" value="Paid" <?= $dlgFeeFormStatus === 'Paid' ? 'checked' : '' ?>>
+                                    <span>Official Receipt Paid (KP Form No. 7)</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                                    <input type="radio" name="filing_fee_status" value="Exempt / Indigent" <?= $dlgFeeFormStatus === 'Exempt / Indigent' ? 'checked' : '' ?>>
+                                    <span>Indigent / Fee Exempt</span>
+                                </label>
+                            </div>
+                            <div class="att-form-grid" style="margin-bottom:0;<?= $dlgFeeFormStatus === 'Paid' ? '' : ' display:none;' ?>" data-fee-paid="1">
+                                <label class="att-field-group">
+                                    <span class="att-field-label" style="font-size:0.76rem;">Official Receipt (OR) No. *</span>
+                                    <input type="text" name="filing_fee_or_number" class="att-clean-input" maxlength="64" <?= $dlgFeeFormStatus === 'Paid' ? 'required' : 'disabled' ?> placeholder="e.g. OR-2026-00142" value="<?= $escapePrep((string) ($formValues['filing_fee_or_number'] ?? '')) ?>">
+                                </label>
+                                <label class="att-field-group">
+                                    <span class="att-field-label" style="font-size:0.76rem;">Amount Paid (PHP) *</span>
+                                    <input type="number" step="0.01" min="0" max="100000" name="filing_fee_amount" class="att-clean-input" <?= $dlgFeeFormStatus === 'Paid' ? 'required' : 'disabled' ?> value="<?= $escapePrep((string) ($formValues['filing_fee_amount'] ?? number_format((float) $dlgFeeStatus['default_fee_amount'], 2, '.', ''))) ?>">
+                                </label>
+                            </div>
+                            <div style="<?= $dlgFeeFormStatus === 'Exempt / Indigent' ? '' : 'display:none;' ?>" data-fee-waiver="1">
+                                <label class="att-field-group">
+                                    <span class="att-field-label" style="font-size:0.76rem;">Indigency / Exemption Basis *</span>
+                                    <input type="text" name="filing_fee_waiver_reason" class="att-clean-input" maxlength="255" <?= $dlgFeeFormStatus === 'Exempt / Indigent' ? 'required' : 'disabled' ?> placeholder="e.g. Barangay Indigency Certificate No. 2026-088" value="<?= $escapePrep((string) ($formValues['filing_fee_waiver_reason'] ?? '')) ?>">
+                                </label>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <script>
+                    (() => {
+                        const group = document.querySelector('[data-fee-group="<?= $invitationNumber ?>"]');
+                        if (!group) return;
+                        const syncFeeFields = () => {
+                            const paid = group.querySelector('input[name="filing_fee_status"]:checked')?.value === 'Paid';
+                            const paidPanel = group.querySelector('[data-fee-paid]');
+                            const waiverPanel = group.querySelector('[data-fee-waiver]');
+                            paidPanel.style.display = paid ? 'grid' : 'none';
+                            waiverPanel.style.display = paid ? 'none' : 'block';
+                            paidPanel.querySelectorAll('input').forEach((input) => { input.disabled = !paid; input.required = paid; });
+                            waiverPanel.querySelectorAll('input').forEach((input) => { input.disabled = paid; input.required = !paid; });
+                        };
+                        group.querySelectorAll('input[name="filing_fee_status"]').forEach((radio) => radio.addEventListener('change', syncFeeFields));
+                        syncFeeFields();
+                    })();
+                </script>
 
                 <div class="att-esc-drawer" style="margin-top: 0; margin-bottom: 12px;">
                     <div class="att-esc-drawer-head">

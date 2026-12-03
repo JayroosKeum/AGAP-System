@@ -19,7 +19,7 @@
     overflow: hidden;
     width: calc(100% - 48px);
 }
-body:has(.officer-return-drawer.is-open, .modal-drawer.is-open, .side-drawer.is-open, .agap-drawer.is-open) #agapToastContainer {
+body:has(.officer-return-drawer.is-open, .proof-drawer.is-open, .proof-drawer.open, #officerReturnModal.is-open, .modal-drawer.is-open, .side-drawer.is-open, .agap-drawer.is-open) #agapToastContainer {
     right: auto;
     left: 24px;
 }

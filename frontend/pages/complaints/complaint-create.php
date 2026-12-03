@@ -1083,6 +1083,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             <label for="narrative"><?= $rText('5. Salaysay ng Pangyayari', '5. Salaysay ng Pangyayari') ?> <span class="required-mark">*</span></label>
                             <div class="five-narrative-stack">
                                 <textarea id="narrative" name="narrative" required minlength="10" maxlength="15000" placeholder="<?= $rOut('Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...', 'Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...') ?>"<?= $rEnAttr('State the incident narrative in your own words...', 'data-en-placeholder') ?>><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
+                                <div id="createNarrativeGuide" class="agap-narrative-guide" data-narrative-target="#narrative"></div>
                                 <?php $dictationTargetId = 'narrative'; include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                             </div>
                         </div>
@@ -2934,6 +2935,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const compId    = document.getElementById('complainantResidentId')?.value?.trim() || '';
         const compPurok = document.getElementById('complainantPurok')?.value?.trim() || '';
         const compAddress = document.getElementById('complainantAddress')?.value?.trim() || '';
+        const isWithheldIdentityMode = () => IS_RESIDENT_PORTAL
+            && document.querySelector('input[name="identity_submission_mode"]:checked')?.value === 'Withheld';
 
         const respFirst = document.getElementById('respondentFirstName')?.value?.trim() || '';
         const respLast  = document.getElementById('respondentLastName')?.value?.trim() || '';
@@ -3003,7 +3006,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fv && effectiveCompContact && !fv.isValidPhone(effectiveCompContact, false)) {
                 addMissing('Valid 11-digit Complainant Mobile Number (09XXXXXXXXX)', staffContactEl || null);
             }
-            if (!effectiveCompPurok || !effectiveCompAddress || (fv && !fv.isValidAddress(effectiveCompAddress, 3, 255))) {
+            if (!isWithheldIdentityMode() && (!effectiveCompPurok || !effectiveCompAddress || (fv && !fv.isValidAddress(effectiveCompAddress, 3, 255)))) {
                 addMissing('Valid Complainant Block / Area & Address', !effectiveCompPurok ? (staffPurokEl || null) : (staffAddrEl || null));
             }
         }
@@ -3196,7 +3199,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const compPurok = document.getElementById('complainantPurok')?.value?.trim();
             const compAddress = document.getElementById('complainantAddress')?.value?.trim();
-            if (!compPurok || !compAddress) {
+            const isWithheldResident = IS_RESIDENT_PORTAL && document.querySelector('input[name="identity_submission_mode"]:checked')?.value === 'Withheld';
+            if (!isWithheldResident && (!compPurok || !compAddress)) {
                 e.preventDefault();
                 window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
                 (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
@@ -7268,9 +7272,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input[name="identity_submission_mode"]').forEach((radio) => {
         radio.addEventListener('change', () => {
             const banner = document.getElementById('fiveResidentSummary');
-            if (!banner) return;
-            banner.style.background = radio.value === 'Withheld' && radio.checked ? '#fff7ed' : '#eff6ff';
-            banner.style.borderColor = radio.value === 'Withheld' && radio.checked ? '#fed7aa' : '#bfdbfe';
+            if (banner) {
+                banner.style.background = radio.value === 'Withheld' && radio.checked ? '#fff7ed' : '#eff6ff';
+                banner.style.borderColor = radio.value === 'Withheld' && radio.checked ? '#fed7aa' : '#bfdbfe';
+            }
+            syncFiveFields();
         });
     });
 

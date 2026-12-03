@@ -223,7 +223,7 @@
                 return;
             }
             const activeToasts = container.querySelectorAll('.agap-toast');
-            if (activeToasts.length >= 3) {
+            if (activeToasts.length >= 2) {
                 activeToasts[0].remove();
             }
         }

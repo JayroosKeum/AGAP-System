@@ -398,17 +398,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const unseen = (result.data || []).filter((item) => !Number(item.is_read) && !seen.has(String(item.notification_id)));
             if (unseen.length > 0) {
                 unseen.forEach((item) => seen.add(String(item.notification_id)));
-                const isNarrowViewport = window.innerWidth <= 640;
-                if (isNarrowViewport && unseen.length > 1) {
-                    window.agapNotify(`You have ${unseen.length} new notifications in your inbox.`, 'info', 'Notifications');
+                if (unseen.length > 1) {
+                    window.agapNotify(`You have ${unseen.length} new notifications in your inbox.`, 'info', 'Notifications', 3200);
                 } else {
-                    const maxPopups = isNarrowViewport ? 1 : 2;
-                    unseen.slice(0, maxPopups).forEach((item) => {
-                        window.agapNotify(item.message, item.severity || 'info', item.title || 'New notification');
-                    });
-                    if (unseen.length > maxPopups) {
-                        window.agapNotify(`${unseen.length - maxPopups} more unread notification(s) available in the bell menu.`, 'info', 'Notifications');
-                    }
+                    const item = unseen[0];
+                    window.agapNotify(item.message, item.severity || 'info', item.title || 'New notification', 3500);
                 }
             }
             sessionStorage.setItem(seenKey, JSON.stringify([...seen].slice(-100)));

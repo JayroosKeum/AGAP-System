@@ -55,7 +55,6 @@ $escalationData = [
     'filing_fee_or_number' => $input['filing_fee_or_number'] ?? ($input['or_number'] ?? null),
     'filing_fee_waiver_reason' => $input['filing_fee_waiver_reason'] ?? ($input['waiver_reason'] ?? null),
     'enforce_filing_fee' => $input['enforce_filing_fee'] ?? null,
-    'skip_filing_fee_gate' => empty($input['enforce_filing_fee']),
 ];
 
 $paanyayaModel = new Paanyaya();

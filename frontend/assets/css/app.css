@@ -1214,3 +1214,171 @@ th {
     line-height: 1.35;
     margin-top: 5px;
 }
+
+/* What / Why / How Narrative Completeness Guide */
+.agap-narrative-guide {
+    margin-top: 8px;
+    padding: 12px 14px;
+    border: 1px solid #d7e1db;
+    border-radius: 10px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+}
+
+.agap-ng-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.agap-ng-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.agap-ng-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: 0.01em;
+}
+
+.agap-ng-advisory {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.agap-ng-score {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.agap-ng-score.is-complete {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.agap-ng-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.agap-ng-pill {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+}
+
+.agap-ng-pill:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+}
+
+.agap-ng-check {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: #e2e8f0;
+    color: #475569;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.agap-ng-pill-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.agap-ng-pill-text strong {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+.agap-ng-pill-text small {
+    font-size: 0.7rem;
+    color: #64748b;
+    line-height: 1.25;
+}
+
+.agap-ng-pill.is-covered {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #14532d;
+}
+
+.agap-ng-pill.is-covered .agap-ng-check {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.agap-ng-pill.is-covered .agap-ng-pill-text strong {
+    color: #166534;
+}
+
+.agap-ng-pill.is-covered .agap-ng-pill-text small {
+    color: #15803d;
+}
+
+.agap-ng-pill.is-warning {
+    border-color: #fcd34d;
+    background: #fffbeb;
+}
+
+.agap-ng-pill.is-warning .agap-ng-check {
+    background: #d97706;
+    color: #ffffff;
+}
+
+.agap-ng-feedback {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: #475569;
+}
+
+.agap-ng-feedback.is-complete {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.agap-ng-feedback.is-warning {
+    color: #b45309;
+    font-weight: 600;
+}
+
+@media (max-width: 720px) {
+    .agap-ng-pills {
+        grid-template-columns: 1fr;
+    }
+}

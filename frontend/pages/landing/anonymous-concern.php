@@ -17,6 +17,7 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
     <link rel="icon" type="image/jpeg" href="../../assets/images/tumana_logo.jpg">
     <link rel="stylesheet" href="../../assets/css/app.css?v=<?= file_exists(__DIR__ . '/../../assets/css/app.css') ? filemtime(__DIR__ . '/../../assets/css/app.css') : '1' ?>">
     <link rel="stylesheet" href="../../assets/css/landing.css?v=<?= file_exists(__DIR__ . '/../../assets/css/landing.css') ? filemtime(__DIR__ . '/../../assets/css/landing.css') : '1' ?>">
+    <script defer src="../../assets/js/narrative-checklist.js?v=<?= file_exists(__DIR__ . '/../../assets/js/narrative-checklist.js') ? filemtime(__DIR__ . '/../../assets/js/narrative-checklist.js') : '1' ?>"></script>
 </head>
 <body class="landing-page">
     <header>
@@ -72,7 +73,8 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 </div>
                 <div>
                     <label for="anonNarrative" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Concern Details *</label>
-                    <textarea id="anonNarrative" name="narrative" rows="4" required minlength="10" placeholder="Describe the concern without including personal identifying details..." style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px;"></textarea>
+                    <textarea id="anonNarrative" name="narrative" rows="4" required minlength="10" placeholder="Describe the concern without including personal identifying details..." style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;"></textarea>
+                    <div id="anonNarrativeGuide" class="agap-narrative-guide" data-narrative-target="#anonNarrative" data-narrative-lang="en"></div>
                 </div>
                 <div>
                     <label for="anonAttachment" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Optional Evidence Photo (JPEG or PNG, max 25 MB)</label>
