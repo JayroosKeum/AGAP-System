@@ -54,9 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isActive && tabId === 'tab-categories') {
                 setTimeout(initLeafletMiniMap, 150);
             }
-            if (isActive && tabId === 'tab-duty-groups' && typeof window.loadDutyGroups === 'function') {
-                window.loadDutyGroups();
-            }
             if (isActive && tabId === 'tab-offline' && typeof window.loadOfflineSyncAdminPanel === 'function') {
                 window.loadOfflineSyncAdminPanel();
             }
@@ -78,6 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let targetTabName = queryTab || window.location.hash.replace('#', '');
     if (targetTabName === 'ai' || targetTabName === 'gemini') {
         targetTabName = 'external';
+    }
+    if (targetTabName === 'duty-groups' || targetTabName === 'tab-duty-groups') {
+        window.location.replace('../users/user-list.php?tab=staff&duty=reschedule');
+        return;
     }
     if (targetTabName) {
         const fullTabId = targetTabName.startsWith('tab-') ? targetTabName : 'tab-' + targetTabName;
@@ -125,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (settingsForm) {
         const handleDirtyEvent = (e) => {
             const target = e?.target;
-            if (target && (target.hasAttribute?.('data-no-dirty') || target.closest?.('#tab-duty-groups'))) {
+            if (target?.hasAttribute?.('data-no-dirty')) {
                 return;
             }
             markDirty();
@@ -486,9 +487,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td><span class="badge-ltia">${escapeHtml(c.ltia_code || 'N/A')}</span></td>
                         <td><span class="${Number(c.is_active) === 1 ? 'badge-active' : 'badge-inactive'}">${Number(c.is_active) === 1 ? 'Active' : 'Inactive'}</span></td>
                         <td>${c.complaint_count || 0}</td>
-                        <td style="text-align:right;">
-                            <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(${JSON.stringify(c)})'>✏️ Edit</button>
-                            <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(${c.category_id}, "${escapeHtml(c.category_name)}")'>🗑️</button>
+                        <td class="category-actions-cell">
+                            <div class="category-row-actions">
+                                <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(${JSON.stringify(c)})'>✏️ Edit</button>
+                                <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(${c.category_id}, "${escapeHtml(c.category_name)}")'>🗑️</button>
+                            </div>
                         </td>
                     </tr>
                 `).join('');
@@ -657,212 +660,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn) btn.disabled = false;
         }
     };
-
-    // =========================================================================
-    // MONDAY–FRIDAY WEEKLY LUPON DUTY SCHEDULE MANAGEMENT
-    // =========================================================================
-    const WEEKDAYS_MON_FRI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-    let weeklyDutyRoster = { weekdays: WEEKDAYS_MON_FRI, members: [], assignments: [], by_day: {} };
-
-    function formatTime12h(hhmm) {
-        if (!hhmm || !hhmm.includes(':')) return hhmm || '8:00 AM';
-        const [hRaw, mRaw] = hhmm.split(':');
-        let h = parseInt(hRaw, 10);
-        const m = mRaw || '00';
-        const ampm = h >= 12 ? 'PM' : 'AM';
-        h = h % 12 || 12;
-        return `${h}:${m} ${ampm}`;
-    }
-
-    function populateMemberDropdown() {
-        const sel = document.getElementById('dutyAssignMemberId');
-        if (!sel) return;
-        const prev = sel.value;
-        const members = weeklyDutyRoster.members || [];
-        if (members.length === 0) {
-            sel.innerHTML = '<option value="">No active Lupon Members found</option>';
-            return;
-        }
-        let opts = '<option value="">-- Select Lupon Member --</option>';
-        members.forEach((m) => {
-            const days = Array.isArray(m.assigned_days) && m.assigned_days.length > 0
-                ? ` (${m.assigned_days.map((d) => d.slice(0, 3)).join(', ')})`
-                : '';
-            opts += `<option value="${Number(m.member_id)}">${escapeHtml(m.full_name || `${m.last_name}, ${m.first_name}`)}${escapeHtml(days)}</option>`;
-        });
-        sel.innerHTML = opts;
-        if (prev) sel.value = prev;
-    }
-
-    function renderWeeklyDutyBoard() {
-        const board = document.getElementById('weeklyDutyScheduleBoard');
-        const totalBadge = document.getElementById('weeklyDutyTotalBadge');
-        if (!board) return;
-
-        const assignments = weeklyDutyRoster.assignments || [];
-        if (totalBadge) {
-            totalBadge.textContent = `${assignments.length} assignment${assignments.length === 1 ? '' : 's'} (Mon–Fri)`;
-        }
-
-        const dayStyles = {
-            Monday: { accent: '#0284c7', bg: '#f0f9ff', border: '#bae6fd', tag: 'Conciliation / Duty' },
-            Tuesday: { accent: '#b45309', bg: '#fffbeb', border: '#fde68a', tag: 'Mediation Day' },
-            Wednesday: { accent: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', tag: 'Conciliation / Duty' },
-            Thursday: { accent: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe', tag: 'Conciliation / Duty' },
-            Friday: { accent: '#047857', bg: '#ecfdf5', border: '#a7f3d0', tag: 'Conciliation / Duty' }
-        };
-
-        board.innerHTML = WEEKDAYS_MON_FRI.map((day) => {
-            const st = dayStyles[day] || dayStyles.Monday;
-            const dayItems = (weeklyDutyRoster.by_day && weeklyDutyRoster.by_day[day]) ? weeklyDutyRoster.by_day[day] : [];
-            const rowsHtml = dayItems.length === 0
-                ? `<div style="padding: 18px 12px; text-align: center; color: #94a3b8; font-size: 0.8rem; border: 1.5px dashed #cbd5e1; border-radius: 8px; background: #ffffff;">No Lupon member assigned</div>`
-                : dayItems.map((item) => `
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;">
-                        <div style="min-width: 0;">
-                            <div style="font-weight: 700; color: #0f172a; font-size: 0.86rem; word-break: break-word;">${escapeHtml(item.full_name)}</div>
-                            <div style="font-size: 0.76rem; color: #475569; margin-top: 2px;">${escapeHtml(formatTime12h(item.start_time))} – ${escapeHtml(formatTime12h(item.end_time))}</div>
-                            ${item.notes ? `<div style="font-size: 0.74rem; color: #64748b; margin-top: 2px; word-break: break-word;">${escapeHtml(item.notes)}</div>` : ''}
-                        </div>
-                        <button type="button"
-                                class="btn-danger btn-sm"
-                                style="padding: 3px 8px; font-size: 0.74rem; flex-shrink: 0;"
-                                title="Remove ${escapeHtml(item.full_name)} from ${escapeHtml(day)}"
-                                onclick="removeLuponDutyMember(${Number(item.id)}, '${escapeHtml(item.full_name).replace(/'/g, "\\'")}', '${escapeHtml(day)}')">
-                            Remove
-                        </button>
-                    </div>
-                `).join('');
-
-            return `
-                <section style="background: ${st.bg}; border: 1px solid ${st.border}; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                        <div>
-                            <div style="font-weight: 800; font-size: 0.96rem; color: ${st.accent};">${escapeHtml(day)}</div>
-                            <div style="font-size: 0.72rem; font-weight: 600; color: #64748b;">${escapeHtml(st.tag)} · ${dayItems.length} assigned</div>
-                        </div>
-                        <button type="button" class="btn-secondary btn-sm" style="padding: 3px 9px; font-size: 0.74rem;" onclick="focusAssignDay('${escapeHtml(day)}')">+ Add</button>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        ${rowsHtml}
-                    </div>
-                </section>
-            `;
-        }).join('');
-    }
-
-    window.focusAssignDay = function(day) {
-        const daySel = document.getElementById('dutyAssignDay');
-        const memSel = document.getElementById('dutyAssignMemberId');
-        if (daySel && WEEKDAYS_MON_FRI.includes(day)) {
-            daySel.value = day;
-        }
-        memSel?.focus();
-    };
-
-    window.loadDutyGroups = async function() {
-        const board = document.getElementById('weeklyDutyScheduleBoard');
-        if (!board) return;
-        try {
-            const res = await fetch('../../../backend/api/assignments/lupon-duty-schedules.php');
-            const json = await res.json();
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || 'Unable to load duty schedule.');
-            }
-            weeklyDutyRoster = json.data || weeklyDutyRoster;
-            populateMemberDropdown();
-            renderWeeklyDutyBoard();
-        } catch (e) {
-            board.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #dc2626; padding: 20px;">Failed to load Lupon duty schedule: ${escapeHtml(e.message)}</div>`;
-        }
-    };
-
-    window.assignLuponDutyMember = async function() {
-        const memberId = Number(document.getElementById('dutyAssignMemberId')?.value || 0);
-        const dutyDay = document.getElementById('dutyAssignDay')?.value || '';
-        const startTime = document.getElementById('dutyAssignStart')?.value || '08:00';
-        const endTime = document.getElementById('dutyAssignEnd')?.value || '17:00';
-        const notes = document.getElementById('dutyAssignNotes')?.value?.trim() || '';
-
-        if (!memberId) {
-            showToast('Select an existing Lupon Member first.', 'error');
-            document.getElementById('dutyAssignMemberId')?.focus();
-            return;
-        }
-        if (!WEEKDAYS_MON_FRI.includes(dutyDay)) {
-            showToast('Select a weekday from Monday to Friday.', 'error');
-            return;
-        }
-
-        const btn = document.getElementById('btnAssignLuponDay');
-        if (btn) btn.disabled = true;
-
-        try {
-            const res = await fetch('../../../backend/api/assignments/lupon-duty-schedules.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': csrfToken
-                },
-                body: JSON.stringify({
-                    action: 'assign',
-                    user_id: memberId,
-                    duty_day: dutyDay,
-                    start_time: startTime,
-                    end_time: endTime,
-                    notes: notes
-                })
-            });
-            const json = await res.json();
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || 'Unable to assign Lupon Member.');
-            }
-            weeklyDutyRoster = json.data || weeklyDutyRoster;
-            populateMemberDropdown();
-            renderWeeklyDutyBoard();
-            const notesInput = document.getElementById('dutyAssignNotes');
-            if (notesInput) notesInput.value = '';
-            showToast(json.message || 'Lupon duty assignment saved.', 'success');
-        } catch (e) {
-            showToast(e.message || 'Failed to save duty assignment.', 'error');
-        } finally {
-            if (btn) btn.disabled = false;
-        }
-    };
-
-    window.removeLuponDutyMember = async function(scheduleId, memberName, dutyDay) {
-        if (!confirm(`Remove ${memberName} from ${dutyDay} duty?`)) {
-            return;
-        }
-        try {
-            const res = await fetch('../../../backend/api/assignments/lupon-duty-schedules.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': csrfToken
-                },
-                body: JSON.stringify({
-                    action: 'remove',
-                    id: scheduleId
-                })
-            });
-            const json = await res.json();
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || 'Unable to remove duty assignment.');
-            }
-            weeklyDutyRoster = json.data || weeklyDutyRoster;
-            populateMemberDropdown();
-            renderWeeklyDutyBoard();
-            showToast(json.message || 'Duty assignment removed.', 'success');
-        } catch (e) {
-            showToast(e.message || 'Failed to remove duty assignment.', 'error');
-        }
-    };
-
-    // If initial tab is duty-groups
-    if (targetTabName === 'duty-groups' || targetTabName === 'tab-duty-groups') {
-        loadDutyGroups();
-    }
 
     // Initialize Holidays Table on initial load
     renderHolidaysTable();

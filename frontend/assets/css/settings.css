@@ -97,6 +97,7 @@
     font-size: 0.88rem;
     font-weight: 600;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -422,6 +423,24 @@ input:checked + .slider:before {
 
 .settings-table tr:hover td {
     background: #f8fafc;
+}
+
+.settings-table .category-actions-cell {
+    min-width: 126px;
+    text-align: right;
+}
+
+.category-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.category-row-actions .btn-sm {
+    flex: 0 0 auto;
+    min-height: 32px;
 }
 
 /* Category & Tag Badges */

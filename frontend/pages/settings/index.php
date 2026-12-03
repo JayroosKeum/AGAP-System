@@ -225,10 +225,10 @@ include '../../layouts/header.php';
                             </li>
                             <?php endif; ?>
                             <li class="settings-nav-item">
-                                <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-duty-groups' ? 'active' : ''; ?>" data-tab="tab-duty-groups">
+                                <a class="settings-nav-btn" href="../users/user-list.php?tab=staff&amp;duty=reschedule">
                                     <span class="nav-icon">👥</span>
-                                    <span>Lupon Duty Schedule</span>
-                                </button>
+                                    <span>Open Users &amp; Duty Day Assignments</span>
+                                </a>
                             </li>
                             <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
@@ -846,9 +846,11 @@ include '../../layouts/header.php';
                                                                 </span>
                                                             </td>
                                                             <td><?php echo (int)($c['complaint_count'] ?? 0); ?></td>
-                                                            <td style="text-align: right;">
-                                                                <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(<?php echo json_encode($c, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>✏️ Edit</button>
-                                                                <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(<?php echo $c['category_id']; ?>, "<?php echo addslashes($c['category_name']); ?>")'>🗑️</button>
+                                                            <td class="category-actions-cell">
+                                                                <div class="category-row-actions">
+                                                                    <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(<?php echo json_encode($c, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>✏️ Edit</button>
+                                                                    <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(<?php echo $c['category_id']; ?>, "<?php echo addslashes($c['category_name']); ?>")'>🗑️</button>
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     <?php endforeach; ?>
@@ -990,83 +992,6 @@ include '../../layouts/header.php';
                             </div>
                             <?php endif; ?>
 
-                            <!-- ===================================================================
-                                 TAB: MONDAY–FRIDAY LUPON DUTY SCHEDULE
-                                 =================================================================== -->
-                            <div class="settings-tab-pane <?php echo $activeTab === 'tab-duty-groups' ? 'active' : ''; ?>" id="tab-duty-groups">
-                                <div class="settings-card">
-                                    <div class="settings-card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
-                                        <div>
-                                            <h3 class="settings-card-title">📅 Weekly Lupon Duty Schedule (Monday – Friday)</h3>
-                                            <p class="settings-card-subtitle">
-                                                Select any active Lupon Member and assign them directly to a specific weekday (Monday through Friday). Changes save directly to the database and update member dashboards and duty hearing views without creating duty groups.
-                                            </p>
-                                        </div>
-                                        <?php if ($canManageSensitiveSettings): ?>
-                                            <div>
-                                                <a href="../users/user-list.php?tab=staff&amp;duty=reschedule" class="btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
-                                                    Open Users &amp; Duty Day Assignments &rarr;
-                                                </a>
-                                            </div>
-                                        <?php endif; ?>
-                                        <span id="weeklyDutyTotalBadge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; white-space: nowrap;">Loading schedule…</span>
-                                    </div>
-                                    <div class="settings-card-body">
-                                        <!-- Direct Weekday Assignment Form -->
-                                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 20px;">
-                                            <div class="form-grid-2" style="margin-bottom: 12px;">
-                                                <div class="form-group" style="margin-bottom: 0;">
-                                                    <label class="form-label" for="dutyAssignMemberId">Lupon Member <span class="required">*</span></label>
-                                                    <select id="dutyAssignMemberId" class="form-control">
-                                                        <option value="">Loading active Lupon Members…</option>
-                                                    </select>
-                                                </div>
-                                                <div class="form-group" style="margin-bottom: 0;">
-                                                    <label class="form-label" for="dutyAssignDay">Assigned Weekday (Mon–Fri) <span class="required">*</span></label>
-                                                    <select id="dutyAssignDay" class="form-control">
-                                                        <option value="Monday">Monday</option>
-                                                        <option value="Tuesday">Tuesday</option>
-                                                        <option value="Wednesday">Wednesday</option>
-                                                        <option value="Thursday">Thursday</option>
-                                                        <option value="Friday">Friday</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="form-grid-3" style="align-items: end;">
-                                                <div class="form-group" style="margin-bottom: 0;">
-                                                    <label class="form-label" for="dutyAssignStart">Duty Start Time</label>
-                                                    <input type="time" id="dutyAssignStart" class="form-control" value="08:00" data-no-dirty="1">
-                                                </div>
-                                                <div class="form-group" style="margin-bottom: 0;">
-                                                    <label class="form-label" for="dutyAssignEnd">Duty End Time</label>
-                                                    <input type="time" id="dutyAssignEnd" class="form-control" value="17:00" data-no-dirty="1">
-                                                </div>
-                                                <div class="form-group" style="margin-bottom: 0;">
-                                                    <label class="form-label" for="dutyAssignNotes">Notes / Station (Optional)</label>
-                                                    <input type="text" id="dutyAssignNotes" class="form-control" maxlength="255" placeholder="e.g. Lupon Court Room" data-no-dirty="1">
-                                                </div>
-                                            </div>
-                                            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
-                                                <button type="button" class="btn-primary" id="btnAssignLuponDay" onclick="assignLuponDutyMember()" style="white-space: nowrap;">+ Assign Member</button>
-                                            </div>
-                                        </div>
-
-                                        <!-- Monday-to-Friday Schedule Board -->
-                                        <div id="weeklyDutyScheduleBoard" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
-                                            <div style="grid-column: 1 / -1; text-align: center; color: #64748b; padding: 28px;">Loading Monday–Friday Lupon duty schedule…</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="settings-card" style="margin-top: 18px; background: #f8fafc; border-left: 4px solid #0284c7;">
-                                    <div class="settings-card-body" style="padding: 16px 20px;">
-                                        <h4 style="margin: 0 0 6px 0; font-size: 0.92rem; color: #0369a1; font-weight: 700;">📌 Daily Duty Roster &amp; Schedule Sync</h4>
-                                        <p style="margin: 0; font-size: 0.82rem; color: #334155; line-height: 1.55;">
-                                            Assigning a Lupon Member to a weekday immediately updates their <strong>Araw ng Duty</strong> indicator and <strong>Duty Day Hearing Calendar</strong> on the Lupon dashboard, as well as weekday labels when clerks select Pangkat panelists. Members can be assigned to one or more weekdays and removed cleanly per weekday.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
                             <?php endif; ?>
 
                             <!-- ===================================================================
