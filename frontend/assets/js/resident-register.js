@@ -185,6 +185,13 @@
         });
     }
 
+    function resolveOtpErrorMessage(resp, data, fallback) {
+        if (resp?.status === 419) {
+            return 'Your session expired. Please refresh the page and try again.';
+        }
+        return data?.message || fallback;
+    }
+
     if (sendOtpBtn) {
         sendOtpBtn.addEventListener('click', async () => {
             if (!validateEmail()) {
@@ -213,9 +220,10 @@
                 });
                 const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
                 if (!resp.ok || !data.success) {
-                    setError('email', data.message || 'Unable to send OTP.');
+                    const errMsg = resolveOtpErrorMessage(resp, data, 'Unable to send OTP.');
+                    setError('email', errMsg);
                     if (otpStatus) {
-                        otpStatus.textContent = data.message || 'Unable to send OTP.';
+                        otpStatus.textContent = errMsg;
                         otpStatus.style.color = '#b91c1c';
                     }
                     if (data.cooldown_seconds) {
@@ -273,9 +281,10 @@
                 });
                 const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
                 if (!resp.ok || !data.success) {
-                    setError('email_otp', data.message || 'Invalid verification code.');
+                    const errMsg = resolveOtpErrorMessage(resp, data, 'Invalid verification code.');
+                    setError('email_otp', errMsg);
                     if (otpStatus) {
-                        otpStatus.textContent = data.message || 'Invalid verification code.';
+                        otpStatus.textContent = errMsg;
                         otpStatus.style.color = '#b91c1c';
                     }
                     verifyOtpBtn.disabled = false;
