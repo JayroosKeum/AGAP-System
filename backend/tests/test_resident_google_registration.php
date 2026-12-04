@@ -96,11 +96,11 @@ try {
     check($auth->acceptResidentGoogleIdentity(['email' => $email, 'google_subject' => 'different-' . $fixture]) === 'email_in_use',
         'A different subject cannot link by matching email');
 
-    $nonGmail = array_replace($data, [
+    $disposableEmail = array_replace($data, [
         'account_mode' => 'standard',
-        'email' => 'standard-' . $fixture . '@yahoo.com',
+        'email' => 'standard-' . $fixture . '@mailinator.com',
     ]);
-    check(!$auth->registerResident($nonGmail)['success'] && $auth->registerResident($nonGmail)['code'] === 'validation', 'Non-Gmail resident registration is rejected');
+    check(!$auth->registerResident($disposableEmail)['success'] && $auth->registerResident($disposableEmail)['code'] === 'validation', 'Disposable email resident registration is rejected');
 
     $letterPhone = array_replace($data, [
         'account_mode' => 'standard',
@@ -116,13 +116,25 @@ try {
     ]);
     check(!$auth->registerResident($badPrefixPhone)['success'] && $auth->registerResident($badPrefixPhone)['code'] === 'validation', 'Non-09 Philippine mobile number is rejected');
 
+    require_once __DIR__ . '/../services/EmailOtpService.php';
+    $verifyEmailForTest = static function (string $targetEmail): void {
+        $captured = '';
+        $sent = EmailOtpService::sendOtp($targetEmail, 'Test', null, static function (string $e, string $n, string $otp) use (&$captured): void {
+            $captured = $otp;
+        });
+        check(!empty($sent['success']) && $captured !== '', 'Test OTP generated for ' . $targetEmail);
+        $verified = EmailOtpService::verifyOtp($targetEmail, $captured);
+        check(!empty($verified['success']), 'Test OTP verified for ' . $targetEmail);
+    };
+
     $standardData = array_replace($data, [
         'account_mode' => 'standard',
         'email' => 'standard-' . $fixture . '@gmail.com',
         'contact_no' => '0917' . str_pad((string) ($mobileBase + 1), 7, '0', STR_PAD_LEFT),
     ]);
+    $verifyEmailForTest($standardData['email']);
     $standard = $auth->registerResident($standardData);
-    check($standard['success'] && !$standard['google_verified'], 'Password registration remains available with Gmail and PH mobile');
+    check($standard['success'] && !$standard['google_verified'], 'Password registration remains available with verified email and PH mobile');
     $created[] = $standard;
     check($auth->loginResident($standardData['email'], $standardData['password']), 'Existing resident signs in with email');
     check($auth->loginResident($standardData['contact_no'], $standardData['password']), 'Existing resident signs in with mobile number');
@@ -130,11 +142,12 @@ try {
     putenv('GOOGLE_RESIDENT_CLIENT_ID=disabled');
     $legacyData = array_replace($data, [
         'account_mode' => 'standard',
-        'email' => 'legacy-' . $fixture . '@gmail.com',
+        'email' => 'legacy-' . $fixture . '@example.com',
         'contact_no' => '0917' . str_pad((string) ($mobileBase + 2), 7, '0', STR_PAD_LEFT),
     ]);
+    $verifyEmailForTest($legacyData['email']);
     $legacy = $auth->registerResident($legacyData);
-    check($legacy['success'] && !$legacy['google_verified'], 'Registration remains available with a password and Gmail when Google is unconfigured');
+    check($legacy['success'] && !$legacy['google_verified'], 'Registration remains available with a password and verified email when Google is unconfigured');
     $created[] = $legacy;
     check($auth->loginResident($legacyData['email'], $legacyData['password']), 'The password-only account can sign in by email');
 } finally {
