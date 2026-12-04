@@ -17,11 +17,10 @@ declare(strict_types=1);
     <link rel="stylesheet" href="../../assets/css/app.css?v=<?= file_exists(__DIR__ . '/../../assets/css/app.css') ? filemtime(__DIR__ . '/../../assets/css/app.css') : '1' ?>">
     <link rel="stylesheet" href="../../assets/css/landing.css?v=<?= file_exists(__DIR__ . '/../../assets/css/landing.css') ? filemtime(__DIR__ . '/../../assets/css/landing.css') : '1' ?>">
     <style>
-        /* Accessible Header & Language Switcher Styles */
         .landing-nav-actions {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 12px;
         }
 
         .lang-switcher {
@@ -56,52 +55,60 @@ declare(strict_types=1);
         }
     </style>
 </head>
-<body class="landing-page">
+<body class="landing-page" id="top">
 
     <!-- ========================================================================= -->
-    <!-- NAVIGATION WITH ACCESSIBLE LANGUAGE SWITCHER -->
+    <!-- TOP UTILITY BAR                                                           -->
     <!-- ========================================================================= -->
-    <header>
+    <div class="landing-utility-bar">
+        <div class="landing-utility-inner">
+            <div class="landing-utility-info">
+                <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    Lupon Office Hotline: (02) 8942-0000
+                </span>
+                <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span data-i18n="utility.office_hours">Mon–Fri, 8:00 AM – 5:00 PM</span>
+                </span>
+            </div>
+            <div class="landing-utility-links">
+                <a href="#track-complaint" data-i18n="utility.track">Track Complaint</a>
+                <a href="closure-verify.php" data-i18n="utility.verify_closure">Verify Closure</a>
+                <a href="../auth/login.php" data-i18n="utility.staff_login">Staff Login</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PRIMARY NAVIGATION HEADER                                                 -->
+    <!-- ========================================================================= -->
+    <header class="landing-header">
         <nav class="landing-nav" aria-label="Main public navigation">
             <a class="landing-brand" href="index.php" aria-label="AGAP Home">
                 <img src="../../assets/images/tumana_logo.jpg" alt="Barangay Tumana Seal">
                 <span>
                     <strong data-i18n="nav.brand_title">AGAP</strong>
-                    <small data-i18n="nav.brand_sub">Barangay Tumana, Marikina City</small>
+                    <small data-i18n="nav.brand_sub">Barangay Tumana · Lupong Tagapamayapa</small>
                 </span>
             </a>
 
-            <!-- Section Jump Links (Desktop) -->
             <div class="landing-nav-links">
-                <a href="#process" data-i18n="nav.process">Complaint Process</a>
-                <a href="#mission-vision" data-i18n="nav.mission_vision">Vision, Mission &amp; Goals</a>
-                <a href="#faq" data-i18n="nav.faq">FAQs</a>
+                <a href="#top" data-i18n="nav.home">Home</a>
+                <a href="#process" data-i18n="nav.process">KP Process</a>
+                <a href="#services" data-i18n="nav.services">Services</a>
+                <a href="#faq" data-i18n="nav.faq">FAQ / Jurisdictions</a>
+                <a href="#contact" data-i18n="nav.contact">Contact</a>
             </div>
 
-            <!-- Header Actions: Language Switcher & Sign In -->
             <div class="landing-nav-actions">
-                <!-- Accessible Language Switcher Group -->
                 <div class="lang-switcher" role="group" aria-label="Pumili ng Wika / Select Language">
-                    <button type="button"
-                            id="langToggleTl"
-                            class="lang-btn"
-                            aria-pressed="false"
-                            aria-label="Piliin ang Tagalog">
-                        Tagalog
-                    </button>
-                    <button type="button"
-                            id="langToggleEn"
-                            class="lang-btn active"
-                            aria-pressed="true"
-                            aria-label="Select English">
-                        English
-                    </button>
+                    <button type="button" id="langToggleTl" class="lang-btn" aria-pressed="false" aria-label="Piliin ang Tagalog">Tagalog</button>
+                    <button type="button" id="langToggleEn" class="lang-btn active" aria-pressed="true" aria-label="Select English">English</button>
                 </div>
 
-                <!-- Sign In Link -->
-                <button type="button" class="landing-login" data-access-open aria-haspopup="dialog" aria-controls="landingAccessDialog">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                    <span data-i18n="access.open">Sign In / Access</span>
+                <button type="button" class="landing-cta" style="padding: 9px 14px; font-size: 12px;" data-access-open aria-haspopup="dialog" aria-controls="landingAccessDialog">
+                    <span data-i18n="nav.file_complaint">File a Complaint / Sign In</span>
                 </button>
             </div>
         </nav>
@@ -109,76 +116,86 @@ declare(strict_types=1);
 
     <main>
         <!-- ========================================================================= -->
-        <!-- HERO SECTION -->
+        <!-- FULL-WIDTH CIVIC HERO BANNER WITH BARANGAY TUMANA BACKGROUND              -->
         <!-- ========================================================================= -->
-        <section class="landing-hero" aria-labelledby="landing-title">
-            <div class="hero-copy">
-                <div class="hero-identity-lockup">
-                    <img src="../../assets/images/tumana_logo.jpg" alt="Official Seal of Barangay Tumana, Marikina City" class="hero-official-seal">
-                    <div class="hero-identity-text">
-                        <p class="landing-kicker" style="margin:0;" data-i18n="hero.kicker">
-                            Katarungang Pambarangay · Republic Act No. 7160
-                        </p>
-                        <p class="hero-official-title" data-i18n="hero.official_header">Barangay Tumana, Marikina City — Lupong Tagapamayapa</p>
-                        <p class="hero-official-mandate" data-i18n="hero.official_sub">Automated Grievance Assistance Platform (AGAP)</p>
+        <section class="landing-hero-banner" aria-labelledby="landing-title">
+            <div class="hero-banner-inner">
+                <div class="hero-banner-copy">
+                    <div class="hero-identity-lockup">
+                        <img src="../../assets/images/tumana_logo.jpg" alt="Official Seal of Barangay Tumana, Marikina City" class="hero-official-seal">
+                        <div class="hero-identity-text">
+                            <p class="hero-identity-kicker" data-i18n="hero.kicker">Katarungang Pambarangay · Republic Act No. 7160</p>
+                            <p class="hero-official-title" data-i18n="hero.official_header">Barangay Tumana, Marikina City — Lupong Tagapamayapa</p>
+                            <p class="hero-official-mandate" data-i18n="hero.official_sub">Automated Grievance Assistance Platform (AGAP)</p>
+                        </div>
                     </div>
-                </div>
-                <h1 id="landing-title">
-                    <span data-i18n="hero.title_main">Better coordination.</span><br>
-                    <span data-i18n="hero.title_sub">Stronger communities.</span>
-                </h1>
-                <p class="hero-description" data-i18n="hero.description">
-                    A clear, connected public platform for managing community grievances, preliminary invitations, Lupon hearings, and amicable case resolutions in Barangay Tumana.
-                </p>
-                <div class="hero-actions">
-                    <a href="../resident/register.php" class="landing-cta" data-i18n="hero.cta_create_account">Create Account</a>
-                    <button type="button" class="landing-cta landing-cta-secondary" data-access-open aria-haspopup="dialog" aria-controls="landingAccessDialog" data-i18n="access.open">Sign In / Access</button>
-                    <span class="hero-note">
-                        <span data-i18n="hero.for_residents">For the residents of Barangay Tumana</span>
-                        &middot;
-                        <a href="anonymous-concern.php" style="color:inherit; text-decoration:underline; font-weight:600;">Anonymous General Concern</a>
-                    </span>
+
+                    <h1 id="landing-title" data-i18n="hero.title_main">Barangay Tumana Katarungang Pambarangay Portal</h1>
+                    <p class="hero-description" data-i18n="hero.description">
+                        A transparent, orderly public portal for peaceful community dispute resolution, preliminary Paanyaya dialogue, Lupon mediation, and amicable settlements under Republic Act No. 7160.
+                    </p>
+
+                    <div class="hero-banner-actions">
+                        <a href="../resident/login.php" class="hero-btn-primary" data-i18n="hero.cta_file_complaint">File a Complaint</a>
+                        <a href="#track-complaint" class="hero-btn-outline" data-i18n="hero.cta_track_case">Track Case Status</a>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <!-- Service Overview Card -->
-            <aside class="hero-card" aria-label="Overview of Barangay Tumana Justice Process">
-                <div class="hero-card-top">
-                    <img src="../../assets/images/tumana_logo.jpg" alt="Barangay Tumana Seal">
-                    <div>
-                        <span class="card-eyebrow" data-i18n="hero.overview_eyebrow">Barangay Tumana</span>
-                        <strong data-i18n="hero.overview_title">Community Justice Services</strong>
-                    </div>
-                </div>
-                <div class="hero-card-rule"></div>
-                <p class="card-caption" data-i18n="hero.overview_caption">One Connected Process</p>
-                <ol class="service-list">
-                    <li>
-                        <span class="service-number">01</span>
-                        <span>
-                            <strong data-i18n="hero.step1_title">Receive</strong>
-                            <small data-i18n="hero.step1_desc">Organize complaints, statements, and parties involved</small>
-                        </span>
-                    </li>
-                    <li>
-                        <span class="service-number">02</span>
-                        <span>
-                            <strong data-i18n="hero.step2_title">Resolve</strong>
-                            <small data-i18n="hero.step2_desc">Coordinate informal Paanyaya and formal mediation hearings</small>
-                        </span>
-                    </li>
-                    <li>
-                        <span class="service-number">03</span>
-                        <span>
-                            <strong data-i18n="hero.step3_title">Record</strong>
-                            <small data-i18n="hero.step3_desc">Document amicable settlements and legal KP records</small>
-                        </span>
-                    </li>
-                </ol>
-                <div class="card-footnote">
-                    <span aria-hidden="true">&#10003;</span> <span data-i18n="hero.footnote">Designed for transparent and accountable public service</span>
-                </div>
-            </aside>
+        <!-- ========================================================================= -->
+        <!-- OVERLAPPING QUICK-ACCESS SERVICE CARD STRIP                               -->
+        <!-- ========================================================================= -->
+        <section id="services" class="quick-services-wrap" aria-label="Quick-access resident services">
+            <div class="quick-services-grid">
+                <a href="../resident/login.php" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </span>
+                    <strong>File Online Complaint</strong>
+                    <small>Requires BPSO-verified resident account</small>
+                </a>
+
+                <a href="#track-complaint" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </span>
+                    <strong>Track Complaint Status</strong>
+                    <small>INT- / BLT- / Docket lookup</small>
+                </a>
+
+                <a href="anonymous-concern.php" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </span>
+                    <strong>Submit Anonymous Concern</strong>
+                    <small>Non-KP community concern</small>
+                </a>
+
+                <a href="../resident/register.php" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <strong>BPSO Resident Verification</strong>
+                    <small>Verify residency &amp; resident account</small>
+                </a>
+
+                <a href="#process" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    </span>
+                    <strong>KP Mediation &amp; Conciliation Guide</strong>
+                    <small>R.A. 7160 workflow overview</small>
+                </a>
+
+                <a href="closure-verify.php" class="quick-service-card">
+                    <span class="quick-service-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <strong>Verify Closure / Document</strong>
+                    <small>Public closure verification</small>
+                </a>
+            </div>
         </section>
 
         <!-- ========================================================================= -->
@@ -361,7 +378,7 @@ declare(strict_types=1);
         </section>
 
         <!-- ========================================================================= -->
-        <!-- FREQUENTLY ASKED QUESTIONS -->
+        <!-- FREQUENTLY ASKED QUESTIONS & JURISDICTIONS -->
         <!-- ========================================================================= -->
         <section id="faq" class="landing-section landing-faq" aria-labelledby="faq-heading">
             <div class="faq-layout">
@@ -369,7 +386,6 @@ declare(strict_types=1);
                     <p class="landing-kicker" data-i18n="faq.kicker">Frequently Asked Questions</p>
                     <h2 id="faq-heading" data-i18n="faq.title">Answers About Filing &amp; Barangay Hearings</h2>
                     <p class="faq-intro" data-i18n="faq.subtitle">Helpful information for Barangay Tumana residents before submitting a complaint or attending a Lupon session.</p>
-
                 </div>
 
                 <div class="faq-list" role="region" aria-label="Frequently asked questions accordion">
@@ -379,7 +395,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-1" data-i18n="faq.a1">
-                            Create a resident account, sign in, and select <strong>Submit a concern</strong> on your dashboard. You can follow the preliminary screening status from the same dashboard.
+                            Create a resident account, verify your email via OTP and your residency at the BPSO desk, then select <strong>Submit a concern</strong> on your dashboard.
                         </div>
                     </div>
 
@@ -419,7 +435,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-5" hidden data-i18n="faq.a5">
-                            Sign in to your <strong>Resident Portal</strong> using your username or email address. Your dashboard and case record show your exact live stage (<strong>For Review</strong>, <strong>Approved</strong>, <strong>Paanyaya</strong>, <strong>Mediation</strong>, <strong>Conciliation</strong>, <strong>Arbitration</strong>, <strong>Settled</strong>, <strong>Repudiated</strong>, <strong>For CFA</strong>, <strong>CFA</strong>, or <strong>Dismissed</strong>) along with your assigned Paanyaya or Lupon hearing schedules.
+                            Sign in to your <strong>Resident Portal</strong> using your username or email address. Your dashboard and case record show your exact live stage along with your assigned Paanyaya or Lupon hearing schedules.
                         </div>
                     </div>
 
@@ -451,21 +467,22 @@ declare(strict_types=1);
             <h2 style="margin:0 0 8px; color:#102b2d; font-size:1.35rem;">Track Your Complaint Status</h2>
             <p style="margin:0 0 16px; color:#475569; font-size:0.92rem;">Enter your Intake Reference or Case Number along with the complainant's last name or last 4 digits of their contact number.</p>
             <form id="publicTrackerForm" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-                <input type="text" id="trackerReference" placeholder="Reference / Case No. (e.g. CMP-2026-0001)" required style="flex:1 1 220px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem;">
+                <input type="text" id="trackerReference" placeholder="Reference / Case No. (e.g. INT-2026-0001)" required style="flex:1 1 220px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem;">
                 <input type="text" id="trackerVerifier" placeholder="Last name or last 4 digits" required style="flex:1 1 180px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem;">
                 <button type="submit" style="padding:10px 20px; background:#2b6b5e; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Check Status</button>
             </form>
             <div id="publicTrackerResult" hidden style="margin-top:14px; padding:12px 14px; border-radius:10px; font-size:0.9rem;"></div>
         </section>
 
-        <!-- Bottom City of Marikina Seal Strip -->
-        <section class="landing-bottom">
+        <!-- Bottom City of Marikina Seal Strip & Office Contact -->
+        <section id="contact" class="landing-bottom">
             <div class="bottom-mark">
                 <img src="../../assets/images/marikina_logo.jpg" alt="City of Marikina Seal">
             </div>
             <div>
                 <p class="landing-kicker">Lungsod ng Marikina · Disiplina, Husay, at Katapatan</p>
                 <h2>Naglilingkod para sa maayos at mapayapang pamayanan ng Tumana.</h2>
+                <p style="margin:6px 0 0; font-size:0.86rem; color:#475569;">Barangay Tumana Hall, Marikina City &bull; Office Hours: Mon–Fri, 8:00 AM – 5:00 PM</p>
             </div>
         </section>
     </main>
@@ -493,8 +510,6 @@ declare(strict_types=1);
     </dialog>
 
     <script src="../../assets/js/landing-access.js?v=<?= filemtime(__DIR__ . '/../../assets/js/landing-access.js') ?>"></script>
-
-    <!-- Load isolated I18n manager -->
     <script src="../../assets/js/modules/i18n.js?v=<?= file_exists(__DIR__ . '/../../assets/js/modules/i18n.js') ? filemtime(__DIR__ . '/../../assets/js/modules/i18n.js') : '1' ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
