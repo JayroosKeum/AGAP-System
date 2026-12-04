@@ -6,7 +6,11 @@ $prefillEmail = $googleProfile
     ? (string) $confirmedEmail
     : trim((string) ($oldRegister['email'] ?? ''));
 $prefillContact = preg_replace('/\D+/', '', (string) ($oldRegister['contact_no'] ?? '')) ?? '';
-$prefillAddress = trim((string) ($oldRegister['address'] ?? ''));
+$emailAlreadyOtpVerified = false;
+if (!$googleProfile && $prefillEmail !== '') {
+    require_once __DIR__ . '/../../../backend/services/EmailOtpService.php';
+    $emailAlreadyOtpVerified = EmailOtpService::isEmailVerified($prefillEmail);
+}
 ?>
 <form id="residentRegistrationForm" action="../../../backend/api/auth/register-resident.php" method="post" class="resident-profile-form" novalidate>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(CsrfService::token(), ENT_QUOTES, 'UTF-8') ?>">
@@ -19,9 +23,29 @@ $prefillAddress = trim((string) ($oldRegister['address'] ?? ''));
                 <small class="resident-field-error" data-error-for="full_name" aria-live="polite"></small>
             </div>
             <div class="resident-field">
-                <label for="email"><?= $googleProfile ? 'Google-confirmed Gmail <span>*</span>' : 'Gmail address <span>*</span>' ?></label>
-                <input id="email" name="email" type="email" autocomplete="email" maxlength="150" pattern="[a-zA-Z0-9](?:[a-zA-Z0-9._%+\-]*[a-zA-Z0-9])?@gmail\.com" title="Enter a valid @gmail.com email address." placeholder="e.g., juandelacruz@gmail.com" value="<?= htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8') ?>" <?= $googleProfile ? 'readonly' : '' ?> required>
+                <label for="email"><?= $googleProfile ? 'Google-confirmed Gmail <span>*</span>' : 'Email address <span>*</span>' ?></label>
+                <div style="display:flex; gap:8px; align-items:stretch;">
+                    <input id="email" name="email" type="email" autocomplete="email" maxlength="150" pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}" title="Enter a valid email address with a valid domain (e.g., juandelacruz@example.com)." placeholder="e.g., juandelacruz@example.com" value="<?= htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8') ?>" <?= $googleProfile ? 'readonly' : '' ?> required style="flex:1; min-width:0;">
+                    <?php if (!$googleProfile): ?>
+                        <button type="button" id="btnSendEmailOtp" style="white-space:nowrap; padding:0 12px; border-radius:8px; border:1px solid #1b6553; background:#f0fdf4; color:#1b6553; font-weight:700; font-size:0.82rem; cursor:pointer;"><?= $emailAlreadyOtpVerified ? 'Verified' : 'Send OTP' ?></button>
+                    <?php endif; ?>
+                </div>
                 <small class="resident-field-error" data-error-for="email" aria-live="polite"></small>
+                <?php if (!$googleProfile): ?>
+                    <div id="emailVerifiedBadge" <?= $emailAlreadyOtpVerified ? '' : 'hidden' ?> style="margin-top:6px; display:<?= $emailAlreadyOtpVerified ? 'inline-flex' : 'none' ?>; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:#dcfce7; color:#166534; font-size:0.78rem; font-weight:700;">
+                        ✓ Email verified via OTP
+                    </div>
+                    <div id="emailOtpSection" hidden style="margin-top:8px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;">
+                        <label for="email_otp" style="display:block; font-size:0.78rem; font-weight:700; color:#1e293b; margin-bottom:4px;">Enter 6-digit Email OTP</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input id="email_otp" name="email_otp" type="text" inputmode="numeric" maxlength="6" pattern="\d{6}" autocomplete="one-time-code" placeholder="6-digit code" style="flex:1; min-width:0; letter-spacing:3px; font-weight:700;">
+                            <button type="button" id="btnVerifyEmailOtp" style="white-space:nowrap; padding:8px 14px; border-radius:8px; border:none; background:#1b6553; color:#ffffff; font-weight:700; font-size:0.82rem; cursor:pointer;">Verify Code</button>
+                        </div>
+                        <small id="emailOtpStatus" style="display:block; margin-top:5px; font-size:0.78rem; color:#475569;" aria-live="polite"></small>
+                        <small class="resident-field-error" data-error-for="email_otp" aria-live="polite"></small>
+                    </div>
+                    <input type="hidden" id="emailOtpVerifiedFlag" value="<?= $emailAlreadyOtpVerified ? '1' : '0' ?>">
+                <?php endif; ?>
             </div>
         </div>
         <?php if (!$googleProfile): ?>
@@ -51,11 +75,6 @@ $prefillAddress = trim((string) ($oldRegister['address'] ?? ''));
         <input id="contact_no" name="contact_no" type="tel" inputmode="numeric" pattern="^09\d{9}$" minlength="11" maxlength="11" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." autocomplete="tel-national" placeholder="e.g., 09171234567" value="<?= htmlspecialchars($prefillContact, ENT_QUOTES, 'UTF-8') ?>" required>
         <small class="resident-field-hint">11-digit Philippine SIM number starting with 09 (numbers only).</small>
         <small class="resident-field-error" data-error-for="contact_no" aria-live="polite"></small>
-    </div>
-    <div class="resident-field">
-        <label for="address">Complete Address (Purok &amp; Street) <span>*</span></label>
-        <input id="address" name="address" type="text" autocomplete="street-address" minlength="5" maxlength="255" placeholder="Block 2 Lot 7, Sampaguita St., Purok 4, Tumana" value="<?= htmlspecialchars($prefillAddress, ENT_QUOTES, 'UTF-8') ?>" required>
-        <small class="resident-field-error" data-error-for="address" aria-live="polite"></small>
     </div>
     <div class="resident-agreement">
         <input id="terms_agreed" name="terms_agreed" type="checkbox" value="1" required aria-label="I agree to the Resident Portal User Agreement and Privacy Notice">

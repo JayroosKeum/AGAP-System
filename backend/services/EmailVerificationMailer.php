@@ -17,6 +17,20 @@ final class EmailVerificationMailer
             'Resident Account Verification', 'Confirm email address', $link);
     }
 
+    public function sendRegistrationOtp(string $email, string $firstName, string $rawOtp, int $ttlMinutes = 10): void
+    {
+        $safeName = htmlspecialchars($firstName !== '' ? $firstName : 'Resident', ENT_QUOTES, 'UTF-8');
+        $safeOtp = htmlspecialchars($rawOtp, ENT_QUOTES, 'UTF-8');
+        $html = "<p>Hello {$safeName},</p>"
+            . "<p>Your AGAP Resident Portal email verification code is:</p>"
+            . "<p style=\"font-size:24px;font-weight:800;letter-spacing:6px;color:#1b6553;margin:12px 0;\">{$safeOtp}</p>"
+            . "<p>This code expires in {$ttlMinutes} minutes. Do not share it with anyone.</p>";
+        $text = "Hello " . ($firstName !== '' ? $firstName : 'Resident') . ",\n\n"
+            . "Your AGAP Resident Portal email verification code is: {$rawOtp}\n\n"
+            . "This code expires in {$ttlMinutes} minutes. Do not share it with anyone.";
+        $this->dispatchMail($email, $firstName !== '' ? $firstName : 'Resident', 'Email Verification Code (OTP)', $html, $text);
+    }
+
     /**
      * Out-of-band A10 closure verification OTP delivery to complainant email.
      */

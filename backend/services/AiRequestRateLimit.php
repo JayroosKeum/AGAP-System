@@ -24,4 +24,23 @@ final class AiRequestRateLimit
         $_SESSION['ai_requests'] = $requests + 1;
         return true;
     }
+
+    /**
+     * Consumes a request slot using the administrator-configured ai_rate_limit_per_minute setting.
+     */
+    public static function consumeConfigured(?PDO $conn = null): bool
+    {
+        $limit = 15;
+        try {
+            require_once __DIR__ . '/../models/Setting.php';
+            $configured = (int) Setting::getSetting('ai_rate_limit_per_minute', '15', $conn);
+            if ($configured >= 5 && $configured <= 60) {
+                $limit = $configured;
+            }
+        } catch (Throwable) {
+            $limit = 15;
+        }
+
+        return self::consume($limit, 60);
+    }
 }

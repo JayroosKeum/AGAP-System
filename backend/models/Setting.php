@@ -12,6 +12,11 @@ class Setting
         $this->conn = $conn ?: (new Database())->connect();
     }
 
+    public function getConnection(): PDO
+    {
+        return $this->conn;
+    }
+
     public static function all(?PDO $conn = null): array
     {
         return (new self($conn))->getAllSettings();

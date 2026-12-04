@@ -73,7 +73,6 @@ $headerIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_S
     <script src="../../assets/js/field-validator.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/field-validator.js'); ?>"></script>
     <script src="../../assets/js/forms.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/forms.js'); ?>"></script>
     <script src="../../assets/js/category-picker.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/category-picker.js'); ?>"></script>
-    <script src="../../assets/js/narrative-checklist.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/narrative-checklist.js'); ?>"></script>
     <script>
         (function() {
             try {

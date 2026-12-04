@@ -27,8 +27,8 @@ $oldRegister = is_array($_SESSION['register_old'] ?? null) ? $_SESSION['register
 unset($_SESSION['register_validation_error'], $_SESSION['register_old']);
 
 $messages = [
-    'validation' => 'Please review the required fields, Gmail address, Philippine mobile number, and password requirements.',
-    'duplicate' => 'That Gmail address is already registered.',
+    'validation' => 'Please review the required fields, email address, Philippine mobile number, and password requirements.',
+    'duplicate' => 'That email address or mobile number is already registered.',
     'unavailable' => 'We could not create your account right now. Please try again later.',
     'google_required' => 'Confirm your Gmail address before registering.',
     'session_expired' => 'Your registration session expired. Please submit your details again.',
@@ -60,7 +60,7 @@ $displayError = is_string($flashError) && $flashError !== ''
                 <h1 id="resident-register-title">Start with a <span>secure resident account.</span></h1>
                 <p>Your account lets you submit a concern online and view its status after staff screening.</p>
             </div>
-            <div class="resident-registration-note"><strong>No ID Upload Required</strong><span>Your contact details and address help the Barangay coordinate with you. Staff will verify your information when needed.</span></div>
+            <div class="resident-registration-note"><strong>No ID Upload Required</strong><span>Your contact details help the Barangay coordinate with you. Address and residency details are verified separately during BPSO review or complaint intake.</span></div>
         </section>
 
         <section class="resident-auth-panel" aria-label="Create a resident account">
@@ -72,7 +72,7 @@ $displayError = is_string($flashError) && $flashError !== ''
                     </div>
                 </div>
                 <p class="resident-auth-lead">
-                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and Gmail address to create a resident profile.' ?>
+                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and email address to create a resident profile.' ?>
                 </p>
 
                 <?php if ($displayError !== null): ?>

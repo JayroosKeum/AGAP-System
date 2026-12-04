@@ -50,9 +50,13 @@ require_once __DIR__ . '/../../../backend/models/Setting.php';
 require_once __DIR__ . '/../../../backend/services/ResidentAntiSpamService.php';
 $intakeSysSettings = Setting::all($db);
 $residentFilingEligibility = ['allowed' => true, 'code' => 'OK', 'reason' => '', 'cooldown_remaining_sec' => 0, 'restriction_remaining_sec' => 0, 'strikes' => 0, 'max_strikes' => 3];
+$isResidentAccountVerified = true;
 if ($isResidentPortal && !empty($_SESSION['user_id'])) {
     try {
-        $residentFilingEligibility = (new ResidentAntiSpamService($db))->checkUserFilingEligibility((int) $_SESSION['user_id']);
+        $antiSpamSvc = new ResidentAntiSpamService($db);
+        $verInfo = $antiSpamSvc->getResidentVerificationInfo((int) $_SESSION['user_id']);
+        $isResidentAccountVerified = !empty($verInfo['verified']);
+        $residentFilingEligibility = $antiSpamSvc->checkUserFilingEligibility((int) $_SESSION['user_id']);
     } catch (Throwable $antispamEx) {
         error_log('Resident anti-spam eligibility check warning: ' . $antispamEx->getMessage());
     }
@@ -721,11 +725,6 @@ include '../../layouts/header.php';
 .five-field-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; }
 .five-field-head h2 { margin:0; font-size:1.08rem; color:#0f172a; }
 .five-field-head p { margin:5px 0 0; font-size:.82rem; color:#64748b; }
-.identity-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0 14px; }
-.identity-mode-card { display:flex; gap:9px; align-items:flex-start; border:1px solid #cbd5e1; border-radius:10px; padding:11px; cursor:pointer; background:#f8fafc; }
-.identity-mode-card:has(input:checked) { border-color:#2563eb; background:#eff6ff; box-shadow:0 0 0 2px rgba(37,99,235,.1); }
-.identity-mode-card strong { display:block; font-size:.83rem; color:#0f172a; }
-.identity-mode-card small { display:block; color:#64748b; font-size:.74rem; margin-top:2px; line-height:1.35; }
 .resident-summary-banner { padding:11px 13px; border-radius:9px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:.8rem; line-height:1.45; margin-bottom:16px; }
 .five-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .five-field-item { min-width:0; }
@@ -741,7 +740,7 @@ include '../../layouts/header.php';
 .five-helper-btn { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:8px 11px; color:#334155; cursor:pointer; font-weight:700; font-size:.78rem; }
 .five-primary-btn { border:0; background:#2563eb; color:#fff; border-radius:8px; padding:10px 16px; cursor:pointer; font-weight:800; }
 .five-ai-state { color:#2563eb; font-size:.74rem; font-weight:700; }
-@media (max-width:760px) { .five-field-grid,.identity-mode-grid { grid-template-columns:1fr; } .five-field-head { display:block; } }
+@media (max-width:760px) { .five-field-grid { grid-template-columns:1fr; } .five-field-head { display:block; } }
 .five-field-item select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:10px 11px; font:inherit; color:#0f172a; background:#fff; box-sizing:border-box; }
 .five-map-card { margin-top:10px; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:#f8fafc; }
 .five-map-topbar { padding:8px 11px; background:#eff6ff; border-bottom:1px solid #bfdbfe; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.76rem; color:#1e3a8a; }
@@ -903,6 +902,28 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                 </script>
             <?php endif; ?>
 
+            <?php if ($isResidentPortal && !$isResidentAccountVerified): ?>
+                <section id="unverifiedAccountGate" class="five-field-intake" style="max-width:760px; margin:20px auto; border:1.5px solid #f59e0b; background:#fffbeb; border-radius:14px; padding:24px;" role="alert">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+                        <h2 style="margin:0; font-size:1.18rem; color:#78350f;"<?= $rEnAttr('Account Verification Required') ?>><?= $rOut('Kailangan ng Beripikasyon ng Account', 'Account Verification Required') ?></h2>
+                        <span style="display:inline-flex; align-items:center; padding:4px 12px; border-radius:9999px; background:#fef3c7; color:#b45309; font-size:0.78rem; font-weight:700; border:1px solid #fcd34d;"<?= $rEnAttr('Status: Unverified') ?>><?= $rOut('Katayuan: Unverified', 'Status: Unverified') ?></span>
+                    </div>
+                    <p style="margin:0 0 12px; font-size:0.9rem; color:#78350f; line-height:1.55;"<?= $rEnAttr('Your resident account is currently Unverified. Online complaint filing is restricted until the Barangay Tumana BPSO Desk verifies your identity and Barangay Tumana residency details.') ?>>
+                        <?= $rOut('Ang iyong resident account ay kasalukuyang <strong>Unverified</strong>. Hindi pa pinapayagan ang online na pagsusumite ng sumbong hangga’t hindi nabeberipika ng Barangay Tumana BPSO Desk ang iyong pagkakakilanlan at tirahan sa Barangay Tumana.', 'Your resident account is currently Unverified. Online complaint filing is restricted until the Barangay Tumana BPSO Desk verifies your identity and Barangay Tumana residency details.') ?>
+                    </p>
+                    <div style="background:#ffffff; border:1px solid #fde68a; border-radius:10px; padding:14px 16px; margin-bottom:16px; font-size:0.86rem; color:#334155; line-height:1.55;">
+                        <strong style="display:block; color:#0f172a; margin-bottom:6px;"<?= $rEnAttr('How to get your account verified:') ?>><?= $rOut('Paano maberipika ang iyong account:', 'How to get your account verified:') ?></strong>
+                        <ul style="margin:0; padding-left:18px;">
+                            <li<?= $rEnAttr('Visit the Barangay Tumana BPSO Desk with one (1) valid government or Barangay ID and proof of residency.') ?>><?= $rOut('Magtungo sa Barangay Tumana BPSO Desk dala ang isang (1) valid ID at patunay ng paninirahan.', 'Visit the Barangay Tumana BPSO Desk with one (1) valid government or Barangay ID and proof of residency.') ?></li>
+                            <li<?= $rEnAttr('Provide your registered name, email, and mobile number so BPSO can encode and verify your Barangay Tumana address.') ?>><?= $rOut('Ibigay ang iyong nakarehistrong pangalan, email, at numero ng telepono upang mailagay at maberipika ng BPSO ang iyong tirahan.', 'Provide your registered name, email, and mobile number so BPSO can encode and verify your Barangay Tumana address.') ?></li>
+                            <li<?= $rEnAttr('Once verified by BPSO, you will receive a notification and can submit complaints online.') ?>><?= $rOut('Kapag naberipika na ng BPSO, makakatanggap ka ng notification at maaari ka nang magsumite ng sumbong online.', 'Once verified by BPSO, you will receive a notification and can submit complaints online.') ?></li>
+                        </ul>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <a href="../resident/dashboard.php" class="btn-create" style="text-decoration:none; display:inline-flex; align-items:center;"<?= $rEnAttr('Return to Resident Dashboard') ?>><?= $rOut('Bumalik sa Resident Dashboard', 'Return to Resident Dashboard') ?></a>
+                    </div>
+                </section>
+            <?php else: ?>
             <form id="createComplaintForm" action="../../../backend/api/complaints/create.php" method="POST" enctype="multipart/form-data" class="complaint-intake-form" novalidate>
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($headerCsrfToken ?? CsrfService::token(), ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="is_draft" id="complaintIsDraftInput" value="0">
@@ -928,20 +949,8 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                         </div>
                     </div>
 
-                    <?php if ($isResidentPortal): ?>
-                    <div style="font-size:.76rem;color:#475569;"<?= $rEnAttr('Identity Status at Submission') ?>><?= $rOut('Katayuan ng Pagkakakilanlan sa Pagsusumite', 'Identity Status at Submission') ?></div>
-                    <div class="identity-mode-grid" role="radiogroup" aria-label="<?= $rOut('Katayuan ng pagkakakilanlan sa pagsusumite', 'Identity status at submission') ?>"<?= $rEnAttr('Identity status at submission', 'data-en-aria-label') ?>>
-                        <label class="identity-mode-card">
-                            <input type="radio" name="identity_submission_mode" value="Registered" checked>
-                            <span><strong<?= $rEnAttr('With Registered Account') ?>><?= $rOut('Gamit ang Nakarehistrong Account', 'With Registered Account') ?></strong><small<?= $rEnAttr('BPSO screens online, then LISO meets the complainant in person.') ?>><?= $rOut('Susuriin muna online ng BPSO, pagkatapos ay personal na kakausapin ng LISO ang nagsusumbong.', 'BPSO screens online, then LISO meets the complainant in person.') ?></small></span>
-                        </label>
-                        <label class="identity-mode-card">
-                            <input type="radio" name="identity_submission_mode" value="Withheld">
-                            <span><strong<?= $rEnAttr('Unverified / Identity Withheld') ?>><?= $rOut('Hindi Beripikado / Itinatago ang Pagkakakilanlan', 'Unverified / Identity Withheld') ?></strong><small<?= $rEnAttr('Receives a reference number but cannot be forwarded to LISO until verified.') ?>><?= $rOut('Makakatanggap ng reference number ngunit hindi maililipat sa LISO hangga’t hindi nabeberipika.', 'Receives a reference number but cannot be forwarded to LISO hangga’t hindi nabeberipika.') ?></small></span>
-                        </label>
-                    </div>
-                    <?php else: ?>
                     <input type="hidden" name="identity_submission_mode" value="Registered">
+                    <?php if (!$isResidentPortal): ?>
                     <div class="staff-complainant-card" id="staffComplainantCard">
                         <div class="staff-comp-head">
                             <strong>Complainant Lookup / Walk-In Entry <span style="color:#dc2626;">*</span></strong>
@@ -1083,7 +1092,6 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             <label for="narrative"><?= $rText('5. Salaysay ng Pangyayari', '5. Salaysay ng Pangyayari') ?> <span class="required-mark">*</span></label>
                             <div class="five-narrative-stack">
                                 <textarea id="narrative" name="narrative" required minlength="10" maxlength="15000" placeholder="<?= $rOut('Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...', 'Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita...') ?>"<?= $rEnAttr('State the incident narrative in your own words...', 'data-en-placeholder') ?>><?= htmlspecialchars((string)($old['narrative'] ?? '')) ?></textarea>
-                                <div id="createNarrativeGuide" class="agap-narrative-guide" data-narrative-target="#narrative"></div>
                                 <?php $dictationTargetId = 'narrative'; include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                             </div>
                         </div>
@@ -1569,6 +1577,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                 <div id="additionalPartiesHiddenContainer"></div>
 
             </form>
+            <?php endif; ?>
         </div>
 
         <!-- Modal for KP Form 7 document preview -->
@@ -2935,8 +2944,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const compId    = document.getElementById('complainantResidentId')?.value?.trim() || '';
         const compPurok = document.getElementById('complainantPurok')?.value?.trim() || '';
         const compAddress = document.getElementById('complainantAddress')?.value?.trim() || '';
-        const isWithheldIdentityMode = () => IS_RESIDENT_PORTAL
-            && document.querySelector('input[name="identity_submission_mode"]:checked')?.value === 'Withheld';
+        const isWithheldIdentityMode = () => false;
 
         const respFirst = document.getElementById('respondentFirstName')?.value?.trim() || '';
         const respLast  = document.getElementById('respondentLastName')?.value?.trim() || '';
@@ -3199,8 +3207,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const compPurok = document.getElementById('complainantPurok')?.value?.trim();
             const compAddress = document.getElementById('complainantAddress')?.value?.trim();
-            const isWithheldResident = IS_RESIDENT_PORTAL && document.querySelector('input[name="identity_submission_mode"]:checked')?.value === 'Withheld';
-            if (!isWithheldResident && (!compPurok || !compAddress)) {
+            if (!compPurok || !compAddress) {
                 e.preventDefault();
                 window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
                 (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
@@ -7268,17 +7275,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }, true);
 
     syncIncidentMetadata();
-
-    document.querySelectorAll('input[name="identity_submission_mode"]').forEach((radio) => {
-        radio.addEventListener('change', () => {
-            const banner = document.getElementById('fiveResidentSummary');
-            if (banner) {
-                banner.style.background = radio.value === 'Withheld' && radio.checked ? '#fff7ed' : '#eff6ff';
-                banner.style.borderColor = radio.value === 'Withheld' && radio.checked ? '#fed7aa' : '#bfdbfe';
-            }
-            syncFiveFields();
-        });
-    });
 
     syncFiveFields();
 });

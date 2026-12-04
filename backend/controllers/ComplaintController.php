@@ -249,6 +249,20 @@ class ComplaintController
 
         if ($isResidentOnlineSubmit) {
             $antiSpam = new ResidentAntiSpamService($this->conn, $this->audit);
+            $verification = $antiSpam->getResidentVerificationInfo($actorId);
+            if (empty($verification['verified'])) {
+                $this->audit->log(
+                    $actorId,
+                    'Blocked Unverified Resident Complaint Submission',
+                    'Residents',
+                    $verification['resident_id'] ?? null
+                );
+                return [
+                    'success' => false,
+                    'code' => 'RESIDENT_UNVERIFIED',
+                    'message' => 'Account Verification Required: Your resident account must be verified by the BPSO desk before you can submit an online complaint.',
+                ];
+            }
             $eligibility = $antiSpam->checkUserFilingEligibility($actorId);
             if (empty($eligibility['allowed'])) {
                 $this->audit->log(

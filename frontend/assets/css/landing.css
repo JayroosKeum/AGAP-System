@@ -205,14 +205,53 @@ html {
 
 .landing-hero {
     background: #eaf2ed;
+    border-bottom: 1px solid var(--landing-line);
     display: grid;
-    gap: clamp(44px, 8vw, 110px);
+    gap: clamp(36px, 6vw, 72px);
     grid-template-columns: minmax(0, 1.2fr) minmax(330px, .8fr);
     margin: 0 auto;
     max-width: 1240px;
-    overflow: hidden;
-    padding: clamp(70px, 9vw, 118px) 32px;
+    padding: clamp(52px, 7vw, 88px) 32px;
     position: relative;
+}
+
+.hero-identity-lockup {
+    align-items: center;
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.hero-official-seal {
+    background: #ffffff;
+    border: 1px solid #c9d9d0;
+    border-radius: 50%;
+    flex-shrink: 0;
+    height: 132px;
+    object-fit: cover;
+    padding: 4px;
+    width: 132px;
+}
+
+.hero-identity-text {
+    display: grid;
+    gap: 4px;
+}
+
+.hero-official-title {
+    color: var(--landing-deep);
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.015em;
+    line-height: 1.3;
+    margin: 0;
+}
+
+.hero-official-mandate {
+    color: var(--landing-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin: 0;
 }
 
 .hero-copy,
@@ -286,13 +325,12 @@ html {
     gap: 24px;
     padding: 12px 15px;
     text-decoration: none;
-    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    transition: background .18s ease, border-color .18s ease;
 }
 
 .landing-cta:hover {
     background: #24544c;
     border-color: #24544c;
-    transform: translateY(-1px);
 }
 
 .landing-cta-secondary {
@@ -313,9 +351,8 @@ html {
 .hero-card {
     align-self: center;
     background: #fff;
-    border: 1px solid rgba(30, 74, 64, .1);
-    border-radius: 13px;
-    box-shadow: 0 22px 60px rgba(31, 73, 62, .11);
+    border: 1px solid #c9d9d0;
+    border-radius: 10px;
     padding: 22px;
 }
 
@@ -436,27 +473,6 @@ html {
     margin-right: 5px;
 }
 
-.hero-orb {
-    border: 1px solid rgba(53, 111, 91, .09);
-    border-radius: 50%;
-    pointer-events: none;
-    position: absolute;
-}
-
-.hero-orb-one {
-    height: 430px;
-    right: -185px;
-    top: -250px;
-    width: 430px;
-}
-
-.hero-orb-two {
-    bottom: -290px;
-    height: 480px;
-    right: 26%;
-    width: 480px;
-}
-
 .landing-features {
     margin: 0 auto;
     max-width: 1240px;
@@ -505,13 +521,11 @@ html {
     border-radius: 9px;
     min-height: 218px;
     padding: 20px;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    transition: border-color .18s ease;
 }
 
 .feature-card:hover {
-    border-color: #c9d9d0;
-    box-shadow: 0 10px 28px rgba(31, 73, 62, .07);
-    transform: translateY(-2px);
+    border-color: #9dc0b1;
 }
 
 .feature-icon {
@@ -698,18 +712,16 @@ html {
 
 .process-card {
     background: #ffffff;
-    border: 1px solid #e1ebe5;
-    border-radius: 12px;
+    border: 1px solid #d5e2db;
+    border-radius: 10px;
     display: flex;
     flex-direction: column;
     padding: 22px;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    transition: border-color .18s ease;
 }
 
 .process-card:hover {
-    border-color: #b7cfc3;
-    box-shadow: 0 12px 28px rgba(16, 43, 45, 0.06);
-    transform: translateY(-2px);
+    border-color: #9dc0b1;
 }
 
 .process-card-head {
@@ -791,44 +803,82 @@ html {
     border-top: 1px solid #dce7e0;
 }
 
-.mv-grid {
+.mv-charter-layout {
+    align-items: start;
+    display: grid;
+    gap: 24px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+.mv-statements {
     display: grid;
     gap: 20px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .mv-card {
     background: #ffffff;
     border: 1px solid #d5e2db;
-    border-radius: 14px;
-    border-top: 4px solid var(--landing-green);
-    box-shadow: 0 10px 28px rgba(16, 43, 45, 0.05);
+    border-left: 4px solid var(--landing-green);
+    border-radius: 8px;
     display: flex;
     flex-direction: column;
-    padding: 28px;
+    padding: 26px 28px;
 }
 
 .mv-card-mission {
-    border-top-color: var(--landing-deep);
+    border-left-color: var(--landing-deep);
+}
+
+.mv-card-goals {
+    background: #ffffff;
+    border: 1px solid #d5e2db;
+    border-top: 4px solid var(--landing-green);
+    border-radius: 8px;
+    padding: 26px 28px;
 }
 
 .mv-card-header {
-    align-items: center;
-    display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
 }
 
-.mv-icon {
-    align-items: center;
-    background: #edf4ef;
-    border-radius: 10px;
+.mv-goals-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+}
+
+.mv-goals-list li {
+    border-top: 1px solid #edf1ee;
+    display: grid;
+    gap: 4px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 13px 0;
+}
+
+.mv-goals-list li:last-child {
+    padding-bottom: 0;
+}
+
+.mv-goal-num {
     color: var(--landing-green);
-    display: inline-flex;
-    flex-shrink: 0;
-    height: 40px;
-    justify-content: center;
-    width: 40px;
+    font-size: 12px;
+    font-weight: 800;
+    padding-top: 2px;
+}
+
+.mv-goals-list strong {
+    color: var(--landing-deep);
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.mv-goals-list p {
+    color: #3f5859;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 0;
 }
 
 .mv-eyebrow {
@@ -955,14 +1005,13 @@ html[lang="tl"] .mv-official-quote {
 
 .faq-item {
     background: #ffffff;
-    border: 1px solid #dfeae3;
-    border-radius: 11px;
-    transition: border-color .18s ease, box-shadow .18s ease;
+    border: 1px solid #d5e2db;
+    border-radius: 8px;
+    transition: border-color .18s ease;
 }
 
 .faq-item.is-open {
     border-color: #9dc0b1;
-    box-shadow: 0 10px 24px rgba(16, 43, 45, 0.06);
 }
 
 .faq-trigger {
@@ -1076,8 +1125,22 @@ html[lang="tl"] .mv-official-quote {
         grid-template-columns: 1fr;
     }
 
-    .mv-card {
+    .mv-charter-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .mv-card,
+    .mv-card-goals {
         padding: 22px;
+    }
+
+    .hero-identity-lockup {
+        gap: 14px;
+    }
+
+    .hero-official-seal {
+        height: 96px;
+        width: 96px;
     }
 
     .section-heading {

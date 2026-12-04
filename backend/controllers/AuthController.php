@@ -67,7 +67,6 @@ class AuthController {
         $username = $this->userModel->generateResidentHandle();
         $email = $googleMode ? strtolower(trim((string) $identity['email'])) : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
-        $address = ValidationService::normalizeWhitespace((string) ($data['address'] ?? ''));
         // Google accounts do not expose a local password during registration,
         // but the stored fallback credential must still satisfy the same
         // complexity validator as a resident-supplied password.
@@ -81,27 +80,41 @@ class AuthController {
         if (!ValidationService::name($firstName, 100, true, false) || !ValidationService::name($lastName, 100, true, false)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter your valid full name (first and last name using letters, spaces, hyphens, apostrophes, or periods only).'];
         }
-        if ($email === '' || mb_strlen($email) > 150 || !ValidationService::email($email)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid Gmail address (e.g., juandelacruz@gmail.com).'];
-        }
-        $emailLocal = explode('@', $email)[0] ?? '';
-        if (!str_ends_with($email, '@gmail.com')
-            || preg_match('/^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@gmail\.com$/', $email) !== 1
-            || str_contains($emailLocal, '..')) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Only valid @gmail.com email addresses are accepted.'];
+        if ($email === '' || !ValidationService::strictEmail($email)) {
+            $emailMsg = ValidationService::isDisposableEmailDomain($email)
+                ? 'Disposable email addresses are not allowed. Please enter a valid personal email address.'
+                : 'Enter a valid email address with a valid domain (e.g., juandelacruz@example.com).';
+            return ['success' => false, 'code' => 'validation', 'message' => $emailMsg];
         }
         if (!ValidationService::mobile($contactNo, true)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (numbers only, e.g., 09171234567).'];
         }
         $contactNo = ValidationService::normalizeMobile($contactNo);
-        if (!ValidationService::addressStrict($address, 5, 255, true)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete Barangay Tumana address (at least 5 characters, standard alphanumeric and address punctuation only).'];
-        }
         if (($error = $this->passwordError($password, $confirmation)) !== null) {
             return ['success' => false, 'code' => 'validation', 'message' => $error];
         }
-        if ($this->userModel->usernameInUse($username) || $this->userModel->emailInUse($email)) {
-            return ['success' => false, 'code' => 'duplicate', 'message' => 'That username or email address is already registered.'];
+        if ($this->userModel->usernameInUse($username)) {
+            return ['success' => false, 'code' => 'duplicate', 'message' => 'That username is already registered.'];
+        }
+        if ($this->userModel->emailInUse($email)) {
+            return ['success' => false, 'code' => 'duplicate', 'message' => 'That email address is already registered.'];
+        }
+        if (!$googleMode) {
+            require_once __DIR__ . '/../services/EmailOtpService.php';
+            if (!EmailOtpService::isEmailVerified($email)) {
+                $inlineOtp = trim((string) ($data['email_otp'] ?? ''));
+                if ($inlineOtp !== '') {
+                    $otpCheck = EmailOtpService::verifyOtp($email, $inlineOtp);
+                    if (empty($otpCheck['success'])) {
+                        return ['success' => false, 'code' => 'validation', 'message' => $otpCheck['message'] ?? 'Invalid email OTP.'];
+                    }
+                } else {
+                    return ['success' => false, 'code' => 'validation', 'message' => 'Please verify your email address with the 6-digit OTP sent to your email before registering.'];
+                }
+            }
+        }
+        if ($this->userModel->contactInUse($contactNo)) {
+            return ['success' => false, 'code' => 'duplicate', 'message' => 'That Philippine mobile number is already registered.'];
         }
 
         $result = $this->userModel->createResidentAccount([
@@ -110,12 +123,16 @@ class AuthController {
             'username' => $username,
             'email' => $email,
             'contact_no' => $contactNo,
-            'address' => $address,
+            'address' => null,
             'password' => $password,
             'google_subject' => $googleMode ? $identity['google_subject'] : null,
         ]);
         if ($result['success']) {
             unset($_SESSION['resident_google_registration']);
+            if (!$googleMode) {
+                require_once __DIR__ . '/../services/EmailOtpService.php';
+                EmailOtpService::clear();
+            }
             $event = $googleMode ? 'Registered with a Google-verified Gmail address and accepted User Agreement'
                 : 'Registered resident portal account and accepted User Agreement';
             $this->audit->log((int) $result['user_id'], $event, 'Resident Portal', (int) $result['resident_id']);

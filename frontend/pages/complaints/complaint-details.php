@@ -1565,8 +1565,8 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <div class="bpso-party-card">
                             <div class="bpso-party-head">
                                 <span class="bpso-party-role" id="bpso-validation-title">Complainant</span>
-                                <span class="bpso-party-pill <?= $hasResidentAccount ? ($bpsoCompVerified ? 'is-ok' : 'is-info') : 'is-warn' ?>">
-                                    <?= $hasResidentAccount ? ($bpsoCompVerified ? 'Verified Account' : 'Registered Account') : 'Unverified / Withheld' ?>
+                                <span class="bpso-party-pill <?= $bpsoCompVerified ? 'is-ok' : 'is-warn' ?>">
+                                    <?= $bpsoCompVerified ? 'Verified Resident' : 'Unverified' ?>
                                 </span>
                             </div>
                             <h2 class="bpso-party-name"><?= htmlspecialchars($bpsoComplainantName, ENT_QUOTES, 'UTF-8') ?></h2>

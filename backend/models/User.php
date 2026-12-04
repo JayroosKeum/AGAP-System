@@ -540,6 +540,24 @@ class User {
         return (bool) $stmt->fetchColumn();
     }
 
+    public function contactInUse(string $contactNo, ?int $exceptUserId = null): bool
+    {
+        $normalized = trim($contactNo);
+        if ($normalized === '') {
+            return false;
+        }
+        $contactHash = $this->crypto->contactBlindIndex($normalized);
+        $sql = 'SELECT 1 FROM users WHERE ((? IS NOT NULL AND contact_no_hash = ?) OR contact_no = ?)';
+        $values = [$contactHash, $contactHash, $normalized];
+        if ($exceptUserId !== null) {
+            $sql .= ' AND user_id <> ?';
+            $values[] = $exceptUserId;
+        }
+        $stmt = $this->db->prepare($sql . ' LIMIT 1');
+        $stmt->execute($values);
+        return (bool) $stmt->fetchColumn();
+    }
+
     /**
      * Extracts a normalized "Purok X" label from a resident street address when present.
      */

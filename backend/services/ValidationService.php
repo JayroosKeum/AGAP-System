@@ -14,6 +14,63 @@ class ValidationService
         return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
+    public static function isDisposableEmailDomain(string $email): bool
+    {
+        $parts = explode('@', strtolower(trim($email)));
+        if (count($parts) !== 2) {
+            return false;
+        }
+        $domain = $parts[1];
+        static $disposableDomains = [
+            'mailinator.com',
+            'tempmail.com',
+            'temp-mail.org',
+            'guerrillamail.com',
+            '10minutemail.com',
+            'yopmail.com',
+            'trashmail.com',
+            'throwawaymail.com',
+            'fakeinbox.com',
+            'sharklasers.com',
+            'getnada.com',
+            'dispostable.com',
+            'maildrop.cc',
+        ];
+        return in_array($domain, $disposableDomains, true);
+    }
+
+    public static function strictEmail($email): bool
+    {
+        if (!is_string($email)) {
+            return false;
+        }
+        $trimmed = trim($email);
+        if ($trimmed === '' || mb_strlen($trimmed, 'UTF-8') > 150) {
+            return false;
+        }
+        if (preg_match('/\s/', $trimmed) === 1) {
+            return false;
+        }
+        if (filter_var($trimmed, FILTER_VALIDATE_EMAIL) === false) {
+            return false;
+        }
+        $parts = explode('@', $trimmed);
+        if (count($parts) !== 2) {
+            return false;
+        }
+        [$local, $domain] = $parts;
+        if ($local === '' || $domain === '' || str_contains($local, '..') || str_contains($domain, '..')) {
+            return false;
+        }
+        if (str_starts_with($local, '.') || str_ends_with($local, '.')) {
+            return false;
+        }
+        if (preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $domain) !== 1) {
+            return false;
+        }
+        return !self::isDisposableEmailDomain($trimmed);
+    }
+
     public static function date($date, string $format = 'Y-m-d'): bool
     {
         if (!is_string($date) || $date === '') return false;

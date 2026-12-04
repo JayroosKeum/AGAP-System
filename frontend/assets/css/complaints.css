@@ -2073,6 +2073,41 @@ button:disabled, button.is-disabled, button[disabled], .btn-create:disabled, .bt
     margin-top: 12px;
 }
 
+.dictation-countdown {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dictation-countdown.is-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.agap-char-counter {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: #64748b;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.agap-char-counter.is-warning {
+    color: #b45309;
+    font-weight: 600;
+}
+
+.agap-char-counter.is-limit {
+    color: #b91c1c;
+    font-weight: 700;
+}
+
 .narrative-dictation [hidden],
 .paper-mode-layout .narrative-dictation {
     display: none;

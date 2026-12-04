@@ -5,17 +5,43 @@ $dictationTargetId = isset($dictationTargetId) && is_string($dictationTargetId) 
     : 'narrative';
 $dictationTranscriptId = 'narrativeTranscript_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $dictationTargetId);
 static $narrativeDictationScriptEmitted = false;
+static $dictationGuardrailConfig = null;
+if ($dictationGuardrailConfig === null) {
+    $dictationGuardrailConfig = ['max_duration_sec' => 120, 'max_chars' => 15000];
+    try {
+        $usageServicePath = __DIR__ . '/../../../../backend/services/AiTranscriptionUsageService.php';
+        if (is_file($usageServicePath)) {
+            require_once $usageServicePath;
+            $loadedCfg = AiTranscriptionUsageService::getConfig();
+            $dictationGuardrailConfig['max_duration_sec'] = (int) ($loadedCfg['max_duration_sec'] ?? 120);
+            $dictationGuardrailConfig['max_chars'] = (int) ($loadedCfg['max_chars'] ?? 15000);
+        }
+    } catch (Throwable) {
+        // Fallback to defaults
+    }
+}
+$dictationMaxSec = (int) $dictationGuardrailConfig['max_duration_sec'];
+$dictationMaxChars = (int) $dictationGuardrailConfig['max_chars'];
+$dictationMins = intdiv($dictationMaxSec, 60);
+$dictationRemSec = $dictationMaxSec % 60;
+$dictationDurationEn = $dictationRemSec === 0
+    ? ($dictationMins . ' ' . ($dictationMins === 1 ? 'minute' : 'minutes') . " ({$dictationMaxSec}s)")
+    : ($dictationMaxSec . ' seconds');
+$dictationDurationTl = $dictationRemSec === 0
+    ? ($dictationMins . ' minuto' . " ({$dictationMaxSec}s)")
+    : ($dictationMaxSec . ' segundo');
 ?>
-<details class="narrative-dictation" data-narrative-dictation data-target-textarea="<?= htmlspecialchars($dictationTargetId, ENT_QUOTES, 'UTF-8') ?>" hidden>
+<details class="narrative-dictation" data-narrative-dictation data-target-textarea="<?= htmlspecialchars($dictationTargetId, ENT_QUOTES, 'UTF-8') ?>" data-max-seconds="<?= $dictationMaxSec ?>" data-max-chars="<?= $dictationMaxChars ?>" hidden>
     <summary<?= $isResidentDictation ? ' data-en="Dictate with Gemini"' : '' ?>>Idikta gamit ang Gemini</summary>
     <div class="narrative-dictation-body">
-        <p class="field-hint"<?= $isResidentDictation ? ' data-en="Record up to 90 seconds in Filipino, English, or both. Get permission from anyone you record."' : '' ?>>Magrekord ng hanggang 90 segundo sa Filipino, English, o pareho. Humingi ng pahintulot sa sinumang ire-rekord.</p>
+        <p class="field-hint"<?= $isResidentDictation ? ' data-en="' . htmlspecialchars("Record up to {$dictationDurationEn} in Filipino, English, or both. Get permission from anyone you record.", ENT_QUOTES, 'UTF-8') . '"' : '' ?>>Magrekord ng hanggang <?= htmlspecialchars($dictationDurationTl, ENT_QUOTES, 'UTF-8') ?> sa Filipino, English, o pareho. Humingi ng pahintulot sa sinumang ire-rekord.</p>
         <p data-dictation-status role="status"></p>
         <div class="ai-narrative-tools">
             <button type="button" class="btn-outline-sm" data-dictation-start<?= $isResidentDictation ? ' data-en="Start recording"' : '' ?>>Simulan ang pagrekord</button>
             <button type="button" class="btn-outline-sm" data-dictation-stop hidden<?= $isResidentDictation ? ' data-en="Stop recording"' : '' ?>>Ihinto ang pagrekord</button>
             <button type="button" class="btn-outline-sm" data-dictation-discard hidden<?= $isResidentDictation ? ' data-en="Discard"' : '' ?>>Burahin</button>
-            <span data-dictation-time aria-hidden="true" hidden></span>
+            <button type="button" class="btn-outline-sm" data-dictation-manual-fallback hidden<?= $isResidentDictation ? ' data-en="Type complaint manually"' : '' ?>>I-type na lang ang salaysay</button>
+            <span class="dictation-countdown" data-dictation-time aria-live="off" hidden></span>
         </div>
         <div data-dictation-review hidden>
             <audio controls preload="metadata" aria-label="<?= $isResidentDictation ? 'Suriin ang nairekord na audio' : 'Review recorded audio' ?>"<?= $isResidentDictation ? ' data-en-aria-label="Review recorded audio"' : '' ?> data-dictation-audio></audio>
@@ -31,7 +57,8 @@ static $narrativeDictationScriptEmitted = false;
         </div>
         <div data-dictation-preview hidden>
             <label for="<?= htmlspecialchars($dictationTranscriptId, ENT_QUOTES, 'UTF-8') ?>"<?= $isResidentDictation ? ' data-en="Review and edit transcript"' : '' ?>>Suriin at i-edit ang transcript</label>
-            <textarea id="<?= htmlspecialchars($dictationTranscriptId, ENT_QUOTES, 'UTF-8') ?>" data-dictation-text rows="4" maxlength="15000"></textarea>
+            <textarea id="<?= htmlspecialchars($dictationTranscriptId, ENT_QUOTES, 'UTF-8') ?>" data-dictation-text rows="4" maxlength="<?= $dictationMaxChars ?>"></textarea>
+            <div class="agap-char-counter" data-dictation-char-count aria-live="polite"></div>
             <small class="field-hint"<?= $isResidentDictation ? ' data-en="Check names, dates, amounts, and any unclear words against the recording."' : '' ?>>Suriin ang mga pangalan, petsa, halaga, at anumang malabong salita laban sa rekord.</small>
             <div class="ai-narrative-preview-actions">
                 <button type="button" class="btn-create btn-sm" data-dictation-apply<?= $isResidentDictation ? ' data-en="Add to narrative"' : '' ?>>Idagdag sa salaysay</button>

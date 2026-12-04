@@ -858,7 +858,6 @@ include __DIR__ . '/../../layouts/header.php';
                             <div class="form-group">
                                 <label for="narrative">Complaint Narrative <span class="required-mark" id="narrativeRequiredStar">*</span></label>
                                 <textarea id="narrative" name="narrative" rows="5" minlength="10" maxlength="15000" required placeholder="State the incident narrative in chronological order..."><?php echo htmlspecialchars($effNarrative); ?></textarea>
-                                <div id="editNarrativeGuide" class="agap-narrative-guide" data-narrative-target="#narrative"></div>
                                 <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                                 <div class="ai-narrative-actions">
                                     <div class="ai-narrative-tools">

@@ -297,17 +297,23 @@ document.addEventListener('click', async (event) => {
 
         const menuItems = [];
         if (isVerified) {
-            menuItems.push({ action: 'rv-toggle', id: uid, arg: '0', label: 'Revert Verification to Pending' });
+            menuItems.push({ action: 'rv-review', id: uid, label: 'Edit Address / Review Verification' });
+            menuItems.push({ action: 'rv-toggle', id: uid, arg: '0', label: 'Revert Verification to Unverified' });
         } else {
             menuItems.push({
-                action: 'rv-toggle',
+                action: 'rv-review',
                 id: uid,
-                arg: '1',
-                label: 'Verify Resident Profile',
+                label: 'Review & Verify Resident',
                 accent: true,
-                disabled: !canVerify,
-                title: canVerify ? '' : 'Complete the linked resident record before verifying.',
             });
+            if (canVerify) {
+                menuItems.push({
+                    action: 'rv-toggle',
+                    id: uid,
+                    arg: '1',
+                    label: 'Quick Verify (Profile Complete)',
+                });
+            }
         }
         if (isAdmin) {
             menuItems.push({ divider: true });
@@ -331,6 +337,7 @@ document.addEventListener('click', async (event) => {
         if (action === 'status-staff') await toggleUserStatus(uid, arg);
         if (action === 'delete-staff') await deleteUser(uid);
         if (action === 'resident-login-status') await toggleResidentLoginStatus(uid, arg);
+        if (action === 'rv-review') openResidentVerifyModal(uid);
         if (action === 'rv-toggle') await toggleResidentVerification(uid, Number(arg));
         return;
     }
@@ -348,12 +355,16 @@ document.addEventListener('click', async (event) => {
     }
 });
 
-async function toggleResidentVerification(userId, verified, triggerBtn = null) {
-    const actionMsg = verified === 1
-        ? 'Verify this resident account using their submitted mobile number and address?'
-        : 'Revert this resident account verification status back to Pending?';
-    if (!confirm(actionMsg)) return;
+async function toggleResidentVerification(userId, verified, triggerBtn = null, extraPayload = {}) {
+    const action = extraPayload.action || (verified === 1 ? 'verify' : 'pending');
+    if (!extraPayload.skipConfirm) {
+        const actionMsg = verified === 1
+            ? 'Verify this resident account using their submitted mobile number and address?'
+            : 'Revert this resident account verification status back to Unverified?';
+        if (!confirm(actionMsg)) return false;
+    }
 
+    let ok = false;
     const runner = window.agapLockAction
         ? (fn) => window.agapLockAction(triggerBtn || `user:rv-toggle:${userId}`, fn, verified === 1 ? 'Verifying...' : 'Updating...')
         : (fn) => fn();
@@ -367,7 +378,14 @@ async function toggleResidentVerification(userId, verified, triggerBtn = null) {
                     Accept: 'application/json',
                     'X-CSRF-Token': getCsrfToken(),
                 },
-                body: JSON.stringify({ user_id: userId, verified }),
+                body: JSON.stringify({
+                    user_id: userId,
+                    verified,
+                    action,
+                    purok: extraPayload.purok || '',
+                    address: extraPayload.address || '',
+                    notes: extraPayload.notes || '',
+                }),
                 agapTriggerEl: triggerBtn || undefined,
             });
             const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
@@ -375,6 +393,7 @@ async function toggleResidentVerification(userId, verified, triggerBtn = null) {
                 window.agapNotify?.(data.message || 'Unable to update verification.', 'error', 'Resident Verification');
                 return;
             }
+            ok = true;
             window.agapNotify?.(data.message || 'Verification status updated.', 'success', 'Resident Verification');
             await loadResidents();
         } catch (_) {
@@ -383,7 +402,51 @@ async function toggleResidentVerification(userId, verified, triggerBtn = null) {
             if (triggerBtn) triggerBtn.disabled = false;
         }
     });
+    return ok;
 }
+
+window.closeResidentVerifyModal = function closeResidentVerifyModal() {
+    const modal = document.getElementById('residentVerifyModal');
+    if (modal) modal.style.display = 'none';
+};
+
+function openResidentVerifyModal(userId) {
+    const item = cachedResidents.find((r) => Number(r.user_id) === Number(userId));
+    const modal = document.getElementById('residentVerifyModal');
+    if (!item || !modal) return;
+
+    document.getElementById('rvModalUserId').value = String(item.user_id);
+    document.getElementById('rvModalPurok').value = item.purok || '';
+    document.getElementById('rvModalAddress').value = item.address || '';
+    document.getElementById('rvModalNotes').value = '';
+    const isVerified = Number(item.residency_verified) === 1;
+    document.getElementById('rvModalSummary').innerHTML = `
+        <div><strong>${esc(item.full_name || item.username)}</strong> <span style="color:#64748b;">(@${esc(item.username)})</span></div>
+        <div>Email: ${esc(item.email || '—')} &bull; Mobile: ${esc(item.contact_no || '—')}</div>
+        <div>Current Status: <strong style="color:${isVerified ? '#15803d' : '#b45309'};">${isVerified ? 'Verified Resident' : 'Unverified'}</strong></div>
+    `;
+    modal.style.display = 'flex';
+}
+
+document.getElementById('rvModalApproveBtn')?.addEventListener('click', async function () {
+    const uid = Number(document.getElementById('rvModalUserId')?.value || 0);
+    if (!uid) return;
+    const purok = (document.getElementById('rvModalPurok')?.value || '').trim();
+    const address = (document.getElementById('rvModalAddress')?.value || '').trim();
+    const notes = (document.getElementById('rvModalNotes')?.value || '').trim();
+    const ok = await toggleResidentVerification(uid, 1, this, { action: 'verify', purok, address, notes, skipConfirm: true });
+    if (ok) window.closeResidentVerifyModal();
+});
+
+document.getElementById('rvModalRejectBtn')?.addEventListener('click', async function () {
+    const uid = Number(document.getElementById('rvModalUserId')?.value || 0);
+    if (!uid) return;
+    const purok = (document.getElementById('rvModalPurok')?.value || '').trim();
+    const address = (document.getElementById('rvModalAddress')?.value || '').trim();
+    const notes = (document.getElementById('rvModalNotes')?.value || '').trim();
+    const ok = await toggleResidentVerification(uid, 0, this, { action: 'reject', purok, address, notes, skipConfirm: true });
+    if (ok) window.closeResidentVerifyModal();
+});
 
 function clearFieldValidationMessage(event) {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
@@ -728,11 +791,11 @@ function renderResidentTable() {
             ? esc(item.contact_no)
             : '<span class="cell-placeholder">Not added yet in profile</span>';
 
-        let statusBadge = '<span class="user-status-badge status-pending">Pending</span>';
+        let statusBadge = '<span class="user-status-badge status-pending">Unverified</span>';
         if (isVerified) {
-            statusBadge = '<span class="user-status-badge status-active">Verified</span>';
+            statusBadge = '<span class="user-status-badge status-active">Verified Resident</span>';
         } else if (!canVerify) {
-            statusBadge = '<span class="user-status-badge status-disabled" title="The linked resident record is missing contact or address details">Incomplete</span>';
+            statusBadge = '<span class="user-status-badge status-disabled" title="Unverified — address/residency details pending BPSO verification">Unverified</span>';
         }
 
         const loginBadge = !isLoginActive

@@ -134,6 +134,21 @@ final class ResidentAntiSpamService
         return $rid2 ? (int) $rid2 : null;
     }
 
+    public function getResidentVerificationInfo(int $userId): array
+    {
+        $residentId = $this->resolveResidentIdByUserId($userId);
+        if (!$residentId) {
+            return ['verified' => false, 'resident_id' => null];
+        }
+        $stmt = $this->conn->prepare('SELECT residency_verified FROM residents WHERE resident_id = ? LIMIT 1');
+        $stmt->execute([$residentId]);
+        $val = $stmt->fetchColumn();
+        return [
+            'verified' => !empty($val),
+            'resident_id' => $residentId,
+        ];
+    }
+
     public function checkUserFilingEligibility(int $userId): array
     {
         $policy = $this->getPolicy();

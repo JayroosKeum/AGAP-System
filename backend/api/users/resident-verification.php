@@ -103,7 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $targetUserId = filter_var($payload['user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $verified = in_array($payload['verified'] ?? null, [1, '1', true, 'true'], true) ? 1 : 0;
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $verified = in_array($payload['verified'] ?? null, [1, '1', true, 'true'], true) || $action === 'verify' ? 1 : 0;
+    if ($action === 'reject' || $action === 'pending') {
+        $verified = 0;
+    }
+    $inputPurok = trim((string) ($payload['purok'] ?? ''));
+    $inputAddress = trim((string) ($payload['address'] ?? ''));
+    $notes = trim((string) ($payload['notes'] ?? ''));
 
     if (!$targetUserId) {
         http_response_code(422);
@@ -128,45 +135,76 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $res = findMatchedResidentForUser($db, $userRow);
-        $email = trim((string) (PiiCryptoService::decryptField($res['email'] ?? null) ?: ($userRow['email'] ?? '')));
-        $contactNo = trim((string) (PiiCryptoService::decryptField($res['contact_no'] ?? null) ?: PiiCryptoService::decryptField($userRow['contact_no'] ?? null) ?: ''));
-        $purok = trim((string) ($res['purok'] ?? ''));
-        $address = trim((string) (PiiCryptoService::decryptField($res['address'] ?? null) ?: ''));
-
-        if ($verified === 1 && ($email === '' || $contactNo === '' || ($address === '' && $purok === ''))) {
-            http_response_code(422);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Add the missing email, contact number, or address to the linked resident record before verifying.',
-            ]);
-            exit;
-        }
-
         if (!$res) {
             http_response_code(422);
             echo json_encode(['success' => false, 'message' => 'This account has no linked resident profile.']);
             exit;
         }
+
+        $email = trim((string) (PiiCryptoService::decryptField($res['email'] ?? null) ?: ($userRow['email'] ?? '')));
+        $contactNo = trim((string) (PiiCryptoService::decryptField($res['contact_no'] ?? null) ?: PiiCryptoService::decryptField($userRow['contact_no'] ?? null) ?: ''));
+        $existingPurok = trim((string) ($res['purok'] ?? ''));
+        $existingAddress = trim((string) (PiiCryptoService::decryptField($res['address'] ?? null) ?: ''));
+
+        $effectivePurok = $inputPurok !== '' ? $inputPurok : $existingPurok;
+        $effectiveAddress = $inputAddress !== '' ? $inputAddress : $existingAddress;
+
+        if ($verified === 1 && ($email === '' || $contactNo === '' || ($effectiveAddress === '' && $effectivePurok === ''))) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Provide the resident’s Barangay Tumana Purok/Block or street address before verifying.',
+            ]);
+            exit;
+        }
+
         $residentId = (int) $res['resident_id'];
-        $upd = $db->prepare('UPDATE residents SET residency_verified = ?, updated_at = CURRENT_TIMESTAMP WHERE resident_id = ?');
-        $upd->execute([$verified, $residentId]);
+        $crypto = new PiiCryptoService();
+        $encryptedAddr = $effectiveAddress !== '' ? $crypto->encrypt($effectiveAddress) : null;
+        $upd = $db->prepare('UPDATE residents SET residency_verified = ?, purok = ?, address = ?, updated_at = CURRENT_TIMESTAMP WHERE resident_id = ?');
+        $upd->execute([
+            $verified,
+            $effectivePurok !== '' ? $effectivePurok : null,
+            $encryptedAddr,
+            $residentId,
+        ]);
 
-        $actionLabel = $verified === 1 ? 'Verified Resident Account Residency' : 'Revoked Resident Account Residency Verification';
-        (new AuditService($db))->log($actorUserId, $actionLabel, 'Residents', $residentId);
+        $actionLabel = $verified === 1
+            ? 'Verified Resident Account Residency'
+            : ($action === 'reject' ? 'Rejected / Requested Re-submission for Resident Verification' : 'Revoked Resident Account Residency Verification');
+        (new AuditService($db))->log($actorUserId, $actionLabel, 'Residents', $residentId, [
+            'after' => [
+                'verified' => $verified,
+                'action' => $action !== '' ? $action : ($verified === 1 ? 'verify' : 'pending'),
+                'purok' => $effectivePurok,
+                'notes' => $notes,
+            ],
+        ]);
 
-        if ($verified === 1) {
-            try {
+        try {
+            if ($verified === 1) {
                 (new NotificationService())->notifyUser(
                     (int) $targetUserId,
                     'Resident Account Verified',
-                    'Barangay Tumana officials have verified your resident profile, mobile number, and address.',
+                    'Barangay Tumana BPSO officials have verified your resident profile and address. You may now submit complaints online.',
                     $actorUserId,
                     'success',
                     '../resident/dashboard.php'
                 );
-            } catch (Throwable $ne) {
-                error_log('Resident verification notification warning: ' . $ne->getMessage());
+            } elseif ($action === 'reject') {
+                (new NotificationService())->notifyUser(
+                    (int) $targetUserId,
+                    'Resident Verification Needs Attention',
+                    $notes !== ''
+                        ? ('BPSO verification update: ' . $notes)
+                        : 'Your resident verification requires attention. Please visit the Barangay Tumana BPSO Desk with a valid ID and proof of residency.',
+                    $actorUserId,
+                    'warning',
+                    '../resident/dashboard.php'
+                );
             }
+        } catch (Throwable $ne) {
+            error_log('Resident verification notification warning: ' . $ne->getMessage());
         }
 
         echo json_encode([
@@ -175,7 +213,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'resident_id' => $residentId,
             'message' => $verified === 1
                 ? 'Resident account verified successfully.'
-                : 'Resident verification status reverted to Pending Verification.',
+                : ($action === 'reject'
+                    ? 'Resident verification rejected / re-submission requested.'
+                    : 'Resident verification status reverted to Pending Verification.'),
         ]);
         exit;
     } catch (Throwable $e) {

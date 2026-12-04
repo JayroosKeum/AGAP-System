@@ -393,16 +393,32 @@ document.addEventListener('DOMContentLoaded', function() {
                                     <span class="rd-ref-code">(<?= htmlspecialchars($residentRefCode, ENT_QUOTES, 'UTF-8') ?>)</span>
                                 <?php endif; ?>
                             </h1>
-                            <span class="rd-verify-pill <?= $isVerifiedResident ? 'is-verified' : 'is-pending' ?>" data-en="<?= $isVerifiedResident ? 'Verified Resident' : 'Pending Verification' ?>">
-                                <?= $isVerifiedResident ? 'Beripikadong Residente' : 'Naghihintay ng Beripikasyon' ?>
+                            <span class="rd-verify-pill <?= $isVerifiedResident ? 'is-verified' : 'is-pending' ?>" data-en="<?= $isVerifiedResident ? 'Verified Resident' : 'Unverified' ?>">
+                                <?= $isVerifiedResident ? 'Verified Resident' : 'Unverified' ?>
                             </span>
                         </div>
                         <p class="rd-page-subtitle" data-en="Track your submitted concerns, BPSO notices, LISO screening, and Paanyaya schedules.">
                             Subaybayan ang iyong mga isinumiteng sumbong, abiso ng BPSO, pagsusuri ng LISO, at mga iskedyul ng Paanyaya.
                         </p>
                     </div>
-                    <a href="../complaints/complaint-create.php" class="rd-top-primary-btn" data-en="+ Submit a Concern">+ Magsumite ng Sumbong</a>
+                    <?php if ($isVerifiedResident): ?>
+                        <a href="../complaints/complaint-create.php" class="rd-top-primary-btn" data-en="+ Submit a Concern">+ Magsumite ng Sumbong</a>
+                    <?php else: ?>
+                        <button type="button" class="rd-top-primary-btn is-locked" disabled style="opacity:0.62; cursor:not-allowed; background:#64748b; border-color:#64748b;" title="BPSO account verification is required before filing online complaints." data-en="Verification Required">Kailangan ng Beripikasyon</button>
+                    <?php endif; ?>
                 </header>
+
+                <?php if (!$isVerifiedResident): ?>
+                    <div class="rd-antispam-banner is-warn" id="residentVerificationGateBanner" role="status" style="display:flex; flex-direction:column; gap:6px; padding:14px 16px; border-radius:12px; border:1px solid #f59e0b; background:#fffbeb; color:#78350f; margin-bottom:16px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <strong data-en="Account Verification Required Before Online Filing">Kailangan ng Beripikasyon ng Account Bago Makapag-file Online</strong>
+                            <span class="rd-verify-pill is-pending" data-en="Status: Unverified">Katayuan: Unverified</span>
+                        </div>
+                        <p style="margin:0; font-size:0.86rem; line-height:1.45;" data-en="Your resident account is currently Unverified. Before you can submit an online complaint, the Barangay Tumana BPSO Desk must verify your identity and residency details. Please visit the BPSO Desk with one (1) valid ID and proof of Barangay Tumana address, or check your notifications for updates.">
+                            Ang iyong resident account ay kasalukuyang <strong>Unverified</strong>. Bago ka makapagsumite ng sumbong online, kailangan munang beripikahin ng Barangay Tumana BPSO Desk ang iyong pagkakakilanlan at tirahan. Magdala ng isang (1) valid ID at patunay ng tirahan sa Barangay Tumana sa BPSO Desk, o suriin ang iyong mga notification para sa update.
+                        </p>
+                    </div>
+                <?php endif; ?>
 
                 <?php if (empty($residentFilingStatus['allowed']) || (int) ($residentFilingStatus['strikes'] ?? 0) > 0): ?>
                     <?php $isHardLock = empty($residentFilingStatus['allowed']) && ($residentFilingStatus['code'] ?? '') !== 'COOLDOWN'; ?>

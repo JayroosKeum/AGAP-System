@@ -9,6 +9,7 @@ class SettingsController
     private const ADMIN_ONLY_SETTING_KEYS = [
         'gemini_api_key', 'gemini_model', 'ai_narrative_refinement_enabled',
         'ai_case_summaries_enabled', 'ai_rate_limit_per_minute',
+        'ai_transcription_max_duration_sec', 'ai_transcription_max_chars', 'ai_transcription_tokens_per_minute',
         'session_inactivity_timeout_min', 'password_expiration_days',
         'max_failed_login_attempts', 'lockout_duration_min',
         'offline_sync_enabled', 'offline_queue_retention_hours', 'offline_clear_cache_on_logout',
@@ -33,6 +34,11 @@ class SettingsController
         $canManageSensitive = SettingsAccessPolicy::canManageSensitive($roleId, $roleName);
         $storage = $canManageSensitive ? $this->model->getStorageBreakdown() : [];
         $diagnostics = $canManageSensitive ? $this->model->getDiagnostics() : [];
+        $aiTranscriptionMetrics = [];
+        if ($canManageSensitive) {
+            require_once __DIR__ . '/../services/AiTranscriptionUsageService.php';
+            $aiTranscriptionMetrics = AiTranscriptionUsageService::getMetricsSummary($this->model->getConnection());
+        }
 
         // Mask sensitive API keys for display
         $maskedSettings = $allSettings;
@@ -71,7 +77,8 @@ class SettingsController
             'settings' => $maskedSettings,
             'categories' => $categories,
             'storage' => $storage,
-            'diagnostics' => $diagnostics
+            'diagnostics' => $diagnostics,
+            'ai_transcription_metrics' => $aiTranscriptionMetrics
         ];
     }
 
@@ -155,6 +162,9 @@ class SettingsController
             'max_failed_login_attempts' => [3, 10],
             'lockout_duration_min' => [5, 120],
             'ai_rate_limit_per_minute' => [5, 60],
+            'ai_transcription_max_duration_sec' => [30, 180],
+            'ai_transcription_max_chars' => [1000, 15000],
+            'ai_transcription_tokens_per_minute' => [500, 10000],
             'document_margin_top' => [5, 40],
             'document_margin_bottom' => [5, 40],
             'document_margin_left' => [5, 40],

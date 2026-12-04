@@ -139,11 +139,12 @@ class UserController {
         if (!ValidationService::name($lastName, 100, true, false)) return ['success' => false, 'message' => 'Last name must use letters, spaces, hyphens, apostrophes, or periods only (up to 100 characters).'];
         if (!preg_match('/^[A-Za-z0-9_.-]{3,100}$/', $username)) return ['success' => false, 'message' => 'Username must be 3 to 100 letters, numbers, dots, underscores, or hyphens.'];
         if ($this->user->usernameInUse($username, $exceptUserId)) return ['success' => false, 'message' => 'That username is already in use. Please choose another.'];
-        if ($email === '' || mb_strlen($email) > 150 || !ValidationService::email($email)) return ['success' => false, 'message' => 'Please enter a valid email address (up to 150 characters).'];
+        if ($email === '' || !ValidationService::strictEmail($email)) return ['success' => false, 'message' => 'Please enter a valid non-disposable email address (up to 150 characters).'];
         if ($this->user->emailInUse($email, $exceptUserId)) return ['success' => false, 'message' => 'That email address is already in use. Please enter another.'];
         if ($contactNo === '') return ['success' => false, 'message' => 'An 11-digit Philippine mobile number starting with 09 is required.'];
         if (!ValidationService::mobile($contactNo, true)) return ['success' => false, 'message' => 'Please enter a valid 11-digit Philippine mobile number starting with 09 (e.g., 09171234567).'];
         $contactNo = ValidationService::normalizeMobile($contactNo);
+        if ($this->user->contactInUse($contactNo, $exceptUserId)) return ['success' => false, 'message' => 'That Philippine mobile number is already in use. Please enter another.'];
         if (!$roleId || !$this->user->roleExists((int) $roleId)) return ['success' => false, 'message' => 'Choose a valid role.'];
         if ($passwordRequired && trim($password) === '') return ['success' => false, 'message' => 'Please enter a password for the new user account.'];
         if ($password !== '' && (strlen($password) < 12 || !preg_match('/[a-z]/', $password) || !preg_match('/[A-Z]/', $password) || !preg_match('/\\d/', $password))) return ['success' => false, 'message' => 'Use at least 12 characters with uppercase, lowercase, and a number for the password.'];

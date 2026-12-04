@@ -9,12 +9,35 @@
     const passwordEl = document.getElementById('password');
     const confirmEl = document.getElementById('password_confirmation');
     const contactEl = document.getElementById('contact_no');
-    const addressEl = document.getElementById('address');
     const termsEl = document.getElementById('terms_agreed');
+    const sendOtpBtn = document.getElementById('btnSendEmailOtp');
+    const verifyOtpBtn = document.getElementById('btnVerifyEmailOtp');
+    const otpSection = document.getElementById('emailOtpSection');
+    const otpInput = document.getElementById('email_otp');
+    const otpStatus = document.getElementById('emailOtpStatus');
+    const verifiedBadge = document.getElementById('emailVerifiedBadge');
+    const verifiedFlag = document.getElementById('emailOtpVerifiedFlag');
+    const csrfInput = form.querySelector('input[name="csrf_token"]');
+    const isGoogleMode = form.querySelector('input[name="account_mode"]')?.value === 'google';
+    let otpCooldownTimer = null;
 
     const NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M}]+(?:\.?[ '-][\p{L}\p{M}]+|\.(?=[\p{L}\p{M}]))*\.?$/u;
-    const ADDRESS_REGEX = /^[\p{L}\p{M}0-9\s.,\-#\/'()&]+$/u;
-    const GMAIL_REGEX = /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@gmail\.com$/i;
+    const EMAIL_REGEX = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+    const DISPOSABLE_DOMAINS = new Set([
+        'mailinator.com',
+        'tempmail.com',
+        'temp-mail.org',
+        'guerrillamail.com',
+        '10minutemail.com',
+        'yopmail.com',
+        'trashmail.com',
+        'throwawaymail.com',
+        'fakeinbox.com',
+        'sharklasers.com',
+        'getnada.com',
+        'dispostable.com',
+        'maildrop.cc',
+    ]);
     const PH_MOBILE_REGEX = /^09\d{9}$/;
 
     function setError(fieldName, message) {
@@ -92,6 +115,17 @@
             if (emailEl.value !== noSpaces) {
                 emailEl.value = noSpaces;
             }
+            if (verifiedFlag && verifiedFlag.value === '1') {
+                verifiedFlag.value = '0';
+                if (verifiedBadge) {
+                    verifiedBadge.hidden = true;
+                    verifiedBadge.style.display = 'none';
+                }
+                if (sendOtpBtn) {
+                    sendOtpBtn.textContent = 'Send OTP';
+                    sendOtpBtn.disabled = false;
+                }
+            }
             if (emailEl.classList.contains('is-invalid')) {
                 validateEmail();
             }
@@ -99,6 +133,151 @@
         emailEl.addEventListener('blur', () => {
             emailEl.value = emailEl.value.trim().toLowerCase();
             validateEmail();
+        });
+    }
+
+    function startOtpCooldown(seconds) {
+        if (!sendOtpBtn) return;
+        clearInterval(otpCooldownTimer);
+        let remaining = Math.max(0, Number(seconds) || 0);
+        if (remaining <= 0) {
+            sendOtpBtn.disabled = false;
+            sendOtpBtn.textContent = 'Resend OTP';
+            return;
+        }
+        sendOtpBtn.disabled = true;
+        sendOtpBtn.textContent = `Resend (${remaining}s)`;
+        otpCooldownTimer = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(otpCooldownTimer);
+                if (verifiedFlag?.value !== '1') {
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.textContent = 'Resend OTP';
+                }
+                return;
+            }
+            sendOtpBtn.textContent = `Resend (${remaining}s)`;
+        }, 1000);
+    }
+
+    if (otpInput) {
+        otpInput.addEventListener('input', () => {
+            otpInput.value = otpInput.value.replace(/\D+/g, '').slice(0, 6);
+            setError('email_otp', '');
+        });
+    }
+
+    if (sendOtpBtn) {
+        sendOtpBtn.addEventListener('click', async () => {
+            if (!validateEmail()) {
+                emailEl?.focus();
+                return;
+            }
+            sendOtpBtn.disabled = true;
+            sendOtpBtn.textContent = 'Sending...';
+            if (otpStatus) {
+                otpStatus.textContent = 'Sending 6-digit verification code to your email...';
+                otpStatus.style.color = '#475569';
+            }
+            try {
+                const resp = await fetch('../../../backend/api/auth/send-registration-otp.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-Token': csrfInput?.value || '',
+                    },
+                    body: JSON.stringify({
+                        email: emailEl?.value || '',
+                        full_name: fullNameEl?.value || '',
+                    }),
+                });
+                const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                if (!resp.ok || !data.success) {
+                    setError('email', data.message || 'Unable to send OTP.');
+                    if (otpStatus) {
+                        otpStatus.textContent = data.message || 'Unable to send OTP.';
+                        otpStatus.style.color = '#b91c1c';
+                    }
+                    if (data.cooldown_seconds) {
+                        startOtpCooldown(data.cooldown_seconds);
+                    } else {
+                        sendOtpBtn.disabled = false;
+                        sendOtpBtn.textContent = 'Send OTP';
+                    }
+                    return;
+                }
+                setError('email', '');
+                if (otpSection) otpSection.hidden = false;
+                if (otpStatus) {
+                    otpStatus.textContent = data.message || 'Verification code sent. Check your inbox.';
+                    otpStatus.style.color = '#15803d';
+                }
+                startOtpCooldown(data.cooldown_seconds || 60);
+                otpInput?.focus();
+            } catch (_) {
+                sendOtpBtn.disabled = false;
+                sendOtpBtn.textContent = 'Send OTP';
+                setError('email', 'Network error while sending OTP. Please try again.');
+            }
+        });
+    }
+
+    if (verifyOtpBtn) {
+        verifyOtpBtn.addEventListener('click', async () => {
+            const code = (otpInput?.value || '').replace(/\D+/g, '');
+            if (code.length !== 6) {
+                setError('email_otp', 'Enter the 6-digit verification code.');
+                otpInput?.focus();
+                return;
+            }
+            verifyOtpBtn.disabled = true;
+            verifyOtpBtn.textContent = 'Verifying...';
+            try {
+                const resp = await fetch('../../../backend/api/auth/verify-registration-otp.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-Token': csrfInput?.value || '',
+                    },
+                    body: JSON.stringify({
+                        email: emailEl?.value || '',
+                        otp: code,
+                    }),
+                });
+                const data = await resp.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                if (!resp.ok || !data.success) {
+                    setError('email_otp', data.message || 'Invalid verification code.');
+                    if (otpStatus) {
+                        otpStatus.textContent = data.message || 'Invalid verification code.';
+                        otpStatus.style.color = '#b91c1c';
+                    }
+                    verifyOtpBtn.disabled = false;
+                    verifyOtpBtn.textContent = 'Verify Code';
+                    return;
+                }
+                setError('email_otp', '');
+                setError('email', '');
+                if (verifiedFlag) verifiedFlag.value = '1';
+                if (otpSection) otpSection.hidden = true;
+                if (verifiedBadge) {
+                    verifiedBadge.hidden = false;
+                    verifiedBadge.style.display = 'inline-flex';
+                }
+                clearInterval(otpCooldownTimer);
+                if (sendOtpBtn) {
+                    sendOtpBtn.textContent = 'Verified';
+                    sendOtpBtn.disabled = true;
+                }
+            } catch (_) {
+                setError('email_otp', 'Network error while verifying OTP.');
+                verifyOtpBtn.disabled = false;
+                verifyOtpBtn.textContent = 'Verify Code';
+            }
         });
     }
 
@@ -123,15 +302,6 @@
         confirmEl.addEventListener('blur', validatePasswordConfirm);
     }
 
-    if (addressEl) {
-        addressEl.addEventListener('input', () => {
-            if (addressEl.classList.contains('is-invalid')) {
-                validateAddress();
-            }
-        });
-        addressEl.addEventListener('blur', validateAddress);
-    }
-
     if (termsEl) {
         termsEl.addEventListener('change', validateTerms);
     }
@@ -153,11 +323,16 @@
         if (!emailEl) return true;
         const val = emailEl.value.trim().toLowerCase();
         if (!val) {
-            return setError('email', 'Gmail address is required.');
+            return setError('email', 'Email address is required.');
         }
-        const localPart = val.split('@')[0] || '';
-        if (val.length > 150 || !GMAIL_REGEX.test(val) || localPart.includes('..')) {
-            return setError('email', 'Enter a valid @gmail.com address (e.g., juandelacruz@gmail.com).');
+        const parts = val.split('@');
+        const localPart = parts[0] || '';
+        const domainPart = parts[1] || '';
+        if (val.length > 150 || parts.length !== 2 || /\s/.test(val) || !EMAIL_REGEX.test(val) || localPart.includes('..') || domainPart.includes('..')) {
+            return setError('email', 'Enter a valid email address with a valid domain (e.g., juandelacruz@example.com).');
+        }
+        if (DISPOSABLE_DOMAINS.has(domainPart)) {
+            return setError('email', 'Disposable email addresses are not allowed. Please use a personal email address.');
         }
         return setError('email', '');
     }
@@ -189,19 +364,6 @@
         return setError('contact_no', '');
     }
 
-    function validateAddress() {
-        if (!addressEl) return true;
-        const val = addressEl.value.trim().replace(/\s+/g, ' ');
-        addressEl.value = val;
-        if (val.length < 5 || val.length > 255) {
-            return setError('address', 'Enter your complete Barangay Tumana address (at least 5 characters).');
-        }
-        if (!/[\p{L}0-9]/u.test(val) || !ADDRESS_REGEX.test(val)) {
-            return setError('address', 'Address may only use letters, numbers, spaces, and standard punctuation (., -, #, /, \').');
-        }
-        return setError('address', '');
-    }
-
     function validateTerms() {
         if (!termsEl) return true;
         if (!termsEl.checked) {
@@ -218,10 +380,10 @@
         const checks = [
             [fullNameEl, validateFullName()],
             [emailEl, validateEmail()],
+            [sendOtpBtn || emailEl, isGoogleMode || verifiedFlag?.value === '1' ? true : setError('email', 'Click "Send OTP" and verify your email address before registering.')],
             [passwordEl, validatePassword()],
             [confirmEl, validatePasswordConfirm()],
             [contactEl, validateContact()],
-            [addressEl, validateAddress()],
             [termsEl, validateTerms()],
         ];
         const firstInvalid = checks.find(([, ok]) => !ok)?.[0];

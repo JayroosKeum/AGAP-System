@@ -10,7 +10,7 @@
     "brand_sub": "Barangay Tumana, Marikina City",
     "services": "Services",
     "process": "Complaint Process",
-    "mission_vision": "Mission & Vision",
+    "mission_vision": "Vision, Mission & Goals",
     "faq": "FAQs",
     "features": "Lupon System",
     "sign_in": "Staff Sign In",
@@ -18,7 +18,9 @@
     "toggle_en": "English"
   },
   "hero": {
-    "kicker": "Katarungang Pambarangay · Marikina City",
+    "kicker": "Katarungang Pambarangay · Republic Act No. 7160",
+    "official_header": "Barangay Tumana, Marikina City — Lupong Tagapamayapa",
+    "official_sub": "Automated Grievance Assistance Platform (AGAP)",
     "title_main": "Better coordination.",
     "title_sub": "Stronger communities.",
     "description": "A clear, connected public platform for managing community grievances, preliminary invitations, Lupon hearings, and amicable case resolutions in Barangay Tumana.",
@@ -82,7 +84,7 @@
   },
   "mv": {
     "kicker": "Barangay Tumana · Lupong Tagapamayapa",
-    "title": "Our Vision & Mission",
+    "title": "Vision, Mission & Goals",
     "subtitle": "Guided by the official charter of the Katarungang Pambarangay — Lupong Tagapamayapa of Barangay Tumana, Marikina City under RA 7160.",
     "vision_eyebrow": "Vision · Bisyon",
     "vision_heading": "An Orderly, Peaceful, Joyful, and United Barangay Tumana",
@@ -93,7 +95,17 @@
     "mission_heading": "Prompt, Fair, and Integrity-Driven Community Justice",
     "mission_body": "It is the mission of the Lupong Tagapamayapa of Barangay Tumana to provide prompt and peaceful settlement of community challenges through an open, fair, and integrity-driven service, and to be an effective partner of the Courts and Homeowners' Associations (HOA) in de-escalating cases in accordance with the mandate of Republic Act 7160, Local Government Code of 1991.",
     "mission_official_label": "Official Filipino Charter (Lupong Tagapamayapa):",
-    "mission_official_text": "“Misyon ng Lupong Tagapamayapa ng Barangay Tumana na makapagbigay ng isang maagap at mapayapang pag-aayos ng mga hamong pang-komunidad sa pamamagitan ng isang bukas, patas at may integridad na serbisyo at maging epektibong katuwang ng Korte at ng HOA sa pagpapababa ng kaso nang naaayon sa mandato ng Republic Act 7160, Local Government Code of 1991.”"
+    "mission_official_text": "“Misyon ng Lupong Tagapamayapa ng Barangay Tumana na makapagbigay ng isang maagap at mapayapang pag-aayos ng mga hamong pang-komunidad sa pamamagitan ng isang bukas, patas at may integridad na serbisyo at maging epektibong katuwang ng Korte at ng HOA sa pagpapababa ng kaso nang naaayon sa mandato ng Republic Act 7160, Local Government Code of 1991.”",
+    "goals_eyebrow": "Goals · Mga Layunin",
+    "goals_heading": "Katarungang Pambarangay Objectives",
+    "goal1_title": "Accessible & Timely Grievance Intake",
+    "goal1_desc": "Provide residents with an organized online and walk-in channel for submitting community concerns without unnecessary delay.",
+    "goal2_title": "Amicable & Impartial Settlement",
+    "goal2_desc": "Promote voluntary dialogue, mediation, and conciliation within statutory timelines under Republic Act No. 7160.",
+    "goal3_title": "De-Escalation & Court Partnership",
+    "goal3_desc": "Reduce formal court congestion by resolving neighborhood disputes peacefully in coordination with local HOAs and justice offices.",
+    "goal4_title": "Transparent & Accountable Records",
+    "goal4_desc": "Maintain accurate, verifiable Katarungang Pambarangay forms, hearing schedules, and settlement documentation."
   },
   "faq": {
     "kicker": "Frequently Asked Questions",

@@ -34,18 +34,20 @@ if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $maxRequestBytes) {
 $audio = $_FILES['audio'] ?? ($_FILES['file'] ?? null);
 $mime = '';
 $consent = $_POST['external_ai_consent'] ?? null;
+$audioDurationSec = isset($_POST['audio_duration_sec']) ? (float) $_POST['audio_duration_sec'] : 0.0;
 
 if ($audio === null) {
     $rawInput = file_get_contents('php://input', false, null, 0, $maxRequestBytes + 1);
     if ($rawInput === false || strlen($rawInput) > $maxRequestBytes) {
         http_response_code(413);
-        echo json_encode(['success' => false, 'message' => 'Audio request exceeds the 25MB limit.']);
+        echo json_encode(['success' => false, 'code' => 'AUDIO_TOO_LARGE', 'message' => 'Audio request exceeds the 25MB limit.']);
         exit;
     }
     $json = json_decode($rawInput, true);
     $audio = is_string($json['audio_base64'] ?? null) ? $json['audio_base64'] : null;
     $mime = $json['mime_type'] ?? 'audio/webm';
     $consent = $json['external_ai_consent'] ?? null;
+    $audioDurationSec = isset($json['audio_duration_sec']) ? (float) $json['audio_duration_sec'] : $audioDurationSec;
 }
 
 if ((!is_array($audio) && (!is_string($audio) || trim($audio) === '')) || !is_string($mime)) {
@@ -60,21 +62,47 @@ if (!in_array($consent, [true, 1, '1', 'true'], true)) {
     exit;
 }
 if (is_array($audio) && in_array($audio['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+    require_once __DIR__ . '/../../services/AiTranscriptionUsageService.php';
+    AiTranscriptionUsageService::logRequest([
+        'user_id' => (int) $_SESSION['user_id'],
+        'role_name' => (string) ($_SESSION['role_name'] ?? ''),
+        'audio_duration_sec' => max(0.0, $audioDurationSec),
+        'audio_bytes' => (int) ($audio['size'] ?? 0),
+        'mime_type' => (string) ($audio['type'] ?? $mime),
+        'status' => 'rejected_too_large',
+        'error_code' => 'AUDIO_TOO_LARGE',
+    ]);
     http_response_code(413);
-    echo json_encode(['success' => false, 'message' => 'This recording exceeds the server’s upload limit. Try a shorter clip.']);
+    echo json_encode(['success' => false, 'code' => 'AUDIO_TOO_LARGE', 'message' => 'This recording exceeds the server’s upload limit. Try a shorter clip or type your complaint manually.']);
     exit;
 }
-if (!AiRequestRateLimit::consume()) {
+if (!AiRequestRateLimit::consumeConfigured()) {
+    require_once __DIR__ . '/../../services/AiTranscriptionUsageService.php';
+    AiTranscriptionUsageService::logRequest([
+        'user_id' => (int) $_SESSION['user_id'],
+        'role_name' => (string) ($_SESSION['role_name'] ?? ''),
+        'audio_duration_sec' => max(0.0, $audioDurationSec),
+        'audio_bytes' => is_array($audio) ? (int) ($audio['size'] ?? 0) : strlen((string) $audio),
+        'mime_type' => is_array($audio) ? (string) ($audio['type'] ?? $mime) : $mime,
+        'status' => 'rate_limited',
+        'error_code' => 'RATE_LIMIT_EXCEEDED',
+    ]);
     http_response_code(429);
-    echo json_encode(['success' => false, 'message' => 'Please wait a few minutes before making another AI request.']);
+    echo json_encode(['success' => false, 'code' => 'RATE_LIMIT_EXCEEDED', 'message' => 'Too many AI transcription requests. Please wait a moment before trying again, or type your complaint manually.']);
     exit;
 }
 
 try {
     require_once __DIR__ . '/../../controllers/AiServiceController.php';
     $controller = new AiServiceController();
+    $userId = (int) $_SESSION['user_id'];
+    $roleName = (string) ($_SESSION['role_name'] ?? '');
     session_write_close();
-    $result = $controller->transcribeAudio($audio, $mime);
+    $result = $controller->transcribeAudio($audio, $mime, [
+        'audio_duration_sec' => max(0.0, $audioDurationSec),
+        'user_id' => $userId,
+        'role_name' => $roleName,
+    ]);
 
     if (!$result['success'] && array_key_exists('http_status', $result)) {
         $upstreamStatus = (int) $result['http_status'];

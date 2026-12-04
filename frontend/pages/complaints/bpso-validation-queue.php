@@ -68,6 +68,7 @@ foreach ($pendingQueue as $item) {
         'status_tone' => $statusTone,
         'bucket' => 'pending',
         'is_anonymous' => $isAnonymous ? 1 : 0,
+        'complainant_verified' => !empty($item['complainant_profile_verified']) ? 1 : 0,
         'blotter_url' => 'blotter-print.php?id=' . $cid,
         'review_url' => 'complaint-details.php?id=' . $cid . '&tab=overview#bpso-validation',
         'review_label' => 'Review',
@@ -120,6 +121,7 @@ foreach ($processedQueue as $item) {
         'status_tone' => $statusTone,
         'bucket' => $isRejected ? 'rejected' : 'forwarded',
         'is_anonymous' => $isAnonymous ? 1 : 0,
+        'complainant_verified' => !empty($item['complainant_profile_verified']) ? 1 : 0,
         'blotter_url' => 'blotter-print.php?id=' . $cid,
         'review_url' => 'bpso-validation-details.php?id=' . $cid,
         'review_label' => 'View Action',
@@ -307,7 +309,12 @@ include '../../layouts/header.php';
                                             <span class="bpso-vq-type-chip"><?= htmlspecialchars($row['channel_pill'], ENT_QUOTES, 'UTF-8') ?></span>
                                         </td>
                                         <td>
-                                            <div style="color:#1d4ed8; font-weight:700; font-size:0.82rem;">C: <?= htmlspecialchars($row['complainant'], ENT_QUOTES, 'UTF-8') ?></div>
+                                            <div style="color:#1d4ed8; font-weight:700; font-size:0.82rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                                <span>C: <?= htmlspecialchars($row['complainant'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <span class="bpso-vq-pill <?= !empty($row['complainant_verified']) ? 'is-endorsed' : 'is-pending' ?>" style="font-size:0.66rem; padding:1px 7px;">
+                                                    <?= !empty($row['complainant_verified']) ? 'Verified Resident' : 'Unverified' ?>
+                                                </span>
+                                            </div>
                                             <div style="color:#dc2626; font-weight:600; font-size:0.82rem; margin-top:2px;">R: <?= htmlspecialchars($row['respondent'], ENT_QUOTES, 'UTF-8') ?></div>
                                         </td>
                                         <td>

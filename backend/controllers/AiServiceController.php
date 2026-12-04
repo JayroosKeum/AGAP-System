@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/gemini.php';
 require_once __DIR__ . '/../services/GeminiService.php';
+require_once __DIR__ . '/../services/AiTranscriptionUsageService.php';
 
 class AiServiceController
 {
@@ -9,10 +10,10 @@ class AiServiceController
     private string $model;
     private bool $explicitModel = false;
 
-    public function __construct(?string $model = null)
+    public function __construct(?string $model = null, ?GeminiService $gemini = null)
     {
         $this->explicitModel = $model !== null && trim($model) !== '';
-        $this->gemini = new GeminiService($model);
+        $this->gemini = $gemini ?? new GeminiService($model);
         $this->model = $this->gemini->getModel();
     }
 
@@ -21,20 +22,39 @@ class AiServiceController
      *
      * @param array|string $audioInput $_FILES array or base64 string
      * @param string $mimeType Optional MIME type if passing binary/base64
-     * @return array Response payload with success status and transcribed text
+     * @param array $meta Optional request metadata (audio_duration_sec, user_id, role_name, max_duration_sec, max_chars, tokens_per_minute, db)
+     * @return array Response payload with success status, transcribed text, and usage metrics
      */
-    public function transcribeAudio($audioInput, string $mimeType = ''): array
+    public function transcribeAudio($audioInput, string $mimeType = '', array $meta = []): array
     {
+        $db = ($meta['db'] ?? null) instanceof PDO ? $meta['db'] : null;
+        $config = AiTranscriptionUsageService::getConfig($db);
+        $maxDurationSec = isset($meta['max_duration_sec'])
+            ? max(10, min(AiTranscriptionUsageService::MAX_DURATION_SEC, (int) $meta['max_duration_sec']))
+            : $config['max_duration_sec'];
+        $maxChars = isset($meta['max_chars'])
+            ? max(50, min(AiTranscriptionUsageService::MAX_CHARS, (int) $meta['max_chars']))
+            : $config['max_chars'];
+        $tokensPerMin = isset($meta['tokens_per_minute'])
+            ? max(AiTranscriptionUsageService::MIN_TOKENS_PER_MINUTE, min(AiTranscriptionUsageService::MAX_TOKENS_PER_MINUTE, (int) $meta['tokens_per_minute']))
+            : $config['tokens_per_minute'];
+        $clientDurationSec = max(0.0, (float) ($meta['audio_duration_sec'] ?? 0));
+        $userId = isset($meta['user_id']) ? (int) $meta['user_id'] : null;
+        $roleName = isset($meta['role_name']) ? (string) $meta['role_name'] : null;
+        $logFilePath = isset($meta['log_file_path']) ? (string) $meta['log_file_path'] : null;
+
         if (empty($this->gemini->getApiKey())) {
             return [
                 'success' => false,
+                'code' => 'AI_NOT_CONFIGURED',
                 'message' => 'Gemini API key is not configured. Please set the API key in System Settings or .env file.'
             ];
         }
 
-        if (!function_exists('curl_init')) {
+        if (!function_exists('curl_init') && !($meta['allow_without_curl'] ?? false)) {
             return [
                 'success' => false,
+                'code' => 'CURL_MISSING',
                 'message' => 'PHP cURL extension is required for Gemini AI operations.'
             ];
         }
@@ -51,6 +71,37 @@ class AiServiceController
         }
         $audioData = $media['data'];
         $detectedMime = $media['mime_type'];
+        $audioBytes = (int) ($media['byte_length'] ?? 0);
+
+        $wavDurationSec = null;
+        if ($detectedMime === 'audio/wav' && isset($media['raw_bytes'])) {
+            $wavDurationSec = AiTranscriptionUsageService::inspectWavDurationSec((string) $media['raw_bytes']);
+        }
+        $durationSec = $wavDurationSec !== null ? $wavDurationSec : $clientDurationSec;
+        $tokenInfo = AiTranscriptionUsageService::estimateTokens($durationSec, $tokensPerMin);
+
+        if ($durationSec > ($maxDurationSec + 3.0)) {
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => $durationSec,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['estimated_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'transcript_char_count' => 0,
+                'status' => 'rejected_too_long',
+                'error_code' => 'AUDIO_TOO_LONG',
+            ], $db, $logFilePath);
+
+            return [
+                'success' => false,
+                'code' => 'AUDIO_TOO_LONG',
+                'max_duration_sec' => $maxDurationSec,
+                'audio_duration_sec' => $durationSec,
+                'message' => "This audio clip ({$durationSec}s) exceeds the {$maxDurationSec}-second limit. Please record a shorter clip or type your complaint manually.",
+            ];
+        }
 
         $prompt = 'Transcribe the spoken words in this recording accurately. '
             . 'Preserve names, dates, amounts, and quotations as spoken. Do not translate, summarize, add facts, '
@@ -77,13 +128,56 @@ class AiServiceController
             'maxOutputTokens' => 8192,
         ], $transcriptionModel);
 
+        $usageMeta = is_array($response['data']['usageMetadata'] ?? null) ? $response['data']['usageMetadata'] : [];
+        $promptTokens = isset($usageMeta['promptTokenCount']) ? (int) $usageMeta['promptTokenCount'] : null;
+        $completionTokens = isset($usageMeta['candidatesTokenCount']) ? (int) $usageMeta['candidatesTokenCount'] : null;
+        $totalTokens = isset($usageMeta['totalTokenCount']) ? (int) $usageMeta['totalTokenCount'] : null;
+        $tokenInfo = AiTranscriptionUsageService::estimateTokens($durationSec, $tokensPerMin, $promptTokens);
+        $modelUsed = (string) ($response['model_used'] ?? $transcriptionModel);
+        $latencyMs = isset($response['latency_ms']) ? (int) $response['latency_ms'] : null;
+
         if (!$response['success']) {
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => $durationSec,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $totalTokens,
+                'transcript_char_count' => 0,
+                'status' => 'failed',
+                'error_code' => 'AI_UPSTREAM_ERROR',
+                'model_used' => $modelUsed,
+                'latency_ms' => $latencyMs,
+            ], $db, $logFilePath);
             return $response;
         }
 
         $candidate = $response['data']['candidates'][0] ?? [];
         $finishReason = $candidate['finishReason'] ?? null;
         if ($finishReason !== null && $finishReason !== 'STOP') {
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => $durationSec,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $totalTokens,
+                'transcript_char_count' => 0,
+                'status' => 'rejected_unclear',
+                'error_code' => 'UNINTELLIGIBLE_SPEECH',
+                'model_used' => $modelUsed,
+                'latency_ms' => $latencyMs,
+            ], $db, $logFilePath);
+
             return [
                 'success' => false,
                 'code' => 'UNINTELLIGIBLE_SPEECH',
@@ -93,20 +187,106 @@ class AiServiceController
         $rawText = self::extractCandidateText($candidate);
         $validated = self::validateTranscriptionOutput($rawText);
         if (!$validated['success']) {
+            $errCode = (string) ($validated['code'] ?? 'UNINTELLIGIBLE_SPEECH');
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => $durationSec,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $totalTokens,
+                'transcript_char_count' => mb_strlen($rawText, 'UTF-8'),
+                'status' => $errCode === 'UNSUPPORTED_LANGUAGE' ? 'rejected_language' : 'rejected_unclear',
+                'error_code' => $errCode,
+                'model_used' => $modelUsed,
+                'latency_ms' => $latencyMs,
+            ], $db, $logFilePath);
             return $validated;
         }
 
         $verified = $this->verifyTagalogOrEnglishTranscript($validated['text']);
         if (!$verified['success']) {
+            $errCode = (string) ($verified['code'] ?? 'UNINTELLIGIBLE_SPEECH');
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => $durationSec,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $totalTokens,
+                'transcript_char_count' => mb_strlen($validated['text'], 'UTF-8'),
+                'status' => $errCode === 'UNSUPPORTED_LANGUAGE' ? 'rejected_language' : 'rejected_unclear',
+                'error_code' => $errCode,
+                'model_used' => $modelUsed,
+                'latency_ms' => $latencyMs,
+            ], $db, $logFilePath);
             return $verified;
         }
 
+        $finalText = (string) ($verified['text'] ?? $validated['text']);
+        $truncated = false;
+        if (mb_strlen($finalText, 'UTF-8') > $maxChars) {
+            $finalText = self::truncateAtWordBoundary($finalText, $maxChars);
+            $truncated = true;
+        }
+        $charCount = mb_strlen($finalText, 'UTF-8');
+
+        AiTranscriptionUsageService::logRequest([
+            'user_id' => $userId,
+            'role_name' => $roleName,
+            'audio_duration_sec' => $durationSec,
+            'audio_bytes' => $audioBytes,
+            'mime_type' => $detectedMime,
+            'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+            'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+            'prompt_tokens' => $promptTokens,
+            'completion_tokens' => $completionTokens,
+            'total_tokens' => $totalTokens,
+            'transcript_char_count' => $charCount,
+            'status' => 'success',
+            'model_used' => $modelUsed,
+            'latency_ms' => $latencyMs,
+        ], $db, $logFilePath);
+
         return [
             'success' => true,
-            'text' => $verified['text'] ?? $validated['text'],
+            'text' => $finalText,
             'language' => $verified['language'] ?? $validated['language'],
-            'model' => $response['model_used'] ?? $transcriptionModel
+            'model' => $modelUsed,
+            'truncated' => $truncated,
+            'max_chars' => $maxChars,
+            'usage' => [
+                'audio_duration_sec' => $durationSec,
+                'char_count' => $charCount,
+                'max_chars' => $maxChars,
+                'estimated_tokens_per_min' => $tokenInfo['effective_tokens_per_min'],
+                'estimated_audio_tokens' => $tokenInfo['estimated_audio_tokens'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $totalTokens,
+            ],
         ];
+    }
+
+    private static function truncateAtWordBoundary(string $text, int $maxChars): string
+    {
+        if (mb_strlen($text, 'UTF-8') <= $maxChars) {
+            return $text;
+        }
+        $slice = mb_substr($text, 0, $maxChars, 'UTF-8');
+        $lastSpace = mb_strrpos($slice, ' ', 0, 'UTF-8');
+        if ($lastSpace !== false && $lastSpace >= (int) floor($maxChars * 0.8)) {
+            $slice = mb_substr($slice, 0, $lastSpace, 'UTF-8');
+        }
+        return rtrim($slice);
     }
 
     private static function extractCandidateText(array $candidate): string
@@ -470,6 +650,8 @@ class AiServiceController
             'success' => true,
             'data' => base64_encode($rawContent),
             'mime_type' => $detectedMime,
+            'byte_length' => strlen($rawContent),
+            'raw_bytes' => $detectedMime === 'audio/wav' ? $rawContent : null,
         ];
     }
 

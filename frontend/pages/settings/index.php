@@ -59,11 +59,13 @@ if ($isAdmin) {
     $categories = $settingsPayload['categories'] ?? $settingModel->getCategories();
     $storage = $settingsPayload['storage'] ?? [];
     $diagnostics = $settingsPayload['diagnostics'] ?? [];
+    $aiTranscriptionMetrics = $settingsPayload['ai_transcription_metrics'] ?? [];
 } else {
     $settings = $settingModel->getAllSettings();
     $categories = $settingModel->getCategories();
     $storage = [];
     $diagnostics = [];
+    $aiTranscriptionMetrics = [];
 }
 $profile = $settingModel->getUserProfile($userId) ?: [];
 
@@ -982,11 +984,113 @@ include '../../layouts/header.php';
                                             </div>
                                         </label>
 
-                                        <div class="form-group" style="max-width: 300px; margin-top: 14px;">
-                                            <label class="form-label">Rate Limit per Minute</label>
-                                            <input type="number" name="ai_rate_limit_per_minute" class="form-control" value="<?php echo htmlspecialchars($settings['ai_rate_limit_per_minute'] ?? '15'); ?>" min="5" max="60">
-                                            <div class="form-help">Maximum AI requests per minute to prevent quota exhaustion.</div>
+                                        <div class="form-grid-2" style="margin-top: 14px;">
+                                            <div class="form-group">
+                                                <label class="form-label">Rate Limit per Minute</label>
+                                                <input type="number" name="ai_rate_limit_per_minute" class="form-control" value="<?php echo htmlspecialchars($settings['ai_rate_limit_per_minute'] ?? '15'); ?>" min="5" max="60">
+                                                <div class="form-help">Maximum AI requests per minute (5–60) to prevent quota exhaustion.</div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Max Voice Recording Duration (Seconds)</label>
+                                                <input type="number" name="ai_transcription_max_duration_sec" class="form-control" value="<?php echo htmlspecialchars($settings['ai_transcription_max_duration_sec'] ?? '120'); ?>" min="30" max="180">
+                                                <div class="form-help">Maximum audio clip length per dictation (30–180s; default 120s / 2 minutes).</div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Max Transcript &amp; Narrative Characters</label>
+                                                <input type="number" name="ai_transcription_max_chars" class="form-control" value="<?php echo htmlspecialchars($settings['ai_transcription_max_chars'] ?? '15000'); ?>" min="1000" max="15000">
+                                                <div class="form-help">Strict character cap enforced on transcribed text and complaint narratives (1,000–15,000).</div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Estimated Tokens per Minute of Speech</label>
+                                                <input type="number" name="ai_transcription_tokens_per_minute" class="form-control" value="<?php echo htmlspecialchars($settings['ai_transcription_tokens_per_minute'] ?? '1920'); ?>" min="500" max="10000">
+                                                <div class="form-help">Baseline audio token rate used for capacity &amp; cost estimation (Gemini default: 1,920/min).</div>
+                                            </div>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div class="settings-card" style="margin-top: 18px;">
+                                    <div class="settings-card-header">
+                                        <div>
+                                            <h3 class="settings-card-title">📊 AI Voice Transcription Usage &amp; Capacity Monitor</h3>
+                                            <p class="settings-card-subtitle">Tracks audio duration, estimated token consumption per minute of speech, character output, and request outcomes.</p>
+                                        </div>
+                                    </div>
+                                    <div class="settings-card-body">
+                                        <?php
+                                        $mTotal = (int) ($aiTranscriptionMetrics['total_requests'] ?? 0);
+                                        $m24h = (int) ($aiTranscriptionMetrics['requests_last_24h'] ?? 0);
+                                        $mSuccess = (int) ($aiTranscriptionMetrics['success_count'] ?? 0);
+                                        $mRejected = (int) ($aiTranscriptionMetrics['rejected_count'] ?? 0);
+                                        $mFailed = (int) ($aiTranscriptionMetrics['failed_count'] ?? 0);
+                                        $mAudioMin = (float) ($aiTranscriptionMetrics['total_audio_minutes'] ?? 0);
+                                        $mAudioSec = (float) ($aiTranscriptionMetrics['total_audio_duration_sec'] ?? 0);
+                                        $mEstTokens = (int) ($aiTranscriptionMetrics['total_estimated_tokens'] ?? 0);
+                                        $mRepTokens = (int) ($aiTranscriptionMetrics['total_reported_tokens'] ?? 0);
+                                        $mAvgTpm = (int) ($aiTranscriptionMetrics['avg_tokens_per_minute'] ?? 0);
+                                        $mChars = (int) ($aiTranscriptionMetrics['total_transcript_chars'] ?? 0);
+                                        $mRecent = is_array($aiTranscriptionMetrics['recent_logs'] ?? null) ? $aiTranscriptionMetrics['recent_logs'] : [];
+                                        ?>
+                                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                                            <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
+                                                <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Requests (24h / Total)</div>
+                                                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 4px;"><?php echo number_format($m24h); ?> <span style="font-size: 0.85rem; font-weight: 500; color: #64748b;">/ <?php echo number_format($mTotal); ?></span></div>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;">✓ <?php echo number_format($mSuccess); ?> ok &bull; ⚠ <?php echo number_format($mRejected); ?> rejected &bull; ✕ <?php echo number_format($mFailed); ?> failed</div>
+                                            </div>
+                                            <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
+                                                <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Audio Processed</div>
+                                                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 4px;"><?php echo number_format($mAudioMin, 2); ?> min</div>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;"><?php echo number_format($mAudioSec, 1); ?> total seconds</div>
+                                            </div>
+                                            <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
+                                                <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Tokens (Reported / Est.)</div>
+                                                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 4px;"><?php echo number_format($mRepTokens); ?></div>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;">Est. audio: <?php echo number_format($mEstTokens); ?> &bull; Avg: <?php echo number_format($mAvgTpm); ?>/min</div>
+                                            </div>
+                                            <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
+                                                <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Transcribed Output</div>
+                                                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 4px;"><?php echo number_format($mChars); ?></div>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;">Total characters generated</div>
+                                            </div>
+                                        </div>
+
+                                        <?php if (!empty($mRecent)): ?>
+                                        <div style="overflow-x: auto;">
+                                            <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                                                <thead>
+                                                    <tr style="border-bottom: 1px solid #cbd5e1; text-align: left; color: #475569;">
+                                                        <th style="padding: 6px 8px;">Time</th>
+                                                        <th style="padding: 6px 8px;">Status</th>
+                                                        <th style="padding: 6px 8px;">Duration</th>
+                                                        <th style="padding: 6px 8px;">Tokens (Est./Total)</th>
+                                                        <th style="padding: 6px 8px;">Chars</th>
+                                                        <th style="padding: 6px 8px;">Model</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <?php foreach ($mRecent as $logRow): ?>
+                                                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                                                        <td style="padding: 6px 8px; white-space: nowrap; color: #334155;"><?php echo htmlspecialchars((string) ($logRow['created_at'] ?? '')); ?></td>
+                                                        <td style="padding: 6px 8px;">
+                                                            <span style="font-weight: 600; color: <?php echo ($logRow['status'] ?? '') === 'success' ? '#15803d' : (($logRow['status'] ?? '') === 'failed' ? '#b91c1c' : '#b45309'); ?>;">
+                                                                <?php echo htmlspecialchars((string) ($logRow['status'] ?? '')); ?>
+                                                            </span>
+                                                            <?php if (!empty($logRow['error_code'])): ?>
+                                                                <small style="color: #64748b;">(<?php echo htmlspecialchars((string) $logRow['error_code']); ?>)</small>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td style="padding: 6px 8px;"><?php echo number_format((float) ($logRow['audio_duration_sec'] ?? 0), 1); ?>s</td>
+                                                        <td style="padding: 6px 8px;"><?php echo number_format((int) ($logRow['estimated_audio_tokens'] ?? 0)); ?> / <?php echo $logRow['total_tokens'] !== null ? number_format((int) $logRow['total_tokens']) : '—'; ?></td>
+                                                        <td style="padding: 6px 8px;"><?php echo number_format((int) ($logRow['transcript_char_count'] ?? 0)); ?></td>
+                                                        <td style="padding: 6px 8px; color: #475569;"><?php echo htmlspecialchars((string) ($logRow['model_used'] ?? '—')); ?></td>
+                                                    </tr>
+                                                    <?php endforeach; ?>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <?php else: ?>
+                                        <p style="font-size: 0.82rem; color: #64748b; margin: 0;">No AI transcription requests have been logged yet.</p>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>
