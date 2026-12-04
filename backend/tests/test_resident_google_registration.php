@@ -142,7 +142,7 @@ try {
     putenv('GOOGLE_RESIDENT_CLIENT_ID=disabled');
     $legacyData = array_replace($data, [
         'account_mode' => 'standard',
-        'email' => 'legacy-' . $fixture . '@example.com',
+        'email' => 'legacy-' . $fixture . '@gmail.com',
         'contact_no' => '0917' . str_pad((string) ($mobileBase + 2), 7, '0', STR_PAD_LEFT),
     ]);
     $verifyEmailForTest($legacyData['email']);
