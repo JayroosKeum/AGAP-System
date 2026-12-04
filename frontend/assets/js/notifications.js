@@ -748,7 +748,8 @@
         if (!badge) return;
         try {
             const res = await fetch('../../../backend/api/notifications/list.php', {
-                headers: { 'Accept': 'application/json' }
+                headers: { 'Accept': 'application/json' },
+                agapLoading: false
             });
             const data = await safeParseJson(res);
             if (res.ok && data && data.success) {

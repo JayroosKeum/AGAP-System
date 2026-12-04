@@ -419,6 +419,7 @@
                 credentials: 'same-origin',
                 cache: 'no-store',
                 agapNoOfflineQueue: true,
+                agapLoading: false,
             });
             if (res.status === 401) {
                 return { authRequired: true };
@@ -447,6 +448,7 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 agapNoOfflineQueue: true,
+                agapLoading: false,
                 headers: {
                     'Content-Type': 'application/json',
                     ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
@@ -584,6 +586,7 @@
                 credentials: 'same-origin',
                 cache: 'no-store',
                 agapNoOfflineQueue: true,
+                agapLoading: false,
             });
             if (!res.ok) return false;
             const data = await res.json();

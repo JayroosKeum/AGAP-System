@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const toast = document.createElement('div');
         const bg = (type === 'success') ? '#15803d' : (type === 'error' ? '#b91c1c' : '#2563eb');
         toast.style.cssText = `background:${bg}; color:#ffffff; padding:12px 18px; border-radius:8px; font-size:0.88rem; font-weight:600; box-shadow:0 4px 12px rgba(0,0,0,0.15); display:flex; align-items:center; gap:8px; animation:fadeIn 0.2s ease; pointer-events:none;`;
-        toast.innerHTML = `<span>${type === 'success' ? '✓' : (type === 'error' ? '⚠️' : 'ℹ️')}</span><span>${escapeHtml(message)}</span>`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
         toastContainer.appendChild(toast);
 
         setTimeout(() => {
@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             if (saveBtn) {
                 saveBtn.disabled = false;
-                saveBtn.innerHTML = '💾 Save All Changes';
+                saveBtn.innerHTML = 'Save All Changes';
             }
         }
     };
@@ -353,14 +353,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (chip) {
                     chip.style.background = '#dcfce7';
                     chip.style.color = '#15803d';
-                    chip.innerHTML = `✓ <strong>Online</strong> (${data.latency_ms} ms) &bull; ${escapeHtml(data.response_sample)}`;
+                    chip.innerHTML = `<strong>Online</strong> (${data.latency_ms} ms) &bull; ${escapeHtml(data.response_sample)}`;
                 }
                 showToast(data.message, 'success');
             } else {
                 if (chip) {
                     chip.style.background = '#fee2e2';
                     chip.style.color = '#b91c1c';
-                    chip.innerHTML = `⚠️ <strong>Failed:</strong> ${escapeHtml(data.message)}`;
+                    chip.innerHTML = `<strong>Failed:</strong> ${escapeHtml(data.message)}`;
                 }
                 showToast(data.message, 'error');
             }
@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (chip) {
                 chip.style.background = '#fee2e2';
                 chip.style.color = '#b91c1c';
-                chip.innerHTML = '⚠️ Network connection failed';
+                chip.innerHTML = 'Network connection failed';
             }
             showToast('Connection error: ' + err.message, 'error');
         } finally {
@@ -489,8 +489,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${c.complaint_count || 0}</td>
                         <td class="category-actions-cell">
                             <div class="category-row-actions">
-                                <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(${JSON.stringify(c)})'>✏️ Edit</button>
-                                <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(${c.category_id}, "${escapeHtml(c.category_name)}")'>🗑️</button>
+                                <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(${JSON.stringify(c)})'>Edit</button>
+                                <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(${c.category_id}, "${escapeHtml(c.category_name)}")'>Delete</button>
                             </div>
                         </td>
                     </tr>

@@ -71,6 +71,15 @@ class ValidationService
         return !self::isDisposableEmailDomain($trimmed);
     }
 
+    public static function gmail($email): bool
+    {
+        if (!self::strictEmail($email)) {
+            return false;
+        }
+        $parts = explode('@', strtolower(trim((string) $email)));
+        return count($parts) === 2 && $parts[1] === 'gmail.com';
+    }
+
     public static function date($date, string $format = 'Y-m-d'): bool
     {
         if (!is_string($date) || $date === '') return false;

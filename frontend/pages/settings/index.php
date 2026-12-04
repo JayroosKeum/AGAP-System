@@ -106,10 +106,10 @@ include '../../layouts/header.php';
                 <div>
                     <?php
                     $settingsHeaderTitle = match (true) {
-                        $isBarangaySecretary => 'System &amp; Account Settings — Barangay Secretary',
-                        ($roleId === 2 || $roleName === 'Lupon Clerk') => 'System &amp; Account Settings — Lupon Clerk',
-                        ($roleId === 4 || $roleName === 'Summons Server') => 'System &amp; Account Settings — Summons Server',
-                        $canManageSensitiveSettings => 'System &amp; Account Settings — Administrator',
+                        $isBarangaySecretary => 'System &amp; Account Settings',
+                        ($roleId === 2 || $roleName === 'Lupon Clerk') => 'System &amp; Account Settings',
+                        ($roleId === 4 || $roleName === 'Summons Server') => 'System &amp; Account Settings',
+                        $canManageSensitiveSettings => 'System &amp; Account Settings',
                         $isAdmin => 'Operational Settings',
                         default => 'Personal Account Settings',
                     };
@@ -121,7 +121,6 @@ include '../../layouts/header.php';
                     };
                     ?>
                     <h1 class="settings-header-title">
-                        <span>⚙️</span>
                         <span><?php echo $settingsHeaderTitle; ?></span>
                     </h1>
                     <p class="settings-header-subtitle">
@@ -131,7 +130,7 @@ include '../../layouts/header.php';
                 <?php if ($canManageSensitiveSettings): ?>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <a href="../../../backend/api/settings/backup-db.php" class="btn-secondary" title="Export complete database backup">
-                            💾 Database Backup (.sql)
+                            Database Backup (.sql)
                         </a>
                         <a href="../dashboard/admin-dashboard.php" class="btn-secondary" title="Return to Administrator Dashboard">
                             &larr; Dashboard
@@ -186,13 +185,11 @@ include '../../layouts/header.php';
                             <?php if ($isBarangaySecretary): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-puroks' ? 'active' : ''; ?>" data-tab="tab-puroks">
-                                    <span class="nav-icon">🗺️</span>
                                     <span>Barangay Purok &amp; Blocks</span>
                                 </button>
                             </li>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-hours' ? 'active' : ''; ?>" data-tab="tab-hours">
-                                    <span class="nav-icon">⏱️</span>
                                     <span>Session Durations &amp; Office Hours</span>
                                 </button>
                             </li>
@@ -200,48 +197,41 @@ include '../../layouts/header.php';
                             <?php if (!$isLuponClerk): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-barangay' ? 'active' : ''; ?>" data-tab="tab-barangay">
-                                    <span class="nav-icon">🏛️</span>
                                     <span>Barangay &amp; Signatories</span>
                                 </button>
                             </li>
                             <?php endif; ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-logistics' ? 'active' : ''; ?>" data-tab="tab-logistics">
-                                    <span class="nav-icon">⚖️</span>
                                     <span>KP Rules &amp; Logistics</span>
                                 </button>
                             </li>
                             <?php if (!$isLuponClerk): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-categories' ? 'active' : ''; ?>" data-tab="tab-categories">
-                                    <span class="nav-icon">📁</span>
                                     <span>Categories &amp; Intake</span>
                                 </button>
                             </li>
                             <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-external' ? 'active' : ''; ?>" data-tab="tab-external">
-                                    <span class="nav-icon">🤖</span>
                                     <span>AI &amp; External Services</span>
                                 </button>
                             </li>
                             <?php endif; ?>
                             <li class="settings-nav-item">
                                 <a class="settings-nav-btn" href="../users/user-list.php?tab=staff&amp;duty=reschedule">
-                                    <span class="nav-icon">👥</span>
                                     <span>Open Users &amp; Duty Day Assignments</span>
                                 </a>
                             </li>
                             <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-security' ? 'active' : ''; ?>" data-tab="tab-security">
-                                    <span class="nav-icon">🔒</span>
                                     <span>Security &amp; Maintenance</span>
                                 </button>
                             </li>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-offline' ? 'active' : ''; ?>" data-tab="tab-offline">
-                                    <span class="nav-icon">🔄</span>
                                     <span>Offline &amp; Cloud Sync</span>
                                 </button>
                             </li>
@@ -256,19 +246,16 @@ include '../../layouts/header.php';
                     <ul class="settings-nav-list">
                         <li class="settings-nav-item">
                             <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-profile' ? 'active' : ''; ?>" data-tab="tab-profile">
-                                <span class="nav-icon">👤</span>
                                 <span>User Profile</span>
                             </button>
                         </li>
                         <li class="settings-nav-item">
                             <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-password' ? 'active' : ''; ?>" data-tab="tab-password">
-                                <span class="nav-icon">🔑</span>
                                 <span>Change Password</span>
                             </button>
                         </li>
                         <li class="settings-nav-item">
                             <button type="button" class="settings-nav-btn" data-tab="tab-profile" id="btnNavLanguagePref" onclick="window.focusLanguagePreferences && window.focusLanguagePreferences()">
-                                <span class="nav-icon">🌐</span>
                                 <span>Language / Wika</span>
                             </button>
                         </li>
@@ -287,10 +274,10 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
                                         <div>
-                                            <h3 class="settings-card-title">🗺️ Barangay Purok &amp; Blocks Management</h3>
+                                            <h3 class="settings-card-title">Barangay Purok &amp; Blocks Management</h3>
                                             <p class="settings-card-subtitle">Edit existing Purok blocks/streets or add new ones for Barangay Tumana.</p>
                                         </div>
-                                        <button type="button" class="btn-primary btn-sm" id="btnSavePuroks" onclick="savePurokBlocksNow()">Save Purok Changes &#10003;</button>
+                                        <button type="button" class="btn-primary btn-sm" id="btnSavePuroks" onclick="savePurokBlocksNow()">Save Purok Changes</button>
                                     </div>
                                     <div class="settings-card-body">
                                         <div id="purokBlocksList" style="display:flex; flex-direction:column; gap:10px;">
@@ -322,10 +309,10 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
                                         <div>
-                                            <h3 class="settings-card-title">⏱️ Session Durations &amp; Office Hours</h3>
+                                            <h3 class="settings-card-title">Session Durations &amp; Office Hours</h3>
                                             <p class="settings-card-subtitle">Standard durations consumed by schedule conflict validators and calendar managers.</p>
                                         </div>
-                                        <button type="button" class="btn-primary btn-sm" onclick="saveAllSettings()">Save Office Hours &#10003;</button>
+                                        <button type="button" class="btn-primary btn-sm" onclick="saveAllSettings()">Save Office Hours</button>
                                     </div>
                                     <div class="settings-card-body">
                                         <div class="form-grid-2">
@@ -412,7 +399,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🏛️ LGU Identity &amp; Contact Details</h3>
+                                            <h3 class="settings-card-title">LGU Identity &amp; Contact Details</h3>
                                             <p class="settings-card-subtitle">Official local government details printed on KP letterheads, summons, and transmittals.</p>
                                         </div>
                                     </div>
@@ -468,7 +455,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🖋️ Key Signatories &amp; Legal Officers</h3>
+                                            <h3 class="settings-card-title">Key Signatories &amp; Legal Officers</h3>
                                             <p class="settings-card-subtitle">Default officials populated on KP notices, endorsements, and arbitration awards.</p>
                                         </div>
                                     </div>
@@ -516,7 +503,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🛡️ Official Government Seals &amp; Insignia</h3>
+                                            <h3 class="settings-card-title">Official Government Seals &amp; Insignia</h3>
                                             <p class="settings-card-subtitle">Upload high-resolution transparent PNG seals embedded in Dompdf forms and preview modals.</p>
                                         </div>
                                     </div>
@@ -529,7 +516,7 @@ include '../../layouts/header.php';
                                                 <input type="file" id="inputBarangaySeal" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleSealUpload('barangay', this)">
                                                 <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
                                                     <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputBarangaySeal').click()">
-                                                        📷 Upload Barangay Seal
+                                                        Upload Barangay Seal
                                                     </button>
                                                     <button type="button" class="btn-secondary btn-sm" onclick="resetSeal('barangay')" title="Restore built-in Barangay Tumana seal">
                                                         Reset Default
@@ -545,7 +532,7 @@ include '../../layouts/header.php';
                                                 <input type="file" id="inputCitySeal" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleSealUpload('city', this)">
                                                 <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
                                                     <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputCitySeal').click()">
-                                                        📷 Upload City Seal
+                                                        Upload City Seal
                                                     </button>
                                                     <button type="button" class="btn-secondary btn-sm" onclick="resetSeal('city')" title="Restore built-in Marikina City seal">
                                                         Reset Default
@@ -578,7 +565,7 @@ include '../../layouts/header.php';
                                     <div class="settings-card">
                                         <div class="settings-card-header">
                                             <div>
-                                                <h3 class="settings-card-title">⚖️ KP Rules &amp; Logistics</h3>
+                                                <h3 class="settings-card-title">KP Rules &amp; Logistics</h3>
                                                 <p class="settings-card-subtitle">Default session venue and dialogue duration for Paanyaya &amp; hearings.</p>
                                             </div>
                                         </div>
@@ -600,7 +587,7 @@ include '../../layouts/header.php';
                                             </div>
                                             <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
                                                 <button type="button" class="btn-primary btn-sm" id="btnSaveKpSettings" onclick="saveAllSettings()">
-                                                    Save KP Settings &#10003;
+                                                    Save KP Settings
                                                 </button>
                                             </div>
                                         </div>
@@ -609,7 +596,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">⚖️ Katarungang Pambarangay Statutory Caps (RA 7160)</h3>
+                                            <h3 class="settings-card-title">Katarungang Pambarangay Statutory Caps (RA 7160)</h3>
                                             <p class="settings-card-subtitle">Mandatory legal session limits and policy thresholds enforced by AGAP automated engines.</p>
                                         </div>
                                     </div>
@@ -676,7 +663,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">⏱️ Session Durations &amp; Office Hours</h3>
+                                            <h3 class="settings-card-title">Session Durations &amp; Office Hours</h3>
                                             <p class="settings-card-subtitle">Standard durations consumed by schedule conflict validators and calendar managers.</p>
                                         </div>
                                     </div>
@@ -778,7 +765,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">📅 Marikina City &amp; National Holiday Catalog</h3>
+                                            <h3 class="settings-card-title">Marikina City &amp; National Holiday Catalog</h3>
                                             <p class="settings-card-subtitle">Non-working days excluded automatically by MediationDeadlineService from statutory SLA calculations.</p>
                                         </div>
                                         <div>
@@ -814,7 +801,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">📁 Dispute Categories &amp; LTIA Tracking Codes</h3>
+                                            <h3 class="settings-card-title">Dispute Categories &amp; LTIA Tracking Codes</h3>
                                             <p class="settings-card-subtitle">Master classification catalog compliant with DILG LTIA reporting standards.</p>
                                         </div>
                                         <div>
@@ -850,8 +837,8 @@ include '../../layouts/header.php';
                                                             <td><?php echo (int)($c['complaint_count'] ?? 0); ?></td>
                                                             <td class="category-actions-cell">
                                                                 <div class="category-row-actions">
-                                                                    <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(<?php echo json_encode($c, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>✏️ Edit</button>
-                                                                    <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(<?php echo $c['category_id']; ?>, "<?php echo addslashes($c['category_name']); ?>")'>🗑️</button>
+                                                                    <button type="button" class="btn-secondary btn-sm" onclick='openCategoryModal(<?php echo json_encode($c, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>Edit</button>
+                                                                    <button type="button" class="btn-danger btn-sm" onclick='deleteCategory(<?php echo $c['category_id']; ?>, "<?php echo addslashes($c['category_name']); ?>")'>Delete</button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -865,7 +852,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">⚖️ Statutory KP Jurisdiction Thresholds (RA 7160 Sec. 408)</h3>
+                                            <h3 class="settings-card-title">Statutory KP Jurisdiction Thresholds (RA 7160 Sec. 408)</h3>
                                             <p class="settings-card-subtitle">Offenses with penalties exceeding these thresholds require automatic court referral advisories.</p>
                                         </div>
                                     </div>
@@ -899,7 +886,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">📍 Geographic Screening &amp; Leaflet Map Defaults</h3>
+                                            <h3 class="settings-card-title">Geographic Screening &amp; Leaflet Map Defaults</h3>
                                             <p class="settings-card-subtitle">Default center point and zoom for Leaflet incident pin placement in Barangay Tumana.</p>
                                         </div>
                                     </div>
@@ -936,12 +923,12 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🤖 Google Gemini AI Configuration</h3>
+                                            <h3 class="settings-card-title">Google Gemini AI Configuration</h3>
                                             <p class="settings-card-subtitle">Powers automated Salaysay legal refinement, voice transcription, and case briefs.</p>
                                         </div>
                                         <div>
                                             <button type="button" class="btn-secondary btn-sm" id="btnTestGemini" onclick="testGeminiApiConnection()">
-                                                ⚡ Test Connection
+                                                Test Connection
                                             </button>
                                         </div>
                                     </div>
@@ -952,7 +939,7 @@ include '../../layouts/header.php';
                                                 <input type="password" id="inputGeminiApiKey" name="gemini_api_key" class="form-control" value="<?php echo htmlspecialchars($settings['gemini_api_key_masked'] ?? ''); ?>" placeholder="Enter API Key to update">
                                                 <div class="form-help">
                                                     <?php if (!empty($settings['gemini_api_key_masked'])): ?>
-                                                        <span style="color:#16a34a; font-weight:600;">✓ Active</span> (<?php echo ($settings['gemini_api_key_source'] ?? '') === 'env' ? 'Configured via .env' : 'Configured in System Settings'; ?>). Google Cloud Console / AI Studio Gemini API Key.
+                                                        <span style="color:#16a34a; font-weight:600;">Active</span> (<?php echo ($settings['gemini_api_key_source'] ?? '') === 'env' ? 'Configured via .env' : 'Configured in System Settings'; ?>). Google Cloud Console / AI Studio Gemini API Key.
                                                     <?php else: ?>
                                                         Google Cloud Console / AI Studio Gemini API Key. Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:#2563eb; text-decoration:underline; font-weight:600;">Google AI Studio</a>.
                                                     <?php endif; ?>
@@ -1012,7 +999,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card" style="margin-top: 18px;">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">📊 AI Voice Transcription Usage &amp; Capacity Monitor</h3>
+                                            <h3 class="settings-card-title">AI Voice Transcription Usage &amp; Capacity Monitor</h3>
                                             <p class="settings-card-subtitle">Tracks audio duration, estimated token consumption per minute of speech, character output, and request outcomes.</p>
                                         </div>
                                     </div>
@@ -1035,7 +1022,7 @@ include '../../layouts/header.php';
                                             <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
                                                 <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Requests (24h / Total)</div>
                                                 <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 4px;"><?php echo number_format($m24h); ?> <span style="font-size: 0.85rem; font-weight: 500; color: #64748b;">/ <?php echo number_format($mTotal); ?></span></div>
-                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;">✓ <?php echo number_format($mSuccess); ?> ok &bull; ⚠ <?php echo number_format($mRejected); ?> rejected &bull; ✕ <?php echo number_format($mFailed); ?> failed</div>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 2px;"><?php echo number_format($mSuccess); ?> ok &bull; <?php echo number_format($mRejected); ?> rejected &bull; <?php echo number_format($mFailed); ?> failed</div>
                                             </div>
                                             <div style="padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
                                                 <div style="font-size: 0.74rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Audio Processed</div>
@@ -1106,7 +1093,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🔒 Session &amp; Access Security</h3>
+                                            <h3 class="settings-card-title">Session &amp; Access Security</h3>
                                             <p class="settings-card-subtitle">Password policy, brute-force lockout, and idle session auto-timeout.</p>
                                         </div>
                                     </div>
@@ -1135,8 +1122,8 @@ include '../../layouts/header.php';
                                         <div style="margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                                             <span style="font-size: 0.8rem; color: #475569;">Resident anti-spam review queues and system audit trail logs are managed directly from their dedicated consoles.</span>
                                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                                <a href="../users/resident-antispam.php" class="btn-secondary btn-sm">🛡️ Resident Anti-Spam Control</a>
-                                                <a href="../reports/audit-trail.php" class="btn-secondary btn-sm">📜 System Audit Trail</a>
+                                                <a href="../users/resident-antispam.php" class="btn-secondary btn-sm">Resident Anti-Spam Control</a>
+                                                <a href="../reports/audit-trail.php" class="btn-secondary btn-sm">System Audit Trail</a>
                                             </div>
                                         </div>
                                     </div>
@@ -1145,12 +1132,12 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">💾 1-Click Database Backup &amp; Storage Monitor</h3>
+                                            <h3 class="settings-card-title">1-Click Database Backup &amp; Storage Monitor</h3>
                                             <p class="settings-card-subtitle">Download an immediate SQL database snapshot and inspect active storage volume metrics.</p>
                                         </div>
                                         <div>
                                             <a href="../../../backend/api/settings/backup-db.php" class="btn-primary btn-sm">
-                                                💾 Download Full Database Backup (.sql)
+                                                Download Full Database Backup (.sql)
                                             </a>
                                         </div>
                                     </div>
@@ -1167,19 +1154,19 @@ include '../../layouts/header.php';
 
                                         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
                                             <div class="storage-item-row">
-                                                <span>📁 Complaint Evidence Vault (<code>storage/uploads/complaint-evidence/</code>)</span>
+                                                <span>Complaint Evidence Vault (<code>storage/uploads/complaint-evidence/</code>)</span>
                                                 <strong><?php echo htmlspecialchars($storage['evidence']['readable'] ?? '0 B'); ?> (<?php echo (int)($storage['evidence']['file_count'] ?? 0); ?> files)</strong>
                                             </div>
                                             <div class="storage-item-row">
-                                                <span>📄 Scanned KP Form 7 Archives (<code>storage/uploads/complaint-scans/</code>)</span>
+                                                <span>Scanned KP Form 7 Archives (<code>storage/uploads/complaint-scans/</code>)</span>
                                                 <strong><?php echo htmlspecialchars($storage['scans']['readable'] ?? '0 B'); ?> (<?php echo (int)($storage['scans']['file_count'] ?? 0); ?> files)</strong>
                                             </div>
                                             <div class="storage-item-row">
-                                                <span>✉️ Paanyaya Invitation PDFs (<code>storage/paanyaya/</code>)</span>
+                                                <span>Paanyaya Invitation PDFs (<code>storage/paanyaya/</code>)</span>
                                                 <strong><?php echo htmlspecialchars($storage['paanyaya']['readable'] ?? '0 B'); ?> (<?php echo (int)($storage['paanyaya']['file_count'] ?? 0); ?> files)</strong>
                                             </div>
                                             <div class="storage-item-row">
-                                                <span>📜 Generated KP Notices &amp; Summons (<code>storage/generated-documents/</code>)</span>
+                                                <span>Generated KP Notices &amp; Summons (<code>storage/generated-documents/</code>)</span>
                                                 <strong><?php echo htmlspecialchars($storage['documents']['readable'] ?? '0 B'); ?> (<?php echo (int)($storage['documents']['file_count'] ?? 0); ?> files)</strong>
                                             </div>
                                             <div class="storage-item-row" style="font-weight: 800; color: #0f172a;">
@@ -1193,7 +1180,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🖥️ Server Diagnostics &amp; Runtime Environment</h3>
+                                            <h3 class="settings-card-title">Server Diagnostics &amp; Runtime Environment</h3>
                                             <p class="settings-card-subtitle">Active PHP/MySQL platform parameters and required extension health status.</p>
                                         </div>
                                     </div>
@@ -1230,7 +1217,7 @@ include '../../layouts/header.php';
                                             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
                                                 <?php foreach (($diagnostics['extensions'] ?? []) as $ext => $loaded): ?>
                                                     <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; background: <?php echo $loaded ? '#dcfce7' : '#fee2e2'; ?>; color: <?php echo $loaded ? '#15803d' : '#b91c1c'; ?>; border: 1px solid <?php echo $loaded ? '#86efac' : '#fca5a5'; ?>;">
-                                                        <?php echo $loaded ? '✓' : '✗'; ?> <?php echo strtoupper($ext); ?>
+                                                        <?php echo $loaded ? 'Available' : 'Missing'; ?>: <?php echo strtoupper($ext); ?>
                                                     </span>
                                                 <?php endforeach; ?>
                                             </div>
@@ -1246,7 +1233,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header">
                                         <div>
-                                            <h3 class="settings-card-title">🔄 Offline Resilience &amp; Cloud Sync Policy</h3>
+                                            <h3 class="settings-card-title">Offline Resilience &amp; Cloud Sync Policy</h3>
                                             <p class="settings-card-desc">Browser IndexedDB &amp; PWA offline storage paired with Azure cloud synchronization (no local Laragon required).</p>
                                         </div>
                                         <span class="badge-admin-only">Admin Only</span>
@@ -1281,10 +1268,10 @@ include '../../layouts/header.php';
                                             </div>
                                         </div>
                                         <div style="margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                                            <button type="button" class="btn-primary" id="btnSaveOfflinePolicy" onclick="window.saveOfflineSyncPolicy && window.saveOfflineSyncPolicy()">Save Offline Policy &#10003;</button>
+                                            <button type="button" class="btn-primary" id="btnSaveOfflinePolicy" onclick="window.saveOfflineSyncPolicy && window.saveOfflineSyncPolicy()">Save Offline Policy</button>
                                             <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.openDrawer()">Open This Device's Sync Queue (<span id="adminDevicePendingCount">0</span>)</button>
                                             <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.preloadCache(true)">Preload Offline Cache</button>
-                                            <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.syncNow()">Sync Pending Now &#8635;</button>
+                                            <button type="button" class="btn-secondary" onclick="window.agapOfflineSync && window.agapOfflineSync.syncNow()">Sync Pending Now</button>
                                         </div>
                                     </div>
                                 </div>
@@ -1292,7 +1279,7 @@ include '../../layouts/header.php';
                                 <div class="settings-card">
                                     <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                                         <div>
-                                            <h3 class="settings-card-title">📋 Cloud Offline Sync Activity &amp; Audit Log</h3>
+                                            <h3 class="settings-card-title">Cloud Offline Sync Activity &amp; Audit Log</h3>
                                             <p class="settings-card-desc">Verified audit trail of offline-captured submissions replayed to Azure across Barangay devices.</p>
                                         </div>
                                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -1301,7 +1288,7 @@ include '../../layouts/header.php';
                                                 <option value="delayed">Delayed Replays (&ge; 1m offline)</option>
                                                 <option value="failed">Failed Replays Only</option>
                                             </select>
-                                            <button type="button" class="btn-secondary btn-sm" onclick="window.loadOfflineSyncAdminPanel && window.loadOfflineSyncAdminPanel()">Refresh &#8635;</button>
+                                            <button type="button" class="btn-secondary btn-sm" onclick="window.loadOfflineSyncAdminPanel && window.loadOfflineSyncAdminPanel()">Refresh</button>
                                         </div>
                                     </div>
                                     <div class="settings-card-body">
@@ -1349,12 +1336,12 @@ include '../../layouts/header.php';
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
-                                        <h3 class="settings-card-title">👤 Personal Profile Information</h3>
+                                        <h3 class="settings-card-title">Personal Profile Information</h3>
                                         <p class="settings-card-subtitle">Manage your personal display name, official email, and contact details.</p>
                                     </div>
                                     <div>
                                         <button type="button" class="btn-primary btn-sm" id="btnSaveProfile" onclick="savePersonalProfile()">
-                                            💾 Save Profile
+                                            Save Profile
                                         </button>
                                     </div>
                                 </div>
@@ -1391,7 +1378,7 @@ include '../../layouts/header.php';
                                     </div>
 
                                     <div style="margin-top: 18px; border-top: 1px solid #f1f5f9; padding-top: 18px;">
-                                        <h4 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0 0 12px;">🔔 Notification &amp; Language Preferences</h4>
+                                        <h4 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0 0 12px;">Notification &amp; Language Preferences</h4>
                                         <div class="form-grid-2">
                                             <label class="switch-label">
                                                 <div class="switch-info">
@@ -1419,7 +1406,7 @@ include '../../layouts/header.php';
                                         <div id="languageSettingsCard" style="margin-top: 16px; padding: 16px 18px; background: #eef6f2; border: 1.5px solid #cde2d6; border-radius: 12px;">
                                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                                                 <div>
-                                                    <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:#102b2d;">🌐 Language &amp; Tagalog Settings</h4>
+                                                    <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:#102b2d;">Language &amp; Tagalog Settings</h4>
                                                     <div style="font-size:0.8rem; color:#475569; margin-top:2px;">Palitan ang wika ng buong sistema at default na wika ng mga KP Form printouts para sa lahat ng roles.</div>
                                                 </div>
                                                 <div style="display:inline-flex; gap:4px; background:#ffffff; padding:4px; border-radius:9px; border:1px solid #cde2d6;">
@@ -1449,7 +1436,7 @@ include '../../layouts/header.php';
                                             <div style="font-size: 12px; color: #687a76; margin-top: 2px;">Update your login password and security credentials.</div>
                                         </div>
                                         <button type="button" class="btn-secondary btn-sm" onclick="switchSettingsTab('tab-password')">
-                                            🔑 Change Password &rarr;
+                                            Change Password &rarr;
                                         </button>
                                     </div>
                                 </div>
@@ -1463,12 +1450,12 @@ include '../../layouts/header.php';
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div>
-                                        <h3 class="settings-card-title">🔑 Change Account Password</h3>
+                                        <h3 class="settings-card-title">Change Account Password</h3>
                                         <p class="settings-card-subtitle">Verify your current credentials to establish a new secure password.</p>
                                     </div>
                                     <div>
                                         <button type="button" class="btn-primary btn-sm" id="btnSavePassword" onclick="savePersonalPassword()">
-                                            🔒 Update Password
+                                            Update Password
                                         </button>
                                     </div>
                                 </div>
@@ -1514,9 +1501,9 @@ include '../../layouts/header.php';
 <!-- Floating Save Changes Bar -->
 <?php if ($isAdmin): ?>
     <div id="settingsFloatingBar" class="settings-floating-bar">
-        <span>⚠️ You have unsaved changes in your system settings.</span>
+        <span>You have unsaved changes in your system settings.</span>
         <button type="button" class="btn-secondary btn-sm" onclick="resetSettingsForm()">Discard</button>
-        <button type="button" class="btn-primary btn-sm" id="btnSaveSettings" onclick="saveAllSettings()">💾 Save All Changes</button>
+        <button type="button" class="btn-primary btn-sm" id="btnSaveSettings" onclick="saveAllSettings()">Save All Changes</button>
     </div>
 <?php endif; ?>
 

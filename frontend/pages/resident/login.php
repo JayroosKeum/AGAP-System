@@ -54,7 +54,6 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
                 <h1 id="resident-auth-title">Your community concerns, <span>in one secure place.</span></h1>
                 <p>Sign in to submit a concern, follow its screening status, and keep your contact details up to date.</p>
             </div>
-            <p class="resident-auth-support">For public use only. Authorized barangay personnel should use the Staff Portal.</p>
         </section>
 
         <section class="resident-auth-panel" aria-label="Resident sign in">
@@ -80,7 +79,7 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
                             <button class="resident-password-toggle" type="button" aria-controls="password" aria-label="Show password">Show</button>
                         </div>
                     </div>
-                    <button class="resident-submit" type="submit">Sign in to Resident Portal <span aria-hidden="true">→</span></button>
+                    <button class="resident-submit" type="submit">Sign In</button>
                     <?php if ($showResend): ?>
                         <p class="resident-terms-link"><button type="submit" name="action" value="resend_verification">Resend verification email</button></p>
                     <?php endif; ?>
@@ -93,9 +92,11 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
                     <?php require __DIR__ . '/google-sign-in.php'; ?>
                 </div>
 
-                <p class="resident-switch">New to AGAP? <a href="register.php">Create a resident account</a></p>
+                <p class="resident-switch">New to AGAP?</p>
+                <a class="resident-secondary-action" href="register.php">Create a resident account</a>
                 <p class="resident-terms-link"><button type="button" data-open-resident-terms>Read the Resident Portal User Agreement</button></p>
-                <p class="resident-staff-link"><a href="../auth/login.php">Authorized personnel? Sign in to the Staff Portal</a></p>
+                <p class="resident-staff-link">Authorized personnel?</p>
+                <a class="resident-secondary-action" href="../auth/login.php">Sign in to the Staff Portal</a>
             </div>
         </section>
     </main>

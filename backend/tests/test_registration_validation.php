@@ -18,6 +18,10 @@ $check = static function (bool $condition, string $message) use (&$passed): void
 $check(ValidationService::strictEmail('juan.delacruz@gmail.com'), 'Accepts valid @gmail.com email');
 $check(ValidationService::strictEmail('maria@example.com'), 'Accepts valid @example.com email');
 $check(ValidationService::strictEmail('user+tag@yahoo.com.ph'), 'Accepts valid multi-level TLD email');
+$check(ValidationService::gmail('juan.delacruz@gmail.com'), 'Accepts Gmail address for resident OTP registration');
+$check(ValidationService::gmail('JUAN.DELACRUZ@GMAIL.COM'), 'Accepts Gmail domain case-insensitively');
+$check(!ValidationService::gmail('juan@school.edu.ph'), 'Rejects non-Gmail address for resident OTP registration');
+$check(!ValidationService::gmail('juan@gmail.com.example.org'), 'Rejects lookalike Gmail domain');
 
 // Invalid / malformed / disposable emails
 $check(!ValidationService::strictEmail('user@'), 'Rejects email missing domain');

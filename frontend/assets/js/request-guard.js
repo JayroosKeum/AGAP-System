@@ -88,6 +88,9 @@
             if (loadingText !== null) triggerEl.textContent = loadingText;
         }
         try {
+            if (window.AGAPLoading) {
+                return await window.AGAPLoading.track(fn, { immediate: true, label: 'locked-action' });
+            }
             return await fn();
         } finally {
             actionLocks.delete(lockKey);

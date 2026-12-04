@@ -131,7 +131,7 @@
 .resident-login-page .resident-auth-intro h1 span { color: var(--resident-green); }
 .resident-login-page .resident-auth-intro h1 + p { font-size: 12px; line-height: 1.55; margin-top: 10px; }
 .resident-login-page .resident-auth-panel { align-items: center; padding: 24px; }
-.resident-login-page .resident-auth-card { max-width: 100%; }
+.resident-login-page .resident-auth-card { max-width: 360px; }
 .resident-login-page .resident-auth-card h2 { font-size: 19px; letter-spacing: -.025em; }
 .resident-login-page .resident-auth-lead {
     border-bottom: 1px solid var(--resident-line); color: var(--resident-muted); font-size: 12px;
@@ -157,7 +157,16 @@
 .resident-login-page .g_id_signin { min-height: 36px; }
 .resident-login-divider { align-items: center; color: var(--resident-muted); display: flex; font-size: 11px; gap: 12px; margin: 14px 0; }
 .resident-login-divider::before, .resident-login-divider::after { background: var(--resident-line); content: ''; flex: 1; height: 1px; }
+.resident-login-google .g_id_signin { display: flex; justify-content: center; }
 .resident-login-google .resident-field { margin-bottom: 0; }
+.resident-login-page .resident-secondary-action {
+    align-items: center; background: #fff; border: 1px solid var(--resident-green); border-radius: 7px;
+    color: var(--resident-green); display: flex; font-size: 11px; font-weight: 750; justify-content: center;
+    margin-top: 7px; min-height: 36px; padding: 9px 14px; text-align: center; text-decoration: none;
+    transition: background .18s ease, color .18s ease;
+}
+.resident-login-page .resident-secondary-action:hover { background: var(--resident-green); color: #fff; }
+.resident-login-page .resident-staff-link { margin-top: 13px; }
 .resident-login-page button:focus-visible,
 .resident-login-page input:focus-visible { outline-color: #79a98d; }
 

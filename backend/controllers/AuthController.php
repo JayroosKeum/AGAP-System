@@ -83,8 +83,11 @@ class AuthController {
         if ($email === '' || !ValidationService::strictEmail($email)) {
             $emailMsg = ValidationService::isDisposableEmailDomain($email)
                 ? 'Disposable email addresses are not allowed. Please enter a valid personal email address.'
-                : 'Enter a valid email address with a valid domain (e.g., juandelacruz@example.com).';
+                : 'Enter a valid Gmail address ending in @gmail.com.';
             return ['success' => false, 'code' => 'validation', 'message' => $emailMsg];
+        }
+        if (!ValidationService::gmail($email)) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid Gmail address ending in @gmail.com.'];
         }
         if (!ValidationService::mobile($contactNo, true)) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (numbers only, e.g., 09171234567).'];

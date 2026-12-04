@@ -20,6 +20,7 @@
     const csrfInput = form.querySelector('input[name="csrf_token"]');
     const isGoogleMode = form.querySelector('input[name="account_mode"]')?.value === 'google';
     let otpCooldownTimer = null;
+    let otpRequestedFor = '';
 
     const NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M}]+(?:\.?[ '-][\p{L}\p{M}]+|\.(?=[\p{L}\p{M}]))*\.?$/u;
     const EMAIL_REGEX = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
@@ -126,6 +127,22 @@
                     sendOtpBtn.disabled = false;
                 }
             }
+            const currentEmail = emailEl.value.trim().toLowerCase();
+            if (otpRequestedFor && currentEmail !== otpRequestedFor) {
+                otpRequestedFor = '';
+                clearInterval(otpCooldownTimer);
+                if (otpSection) otpSection.hidden = true;
+                if (otpInput) otpInput.value = '';
+                if (otpStatus) {
+                    otpStatus.textContent = '';
+                    otpStatus.style.color = '#475569';
+                }
+                setError('email_otp', '');
+                if (sendOtpBtn) {
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.textContent = 'Send OTP';
+                }
+            }
             if (emailEl.classList.contains('is-invalid')) {
                 validateEmail();
             }
@@ -210,6 +227,7 @@
                     return;
                 }
                 setError('email', '');
+                otpRequestedFor = (emailEl?.value || '').trim().toLowerCase();
                 if (otpSection) otpSection.hidden = false;
                 if (otpStatus) {
                     otpStatus.textContent = data.message || 'Verification code sent. Check your inbox.';
@@ -227,6 +245,10 @@
 
     if (verifyOtpBtn) {
         verifyOtpBtn.addEventListener('click', async () => {
+            if (!validateEmail()) {
+                emailEl?.focus();
+                return;
+            }
             const code = (otpInput?.value || '').replace(/\D+/g, '');
             if (code.length !== 6) {
                 setError('email_otp', 'Enter the 6-digit verification code.');
@@ -333,6 +355,9 @@
         }
         if (DISPOSABLE_DOMAINS.has(domainPart)) {
             return setError('email', 'Disposable email addresses are not allowed. Please use a personal email address.');
+        }
+        if (domainPart !== 'gmail.com') {
+            return setError('email', 'Enter a valid Gmail address ending in @gmail.com.');
         }
         return setError('email', '');
     }

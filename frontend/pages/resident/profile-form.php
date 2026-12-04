@@ -23,9 +23,9 @@ if (!$googleProfile && $prefillEmail !== '') {
                 <small class="resident-field-error" data-error-for="full_name" aria-live="polite"></small>
             </div>
             <div class="resident-field">
-                <label for="email"><?= $googleProfile ? 'Google-confirmed Gmail <span>*</span>' : 'Email address <span>*</span>' ?></label>
+                <label for="email"><?= $googleProfile ? 'Google-confirmed Gmail <span>*</span>' : 'Gmail address <span>*</span>' ?></label>
                 <div style="display:flex; gap:8px; align-items:stretch;">
-                    <input id="email" name="email" type="email" autocomplete="email" maxlength="150" pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}" title="Enter a valid email address with a valid domain (e.g., juandelacruz@example.com)." placeholder="e.g., juandelacruz@example.com" value="<?= htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8') ?>" <?= $googleProfile ? 'readonly' : '' ?> required style="flex:1; min-width:0;">
+                    <input id="email" name="email" type="email" autocomplete="email" maxlength="150" pattern="[a-zA-Z0-9._%+\-]+@gmail\.com" title="Enter a valid Gmail address ending in @gmail.com." placeholder="e.g., juandelacruz@gmail.com" value="<?= htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8') ?>" <?= $googleProfile ? 'readonly' : '' ?> required style="flex:1; min-width:0;">
                     <?php if (!$googleProfile): ?>
                         <button type="button" id="btnSendEmailOtp" style="white-space:nowrap; padding:0 12px; border-radius:8px; border:1px solid #1b6553; background:#f0fdf4; color:#1b6553; font-weight:700; font-size:0.82rem; cursor:pointer;"><?= $emailAlreadyOtpVerified ? 'Verified' : 'Send OTP' ?></button>
                     <?php endif; ?>

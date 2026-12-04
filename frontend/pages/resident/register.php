@@ -72,7 +72,7 @@ $displayError = is_string($flashError) && $flashError !== ''
                     </div>
                 </div>
                 <p class="resident-auth-lead">
-                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and email address to create a resident profile.' ?>
+                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and Gmail address to create a resident profile.' ?>
                 </p>
 
                 <?php if ($displayError !== null): ?>

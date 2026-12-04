@@ -379,13 +379,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // This endpoint is idempotent: it only creates each due-soon/overdue alert once.
             if ([1, 2].includes(Number(document.querySelector('meta[name="agap-role-id"]')?.content))) {
-                const alertRes = await fetch('../../../backend/api/hearings/deadline-alerts.php', { method: 'POST' }).catch(() => null);
+                const alertRes = await fetch('../../../backend/api/hearings/deadline-alerts.php', { method: 'POST', agapLoading: false }).catch(() => null);
                 if (alertRes && [401, 403, 419].includes(alertRes.status)) {
                     stopNotifPolling();
                     return;
                 }
             }
-            const response = await fetch('../../../backend/api/notifications/list.php');
+            const response = await fetch('../../../backend/api/notifications/list.php', { agapLoading: false });
             if ([401, 403, 419].includes(response.status)) {
                 stopNotifPolling();
                 return;

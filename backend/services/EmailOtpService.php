@@ -20,8 +20,15 @@ final class EmailOtpService
         if (!ValidationService::strictEmail($normalized)) {
             $msg = ValidationService::isDisposableEmailDomain($normalized)
                 ? 'Disposable email addresses are not allowed. Please enter a valid personal email address.'
-                : 'Enter a valid email address with a valid domain (e.g., juandelacruz@example.com).';
+                : 'Enter a valid Gmail address ending in @gmail.com.';
             return ['success' => false, 'code' => 'validation', 'message' => $msg];
+        }
+        if (!ValidationService::gmail($normalized)) {
+            return [
+                'success' => false,
+                'code' => 'gmail_required',
+                'message' => 'Enter a valid Gmail address ending in @gmail.com before requesting an OTP.',
+            ];
         }
 
         $users = $userModel ?? new User();
@@ -86,8 +93,8 @@ final class EmailOtpService
         $normalized = strtolower(trim($email));
         $code = preg_replace('/\D+/', '', trim($rawOtp)) ?? '';
 
-        if ($normalized === '' || !ValidationService::strictEmail($normalized)) {
-            return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid email address first.'];
+        if ($normalized === '' || !ValidationService::gmail($normalized)) {
+            return ['success' => false, 'code' => 'gmail_required', 'message' => 'Enter a valid Gmail address ending in @gmail.com first.'];
         }
         if (strlen($code) !== 6) {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter the 6-digit verification code sent to your email.'];
@@ -139,6 +146,9 @@ final class EmailOtpService
     public static function isEmailVerified(string $email): bool
     {
         $normalized = strtolower(trim($email));
+        if (!ValidationService::gmail($normalized)) {
+            return false;
+        }
         $record = $_SESSION[self::SESSION_KEY] ?? null;
         if (!is_array($record) || empty($record['verified'])) {
             return false;

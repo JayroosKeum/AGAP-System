@@ -1,0 +1,8 @@
+/* Shared cursor feedback for navigation, forms, API requests, and explicit async work. */
+html.is-loading,
+html.is-loading body,
+html.is-loading body *,
+html.is-loading body *::before,
+html.is-loading body *::after {
+    cursor: progress !important;
+}
