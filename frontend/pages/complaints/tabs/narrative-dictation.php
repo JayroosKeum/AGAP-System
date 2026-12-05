@@ -30,18 +30,28 @@ $dictationDurationEn = $dictationRemSec === 0
 $dictationDurationTl = $dictationRemSec === 0
     ? ($dictationMins . ' minuto' . " ({$dictationMaxSec}s)")
     : ($dictationMaxSec . ' segundo');
+$dictationNoticeText = "Magrekord ng hanggang {$dictationDurationTl} sa Filipino, English, o pareho. Humingi ng pahintulot sa sinumang ire-rekord.";
+$dictationHelpId = 'dictationHelp_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $dictationTargetId);
 ?>
-<details class="narrative-dictation" data-narrative-dictation data-target-textarea="<?= htmlspecialchars($dictationTargetId, ENT_QUOTES, 'UTF-8') ?>" data-max-seconds="<?= $dictationMaxSec ?>" data-max-chars="<?= $dictationMaxChars ?>" hidden>
-    <summary<?= $isResidentDictation ? ' data-en="Dictate with Gemini"' : '' ?>>Idikta gamit ang Gemini</summary>
-    <div class="narrative-dictation-body">
-        <p class="field-hint"<?= $isResidentDictation ? ' data-en="' . htmlspecialchars("Record up to {$dictationDurationEn} in Filipino, English, or both. Get permission from anyone you record.", ENT_QUOTES, 'UTF-8') . '"' : '' ?>>Magrekord ng hanggang <?= htmlspecialchars($dictationDurationTl, ENT_QUOTES, 'UTF-8') ?> sa Filipino, English, o pareho. Humingi ng pahintulot sa sinumang ire-rekord.</p>
+<div class="narrative-dictation" data-narrative-dictation data-target-textarea="<?= htmlspecialchars($dictationTargetId, ENT_QUOTES, 'UTF-8') ?>" data-max-seconds="<?= $dictationMaxSec ?>" data-max-chars="<?= $dictationMaxChars ?>" hidden>
+    <div class="narrative-dictation-bar">
+        <button type="button" class="dictation-mic-btn" data-dictation-start title="<?= $isResidentDictation ? 'Magdikta' : 'Dictate' ?>" aria-label="<?= $isResidentDictation ? 'Magdikta' : 'Dictate' ?>"<?= $isResidentDictation ? ' data-en-title="Dictate" data-en-aria-label="Dictate"' : '' ?>>
+            <img src="../../assets/images/mic-dictate.png" alt="Dictate" class="dictation-mic-img">
+        </button>
+        <div class="dictation-help-wrap">
+            <button type="button" class="dictation-help-btn" data-dictation-help-btn aria-expanded="false" aria-controls="<?= htmlspecialchars($dictationHelpId, ENT_QUOTES, 'UTF-8') ?>" aria-label="Voice dictation help" title="Voice dictation help">?</button>
+            <div id="<?= htmlspecialchars($dictationHelpId, ENT_QUOTES, 'UTF-8') ?>" class="dictation-help-popover" data-dictation-help-popover role="tooltip" hidden>
+                <?= htmlspecialchars($dictationNoticeText, ENT_QUOTES, 'UTF-8') ?>
+            </div>
+        </div>
+        <span class="dictation-countdown" data-dictation-time aria-live="off" hidden></span>
+    </div>
+    <div class="narrative-dictation-body" data-dictation-workspace hidden>
         <p data-dictation-status role="status"></p>
         <div class="ai-narrative-tools">
-            <button type="button" class="btn-outline-sm" data-dictation-start<?= $isResidentDictation ? ' data-en="Start recording"' : '' ?>>Simulan ang pagrekord</button>
             <button type="button" class="btn-outline-sm" data-dictation-stop hidden<?= $isResidentDictation ? ' data-en="Stop recording"' : '' ?>>Ihinto ang pagrekord</button>
             <button type="button" class="btn-outline-sm" data-dictation-discard hidden<?= $isResidentDictation ? ' data-en="Discard"' : '' ?>>Burahin</button>
             <button type="button" class="btn-outline-sm" data-dictation-manual-fallback hidden<?= $isResidentDictation ? ' data-en="Type complaint manually"' : '' ?>>I-type na lang ang salaysay</button>
-            <span class="dictation-countdown" data-dictation-time aria-live="off" hidden></span>
         </div>
         <div data-dictation-review hidden>
             <audio controls preload="metadata" aria-label="<?= $isResidentDictation ? 'Suriin ang nairekord na audio' : 'Review recorded audio' ?>"<?= $isResidentDictation ? ' data-en-aria-label="Review recorded audio"' : '' ?> data-dictation-audio></audio>
@@ -65,7 +75,7 @@ $dictationDurationTl = $dictationRemSec === 0
             </div>
         </div>
     </div>
-</details>
+</div>
 <?php if (!$narrativeDictationScriptEmitted): $narrativeDictationScriptEmitted = true; ?>
 <script defer src="../../assets/js/narrative-dictation.js?v=<?= filemtime(__DIR__ . '/../../../assets/js/narrative-dictation.js') ?>"></script>
 <?php endif; ?>

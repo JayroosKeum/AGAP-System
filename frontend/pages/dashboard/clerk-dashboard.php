@@ -79,20 +79,17 @@ include '../../layouts/header.php';
                 </button>
             </div>
 
-            <!-- 2. Create Reports (Shortcuts) Strip -->
-            <div class="clerk-shortcuts-strip" aria-label="Create Reports Shortcuts">
-                <span class="clerk-shortcuts-label">Create Reports (Shortcuts):</span>
+            <!-- 2. Create Reports Strip -->
+            <div class="clerk-shortcuts-strip" aria-label="Create Reports">
+                <span class="clerk-shortcuts-label">Create Reports</span>
                 <div class="clerk-shortcuts-actions">
                     <a href="../reports/report-list.php" class="clerk-shortcut-btn" id="btnClerkPrintRepo">
-                        <span aria-hidden="true">&#128202;</span>
                         <span>LTIA &amp; Transmittals</span>
                     </a>
                     <a href="../reports/report-list.php?type=monthly" class="clerk-shortcut-btn" id="btnClerkMonthlyReport">
-                        <span aria-hidden="true">&#128197;</span>
                         <span>Monthly Report</span>
                     </a>
                     <a href="../reports/report-list.php?type=quarterly" class="clerk-shortcut-btn" id="btnClerkQuarterlyReport">
-                        <span aria-hidden="true">&#128197;</span>
                         <span>Quarterly Report (Q<?= $currentQuarter ?>)</span>
                     </a>
                 </div>

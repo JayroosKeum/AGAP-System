@@ -26,6 +26,9 @@
         const review = find('review');
         const sendControls = find('send-controls');
         const preview = find('preview');
+        const workspace = find('workspace');
+        const helpBtn = find('help-btn');
+        const helpPopover = find('help-popover');
 
         const parsedMaxSec = parseInt(panel.dataset.maxSeconds || '120', 10);
         const maxSeconds = Number.isFinite(parsedMaxSec) ? Math.min(180, Math.max(30, parsedMaxSec)) : 120;
@@ -100,7 +103,13 @@
             status.textContent = message;
             status.style.color = tone === 'warning' ? '#b45309' : (tone === 'error' ? '#b91c1c' : '');
             status.style.fontWeight = tone === 'warning' || tone === 'error' ? '600' : '';
-            start.hidden = next !== 'idle';
+            if (workspace) {
+                workspace.hidden = next === 'idle' && !message && !recording;
+            }
+            start.classList.toggle('is-recording', next === 'recording');
+            start.classList.toggle('is-processing', next === 'requesting' || next === 'stopping' || next === 'uploading');
+            start.disabled = next !== 'idle' && next !== 'recording';
+            start.setAttribute('aria-pressed', next === 'recording' ? 'true' : 'false');
             stop.hidden = next !== 'recording';
             clock.hidden = next !== 'recording';
             if (next !== 'recording') {
@@ -117,9 +126,70 @@
             preview.hidden = next !== 'transcript';
         }
 
+        if (helpBtn && helpPopover) {
+            let helpPinned = false;
+            const positionHelpPopover = () => {
+                if (helpPopover.hidden) return;
+                const rect = helpBtn.getBoundingClientRect();
+                const popRect = helpPopover.getBoundingClientRect();
+                const margin = 12;
+                let left = rect.left;
+                if (left + popRect.width > window.innerWidth - margin) {
+                    left = Math.max(margin, window.innerWidth - popRect.width - margin);
+                }
+                let top = rect.bottom + 8;
+                if (top + popRect.height > window.innerHeight - margin && rect.top - popRect.height - 8 >= margin) {
+                    top = rect.top - popRect.height - 8;
+                }
+                helpPopover.style.left = `${Math.round(left)}px`;
+                helpPopover.style.top = `${Math.round(top)}px`;
+            };
+            const openHelp = (pinned = false) => {
+                if (pinned) helpPinned = true;
+                helpPopover.hidden = false;
+                helpBtn.setAttribute('aria-expanded', 'true');
+                positionHelpPopover();
+            };
+            const closeHelp = () => {
+                helpPinned = false;
+                helpPopover.hidden = true;
+                helpBtn.setAttribute('aria-expanded', 'false');
+            };
+            helpBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (!helpPopover.hidden && helpPinned) {
+                    closeHelp();
+                } else {
+                    openHelp(true);
+                }
+            });
+            helpBtn.addEventListener('mouseenter', () => openHelp(false));
+            helpBtn.addEventListener('focus', () => openHelp(false));
+            helpBtn.addEventListener('mouseleave', () => {
+                if (!helpPinned) closeHelp();
+            });
+            helpBtn.addEventListener('blur', () => {
+                if (!helpPinned) closeHelp();
+            });
+            document.addEventListener('click', (event) => {
+                if (helpPopover.hidden) return;
+                if (!helpBtn.contains(event.target) && !helpPopover.contains(event.target)) {
+                    closeHelp();
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !helpPopover.hidden) {
+                    closeHelp();
+                    helpBtn.focus();
+                }
+            });
+            window.addEventListener('scroll', positionHelpPopover, true);
+            window.addEventListener('resize', positionHelpPopover);
+        }
+
         if (manualFallback) {
             manualFallback.addEventListener('click', () => {
-                panel.open = false;
+                reset('');
                 narrative.focus();
             });
         }
@@ -247,6 +317,10 @@
         }
 
         start.addEventListener('click', async () => {
+            if (state === 'recording') {
+                stopRecording();
+                return;
+            }
             if (state !== 'idle') return;
             const current = { chunks: [], bytes: 0, startedAt: Date.now(), elapsedSec: 0 };
             capture = current;
@@ -489,11 +563,6 @@
             narrative.focus();
         });
 
-        panel.addEventListener('toggle', () => {
-            if (panel.open) return;
-            if (state === 'requesting') reset();
-            if (state === 'recording') stopRecording();
-        });
         window.addEventListener('pagehide', () => reset());
     }
 

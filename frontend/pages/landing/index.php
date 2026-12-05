@@ -401,7 +401,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-4" hidden data-i18n="faq.a4">
-                            Yes. Open <strong>Dictate with Gemini</strong>, record your narrative, and review and edit the transcript before adding it to the complaint.
+                            Yes. Click the <strong>Dictate</strong> microphone button, record your narrative, and review and edit the transcript before adding it to the complaint.
                         </div>
                     </div>
 

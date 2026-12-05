@@ -133,7 +133,7 @@
     "q3": "What is the difference between Paanyaya, Mediation, and Conciliation?",
     "a3": "<strong>Paanyaya</strong> is an informal pre-docket dialogue scheduled by the Barangay Secretary/Clerk to help both parties settle early without formal summons. If unresolved, the case moves to <strong>Mediation</strong> presided over by the Punong Barangay with official Summons (KP Form 9) for up to 15 days. If still unsettled, a three-member <strong>Pangkat Tagapagkasundo</strong> leads formal <strong>Conciliation</strong> hearings for 15 days (extendible up to 15 more days), or <strong>Arbitration</strong> if both parties agree in writing.",
     "q4": "Can I dictate my complaint narrative?",
-    "a4": "Yes. Open <strong>Dictate with Gemini</strong>, record your narrative, and review and edit the transcript before adding it to the complaint.",
+    "a4": "Yes. Click the <strong>Dictate</strong> microphone button, record your narrative, and review and edit the transcript before adding it to the complaint.",
     "q5": "How do I know my current complaint stage and hearing schedule?",
     "a5": "Sign in to your <strong>Resident Portal</strong> using your username or email address. Your dashboard and case record show your exact live stage (<strong>For Review</strong>, <strong>Approved</strong>, <strong>Paanyaya</strong>, <strong>Mediation</strong>, <strong>Conciliation</strong>, <strong>Arbitration</strong>, <strong>Settled</strong>, <strong>Repudiated</strong>, <strong>For CFA</strong>, <strong>CFA</strong>, or <strong>Dismissed</strong>) along with your assigned Paanyaya or Lupon hearing schedules.",
     "q6": "What happens if the respondent ignores Paanyaya or if we still do not settle?",
