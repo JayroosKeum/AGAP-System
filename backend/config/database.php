@@ -66,9 +66,10 @@ class Database {
     public function connect()
     {
         $appEnv = strtolower($this->environment('APP_ENV', ''));
-        $allowInsecureTestDb = PHP_SAPI === 'cli'
+        $allowInsecureTestDb = in_array(PHP_SAPI, ['cli', 'cli-server'], true)
             && $appEnv === 'test'
-            && $this->environment('AGAP_ALLOW_INSECURE_TEST_DB', '') === '1';
+            && $this->environment('AGAP_ALLOW_INSECURE_TEST_DB', '') === '1'
+            && in_array($this->host, ['127.0.0.1', 'localhost'], true);
         if (!$allowInsecureTestDb && ($this->username === '' || $this->password === '' || strcasecmp($this->username, 'root') === 0)) {
             $message = 'AGAP requires a dedicated non-root database user with a non-empty password.';
             if (PHP_SAPI === 'cli') {
