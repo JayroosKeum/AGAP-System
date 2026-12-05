@@ -721,18 +721,42 @@ class ComplaintController
         if ($id <= 0) {
             return false;
         }
-        $result = $this->complaint->archive($id);
-
-        if ($result) {
-            $this->audit->log(
-                $_SESSION['user_id'] ?? 1,
-                'Archived Complaint',
-                'Complaints',
-                $id
+        $actorId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+        try {
+            $this->conn->beginTransaction();
+            $beforeStmt = $this->conn->prepare(
+                'SELECT complaint_id, complaint_number, status, deleted_at FROM complaints WHERE complaint_id = ? FOR UPDATE'
             );
-        }
+            $beforeStmt->execute([$id]);
+            $before = $beforeStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$before || !$this->complaint->archive($id)) {
+                throw new RuntimeException('Unable to archive complaint.');
+            }
 
-        return (bool) $result;
+            $actorStmt = $this->conn->prepare(
+                "SELECT user_id, username, TRIM(CONCAT_WS(' ', first_name, last_name)) AS staff_name FROM users WHERE user_id = ?"
+            );
+            $actorStmt->execute([$actorId]);
+            $actor = $actorStmt->fetch(PDO::FETCH_ASSOC) ?: ['user_id' => $actorId, 'username' => null, 'staff_name' => null];
+            $this->audit->logStrict($actorId > 0 ? $actorId : null, 'Archived Complaint', 'Complaints', $id, [
+                'before' => $before,
+                'after' => [
+                    'complaint_id' => $id,
+                    'status' => 'Archived',
+                    'archived_by_user_id' => $actorId > 0 ? $actorId : null,
+                    'archived_by_staff_name' => $actor['staff_name'] ?? null,
+                    'archived_by_username' => $actor['username'] ?? null,
+                ],
+            ]);
+            $this->conn->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('Complaint archive transaction failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     public function addParty(int $complaintId, int $residentId, string $partyType): array

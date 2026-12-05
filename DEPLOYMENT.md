@@ -24,6 +24,21 @@ SetEnv DB_USER "agap_app"
 SetEnv DB_PASS "replace-with-a-server-secret"
 ```
 
+Use separate database identities:
+
+- A deployment-only migration account with the minimum DDL and `TRIGGER`
+  privileges needed to apply reviewed migrations.
+- A runtime `agap_app` account with a strong random password and no `DROP` or
+  `TRIGGER` privilege. Do not grant database-wide `DELETE`, `ALTER`, or `INDEX`;
+  grant them only to non-core operational tables. Never grant those privileges
+  on `complaints`, `cases`, or `audit_trails`.
+
+AGAP refuses normal runtime connections that use `root` or a blank password.
+The CLI-only `APP_ENV=test` + `AGAP_ALLOW_INSECURE_TEST_DB=1` exception is for
+disposable CI databases and one-time local credential migration only. Apply
+`database/migrations/20261205_001_core_record_immutability.sql` before switching
+the application to the restricted account.
+
 Restrict the Gemini key to the production server where Google supports it, set quota/billing alerts, and rotate any key that has appeared in a local configuration or log.
 
 Gemini must have an enabled project with available API quota. For production workloads, enable billing or use an appropriately provisioned paid project; a valid key alone cannot bypass a provider `429` quota response.

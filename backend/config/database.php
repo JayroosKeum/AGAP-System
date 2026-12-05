@@ -55,7 +55,7 @@ class Database {
         $this->host = $this->environment('DB_HOST', '127.0.0.1');
         $this->port = $this->environment('DB_PORT', '3306');
         $this->dbname = $this->environment('DB_NAME', 'agap_db');
-        $this->username = $this->environment('DB_USER', 'root');
+        $this->username = $this->environment('DB_USER', '');
         $this->password = $this->environment('DB_PASS', '');
         $this->sslCa = $this->environment('DB_SSL_CA', '');
         if ($this->sslCa === '' && $this->environment('WEBSITE_SITE_NAME', '') !== '' && is_readable('/etc/ssl/certs/ca-certificates.crt')) {
@@ -65,6 +65,20 @@ class Database {
 
     public function connect()
     {
+        $appEnv = strtolower($this->environment('APP_ENV', ''));
+        $allowInsecureTestDb = PHP_SAPI === 'cli'
+            && $appEnv === 'test'
+            && $this->environment('AGAP_ALLOW_INSECURE_TEST_DB', '') === '1';
+        if (!$allowInsecureTestDb && ($this->username === '' || $this->password === '' || strcasecmp($this->username, 'root') === 0)) {
+            $message = 'AGAP requires a dedicated non-root database user with a non-empty password.';
+            if (PHP_SAPI === 'cli') {
+                throw new RuntimeException($message);
+            }
+            error_log($message);
+            http_response_code(500);
+            die('Database configuration error.');
+        }
+
         $port = filter_var($this->port, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1, 'max_range' => 65535],
         ]);
@@ -98,13 +112,14 @@ class Database {
             return $pdo;
         } catch(PDOException $e) {
             $isAzure = $this->environment('WEBSITE_SITE_NAME', '') !== '';
-            // If primary host fails locally and host was not 127.0.0.1/localhost, try local MySQL fallback
+            // If a named local host fails, retry on loopback using the same
+            // configured least-privilege account. Never fall back to root/blank.
             if (!$isAzure && $this->host !== '127.0.0.1' && $this->host !== 'localhost') {
                 try {
                     $localPdo = new PDO(
-                        "mysql:host=127.0.0.1;port=3306;dbname=agap_db;charset=utf8mb4",
-                        'root',
-                        '',
+                        "mysql:host=127.0.0.1;port=3306;dbname={$this->dbname};charset=utf8mb4",
+                        $this->username,
+                        $this->password,
                         $options
                     );
                     $localPdo->exec("SET time_zone = '+08:00'");

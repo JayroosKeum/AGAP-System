@@ -288,3 +288,47 @@ The [Barangay News migration](migrations/20261111_002_barangay_news.sql) is inde
 After the preceding migrations, apply `20261126_001_revision_a1_a10.sql`, `20261126_002_closure_hardening.sql`, `20261126_003_closure_notice_delivery.sql`, and `20261126_004_encrypt_names.sql` in order. Fresh installations use the updated `schema.sql` instead. The release migration script checks the required columns.
 
 Set the application encryption/audit keys before serving requests, then run `php backend/cli/pii_backfill_and_rotate.php` against the intended database to encrypt existing names and contact fields. Preserve a verified backup and recovery keys. See [deployment notes](../DEPLOYMENT.md#november-26-closure-and-name-protection-upgrade) for notice reissue behavior, name search, and rotation. Migration 003 intentionally leaves historical notices unverified rather than claiming they were delivered.
+## Core-record immutability and runtime database account
+
+Fresh databases install `BEFORE DELETE` guards on `complaints` and `cases`, plus
+`BEFORE UPDATE` and `BEFORE DELETE` guards on `audit_trails`. Existing databases
+must apply [`20261205_001_core_record_immutability.sql`](migrations/20261205_001_core_record_immutability.sql)
+with a migration account that has `TRIGGER` privilege. The migration is
+idempotent and is included in `.github/scripts/apply-release-migrations.php`.
+
+Do not run AGAP with `root`, a blank password, or the same account used for
+migrations. On an older local Laragon installation that still uses root/blank,
+first provision the runtime account without printing its password:
+
+```powershell
+$env:APP_ENV = 'test'
+$env:AGAP_ALLOW_INSECURE_TEST_DB = '1'
+php backend/cli/harden_database_access.php --generate-password --write-env
+Remove-Item Env:AGAP_ALLOW_INSECURE_TEST_DB
+Remove-Item Env:APP_ENV
+```
+
+After verifying that AGAP connects as `agap_app`, rotate the MySQL root password
+interactively and keep it in a password manager. Do not copy the root password
+into AGAP's `.env`; the application must continue using `agap_app`.
+
+The one-time test override is CLI-only and exists solely to migrate an older
+local installation that still uses root/blank. The command creates or rotates
+`agap_app@localhost`, writes the generated secret to the ignored local `.env`,
+and grants normal runtime privileges without `DROP`, `TRIGGER`, or database-wide
+`DELETE`/`ALTER`/`INDEX`. Those table-level privileges are granted only on
+non-core child/operational tables; they are not granted on `complaints`, `cases`,
+or `audit_trails`. Because `TRUNCATE`
+requires `DROP`, the runtime account cannot truncate tables.
+
+For Azure, create the runtime account through an administrator session and save
+its password in App Service settings/Key Vault. Keep the migration account in a
+separate deployment-only secret. Never place either password in Git or SQL files.
+
+Verify the installed controls with an administrative connection (expected
+`SQLSTATE 45000`) and again with the runtime account (trigger or privilege
+rejection):
+
+```powershell
+php backend/tests/test_database_immutability.php
+```

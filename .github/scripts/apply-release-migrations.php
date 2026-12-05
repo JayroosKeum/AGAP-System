@@ -95,6 +95,51 @@ try {
             && strtolower($columnType('paanyaya_sessions', 'invitee_name')) === 'varchar(512)'
             && strtolower($columnType('summon_deliveries', 'recipient_name')) === 'varchar(512)';
     };
+    $coreImmutabilityReady = static function () use ($db): bool {
+        $rows = $db->query(
+            "SELECT TRIGGER_NAME
+             FROM information_schema.TRIGGERS
+             WHERE TRIGGER_SCHEMA = DATABASE()
+               AND TRIGGER_NAME IN (
+                   'trg_complaints_no_delete',
+                   'trg_cases_no_delete',
+                   'trg_audit_trails_no_update',
+                   'trg_audit_trails_no_delete'
+               )"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        if (count(array_unique($rows)) === 4) {
+            return true;
+        }
+
+        // A hardened runtime account intentionally has no TRIGGER privilege,
+        // so MySQL hides information_schema.TRIGGERS from it. Verify the same
+        // controls with non-destructive mutation probes instead. Every probe is
+        // expected to fail before changing data; any unexpected success rolls
+        // back and fails the release check.
+        $complaintId = $db->query('SELECT complaint_id FROM complaints ORDER BY complaint_id LIMIT 1')->fetchColumn();
+        $caseId = $db->query('SELECT case_id FROM cases ORDER BY case_id LIMIT 1')->fetchColumn();
+        $auditId = $db->query('SELECT audit_id FROM audit_trails ORDER BY audit_id LIMIT 1')->fetchColumn();
+        if ($complaintId === false || $caseId === false || $auditId === false) {
+            return false;
+        }
+        $blocked = static function (PDO $db, string $sql, array $acceptedStates): bool {
+            try {
+                $db->beginTransaction();
+                $db->exec($sql);
+                $db->rollBack();
+                return false;
+            } catch (PDOException $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return in_array((string) ($e->errorInfo[0] ?? $e->getCode()), $acceptedStates, true);
+            }
+        };
+        return $blocked($db, 'DELETE FROM complaints WHERE complaint_id = ' . (int) $complaintId, ['45000', '42000'])
+            && $blocked($db, 'DELETE FROM cases WHERE case_id = ' . (int) $caseId, ['45000', '42000'])
+            && $blocked($db, 'DELETE FROM audit_trails WHERE audit_id = ' . (int) $auditId, ['45000', '42000'])
+            && $blocked($db, 'UPDATE audit_trails SET action = action WHERE audit_id = ' . (int) $auditId, ['45000']);
+    };
     if (($argv[1] ?? null) !== '--check-only') {
         if (!(int) $db->query("SELECT GET_LOCK(CONCAT('agap-release:', SHA1(DATABASE())), 30)")->fetchColumn()) {
             throw new RuntimeException('Could not acquire the release migration lock.');
@@ -111,6 +156,7 @@ try {
             '20261126_003_closure_notice_delivery.sql' => $columnType('closure_requests', 'notice_delivery_status') === '',
             '20261126_004_encrypt_names.sql' => $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)',
             '20261130_001_encrypt_workflow_snapshots.sql' => !$workflowSnapshotsReady(),
+            '20261205_001_core_record_immutability.sql' => !$coreImmutabilityReady(),
         ];
         $migrationDir = $argv[1] ?? dirname(__DIR__, 2) . '/database/migrations';
         foreach ($migrations as $file => $needed) {
@@ -130,7 +176,7 @@ try {
         }
     }
 
-    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady()
+    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady() || !$coreImmutabilityReady()
         || $columnType('closure_requests', 'notice_delivery_status') === ''
         || $columnType('closure_requests', 'notice_delivery_channels') === ''
         || $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)'

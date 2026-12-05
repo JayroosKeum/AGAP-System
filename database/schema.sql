@@ -1880,11 +1880,19 @@ CREATE TABLE IF NOT EXISTS closure_requests (
     CONSTRAINT fk_closure_confirmer FOREIGN KEY (confirmed_by_user_id) REFERENCES users (user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Core records are soft-archived only. These database-level guards also apply
+-- to direct SQL clients such as phpMyAdmin, HeidiSQL, and the MySQL CLI.
+DROP TRIGGER IF EXISTS trg_complaints_no_delete;
+DROP TRIGGER IF EXISTS trg_cases_no_delete;
 DROP TRIGGER IF EXISTS trg_audit_trails_no_update;
 DROP TRIGGER IF EXISTS trg_audit_trails_no_delete;
+CREATE TRIGGER trg_complaints_no_delete BEFORE DELETE ON complaints FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hard deletion of complaint/case records is prohibited. Use soft-archive instead.';
+CREATE TRIGGER trg_cases_no_delete BEFORE DELETE ON cases FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hard deletion of complaint/case records is prohibited. Use soft-archive instead.';
 CREATE TRIGGER trg_audit_trails_no_update BEFORE UPDATE ON audit_trails FOR EACH ROW
-SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_trails is append-only; UPDATE is prohibited.';
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Audit trail records are immutable. UPDATE is prohibited.';
 CREATE TRIGGER trg_audit_trails_no_delete BEFORE DELETE ON audit_trails FOR EACH ROW
-SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_trails is append-only; DELETE is prohibited.';
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Audit trail records are immutable. DELETE is prohibited.';
 
 SET FOREIGN_KEY_CHECKS = 1;

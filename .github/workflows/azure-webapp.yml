@@ -60,6 +60,8 @@ jobs:
           DB_NAME: 'agap_upgrade_test'
           DB_USER: 'root'
           DB_PASS: ''
+          APP_ENV: 'test'
+          AGAP_ALLOW_INSECURE_TEST_DB: '1'
         run: |
           sed -e 's/`agap_db`/`agap_test`/g' -e 's/CREATE DATABASE IF NOT EXISTS agap_db/CREATE DATABASE IF NOT EXISTS agap_test/' -e 's/USE agap_db/USE agap_test/' database/schema.sql > /tmp/agap_test_schema.sql
           mysql -h 127.0.0.1 -P 3306 -u root < /tmp/agap_test_schema.sql
@@ -88,6 +90,8 @@ jobs:
           DB_NAME: 'agap_test'
           DB_USER: 'root'
           DB_PASS: ''
+          APP_ENV: 'test'
+          AGAP_ALLOW_INSECURE_TEST_DB: '1'
           PHP_BINARY: 'php'
           APP_PII_KEY: 'base64:Y2ktZGlzcG9zYWJsZS1hZ2FwLXBpaS1rZXktMzItYnk='
           APP_AUDIT_HMAC_KEY: 'base64:Y2ktZGlzcG9zYWJsZS1hZ2FwLWF1ZGl0LWtleS0zMiE='
