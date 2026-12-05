@@ -3824,3 +3824,369 @@
     color: #b45309;
     border-color: #fde68a;
 }
+
+/* ============================================================================
+   CIVIC CASE FOLDER — restrained, information-first complaint details
+   Scoped to complaint-details.php so shared workflow components keep their
+   existing appearance everywhere else.
+   ============================================================================ */
+.civic-case-folder {
+    max-width: 1240px;
+    border-color: #cbd5e1;
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+.civic-case-folder .cd-shell-header {
+    padding: 18px 22px 0;
+    border-bottom: 0;
+}
+
+.civic-case-folder .cd-breadcrumb-row {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.civic-case-folder .cd-office-pill,
+.civic-case-folder .case-stage-pill,
+.civic-case-folder .sophos-ref-pill,
+.civic-case-folder .status-pill,
+.civic-case-folder .agap-stage-pill,
+.civic-case-folder [class*="badge"] {
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder .cd-office-pill {
+    padding: 3px 8px;
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #475569;
+    font-weight: 650;
+}
+
+.civic-case-folder .cd-title-row { margin-bottom: 2px; }
+
+.civic-case-folder .cd-parties-headline {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.civic-case-folder .cd-subtitle {
+    margin: 3px 0 14px;
+    max-width: 760px;
+    line-height: 1.45;
+}
+
+.civic-case-folder .cd-key-facts {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.2fr) minmax(170px, 1.1fr) repeat(4, minmax(110px, .75fr));
+    margin: 14px -22px 0;
+    border-top: 1px solid #cbd5e1;
+    border-bottom: 1px solid #cbd5e1;
+    background: #f8fafc;
+}
+
+.civic-case-folder .cd-key-fact {
+    min-width: 0;
+    padding: 10px 12px;
+    border-right: 1px solid #e2e8f0;
+}
+
+.civic-case-folder .cd-key-fact:nth-child(6),
+.civic-case-folder .cd-key-fact:last-child { border-right: 0; }
+
+.civic-case-folder .cd-key-fact-location,
+.civic-case-folder .cd-key-fact-next {
+    grid-column: span 3;
+    border-top: 1px solid #e2e8f0;
+}
+
+.civic-case-folder .cd-key-fact-location { border-right: 1px solid #e2e8f0; }
+
+.civic-case-folder .cd-key-fact .cd-meta-label {
+    margin-bottom: 4px;
+    color: #64748b;
+    font-size: .64rem;
+    letter-spacing: .055em;
+}
+
+.civic-case-folder .cd-key-fact .cd-meta-val,
+.civic-case-folder .cd-key-fact .cd-meta-link,
+.civic-case-folder .cd-key-fact .case-stage-pill {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    font-size: .78rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.civic-case-folder .cd-key-fact .sophos-ref-pill,
+.civic-case-folder .cd-key-fact .case-stage-pill {
+    margin: 0;
+    padding: 2px 6px;
+}
+
+.civic-case-folder .cd-action-row {
+    margin: 0 -22px;
+    padding: 10px 22px;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.civic-case-folder .cd-btn-green,
+.civic-case-folder .cd-btn-blue,
+.civic-case-folder .cd-btn-soft,
+.civic-case-folder .cd-btn-rose,
+.civic-case-folder .btn-create,
+.civic-case-folder .btn-secondary,
+.civic-case-folder .btn-small-link,
+.case-details-main .modal-content button,
+.case-details-main .modal-content .btn-create,
+.case-details-main .modal-content .btn-secondary {
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder .case-tabs-nav {
+    gap: 22px;
+    padding: 0 22px;
+    border-top: 0;
+    border-bottom-color: #cbd5e1;
+    background: #fff;
+}
+
+.civic-case-folder .case-tab-item {
+    min-height: 42px;
+    padding: 11px 1px 9px;
+    border-bottom-width: 2px;
+    color: #475569;
+    font-size: .8rem;
+    font-weight: 650;
+}
+
+.civic-case-folder .case-tab-item:hover { background: transparent; color: #0f172a; }
+
+.civic-case-folder .case-tab-item.active {
+    color: #14532d;
+    border-bottom-color: #166534;
+}
+
+.civic-case-folder .cd-tab-content-area {
+    padding: 20px 22px 26px;
+    background: #f6f7f9;
+}
+
+.civic-case-folder .case-tab-pane > :first-child { margin-top: 0 !important; }
+
+.civic-case-folder .sophos-card,
+.civic-case-folder .cd-overview-card,
+.civic-case-folder .cd-ov-party-card,
+.civic-case-folder .stage-card-item,
+.civic-case-folder .operational-card,
+.civic-case-folder .stage-section-card,
+.civic-case-folder .hearings-schedule-card,
+.civic-case-folder .kp-forms-card-box,
+.civic-case-folder .dual-doc-card,
+.civic-case-folder .status-tracker-card,
+.civic-case-folder .paanyaya-preparation,
+.civic-case-folder .cd-p-party-card,
+.civic-case-folder .cd-p-meta-box,
+.civic-case-folder .cd-p-action-box,
+.civic-case-folder details,
+.case-details-main .modal-content {
+    background: #fff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 5px !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder [style*="linear-gradient"] { background: #fff !important; }
+
+.civic-case-folder .stage-card-item,
+.civic-case-folder .stage-card-item.active,
+.civic-case-folder .stage-card-item.pending,
+.civic-case-folder .stage-card-item.locked {
+    border-width: 1px !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder .stage-card-item.active { border-left: 3px solid #166534 !important; }
+
+.civic-case-folder .stage-card-item .stage-label-num {
+    background: transparent !important;
+    color: #64748b !important;
+    border: 0 !important;
+    padding: 0 !important;
+}
+
+.civic-case-folder .stage-card-item.active .stage-card-title,
+.civic-case-folder .stage-card-item.active .stage-sub-status { color: #0f172a !important; }
+
+.civic-case-folder .cd-overview-top-grid {
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.civic-case-folder .cd-overview-card {
+    padding: 15px 16px;
+    margin-bottom: 12px;
+    border-radius: 5px;
+}
+
+.civic-case-folder .cd-overview-card-head {
+    margin-bottom: 9px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.civic-case-folder .cd-overview-card-kicker,
+.civic-case-folder .kp-forms-header h3,
+.civic-case-folder .stage-section-card h2,
+.civic-case-folder .stage-section-card h3 {
+    color: #334155;
+    letter-spacing: .035em;
+}
+
+.civic-case-folder .cd-ov-party-card {
+    padding: 11px 12px;
+    background: #fff !important;
+    border-radius: 4px;
+}
+
+.civic-case-folder .kp-forms-card-box,
+.civic-case-folder .stage-section-card,
+.civic-case-folder .hearings-schedule-card { padding: 15px 16px; }
+
+.civic-case-folder .kp-form-item-row,
+.civic-case-folder .session-card,
+.civic-case-folder .hearing-session-card,
+.civic-case-folder .bpso-ai-card,
+.civic-case-folder .liso-compact-suggestion-card,
+.civic-case-folder .liso-reference-summary-cell,
+.civic-case-folder .liso-reference-bpso-notes,
+.civic-case-folder .liso-reference-guide,
+.civic-case-folder .kp-version-accordion,
+.civic-case-folder .kp-version-history,
+.civic-case-folder .kp-version-empty {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder .bpso-ai-card,
+.civic-case-folder .liso-compact-suggestion-card {
+    padding: 12px 14px !important;
+    border-left: 3px solid #64748b !important;
+    color: #334155 !important;
+}
+
+.civic-case-folder .bpso-ai-pill,
+.civic-case-folder .liso-compact-suggestion-tag {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    border-radius: 3px !important;
+}
+
+.civic-case-folder #statutoryTransmittalAlertBanner {
+    padding: 12px 14px !important;
+    background: #fff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 3px solid #166534 !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+.civic-case-folder .status-tracker-section { margin-bottom: 14px !important; }
+
+.civic-case-folder .status-tracker-card-header,
+.civic-case-folder .kp-forms-header,
+.civic-case-folder .modal-header,
+.case-details-main .modal-header {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+.civic-case-folder .highlight-info-box,
+.civic-case-folder [style*="background: #eff6ff"],
+.civic-case-folder [style*="background:#eff6ff"],
+.civic-case-folder [style*="background: #f0fdf4"],
+.civic-case-folder [style*="background:#f0fdf4"] { background: #f8fafc !important; }
+
+.civic-case-folder .cd-p-stage-head {
+    margin-bottom: 12px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.civic-case-folder .cd-p-stage-head h2,
+.civic-case-folder .stage-card-title {
+    font-family: Georgia, "Times New Roman", serif;
+    color: #0f172a !important;
+}
+
+.civic-case-folder .dual-doc-preview-grid { gap: 12px !important; }
+.civic-case-folder .dual-doc-card > div:first-child { background: #f8fafc !important; }
+
+.case-details-main .modal-overlay,
+.case-details-main [class*="modal-overlay"] { backdrop-filter: none !important; }
+
+.case-details-main .modal-content { overflow: hidden; }
+.case-details-main .modal-header h2,
+.case-details-main .modal-header h3 { color: #0f172a !important; }
+
+@media (max-width: 1080px) {
+    .civic-case-folder .cd-key-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .civic-case-folder .cd-key-fact:nth-child(4) { border-right: 0; }
+    .civic-case-folder .cd-key-fact:nth-child(n + 5) { border-top: 1px solid #e2e8f0; }
+    .civic-case-folder .cd-key-fact:nth-child(5),
+    .civic-case-folder .cd-key-fact:nth-child(6),
+    .civic-case-folder .cd-key-fact-location,
+    .civic-case-folder .cd-key-fact-next { grid-column: span 2; }
+}
+
+@media (max-width: 760px) {
+    .case-details-main .cross-link-alert-banner,
+    .civic-case-folder { width: calc(100% - 24px); }
+    .civic-case-folder .cd-shell-header { padding: 14px 14px 0; }
+    .civic-case-folder .cd-key-facts,
+    .civic-case-folder .cd-action-row { margin-left: -14px; margin-right: -14px; }
+    .civic-case-folder .cd-key-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .civic-case-folder .cd-key-fact:nth-child(5),
+    .civic-case-folder .cd-key-fact:nth-child(6) { grid-column: auto; }
+    .civic-case-folder .cd-key-fact { border-top: 1px solid #e2e8f0; }
+    .civic-case-folder .cd-key-fact:nth-child(-n + 2) { border-top: 0; }
+    .civic-case-folder .cd-key-fact:nth-child(even) { border-right: 0; }
+    .civic-case-folder .cd-key-fact-location,
+    .civic-case-folder .cd-key-fact-next { grid-column: span 2; }
+    .civic-case-folder .cd-action-row { padding: 10px 14px; }
+    .civic-case-folder .case-tabs-nav { padding: 0 14px; gap: 18px; }
+    .civic-case-folder .cd-tab-content-area { padding: 14px; }
+    .civic-case-folder .cd-overview-top-grid,
+    .civic-case-folder .cd-overview-parties-grid,
+    .civic-case-folder .dual-doc-preview-grid { grid-template-columns: 1fr !important; }
+}
+
+@media (max-width: 460px) {
+    .civic-case-folder .cd-key-facts { grid-template-columns: 1fr; }
+    .civic-case-folder .cd-key-fact,
+    .civic-case-folder .cd-key-fact-location,
+    .civic-case-folder .cd-key-fact-next {
+        grid-column: 1;
+        border-right: 0;
+    }
+    .civic-case-folder .cd-key-fact:nth-child(2) { border-top: 1px solid #e2e8f0; }
+    .civic-case-folder .cd-action-left,
+    .civic-case-folder .cd-action-right,
+    .civic-case-folder .cd-action-left > *,
+    .civic-case-folder .cd-action-right > * { width: 100%; }
+    .civic-case-folder .cd-action-left > *,
+    .civic-case-folder .cd-action-right > * { justify-content: center; }
+}

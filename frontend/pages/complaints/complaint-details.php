@@ -1177,7 +1177,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         </div>
 
         <!-- Unified Complaint Details Shell -->
-        <div id="cdUnifiedShell" class="cd-unified-shell is-hydrating" aria-busy="true">
+        <div id="cdUnifiedShell" class="cd-unified-shell civic-case-folder is-hydrating" aria-busy="true">
             <header class="cd-shell-header">
                 <div class="cd-breadcrumb-row">
                     <?php if ($isBpsoScreeningView || $isBpsoActionOnlyView): ?>
@@ -1204,13 +1204,52 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 
                 <div class="cd-title-row">
                     <h1 id="cdPartiesHeadline" class="cd-parties-headline">Loading complaint...</h1>
-                    <span id="complaintStatusBadge" class="case-stage-pill status-mediation">Loading...</span>
-                    <span id="sophosHeroCaseNum" class="sophos-ref-pill">#—</span>
                     <span id="complaintNumber" style="display:none;">Case #—</span>
                 </div>
                 <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                     <p class="cd-subtitle"><?= $isBpsoUser ? 'BPSO preliminary blotter intake, complainant verification, and Tumana residency validation.' : 'Case record, hearings, and proceedings under the Katarungang Pambarangay Law (R.A. 7160).' ?></p>
                 <?php endif; ?>
+
+                <div class="cd-key-facts" aria-label="Case header and key facts">
+                    <div class="cd-key-fact cd-key-fact-reference">
+                        <span class="cd-meta-label">Docket / Reference</span>
+                        <span id="sophosHeroCaseNum" class="cd-meta-val sophos-ref-pill">#—</span>
+                    </div>
+                    <div class="cd-key-fact cd-key-fact-status">
+                        <span class="cd-meta-label">Current Stage / Status</span>
+                        <span id="complaintStatusBadge" class="case-stage-pill status-mediation">Loading...</span>
+                    </div>
+                    <div class="cd-key-fact">
+                        <span class="cd-meta-label">Date Filed</span>
+                        <span id="infoDateFiled" class="cd-meta-val">—</span>
+                    </div>
+                    <div class="cd-key-fact">
+                        <span class="cd-meta-label">Category</span>
+                        <span id="infoCategory" class="cd-meta-val">—</span>
+                    </div>
+                    <div class="cd-key-fact">
+                        <span class="cd-meta-label">Filing Channel</span>
+                        <span id="sophosInfoOrigin" class="cd-meta-val">—</span>
+                    </div>
+                    <div class="cd-key-fact">
+                        <span class="cd-meta-label">Incident Date</span>
+                        <span id="infoIncidentDate" class="cd-meta-val">—</span>
+                    </div>
+                    <div class="cd-key-fact cd-key-fact-location">
+                        <span class="cd-meta-label">Location</span>
+                        <span id="locationAddressText" class="cd-meta-val">—</span>
+                    </div>
+                    <div class="cd-key-fact cd-key-fact-next">
+                        <span class="cd-meta-label">Next Step</span>
+                        <?php if ($isBpsoUser): ?>
+                            <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($bpsoStatusVal === 'Endorsed to LISO' ? 'LISO Jurisdiction Screening' : ($bpsoStatusVal === 'Rejected' ? 'Returned to Complainant' : 'BPSO Blotter Validation'), ENT_QUOTES, 'UTF-8'); ?></span>
+                        <?php elseif (in_array($complaintStatusVal, ['Rejected', 'Referred', 'Dismissed', 'Closed'], true) || !$isBpsoEndorsed): ?>
+                            <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($complaintStatusVal ?: $bpsoStatusVal, ENT_QUOTES, 'UTF-8'); ?></span>
+                        <?php else: ?>
+                            <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
+                        <?php endif; ?>
+                    </div>
+                </div>
 
                 <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
                 <div class="cd-action-row">
@@ -1268,7 +1307,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <nav class="case-tabs-nav" aria-label="Case Sections" <?php echo ($isBpsoScreeningView || $isBpsoActionOnlyView || ($isLuponReadOnly && $isUndocketedIntake && !$preparation)) ? 'style="display: none;"' : ''; ?>>
             <button type="button" class="case-tab-item <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>" data-tab="tab-overview" onclick="switchCaseTab('tab-overview')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                <span>Overview &amp; Workflow</span>
+                <span>Case Overview</span>
             </button>
             <?php if ($preparation || $preparationFlash || $usesPaanyayaPreparation || !$isLuponReadOnly): ?>
             <button type="button" class="case-tab-item <?php echo $activeTab === 'tab-paanyaya' ? 'active' : ''; ?>" data-tab="tab-paanyaya" id="navTabPaanyayaLink" onclick="switchCaseTab('tab-paanyaya')">
@@ -1352,42 +1391,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
              TAB PANE 1: CASE FOLDER (Default Active Tab)
              =================================================================== -->
         <div id="tab-overview" class="case-tab-pane <?php echo $activeTab === 'tab-overview' ? 'active' : ''; ?>">
-
-            <!-- 6-Column Metadata Strip (Overview Tab) -->
-            <?php if (!$isBpsoScreeningView && !$isBpsoActionOnlyView): ?>
-            <div class="cd-meta-strip cd-meta-strip-card">
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">DISPUTE TYPE</span>
-                    <span id="infoCategory" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">DATE FILED</span>
-                    <span id="infoDateFiled" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">FILING CHANNEL</span>
-                    <span id="sophosInfoOrigin" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">INCIDENT DATE</span>
-                    <span id="infoIncidentDate" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">LOCATION</span>
-                    <span id="locationAddressText" class="cd-meta-val">—</span>
-                </div>
-                <div class="cd-meta-cell">
-                    <span class="cd-meta-label">NEXT STEP</span>
-                    <?php if ($isBpsoUser): ?>
-                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($bpsoStatusVal === 'Endorsed to LISO' ? 'LISO Jurisdiction Screening' : ($bpsoStatusVal === 'Rejected' ? 'Returned to Complainant' : 'BPSO Blotter Validation'), ENT_QUOTES, 'UTF-8'); ?></span>
-                    <?php elseif (in_array($complaintStatusVal, ['Rejected', 'Referred', 'Dismissed', 'Closed'], true) || !$isBpsoEndorsed): ?>
-                        <span class="cd-meta-val" id="cdNextStepLink"><?php echo htmlspecialchars($complaintStatusVal ?: $bpsoStatusVal, ENT_QUOTES, 'UTF-8'); ?></span>
-                    <?php else: ?>
-                        <a id="cdNextStepLink" href="javascript:void(0)" onclick="switchCaseTab('tab-paanyaya')" class="cd-meta-link">Paghahatid ng Paanyaya</a>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <?php endif; ?>
 
             <!-- Celebratory Statutory Countdown Completion Alert Banner -->
             <div id="statutoryTransmittalAlertBanner" style="display: none; margin-bottom: 16px; background: #ecfdf5; border: 1px solid #6ee7b7; border-left: 5px solid #10b981; border-radius: 8px; padding: 14px 18px; color: #065f46; font-size: 0.9rem; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
@@ -2948,12 +2951,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
         <!-- Hidden legacy compatibility elements (preserves existing JS selectors) -->
         <?php if ($isBpsoScreeningView || $isBpsoActionOnlyView): ?>
         <div hidden style="display:none !important;">
-            <span id="infoCategory">—</span>
-            <span id="infoDateFiled">—</span>
-            <span id="sophosInfoOrigin">—</span>
-            <span id="infoIncidentDate">—</span>
-            <span id="locationAddressText">—</span>
-            <span id="cdNextStepLink">—</span>
             <div id="complaintNarrative"></div>
             <div id="complaintAdditionalDetailsWrap"><p id="complaintAdditionalDetails"></p></div>
             <div id="complaintRequestedResolutionWrap"><p id="complaintRequestedResolution"></p></div>
