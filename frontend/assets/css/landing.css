@@ -189,9 +189,9 @@ html {
 .landing-brand img {
     border: 1px solid #e6e9e2;
     border-radius: 50%;
-    height: 42px;
+    height: 60px;
     object-fit: cover;
-    width: 42px;
+    width: 60px;
 }
 
 .landing-brand strong,
@@ -1417,8 +1417,8 @@ html[lang="tl"] .mv-official-quote {
 
 @media (max-width: 420px) {
     .landing-brand img {
-        height: 38px;
-        width: 38px;
+        height: 48px;
+        width: 48px;
     }
 
     .landing-login {

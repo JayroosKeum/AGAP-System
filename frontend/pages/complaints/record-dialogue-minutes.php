@@ -1837,6 +1837,8 @@ window.onSummonsPreviewClosed = function() {
 let paanyayaMediaRecorder = null;
 let paanyayaAudioChunks = [];
 let paanyayaPendingDraft = null;
+let paanyayaRecordingStartedAt = 0;
+let paanyayaRecordingTimer = null;
 
 function setPaanyayaAiStatus(html, tone = false) {
     const el = document.getElementById('paanyayaAiStatusBanner');
@@ -1863,28 +1865,41 @@ function setPaanyayaAiStatus(html, tone = false) {
 async function togglePaanyayaVoiceRecording() {
     const consent = document.getElementById('paanyayaAiConsentCheckbox');
     const btnText = document.getElementById('paanyayaVoiceText');
+    const aiConfig = window.AGAP_AI_TRANSCRIPTION_CONFIG || {};
+    const maxSeconds = Math.min(180, Math.max(30, Number(aiConfig.max_duration_sec || 120)));
+    const maxCaptureBytes = Number(aiConfig.max_capture_bytes || (4 * 1024 * 1024));
     if (!consent?.checked) {
         window.agapNotify?.('Please check the Gemini AI consent box before recording audio.', 'warning', 'Consent Required');
         return;
     }
     if (paanyayaMediaRecorder && paanyayaMediaRecorder.state === 'recording') {
         paanyayaMediaRecorder.stop();
+        clearInterval(paanyayaRecordingTimer);
         if (btnText) btnText.textContent = '⏳ Transcribing...';
         return;
     }
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         paanyayaAudioChunks = [];
+        paanyayaRecordingStartedAt = Date.now();
         paanyayaMediaRecorder = new MediaRecorder(stream);
         paanyayaMediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) paanyayaAudioChunks.push(e.data); };
         paanyayaMediaRecorder.onstop = async () => {
             stream.getTracks().forEach(t => t.stop());
+            clearInterval(paanyayaRecordingTimer);
             const blob = new Blob(paanyayaAudioChunks, { type: 'audio/webm' });
+            const durationSec = Math.min(maxSeconds, Math.max(0, (Date.now() - paanyayaRecordingStartedAt) / 1000));
+            if (blob.size > maxCaptureBytes) {
+                setPaanyayaAiStatus('The recording exceeded the 4 MB client limit. Record a shorter clip or enter the minutes manually.', 'warning');
+                if (btnText) btnText.textContent = '🎙️ Record Voice (STT)';
+                return;
+            }
             setPaanyayaAiStatus('<strong>Transcribing dialogue audio with Gemini AI...</strong>');
             try {
                 const fd = new FormData();
                 fd.append('audio', blob, 'paanyaya_session.webm');
                 fd.append('external_ai_consent', '1');
+                fd.append('audio_duration_sec', String(Math.round(durationSec * 100) / 100));
                 const res = await fetch('../../../backend/api/ai/transcribe-audio.php', { method: 'POST', body: fd });
                 const rawBody = await res.text();
                 let json = null;
@@ -1903,9 +1918,17 @@ async function togglePaanyayaVoiceRecording() {
                 const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(transcriptText);
 
                 if (res.ok && json?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
+                    const reviewedText = window.prompt(
+                        'Review and edit the transcript before adding it to the official minutes. Check names, dates, amounts, and unclear words.',
+                        transcriptText
+                    );
+                    if (reviewedText === null || !reviewedText.trim()) {
+                        setPaanyayaAiStatus('Transcript discarded. Nothing was added to the official minutes.', 'warning');
+                        return;
+                    }
                     const ta = document.getElementById('minutesDiscussionSummary');
                     if (ta) {
-                        ta.value = ta.value.trim() ? (ta.value.trim() + '\n\n[Audio Transcript]:\n' + transcriptText) : transcriptText;
+                        ta.value = ta.value.trim() ? (ta.value.trim() + '\n\n[Audio Transcript]:\n' + reviewedText.trim()) : reviewedText.trim();
                         ta.dispatchEvent(new Event('input', { bubbles: true }));
                     }
                     setPaanyayaAiStatus('<strong>Audio transcribed and added to Discussion Summary.</strong>');
@@ -1926,9 +1949,24 @@ async function togglePaanyayaVoiceRecording() {
             }
         };
         paanyayaMediaRecorder.start();
-        if (btnText) btnText.textContent = '⏹ Stop Recording';
-        setPaanyayaAiStatus('<strong>Recording session audio...</strong> Click Stop Recording when finished.');
+        if (btnText) btnText.textContent = `⏹ Stop Recording (${String(Math.floor(maxSeconds / 60)).padStart(2, '0')}:${String(maxSeconds % 60).padStart(2, '0')})`;
+        setPaanyayaAiStatus('<strong>Recording session audio...</strong> Recording stops automatically at the displayed limit. Review and edit the transcript before saving.');
+        paanyayaRecordingTimer = window.setInterval(() => {
+            const elapsed = Math.floor((Date.now() - paanyayaRecordingStartedAt) / 1000);
+            const remaining = Math.max(0, maxSeconds - elapsed);
+            const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
+            const seconds = String(remaining % 60).padStart(2, '0');
+            if (btnText) btnText.textContent = `⏹ Stop Recording (${minutes}:${seconds})`;
+            if (remaining <= 15) {
+                setPaanyayaAiStatus(`<strong>${remaining} seconds remaining.</strong> Recording will stop automatically. Review and edit the transcript before saving.`, 'warning');
+            }
+            if (remaining <= 0 && paanyayaMediaRecorder?.state === 'recording') {
+                paanyayaMediaRecorder.stop();
+                clearInterval(paanyayaRecordingTimer);
+            }
+        }, 250);
     } catch (err) {
+        clearInterval(paanyayaRecordingTimer);
         window.agapNotify?.('Microphone access is unavailable or blocked.', 'error', 'Voice Recording');
     }
 }

@@ -38,6 +38,8 @@ if (!empty($_SESSION['flash']) && is_array($_SESSION['flash']) && !empty($_SESSI
     unset($_SESSION['flash']);
 }
 $headerIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_SESSION['role_id'] ?? 0) === 5);
+require_once __DIR__ . '/../../backend/services/AiTranscriptionUsageService.php';
+$headerAiTranscriptionConfig = AiTranscriptionUsageService::getConfig();
 ?>
 <!DOCTYPE html>
 <?php if ($headerIsResident): ?>
@@ -73,6 +75,14 @@ $headerIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_S
     <script src="../../assets/js/field-validator.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/field-validator.js'); ?>"></script>
     <script src="../../assets/js/forms.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/forms.js'); ?>"></script>
     <script src="../../assets/js/category-picker.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/category-picker.js'); ?>"></script>
+    <script>
+        window.AGAP_AI_TRANSCRIPTION_CONFIG = <?= json_encode([
+            'max_duration_sec' => (int) ($headerAiTranscriptionConfig['max_duration_sec'] ?? 120),
+            'max_chars' => (int) ($headerAiTranscriptionConfig['max_chars'] ?? 15000),
+            'max_capture_bytes' => 4 * 1024 * 1024,
+            'max_wav_bytes' => 1792 * 1024,
+        ], JSON_UNESCAPED_SLASHES) ?>;
+    </script>
     <script>
         (function() {
             try {

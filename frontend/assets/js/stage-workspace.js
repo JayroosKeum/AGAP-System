@@ -8540,6 +8540,12 @@ let stageRecordingTimerInterval = null;
 
 let stageRecordingSeconds = 0;
 
+let stageRecordingStartedAt = 0;
+
+let stageRecordingDurationSec = 0;
+
+let stageVoiceHearingId = null;
+
 
 
 function toggleCaucusNotesVisibility(checkbox) {
@@ -8556,15 +8562,23 @@ function toggleCaucusNotesVisibility(checkbox) {
 
 
 
-async function toggleStageVoiceRecording() {
+async function toggleStageVoiceRecording(hearingId = null) {
 
-    const btn = document.getElementById('btnStageRecordVoice');
+    stageVoiceHearingId = Number(hearingId || stageVoiceHearingId || stageWorkspaceState.activeSessionHearingId || 0) || null;
 
-    const textSpan = document.getElementById('stageRecordVoiceText');
+    const btn = getMinutesField('btnStageRecordVoice', stageVoiceHearingId);
 
-    const statusBanner = document.getElementById('stageAiStatusBanner');
+    const textSpan = getMinutesField('stageRecordVoiceText', stageVoiceHearingId);
 
-    const consentBox = document.getElementById('stageAiConsentCheckbox');
+    const statusBanner = getMinutesField('stageAiStatusBanner', stageVoiceHearingId);
+
+    const consentBox = getMinutesField('stageAiConsentCheckbox', stageVoiceHearingId);
+
+    const aiConfig = window.AGAP_AI_TRANSCRIPTION_CONFIG || {};
+
+    const maxSeconds = Math.min(180, Math.max(30, Number(aiConfig.max_duration_sec || 120)));
+
+    const maxCaptureBytes = Number(aiConfig.max_capture_bytes || (4 * 1024 * 1024));
 
 
 
@@ -8612,6 +8626,10 @@ async function toggleStageVoiceRecording() {
 
             stageRecordingSeconds = 0;
 
+            stageRecordingStartedAt = Date.now();
+
+            stageRecordingDurationSec = 0;
+
             stageMediaRecorder = new MediaRecorder(stream);
 
 
@@ -8634,9 +8652,43 @@ async function toggleStageVoiceRecording() {
 
                 clearInterval(stageRecordingTimerInterval);
 
+                isStageVoiceRecording = false;
+
+                if (btn) {
+
+                    btn.classList.remove('recording');
+
+                    btn.style.background = '';
+
+                    btn.style.color = '';
+
+                    btn.style.borderColor = '';
+
+                }
+
+                stageRecordingDurationSec = Math.min(maxSeconds, Math.max(0, (Date.now() - stageRecordingStartedAt) / 1000));
+
                 const audioBlob = new Blob(stageAudioChunks, { type: 'audio/webm' });
 
-                await sendStageAudioToGemini(audioBlob);
+                if (audioBlob.size > maxCaptureBytes) {
+
+                    if (statusBanner) {
+
+                        statusBanner.style.display = 'block';
+
+                        statusBanner.innerHTML = '<span style="color:#b45309;font-weight:600;">The recording exceeded the 4 MB client limit. Record a shorter clip or enter the minutes manually.</span>';
+
+                    }
+
+                    if (btn) btn.disabled = false;
+
+                    if (textSpan) textSpan.textContent = 'Record Voice (STT)';
+
+                    return;
+
+                }
+
+                await sendStageAudioToGemini(audioBlob, stageRecordingDurationSec, stageVoiceHearingId);
 
             };
 
@@ -8658,7 +8710,7 @@ async function toggleStageVoiceRecording() {
 
             }
 
-            if (textSpan) textSpan.textContent = 'Stop Recording (00:00)';
+            if (textSpan) textSpan.textContent = `Stop Recording (${String(Math.floor(maxSeconds / 60)).padStart(2, '0')}:${String(maxSeconds % 60).padStart(2, '0')})`;
 
             if (statusBanner) {
 
@@ -8672,15 +8724,31 @@ async function toggleStageVoiceRecording() {
 
             stageRecordingTimerInterval = setInterval(() => {
 
-                stageRecordingSeconds++;
+                stageRecordingSeconds = Math.floor((Date.now() - stageRecordingStartedAt) / 1000);
 
-                const mins = String(Math.floor(stageRecordingSeconds / 60)).padStart(2, '0');
+                const remaining = Math.max(0, maxSeconds - stageRecordingSeconds);
 
-                const secs = String(stageRecordingSeconds % 60).padStart(2, '0');
+                const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+
+                const secs = String(remaining % 60).padStart(2, '0');
 
                 if (textSpan) textSpan.textContent = `Stop Recording (${mins}:${secs})`;
 
-            }, 1000);
+                if (remaining <= 15 && statusBanner) {
+
+                    statusBanner.style.display = 'block';
+
+                    statusBanner.innerHTML = `<strong>${remaining} seconds remaining.</strong> Recording will stop automatically.`;
+
+                }
+
+                if (remaining <= 0 && stageMediaRecorder?.state === 'recording') {
+
+                    stageMediaRecorder.stop();
+
+                }
+
+            }, 250);
 
         } catch (err) {
 
@@ -8732,15 +8800,15 @@ async function toggleStageVoiceRecording() {
 
 
 
-async function sendStageAudioToGemini(audioBlob) {
+async function sendStageAudioToGemini(audioBlob, durationSec = 0, hearingId = null) {
 
-    const btn = document.getElementById('btnStageRecordVoice');
+    const btn = getMinutesField('btnStageRecordVoice', hearingId);
 
-    const textSpan = document.getElementById('stageRecordVoiceText');
+    const textSpan = getMinutesField('stageRecordVoiceText', hearingId);
 
-    const statusBanner = document.getElementById('stageAiStatusBanner');
+    const statusBanner = getMinutesField('stageAiStatusBanner', hearingId);
 
-    const consentBox = document.getElementById('stageAiConsentCheckbox');
+    const consentBox = getMinutesField('stageAiConsentCheckbox', hearingId);
 
 
 
@@ -8753,6 +8821,8 @@ async function sendStageAudioToGemini(audioBlob) {
         const hasConsent = (consentBox ? consentBox.checked : true);
 
         formData.append('external_ai_consent', hasConsent ? '1' : '0');
+
+        formData.append('audio_duration_sec', String(Math.round(Math.max(0, durationSec) * 100) / 100));
 
 
 
@@ -8798,7 +8868,29 @@ async function sendStageAudioToGemini(audioBlob) {
 
         if (response.ok && result?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
 
-            appendGeminiTextToMinutes(transcriptText, 'Voice Transcription');
+            const reviewed = window.prompt(
+
+                'Review and edit the transcript before adding it to the official minutes. Check names, dates, amounts, and unclear words.',
+
+                transcriptText
+
+            );
+
+            if (reviewed === null || !reviewed.trim()) {
+
+                if (statusBanner) {
+
+                    statusBanner.style.display = 'block';
+
+                    statusBanner.innerHTML = '<span style="color:#b45309;font-weight:600;">Transcript discarded. Nothing was added to the official minutes.</span>';
+
+                }
+
+                return;
+
+            }
+
+            appendGeminiTextToMinutes(reviewed.trim(), 'Voice Transcription', hearingId);
 
             if (statusBanner) {
 

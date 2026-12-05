@@ -23,6 +23,8 @@
         isRecording: false,
         recordingTimer: null,
         recordingSecs: 0,
+        recordingStartedAt: 0,
+        recordingDurationSec: 0,
         sttConsentGranted: false,
         isSaving: false,
         isOpening: false,
@@ -539,6 +541,9 @@
         const btn = document.getElementById('hswBtnVoice');
         const lbl = document.getElementById('hswVoiceLabel');
         const statusEl = document.getElementById('hswAiStatusBanner');
+        const aiConfig = window.AGAP_AI_TRANSCRIPTION_CONFIG || {};
+        const maxSeconds = Math.min(180, Math.max(30, Number(aiConfig.max_duration_sec || 120)));
+        const maxCaptureBytes = Number(aiConfig.max_capture_bytes || (4 * 1024 * 1024));
 
         if (state.isRecording && state.mediaRecorder) {
             state.mediaRecorder.stop();
@@ -564,6 +569,8 @@
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             state.audioChunks = [];
             state.recordingSecs = 0;
+            state.recordingStartedAt = Date.now();
+            state.recordingDurationSec = 0;
             state.mediaRecorder = new MediaRecorder(stream);
             state.mediaRecorder.ondataavailable = (e) => {
                 if (e.data.size > 0) state.audioChunks.push(e.data);
@@ -571,7 +578,21 @@
             state.mediaRecorder.onstop = async () => {
                 stream.getTracks().forEach((t) => t.stop());
                 clearInterval(state.recordingTimer);
+                state.isRecording = false;
+                btn?.classList.remove('is-recording');
+                state.recordingDurationSec = Math.min(maxSeconds, Math.max(0, (Date.now() - state.recordingStartedAt) / 1000));
                 const blob = new Blob(state.audioChunks, { type: 'audio/webm' });
+                if (blob.size > maxCaptureBytes) {
+                    const msg = 'The recording exceeded the 4 MB client limit. Record a shorter clip or enter the minutes manually.';
+                    if (statusEl) {
+                        statusEl.className = 'hsw-alert hsw-alert-warn';
+                        statusEl.textContent = msg;
+                        statusEl.style.display = 'block';
+                    }
+                    notify(msg, 'warning');
+                    if (lbl) lbl.textContent = '🎤 Speech-to-Text';
+                    return;
+                }
                 if (statusEl) {
                     statusEl.className = 'hsw-alert hsw-alert-info';
                     statusEl.innerHTML = '<strong>Transcribing speech into Katitikan...</strong>';
@@ -581,6 +602,7 @@
                     const fd = new FormData();
                     fd.append('audio', blob, 'session_recording.webm');
                     fd.append('external_ai_consent', '1');
+                    fd.append('audio_duration_sec', String(Math.round(state.recordingDurationSec * 100) / 100));
                     const res = await fetch(apiUrl('ai/transcribe-audio.php'), {
                         method: 'POST',
                         headers: { 'X-CSRF-Token': csrfToken() },
@@ -603,8 +625,18 @@
                     const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(transcriptText);
 
                     if (res.ok && json?.success && transcriptText && !hasNonLatin && !hasUnintelligibleTag) {
-                        appendToMinutes(transcriptText);
-                        if (statusEl) statusEl.style.display = 'none';
+                        const reviewed = window.prompt(
+                            'Review and edit the transcript before adding it to the official minutes. Check names, dates, amounts, and unclear words.',
+                            transcriptText
+                        );
+                        if (reviewed !== null && reviewed.trim()) {
+                            appendToMinutes(reviewed.trim());
+                            if (statusEl) statusEl.style.display = 'none';
+                        } else if (statusEl) {
+                            statusEl.className = 'hsw-alert hsw-alert-warn';
+                            statusEl.textContent = 'Transcript discarded. Nothing was added to the official minutes.';
+                            statusEl.style.display = 'block';
+                        }
                     } else {
                         const isRejectionWarning = (!json?.success
                             && (json?.code === 'UNSUPPORTED_LANGUAGE' || json?.code === 'UNINTELLIGIBLE_SPEECH'))
@@ -636,13 +668,22 @@
             state.mediaRecorder.start();
             state.isRecording = true;
             btn?.classList.add('is-recording');
-            if (lbl) lbl.textContent = '⏹ Stop (00:00)';
+            if (lbl) lbl.textContent = `⏹ Stop (${String(Math.floor(maxSeconds / 60)).padStart(2, '0')}:${String(maxSeconds % 60).padStart(2, '0')})`;
             state.recordingTimer = setInterval(() => {
-                state.recordingSecs++;
-                const mm = String(Math.floor(state.recordingSecs / 60)).padStart(2, '0');
-                const ss = String(state.recordingSecs % 60).padStart(2, '0');
+                state.recordingSecs = Math.floor((Date.now() - state.recordingStartedAt) / 1000);
+                const remaining = Math.max(0, maxSeconds - state.recordingSecs);
+                const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
+                const ss = String(remaining % 60).padStart(2, '0');
                 if (lbl) lbl.textContent = `⏹ Stop (${mm}:${ss})`;
-            }, 1000);
+                if (remaining <= 15 && statusEl) {
+                    statusEl.className = 'hsw-alert hsw-alert-warn';
+                    statusEl.textContent = `${remaining} seconds remaining. Recording will stop automatically.`;
+                    statusEl.style.display = 'block';
+                }
+                if (remaining <= 0 && state.mediaRecorder?.state === 'recording') {
+                    state.mediaRecorder.stop();
+                }
+            }, 250);
         } catch (_) {
             notify('Microphone access is unavailable or blocked.', 'error');
         }

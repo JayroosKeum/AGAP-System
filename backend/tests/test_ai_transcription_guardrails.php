@@ -6,6 +6,10 @@ require_once __DIR__ . '/../services/AiTranscriptionUsageService.php';
 require_once __DIR__ . '/../services/AiRequestRateLimit.php';
 require_once __DIR__ . '/../controllers/AiServiceController.php';
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 $passed = 0;
 $check = static function (bool $condition, string $message) use (&$passed): void {
     if (!$condition) {
@@ -112,6 +116,17 @@ $tooLongResult = $controller->transcribeAudio($longWavBase64, 'audio/wav', [
 $check(
     empty($tooLongResult['success']) && ($tooLongResult['code'] ?? '') === 'AUDIO_TOO_LONG',
     'transcribeAudio rejects audio exceeding max_duration_sec with AUDIO_TOO_LONG'
+);
+
+// 4a.1 Require duration metadata for browser formats that cannot be inspected natively.
+$missingDurationResult = $controller->transcribeAudio(base64_encode('webm-test-audio'), 'audio/webm', [
+    'max_duration_sec' => 60,
+    'allow_without_curl' => true,
+    'log_file_path' => $tmpLog,
+]);
+$check(
+    empty($missingDurationResult['success']) && ($missingDurationResult['code'] ?? '') === 'AUDIO_DURATION_REQUIRED',
+    'transcribeAudio rejects non-WAV audio when duration metadata is missing'
 );
 
 // 4b. Enforce strict max_chars truncation + return usage metrics

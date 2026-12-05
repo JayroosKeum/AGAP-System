@@ -80,6 +80,30 @@ class AiServiceController
         $durationSec = $wavDurationSec !== null ? $wavDurationSec : $clientDurationSec;
         $tokenInfo = AiTranscriptionUsageService::estimateTokens($durationSec, $tokensPerMin);
 
+        // Browser-recorded WebM/OGG/MP4 files do not expose a duration that PHP can
+        // reliably inspect without an external media probe. Require the recorder's
+        // measured duration instead of silently treating a missing value as 0 seconds.
+        if ($wavDurationSec === null && $clientDurationSec <= 0.0) {
+            AiTranscriptionUsageService::logRequest([
+                'user_id' => $userId,
+                'role_name' => $roleName,
+                'audio_duration_sec' => 0,
+                'audio_bytes' => $audioBytes,
+                'mime_type' => $detectedMime,
+                'estimated_tokens_per_min' => $tokenInfo['estimated_tokens_per_min'],
+                'estimated_audio_tokens' => 0,
+                'transcript_char_count' => 0,
+                'status' => 'rejected_missing_duration',
+                'error_code' => 'AUDIO_DURATION_REQUIRED',
+            ], $db, $logFilePath);
+
+            return [
+                'success' => false,
+                'code' => 'AUDIO_DURATION_REQUIRED',
+                'message' => 'The recording duration is required. Please record the audio again using the system recorder.',
+            ];
+        }
+
         if ($durationSec > ($maxDurationSec + 3.0)) {
             AiTranscriptionUsageService::logRequest([
                 'user_id' => $userId,

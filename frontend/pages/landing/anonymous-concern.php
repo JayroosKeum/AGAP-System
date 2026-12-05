@@ -72,7 +72,8 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
                 </div>
                 <div>
                     <label for="anonNarrative" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Concern Details *</label>
-                    <textarea id="anonNarrative" name="narrative" rows="4" required minlength="10" placeholder="Describe the concern without including personal identifying details..." style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;"></textarea>
+                    <textarea id="anonNarrative" name="narrative" rows="4" required minlength="10" maxlength="15000" aria-describedby="anonNarrativeCounter" placeholder="Describe the concern without including personal identifying details..." style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;"></textarea>
+                    <div id="anonNarrativeCounter" role="status" aria-live="polite" style="margin-top:4px; text-align:right; color:#64748b; font-size:0.78rem;">0 / 15,000 characters</div>
                 </div>
                 <div>
                     <label for="anonAttachment" style="display:block; font-weight:600; margin-bottom:4px; color:#1e293b;">Optional Evidence Photo (JPEG or PNG, max 25 MB)</label>
@@ -112,6 +113,19 @@ $kpNotice = IntakeNoticeFormatter::formatInsufficientInfoNotice();
             TMO_REFERRAL: 'Marikina TMO Endorsement'
         };
         const formatAnonQueue = (q) => ANON_QUEUE_LABELS[String(q || '').trim()] || String(q || 'Barangay Intake Desk');
+
+        const anonNarrative = document.getElementById('anonNarrative');
+        const anonNarrativeCounter = document.getElementById('anonNarrativeCounter');
+        const updateAnonNarrativeCounter = () => {
+            if (!anonNarrative || !anonNarrativeCounter) return;
+            const used = Array.from(anonNarrative.value).length;
+            const max = Number(anonNarrative.maxLength || 15000);
+            anonNarrativeCounter.textContent = `${used.toLocaleString()} / ${max.toLocaleString()} characters`;
+            anonNarrativeCounter.style.color = used >= max ? '#b91c1c' : (used >= max * 0.9 ? '#b45309' : '#64748b');
+            anonNarrativeCounter.style.fontWeight = used >= max * 0.9 ? '700' : '400';
+        };
+        anonNarrative?.addEventListener('input', updateAnonNarrativeCounter);
+        updateAnonNarrativeCounter();
 
         document.getElementById('anonSubmitForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();

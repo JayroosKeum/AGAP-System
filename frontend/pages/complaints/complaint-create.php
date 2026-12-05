@@ -6374,6 +6374,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let voiceChunks = [];
     let voiceStream = null;
     let isVoiceRecording = false;
+    let voiceRecordingStartedAt = 0;
+    let voiceRecordingTimer = null;
+    const voiceAiConfig = window.AGAP_AI_TRANSCRIPTION_CONFIG || {};
+    const voiceMaxSeconds = Math.min(180, Math.max(30, Number(voiceAiConfig.max_duration_sec || 120)));
+    const voiceMaxCaptureBytes = Number(voiceAiConfig.max_capture_bytes || (4 * 1024 * 1024));
 
     function setVoiceUi(recording, statusText = '') {
         isVoiceRecording = recording;
@@ -6391,6 +6396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     voiceBtn?.addEventListener('click', async () => {
         if (isVoiceRecording && voiceRecorder) {
             voiceRecorder.stop();
+            clearInterval(voiceRecordingTimer);
             return;
         }
 
@@ -6412,6 +6418,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
             voiceChunks = [];
+            voiceRecordingStartedAt = Date.now();
             voiceRecorder = new MediaRecorder(voiceStream);
             voiceRecorder.ondataavailable = (ev) => {
                 if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
@@ -6419,15 +6426,24 @@ document.addEventListener('DOMContentLoaded', () => {
             voiceRecorder.onstop = async () => {
                 voiceStream?.getTracks().forEach((t) => t.stop());
                 voiceStream = null;
+                clearInterval(voiceRecordingTimer);
                 setVoiceUi(false, 'Transcribing recording...');
                 if (voiceBtn) voiceBtn.disabled = true;
                 try {
                     const mime = voiceRecorder.mimeType || 'audio/webm';
                     const blob = new Blob(voiceChunks, { type: mime });
+                    const durationSec = Math.min(voiceMaxSeconds, Math.max(0, (Date.now() - voiceRecordingStartedAt) / 1000));
+                    if (blob.size > voiceMaxCaptureBytes) {
+                        const sizeMessage = 'The recording exceeded the 4 MB client limit. Record a shorter clip or type the narrative manually.';
+                        setVoiceUi(false, sizeMessage);
+                        window.agapNotify?.(sizeMessage, 'warning', 'Voice Dictation');
+                        return;
+                    }
                     const ext = mime.includes('ogg') ? 'ogg' : (mime.includes('mp4') ? 'm4a' : 'webm');
                     const fd = new FormData();
                     fd.append('audio', blob, `salaysay.${ext}`);
                     fd.append('external_ai_consent', '1');
+                    fd.append('audio_duration_sec', String(Math.round(durationSec * 100) / 100));
                     const resp = await fetch('../../../backend/api/ai/transcribe-audio.php', {
                         method: 'POST',
                         body: fd
@@ -6449,9 +6465,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     const hasUnintelligibleTag = /[\[\(<]\s*(?:no\s+(?:intelligible\s+)?speech|inaudible|unintelligible|illegible|indistinct|unclear|silence|silent|music|noise|background\s+noise|foreign(?:\s+language)?|non[- ]?(?:english|tagalog|filipino)|garbled)\s*[\]\)>]/i.test(text);
 
                     if (resp.ok && res?.success && text && !hasNonLatin && !hasUnintelligibleTag) {
+                        const reviewedText = window.prompt(
+                            'Review and edit the transcript before adding it to the complaint. Check names, dates, amounts, and unclear words.',
+                            text
+                        );
+                        if (reviewedText === null || !reviewedText.trim()) {
+                            setVoiceUi(false, 'Transcript discarded; nothing was added.');
+                            window.agapNotify?.('Transcript discarded. Nothing was added to the complaint.', 'info', 'Voice Dictation');
+                            return;
+                        }
                         if (voiceNarrativeInput) {
                             const existing = voiceNarrativeInput.value.trim();
-                            voiceNarrativeInput.value = existing ? `${existing}\n${text}` : text;
+                            const combined = existing ? `${existing}\n${reviewedText.trim()}` : reviewedText.trim();
+                            const maxNarrativeChars = Number(voiceNarrativeInput.maxLength || voiceAiConfig.max_chars || 15000);
+                            if (Array.from(combined).length > maxNarrativeChars) {
+                                const limitMessage = `The reviewed transcript would exceed the ${maxNarrativeChars.toLocaleString()}-character narrative limit. Shorten it before adding.`;
+                                setVoiceUi(false, limitMessage);
+                                window.agapNotify?.(limitMessage, 'warning', 'Voice Dictation');
+                                return;
+                            }
+                            voiceNarrativeInput.value = combined;
                             voiceNarrativeInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                         setVoiceUi(false, '');
@@ -6474,8 +6507,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             };
             voiceRecorder.start();
-            setVoiceUi(true, 'Listening... click Stop Recording when done.');
+            setVoiceUi(true, `Listening... ${voiceMaxSeconds} seconds remaining. Review the transcript before using it.`);
+            voiceRecordingTimer = window.setInterval(() => {
+                const elapsed = Math.floor((Date.now() - voiceRecordingStartedAt) / 1000);
+                const remaining = Math.max(0, voiceMaxSeconds - elapsed);
+                setVoiceUi(true, `Listening... ${remaining} seconds remaining. Review the transcript before using it.`);
+                if (remaining <= 0 && voiceRecorder?.state === 'recording') {
+                    voiceRecorder.stop();
+                    clearInterval(voiceRecordingTimer);
+                }
+            }, 250);
         } catch (_) {
+            clearInterval(voiceRecordingTimer);
             setVoiceUi(false, '');
             window.agapNotify?.('Microphone permission denied or unavailable.', 'error', 'Voice Dictation');
         }

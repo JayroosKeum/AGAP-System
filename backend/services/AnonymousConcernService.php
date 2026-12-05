@@ -46,8 +46,9 @@ final class AnonymousConcernService
         if ($title === '' || mb_strlen($title) > 255) {
             return ['success' => false, 'message' => 'Enter a concise concern title (up to 255 characters).'];
         }
-        if ($narrative === '' || mb_strlen($narrative) < 10) {
-            return ['success' => false, 'message' => 'Describe your concern in at least 10 characters without including personal identity if you wish to remain anonymous.'];
+        $narrativeLength = mb_strlen($narrative, 'UTF-8');
+        if ($narrativeLength < 10 || $narrativeLength > 15000) {
+            return ['success' => false, 'message' => 'Describe your concern in 10 to 15,000 characters without including personal identity if you wish to remain anonymous.'];
         }
 
         $savedAttachmentPath = null;
