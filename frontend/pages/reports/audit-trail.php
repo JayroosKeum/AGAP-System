@@ -245,7 +245,7 @@ include '../../layouts/header.php';
                 <div class="at-header">
                     <div>
                         <div class="at-title-row">
-                            <h1>📜 System Audit Trail (Read-Only)</h1>
+                            <h1>System Audit Trail (Read-Only)</h1>
                             <span class="agap-stage-pill">Append-Only · Immutable Log</span>
                             <span id="atChainBadge" class="at-chain-badge">Chain Integrity: Not Checked</span>
                             <span id="atSecurityBadge" class="at-security-badge">Blocked DB attempts: 0</span>

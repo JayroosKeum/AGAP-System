@@ -249,7 +249,7 @@ include '../../layouts/header.php';
                 <div class="ras-header">
                     <div>
                         <div class="ras-title-row">
-                            <h1>🛡️ Resident Anti-Spam &amp; Online Filing Control</h1>
+                            <h1>Resident Anti-Spam &amp; Online Filing Control</h1>
                             <span class="agap-stage-pill"><?php echo htmlspecialchars($antispamStageLabel, ENT_QUOTES, 'UTF-8'); ?></span>
                         </div>
                         <p class="ras-subtitle">
