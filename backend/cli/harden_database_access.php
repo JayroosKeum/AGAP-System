@@ -77,7 +77,7 @@ try {
          FROM information_schema.TABLES
          WHERE TABLE_SCHEMA = DATABASE()
            AND TABLE_TYPE = 'BASE TABLE'
-           AND TABLE_NAME NOT IN ('complaints', 'cases', 'audit_trails')"
+           AND TABLE_NAME NOT IN ('complaints', 'cases', 'audit_trails', 'database_security_events')"
     )->fetchAll(PDO::FETCH_COLUMN);
     foreach ($deleteTables as $table) {
         $quotedTable = '`' . str_replace('`', '``', (string) $table) . '`';
@@ -128,7 +128,7 @@ try {
     }
 
     fwrite(STDOUT, "Database runtime account hardened for {$appUser}@{$appHost}.\n");
-    fwrite(STDOUT, "DELETE/ALTER/INDEX are not granted on complaints, cases, or audit_trails; DROP/TRIGGER are not granted.\n");
+    fwrite(STDOUT, "DELETE/ALTER/INDEX are not granted on complaints, cases, audit_trails, or database_security_events; DROP/TRIGGER are not granted.\n");
     fwrite(STDOUT, "The generated/provided password was not printed.\n");
 } catch (Throwable $e) {
     fwrite(STDERR, 'Database hardening failed: ' . $e->getMessage() . PHP_EOL);

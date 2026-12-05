@@ -24,6 +24,8 @@ $requiredTriggers = [
     'trg_cases_no_delete' => ['cases', 'DELETE'],
     'trg_audit_trails_no_update' => ['audit_trails', 'UPDATE'],
     'trg_audit_trails_no_delete' => ['audit_trails', 'DELETE'],
+    'trg_database_security_events_no_update' => ['database_security_events', 'UPDATE'],
+    'trg_database_security_events_no_delete' => ['database_security_events', 'DELETE'],
 ];
 $rows = $db->query(
     "SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_TIMING

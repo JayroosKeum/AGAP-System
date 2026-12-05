@@ -8,6 +8,8 @@
     "test:connectivity": "node tests/test_connectivity_browser.js",
     "test:loading": "node tests/test_global_loading_browser.js",
     "test:db-immutability-browser": "node tests/test_database_immutability_browser.js",
+    "test:db-security-events": "php backend/tests/test_database_security_events.php",
+    "test:audit-security-api": "php backend/tests/test_audit_trail_security_api.php",
     "test:e2e": "node tests/run_tests.js paanyaya conciliation cfa",
     "test:paanyaya": "node tests/run_tests.js paanyaya",
     "test:sched": "node tests/run_tests.js scheduling",

@@ -120,6 +120,17 @@ include '../../layouts/header.php';
 }
 .at-chain-badge.is-valid { background: #dcfce7; border-color: #86efac; color: #166534; }
 .at-chain-badge.is-invalid { background: #fee2e2; border-color: #fecaca; color: #991b1b; }
+.at-security-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+}
 .at-table-wrap {
     margin-top: 16px;
     overflow-x: auto;
@@ -149,6 +160,20 @@ include '../../layouts/header.php';
     color: #0f172a;
 }
 .at-table tr:last-child td { border-bottom: none; }
+.at-table tr.is-security-event td { background: #fff7ed; border-bottom-color: #fed7aa; }
+.at-table tr.is-security-event td:first-child { box-shadow: inset 4px 0 0 #dc2626; }
+.at-blocked-pill {
+    display: inline-flex;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
 .at-role-pill {
     display: inline-flex;
     align-items: center;
@@ -223,9 +248,10 @@ include '../../layouts/header.php';
                             <h1>📜 System Audit Trail (Read-Only)</h1>
                             <span class="agap-stage-pill">Append-Only · Immutable Log</span>
                             <span id="atChainBadge" class="at-chain-badge">Chain Integrity: Not Checked</span>
+                            <span id="atSecurityBadge" class="at-security-badge">Blocked DB attempts: 0</span>
                         </div>
                         <p class="at-subtitle">
-                            Immutable chronological log of all actions across Resident, BPSO, LISO, Lupon Clerk, Summons Server, Secretary, and Admin.
+                            Immutable chronological log of application actions and blocked direct-database deletion or tampering attempts.
                         </p>
                     </div>
                     <div class="at-control-group">
@@ -256,7 +282,7 @@ include '../../layouts/header.php';
                     </div>
 
                     <div class="at-control-group">
-                        <input type="search" id="atSearchInput" class="at-input" placeholder="Search actor, action, ref #..." style="min-width:250px;">
+                        <input type="search" id="atSearchInput" class="at-input" placeholder="Search actor, action, table, ref #..." style="min-width:250px;">
                         <button type="button" id="atBtnResetFilters" class="at-btn">Reset</button>
                     </div>
                 </div>
@@ -371,6 +397,8 @@ include '../../layouts/header.php';
 
             const entries = Array.isArray(json.entries) ? json.entries : [];
             entriesCache = entries;
+            const blockedAttempts = Number(json.security_summary?.blocked_attempts || 0);
+            el('atSecurityBadge').textContent = `Blocked DB attempts: ${blockedAttempts}`;
             const pg = json.pagination || {};
             currentPage = pg.current_page || 1;
             totalPages = pg.total_pages || 1;
@@ -388,7 +416,7 @@ include '../../layouts/header.php';
             tbody.innerHTML = entries.map((row, idx) => {
                 const hasDiff = Boolean(row.before_state || row.after_state);
                 return `
-                    <tr>
+                    <tr class="${row.source_type === 'security' ? 'is-security-event' : ''}">
                         <td style="white-space:nowrap;">
                             <div style="font-weight:700; color:#0f172a;">${esc(row.time_formatted || row.audit_date)}</div>
                             <div style="font-size:0.74rem; color:#64748b;">${esc(row.date_formatted)}</div>
@@ -399,7 +427,7 @@ include '../../layouts/header.php';
                             ${row.actor_username ? `<div style="font-size:0.74rem; color:#64748b;">@${esc(row.actor_username)}</div>` : ''}
                         </td>
                         <td>
-                            <div style="font-weight:700; color:#0f172a;">${esc(row.action)}</div>
+                            <div style="font-weight:700; color:#0f172a;">${esc(row.action)}${row.source_type === 'security' ? '<span class="at-blocked-pill">Blocked</span>' : ''}</div>
                             <div style="font-size:0.75rem; color:#64748b;">Module: ${esc(row.module_name)}</div>
                         </td>
                         <td style="white-space:nowrap;"><code>${esc(row.reference)}</code></td>
@@ -422,7 +450,7 @@ include '../../layouts/header.php';
         const fmt = (val) => val ? JSON.stringify(val, null, 2) : '— None recorded —';
         body.innerHTML = `
             <div style="font-size:0.84rem; color:#475569; margin-bottom:12px;">
-                <strong>Log #${row.audit_id}</strong> · ${esc(row.audit_date)} · Actor: <strong>${esc(row.actor_name)}</strong> (${esc(row.role_name)}) · IP: <code>${esc(row.ip_address || 'N/A')}</code>
+                <strong>Log ${esc(row.audit_id)}</strong> · ${esc(row.audit_date)} · Actor: <strong>${esc(row.actor_name)}</strong> (${esc(row.role_name)}) · IP/Host: <code>${esc(row.ip_address || 'N/A')}</code>
             </div>
             <div style="margin-bottom:10px;">
                 <strong style="font-size:0.82rem;">Action:</strong> ${esc(row.action)} <span style="color:#64748b;">(${esc(row.module_name)} · Ref ${esc(row.reference)})</span>

@@ -39,6 +39,14 @@ disposable CI databases and one-time local credential migration only. Apply
 `database/migrations/20261205_001_core_record_immutability.sql` before switching
 the application to the restricted account.
 
+Apply `database/migrations/20261205_002_database_security_events.sql` as well,
+then route normalized rejected-statement events from MySQL/Azure audit logging
+through `backend/cli/collect_database_security_events.php`. Run the collector
+with the restricted AGAP account; it needs only `INSERT` and `SELECT` access.
+The Admin Audit Trail will display these entries under **Database Security**.
+See `database/README.md` for the JSONL contract. Do not grant the collector
+permission to update or delete security events.
+
 Restrict the Gemini key to the production server where Google supports it, set quota/billing alerts, and rotate any key that has appeared in a local configuration or log.
 
 Gemini must have an enabled project with available API quota. For production workloads, enable billing or use an appropriately provisioned paid project; a valid key alone cannot bypass a provider `429` quota response.

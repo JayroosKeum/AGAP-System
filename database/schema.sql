@@ -130,6 +130,28 @@ CREATE TABLE IF NOT EXISTS audit_trails (
     KEY idx_audit_trails_module_record (module_name, affected_record)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS database_security_events (
+    security_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    event_fingerprint CHAR(64) NOT NULL,
+    detected_at DATETIME NOT NULL,
+    source VARCHAR(32) NOT NULL,
+    database_account VARCHAR(128) NULL,
+    source_host VARCHAR(255) NULL,
+    operation VARCHAR(16) NOT NULL,
+    target_table VARCHAR(64) NOT NULL,
+    record_reference VARCHAR(128) NULL,
+    sql_state CHAR(5) NULL,
+    mysql_errno INT NULL,
+    event_message VARCHAR(512) NOT NULL,
+    query_hash CHAR(64) NULL,
+    metadata_json JSON NULL,
+    collected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (security_event_id),
+    UNIQUE KEY uq_database_security_event_fingerprint (event_fingerprint),
+    KEY idx_database_security_events_detected (detected_at),
+    KEY idx_database_security_events_target (target_table, operation)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- LISO is a Lupon Member operational duty. This table records who is currently
 -- available to screen walk-in intakes without introducing a duplicate role.
 CREATE TABLE IF NOT EXISTS liso_duty_sessions (
@@ -1886,6 +1908,8 @@ DROP TRIGGER IF EXISTS trg_complaints_no_delete;
 DROP TRIGGER IF EXISTS trg_cases_no_delete;
 DROP TRIGGER IF EXISTS trg_audit_trails_no_update;
 DROP TRIGGER IF EXISTS trg_audit_trails_no_delete;
+DROP TRIGGER IF EXISTS trg_database_security_events_no_update;
+DROP TRIGGER IF EXISTS trg_database_security_events_no_delete;
 CREATE TRIGGER trg_complaints_no_delete BEFORE DELETE ON complaints FOR EACH ROW
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hard deletion of complaint/case records is prohibited. Use soft-archive instead.';
 CREATE TRIGGER trg_cases_no_delete BEFORE DELETE ON cases FOR EACH ROW
@@ -1894,5 +1918,9 @@ CREATE TRIGGER trg_audit_trails_no_update BEFORE UPDATE ON audit_trails FOR EACH
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Audit trail records are immutable. UPDATE is prohibited.';
 CREATE TRIGGER trg_audit_trails_no_delete BEFORE DELETE ON audit_trails FOR EACH ROW
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Audit trail records are immutable. DELETE is prohibited.';
+CREATE TRIGGER trg_database_security_events_no_update BEFORE UPDATE ON database_security_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Database security events are immutable. UPDATE is prohibited.';
+CREATE TRIGGER trg_database_security_events_no_delete BEFORE DELETE ON database_security_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Database security events are immutable. DELETE is prohibited.';
 
 SET FOREIGN_KEY_CHECKS = 1;

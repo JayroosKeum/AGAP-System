@@ -332,3 +332,31 @@ rejection):
 ```powershell
 php backend/tests/test_database_immutability.php
 ```
+
+### Blocked database attempts in the Admin Audit Trail
+
+Apply `20261205_002_database_security_events.sql` after the core immutability
+migration. It creates a separate append-only `database_security_events` stream
+that the Admin Audit Trail reads alongside normal application audit entries.
+
+Rejected statements made through phpMyAdmin, HeidiSQL, MySQL CLI, or Azure do
+not pass through PHP. Enable MySQL Enterprise Audit or Azure Database for MySQL
+audit logs and transform each rejected event to one JSON object per line. Feed
+the normalized stream to the idempotent collector:
+
+```powershell
+php backend/cli/collect_database_security_events.php --file=C:\secure\agap-db-events.jsonl
+```
+
+Required JSON fields are `operation` and `target_table`; supported protected
+tables are `complaints`, `cases`, `audit_trails`, and
+`database_security_events`. Recommended fields are `detected_at`, `source`,
+`database_account`, `source_host`, `sqlstate`, `mysql_errno`, `message`, and
+`external_event_id`. If `sql_text` is supplied, AGAP retains only its SHA-256
+hash. Full SQL is never stored because it can contain complaint PII.
+
+Example normalized event:
+
+```json
+{"result":"blocked","detected_at":"2026-12-05T14:30:00+08:00","source":"MYSQL_AUDIT","database_account":"operator@localhost","source_host":"127.0.0.1","operation":"DELETE","target_table":"complaints","record_reference":"1803","sqlstate":"45000","mysql_errno":1644,"message":"Hard deletion is prohibited","external_event_id":"mysql-audit-12345"}
+```

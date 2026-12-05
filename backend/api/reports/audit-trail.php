@@ -97,70 +97,128 @@ try {
 
     if ($roleFilter !== '' && strcasecmp($roleFilter, 'all') !== 0) {
         if (strcasecmp($roleFilter, 'System') === 0) {
-            $where[] = 'a.user_id IS NULL';
+            $where[] = "x.role_name = 'System'";
         } elseif (in_array($roleFilter, ['Lupon / LISO', 'Lupon Member', 'LISO'], true)) {
-            $where[] = "r.role_name = 'Lupon Member'";
+            $where[] = "x.role_name = 'Lupon Member'";
         } else {
-            $where[] = 'r.role_name = ?';
+            $where[] = 'x.role_name = ?';
             $params[] = $roleFilter;
         }
     }
 
     if ($moduleFilter !== '' && strcasecmp($moduleFilter, 'all') !== 0) {
-        $where[] = 'a.module_name = ?';
+        $where[] = 'x.module_name = ?';
         $params[] = $moduleFilter;
     }
 
     if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
-        $where[] = 'a.audit_date >= ?';
+        $where[] = 'x.audit_date >= ?';
         $params[] = $dateFrom . ' 00:00:00';
     }
 
     if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
-        $where[] = 'a.audit_date <= ?';
+        $where[] = 'x.audit_date <= ?';
         $params[] = $dateTo . ' 23:59:59';
     }
 
     $whereSql = !empty($where) ? ('WHERE ' . implode(' AND ', $where)) : '';
+    $unifiedFrom = "
+        FROM (
+            SELECT
+                CONCAT('AUD-', a.audit_id) AS display_id,
+                a.audit_id AS sort_id,
+                'audit' AS source_type,
+                a.user_id,
+                a.action,
+                a.module_name,
+                a.affected_record,
+                a.before_state,
+                a.after_state,
+                a.ip_address,
+                a.entry_hash,
+                a.audit_date,
+                u.first_name,
+                u.middle_name,
+                u.last_name,
+                u.username,
+                COALESCE(r.role_name, 'System') AS role_name,
+                COALESCE(NULLIF(co.intake_reference, ''), co.complaint_number) AS complaint_ref,
+                cs.case_number AS case_ref,
+                NULL AS security_reference,
+                NULL AS target_table,
+                NULL AS source_label,
+                NULL AS operation,
+                NULL AS sql_state,
+                NULL AS mysql_errno,
+                NULL AS query_hash,
+                NULL AS event_message
+            FROM audit_trails a
+            LEFT JOIN users u ON u.user_id = a.user_id
+            LEFT JOIN roles r ON r.role_id = u.role_id
+            LEFT JOIN complaints co ON a.module_name IN ('Complaints', 'Paanyaya') AND co.complaint_id = a.affected_record
+            LEFT JOIN cases cs ON a.module_name IN ('Cases', 'Hearings', 'Mediation', 'Settlements', 'Arbitration', 'CFA', 'Pangkat') AND cs.case_id = a.affected_record
 
-    $baseSelect = "
-        SELECT
-            a.audit_id,
-            a.user_id,
-            a.action,
-            a.module_name,
-            a.affected_record,
-            a.before_state,
-            a.after_state,
-            a.ip_address,
-            a.entry_hash,
-            a.audit_date,
-            u.first_name,
-            u.middle_name,
-            u.last_name,
-            u.username,
-            r.role_name,
-            COALESCE(NULLIF(co.intake_reference, ''), co.complaint_number) AS complaint_ref,
-            cs.case_number AS case_ref
-        FROM audit_trails a
-        LEFT JOIN users u ON u.user_id = a.user_id
-        LEFT JOIN roles r ON r.role_id = u.role_id
-        LEFT JOIN complaints co ON a.module_name IN ('Complaints', 'Paanyaya') AND co.complaint_id = a.affected_record
-        LEFT JOIN cases cs ON a.module_name IN ('Cases', 'Hearings', 'Mediation', 'Settlements', 'Arbitration', 'CFA', 'Pangkat') AND cs.case_id = a.affected_record
-        {$whereSql}
-        ORDER BY a.audit_date DESC, a.audit_id DESC
+            UNION ALL
+
+            SELECT
+                CONCAT('SEC-', e.security_event_id) AS display_id,
+                e.security_event_id AS sort_id,
+                'security' AS source_type,
+                NULL AS user_id,
+                CONCAT('Blocked ', e.operation, ' attempt') AS action,
+                'Database Security' AS module_name,
+                NULL AS affected_record,
+                NULL AS before_state,
+                JSON_OBJECT(
+                    'result', 'Blocked',
+                    'source', e.source,
+                    'operation', e.operation,
+                    'target_table', e.target_table,
+                    'record_reference', e.record_reference,
+                    'database_account', e.database_account,
+                    'source_host', e.source_host,
+                    'sqlstate', e.sql_state,
+                    'mysql_errno', e.mysql_errno,
+                    'message', e.event_message,
+                    'query_hash', e.query_hash
+                ) AS after_state,
+                e.source_host AS ip_address,
+                NULL AS entry_hash,
+                e.detected_at AS audit_date,
+                NULL AS first_name,
+                NULL AS middle_name,
+                NULL AS last_name,
+                e.database_account AS username,
+                'System' AS role_name,
+                NULL AS complaint_ref,
+                NULL AS case_ref,
+                COALESCE(NULLIF(e.record_reference, ''), e.target_table) AS security_reference,
+                e.target_table,
+                e.source AS source_label,
+                e.operation,
+                e.sql_state,
+                e.mysql_errno,
+                e.query_hash,
+                e.event_message
+            FROM database_security_events e
+        ) x
     ";
+    $baseSelect = "SELECT x.* {$unifiedFrom} {$whereSql} ORDER BY x.audit_date DESC, x.source_type DESC, x.sort_id DESC";
 
     $hydrateRow = static function (array $row): array {
         $first = trim((string) (PiiCryptoService::decryptField($row['first_name'] ?? null) ?? ''));
         $middle = trim((string) (PiiCryptoService::decryptField($row['middle_name'] ?? null) ?? ''));
         $last = trim((string) (PiiCryptoService::decryptField($row['last_name'] ?? null) ?? ''));
         $fullName = trim(implode(' ', array_filter([$first, $middle, ($last !== '-' ? $last : '')])));
-        $actorName = $fullName !== '' ? $fullName : (trim((string) ($row['username'] ?? '')) ?: 'System');
+        $isSecurityEvent = ($row['source_type'] ?? '') === 'security';
+        $username = trim((string) ($row['username'] ?? ''));
+        $actorName = $isSecurityEvent
+            ? ($username !== '' ? ('Database account: ' . $username) : 'External database client')
+            : ($fullName !== '' ? $fullName : ($username ?: 'System'));
         $roleLabel = formatAuditRoleDisplay($row['role_name'] ?? null);
 
         $affectedId = !empty($row['affected_record']) ? (int) $row['affected_record'] : null;
-        $ref = trim((string) ($row['complaint_ref'] ?: ($row['case_ref'] ?? '')));
+        $ref = trim((string) ($row['complaint_ref'] ?: ($row['case_ref'] ?: ($row['security_reference'] ?? ''))));
         if ($ref === '' && $affectedId !== null) {
             $ref = in_array($row['module_name'], ['Residents', 'Resident Anti-Spam'], true)
                 ? sprintf('RES-TMN-%05d', $affectedId)
@@ -179,23 +237,36 @@ try {
 
         $ts = strtotime((string) $row['audit_date']);
         return [
-            'audit_id' => (int) $row['audit_id'],
+            'audit_id' => (string) $row['display_id'],
             'audit_date' => (string) $row['audit_date'],
             'date_formatted' => $ts ? date('M j, Y', $ts) : (string) $row['audit_date'],
             'time_formatted' => $ts ? date('g:i A', $ts) : '',
             'role_name' => $roleLabel,
             'raw_role_name' => $row['role_name'] ?? 'System',
             'actor_name' => $actorName,
-            'actor_username' => (string) ($row['username'] ?? ''),
+            'actor_username' => $isSecurityEvent ? '' : $username,
             'action' => (string) $row['action'],
             'module_name' => (string) $row['module_name'],
             'affected_record' => $affectedId,
             'reference' => $ref,
-            'details' => $stateInfo['summary'],
+            'details' => $isSecurityEvent
+                ? trim(sprintf(
+                    '%s on %s · SQLSTATE %s%s · %s',
+                    (string) ($row['operation'] ?? 'Mutation'),
+                    (string) ($row['target_table'] ?? 'protected table'),
+                    (string) ($row['sql_state'] ?? 'N/A'),
+                    !empty($row['mysql_errno']) ? (' / ' . (int) $row['mysql_errno']) : '',
+                    (string) ($row['event_message'] ?? 'Rejected by database policy')
+                ))
+                : $stateInfo['summary'],
             'before_state' => $stateInfo['before_parsed'],
             'after_state' => $stateInfo['after_parsed'],
             'ip_address' => (string) ($row['ip_address'] ?? ''),
             'has_hash' => !empty($row['entry_hash']),
+            'source_type' => $isSecurityEvent ? 'security' : 'audit',
+            'event_status' => $isSecurityEvent ? 'Blocked' : 'Recorded',
+            'source_label' => (string) ($row['source_label'] ?? ''),
+            'query_hash' => (string) ($row['query_hash'] ?? ''),
         ];
     };
 
@@ -269,13 +340,7 @@ try {
         $page = min($page, $totalPages);
         $entries = array_slice($matched, ($page - 1) * $perPage, $perPage);
     } else {
-        $countSql = "
-            SELECT COUNT(*)
-            FROM audit_trails a
-            LEFT JOIN users u ON u.user_id = a.user_id
-            LEFT JOIN roles r ON r.role_id = u.role_id
-            {$whereSql}
-        ";
+        $countSql = "SELECT COUNT(*) {$unifiedFrom} {$whereSql}";
         $cStmt = $db->prepare($countSql);
         $cStmt->execute($params);
         $total = (int) ($cStmt ? $cStmt->fetchColumn() : 0);
@@ -291,8 +356,10 @@ try {
         }
     }
 
-    $modules = $db->query('SELECT DISTINCT module_name FROM audit_trails ORDER BY module_name ASC')->fetchAll(PDO::FETCH_COLUMN) ?: [];
-    $totalAllCount = (int) $db->query('SELECT COUNT(*) FROM audit_trails')->fetchColumn();
+    $modules = $db->query("SELECT module_name FROM (SELECT DISTINCT module_name FROM audit_trails UNION SELECT 'Database Security') modules ORDER BY module_name ASC")->fetchAll(PDO::FETCH_COLUMN) ?: [];
+    $totalAuditCount = (int) $db->query('SELECT COUNT(*) FROM audit_trails')->fetchColumn();
+    $securityEventCount = (int) $db->query('SELECT COUNT(*) FROM database_security_events')->fetchColumn();
+    $totalAllCount = $totalAuditCount + $securityEventCount;
 
     $payload = [
         'success' => true,
@@ -307,6 +374,10 @@ try {
         'facets' => [
             'modules' => $modules,
             'roles' => ['Resident', 'BPSO', 'Lupon / LISO', 'Lupon Clerk', 'Summons Server', 'Administrator', 'Super Administrator', 'System'],
+        ],
+        'security_summary' => [
+            'blocked_attempts' => $securityEventCount,
+            'module' => 'Database Security',
         ],
     ];
 

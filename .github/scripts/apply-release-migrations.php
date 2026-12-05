@@ -140,6 +140,68 @@ try {
             && $blocked($db, 'DELETE FROM audit_trails WHERE audit_id = ' . (int) $auditId, ['45000', '42000'])
             && $blocked($db, 'UPDATE audit_trails SET action = action WHERE audit_id = ' . (int) $auditId, ['45000']);
     };
+    $databaseSecurityEventsReady = static function () use ($db, $columnType): bool {
+        if ($columnType('database_security_events', 'event_fingerprint') === '') {
+            return false;
+        }
+        $rows = $db->query(
+            "SELECT TRIGGER_NAME
+             FROM information_schema.TRIGGERS
+             WHERE TRIGGER_SCHEMA = DATABASE()
+               AND TRIGGER_NAME IN (
+                   'trg_database_security_events_no_update',
+                   'trg_database_security_events_no_delete'
+               )"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        if (count(array_unique($rows)) === 2) {
+            return true;
+        }
+        $blocked = static function (PDO $db, string $sql): bool {
+            $ownsTransaction = !$db->inTransaction();
+            try {
+                if ($ownsTransaction) {
+                    $db->beginTransaction();
+                }
+                $db->exec($sql);
+                if ($ownsTransaction && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return false;
+            } catch (PDOException $e) {
+                if ($ownsTransaction && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return in_array((string) ($e->errorInfo[0] ?? $e->getCode()), ['45000', '42000'], true);
+            }
+        };
+        $eventId = $db->query('SELECT security_event_id FROM database_security_events ORDER BY security_event_id LIMIT 1')->fetchColumn();
+        $ownsProbeTransaction = false;
+        if ($eventId === false) {
+            try {
+                $db->beginTransaction();
+                $ownsProbeTransaction = true;
+                $fingerprint = hash('sha256', 'agap-release-security-trigger-probe');
+                $stmt = $db->prepare(
+                    "INSERT INTO database_security_events
+                     (event_fingerprint, detected_at, source, operation, target_table, event_message)
+                     VALUES (?, NOW(), 'RELEASE_PROBE', 'UPDATE', 'database_security_events', 'Trigger verification probe')"
+                );
+                $stmt->execute([$fingerprint]);
+                $eventId = (int) $db->lastInsertId();
+            } catch (Throwable $e) {
+                if ($ownsProbeTransaction && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return false;
+            }
+        }
+        $ready = $blocked($db, 'UPDATE database_security_events SET event_message = event_message WHERE security_event_id = ' . (int) $eventId)
+            && $blocked($db, 'DELETE FROM database_security_events WHERE security_event_id = ' . (int) $eventId);
+        if ($ownsProbeTransaction && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        return $ready;
+    };
     if (($argv[1] ?? null) !== '--check-only') {
         if (!(int) $db->query("SELECT GET_LOCK(CONCAT('agap-release:', SHA1(DATABASE())), 30)")->fetchColumn()) {
             throw new RuntimeException('Could not acquire the release migration lock.');
@@ -157,6 +219,7 @@ try {
             '20261126_004_encrypt_names.sql' => $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)',
             '20261130_001_encrypt_workflow_snapshots.sql' => !$workflowSnapshotsReady(),
             '20261205_001_core_record_immutability.sql' => !$coreImmutabilityReady(),
+            '20261205_002_database_security_events.sql' => !$databaseSecurityEventsReady(),
         ];
         $migrationDir = $argv[1] ?? dirname(__DIR__, 2) . '/database/migrations';
         foreach ($migrations as $file => $needed) {
@@ -176,7 +239,7 @@ try {
         }
     }
 
-    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady() || !$coreImmutabilityReady()
+    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady() || !$coreImmutabilityReady() || !$databaseSecurityEventsReady()
         || $columnType('closure_requests', 'notice_delivery_status') === ''
         || $columnType('closure_requests', 'notice_delivery_channels') === ''
         || $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)'
