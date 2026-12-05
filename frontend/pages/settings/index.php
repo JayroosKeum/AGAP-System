@@ -93,9 +93,7 @@ include '../../layouts/header.php';
 </script>
 
 <div class="dashboard-layout">
-    <?php if (!$isResident): ?>
-        <?php include '../../layouts/sidebar.php'; ?>
-    <?php endif; ?>
+    <?php include '../../layouts/sidebar.php'; ?>
 
     <div class="main-content">
         <?php include '../../layouts/navbar.php'; ?>
@@ -134,12 +132,6 @@ include '../../layouts/header.php';
                         </a>
                         <a href="../dashboard/admin-dashboard.php" class="btn-secondary" title="Return to Administrator Dashboard">
                             &larr; Dashboard
-                        </a>
-                    </div>
-                <?php elseif ($isResident): ?>
-                    <div>
-                        <a href="../resident/dashboard.php" class="btn-secondary" title="Return to Resident Dashboard">
-                            &larr; Back to Resident Dashboard
                         </a>
                     </div>
                 <?php elseif ($roleId === 2 || $roleName === 'Lupon Clerk'): ?>

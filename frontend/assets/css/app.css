@@ -627,17 +627,6 @@ body,
     color: #1b6553;
 }
 
-@media (min-width: 1025px) {
-    html:not(.sidebar-collapsed):not([data-resident-portal="1"]) .navbar #langSwitchWrapper {
-        display: none;
-    }
-}
-@media (min-width: 901px) and (max-width: 1024px) {
-    html.sidebar-expanded:not([data-resident-portal="1"]) .navbar #langSwitchWrapper {
-        display: none;
-    }
-}
-
 .sidebar-lang-pills {
     display: grid;
     grid-template-columns: 1fr 1fr;

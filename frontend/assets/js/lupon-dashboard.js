@@ -671,7 +671,7 @@
                         const chairCases = allCases.filter(c => c.my_role === 'Chairman');
                         renderAssignedCases(chairCases);
                         const countBadge = document.getElementById('assignedCasesCountBadge');
-                        if (countBadge) countBadge.textContent = `${chairCases.length} Kaso (Chairperson)`;
+                        if (countBadge) countBadge.textContent = `${chairCases.length} Case${chairCases.length === 1 ? '' : 's'} (Chairperson)`;
                     }
                     document.getElementById('luponAssignedCasesContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else if (type === 'assigned') {

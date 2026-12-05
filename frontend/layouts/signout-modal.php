@@ -95,12 +95,12 @@ $signoutIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_
             </svg>
         </div>
         <div class="agap-signout-content">
-            <h3 id="signoutModalTitle" data-en="Sign out?"><?= $signoutIsResident ? 'Nais mo bang mag-sign out?' : 'Sign out?' ?></h3>
-            <p id="signoutModalBody" data-en="Are you sure you want to leave your account? You will need to log in again to access the system."><?= $signoutIsResident ? 'Sigurado ka bang nais mong lumabas sa iyong account? Kakailanganin mong mag-log in muli upang ma-access ang system.' : 'Are you sure you want to leave your account? You will need to log in again to access the system.' ?></p>
+            <h3 id="signoutModalTitle" data-en="Sign out?" data-tl="Nais mo bang mag-sign out?"><?= $signoutIsResident ? 'Nais mo bang mag-sign out?' : 'Sign out?' ?></h3>
+            <p id="signoutModalBody" data-en="Are you sure you want to leave your account? You will need to log in again to access the system." data-tl="Sigurado ka bang nais mong lumabas sa iyong account? Kakailanganin mong mag-log in muli upang ma-access ang sistema."><?= $signoutIsResident ? 'Sigurado ka bang nais mong lumabas sa iyong account? Kakailanganin mong mag-log in muli upang ma-access ang system.' : 'Are you sure you want to leave your account? You will need to log in again to access the system.' ?></p>
         </div>
         <div class="agap-signout-actions">
-            <button type="button" class="btn-signout-cancel" id="btnCancelSignout" data-en="Stay (Cancel)"><?= $signoutIsResident ? 'Manatili (Kanselahin)' : 'Stay (Cancel)' ?></button>
-            <button type="button" class="btn-signout-confirm" id="btnConfirmSignout" data-en="Yes, Sign Out"><?= $signoutIsResident ? 'Oo, Mag-sign Out' : 'Yes, Sign Out' ?></button>
+            <button type="button" class="btn-signout-cancel" id="btnCancelSignout" data-en="Stay (Cancel)" data-tl="Manatili (Kanselahin)"><?= $signoutIsResident ? 'Manatili (Kanselahin)' : 'Stay (Cancel)' ?></button>
+            <button type="button" class="btn-signout-confirm" id="btnConfirmSignout" data-en="Yes, Sign Out" data-tl="Oo, Mag-sign Out"><?= $signoutIsResident ? 'Oo, Mag-sign Out' : 'Yes, Sign Out' ?></button>
         </div>
     </div>
 </div>

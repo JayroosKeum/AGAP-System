@@ -166,7 +166,7 @@ include '../../layouts/header.php';
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <span class="lupon-panel-badge" id="dutyHearingsCountBadge">0 Schedules</span>
-                        <span class="lupon-panel-badge" id="assignedCasesCountBadge">0 Kaso</span>
+                        <span class="lupon-panel-badge" id="assignedCasesCountBadge">0 Cases</span>
                     </div>
                 </div>
 

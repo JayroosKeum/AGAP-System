@@ -388,18 +388,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="rd-page-header-copy">
                         <div class="rd-page-title-row">
                             <h1 id="resident-dashboard-title">
-                                <span data-en="Resident Dashboard">Talaan ng Residente</span> — <?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>
-                                <?php if ($residentRefCode !== ''): ?>
-                                    <span class="rd-ref-code">(<?= htmlspecialchars($residentRefCode, ENT_QUOTES, 'UTF-8') ?>)</span>
-                                <?php endif; ?>
+                                <span data-en="Resident Dashboard">Talaan ng Residente</span>
                             </h1>
+                        </div>
+                        <div class="rd-page-meta" aria-label="Resident account summary">
+                            <span class="rd-resident-name"><?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php if ($residentRefCode !== ''): ?>
+                                <span class="rd-ref-code"><?= htmlspecialchars($residentRefCode, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
                             <span class="rd-verify-pill <?= $isVerifiedResident ? 'is-verified' : 'is-pending' ?>" data-en="<?= $isVerifiedResident ? 'Verified Resident' : 'Unverified' ?>">
                                 <?= $isVerifiedResident ? 'Verified Resident' : 'Unverified' ?>
                             </span>
                         </div>
-                        <p class="rd-page-subtitle" data-en="Track your submitted concerns, BPSO notices, LISO screening, and Paanyaya schedules.">
-                            Subaybayan ang iyong mga isinumiteng sumbong, abiso ng BPSO, pagsusuri ng LISO, at mga iskedyul ng Paanyaya.
-                        </p>
                     </div>
                     <?php if ($isVerifiedResident): ?>
                         <a href="../complaints/complaint-create.php" class="rd-top-primary-btn" data-en="+ Submit a Concern">+ Magsumite ng Sumbong</a>

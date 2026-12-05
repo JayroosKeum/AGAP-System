@@ -22,7 +22,6 @@
   },
   "utility": {
     "office_hours": "Lun–Biy, 8:00 AM – 5:00 PM",
-    "track": "Subaybayan ang Sumbong",
     "verify_closure": "Beripikahin ang Closure",
     "staff_login": "Staff Login"
   },
@@ -34,7 +33,6 @@
     "title_sub": "",
     "description": "Isang malinaw at maayos na pampublikong portal para sa mapayapang pag-aayos ng mga alitang pang-komunidad, paunang Paanyaya, mediation ng Lupon, at kasunduan alinsunod sa Republic Act No. 7160.",
     "cta_file_complaint": "Maghain ng Sumbong",
-    "cta_track_case": "Subaybayan ang Kaso",
     "cta_create_account": "Gumawa ng Account",
     "cta_guide": "Gabay sa Pagdulog",
     "cta_sign_in": "Mag-sign in bilang residente",
@@ -53,7 +51,7 @@
   "process": {
     "kicker": "Daloy ng Katarungang Pambarangay · RA 7160",
     "title": "Paano Tinutugunan ang Bawat Reklamo sa Barangay Tumana",
-    "subtitle": "Mula sa paghahain ng reklamo hanggang sa pinal na resolusyon, malinaw mong masusubaybayan ang bawat yugto alinsunod sa Republic Act No. 7160.",
+    "subtitle": "Mula sa paghahain ng reklamo hanggang sa pinal na resolusyon, malinaw at maayos na pinangangasiwaan ang bawat yugto alinsunod sa Republic Act No. 7160.",
     "flow_1": "Paghahain",
     "flow_2": "Pagsusuri at Pag-apruba",
     "flow_3": "Paanyaya",
@@ -123,7 +121,7 @@
     "title": "Mga Gabay Tungkol sa Pagdulog at Pagdinig",
     "subtitle": "Mahahalagang impormasyon para sa mga residente ng Barangay Tumana bago maghain ng reklamo o dumalo sa pagdinig ng Lupon.",
     "cta_title": "Handa nang maghain o mag-check ng kaso?",
-    "cta_desc": "Magrehistro gamit ang iyong email address o mag-sign in upang masubaybayan ang status at schedule ng pagdinig.",
+    "cta_desc": "Magrehistro gamit ang iyong email address o mag-sign in upang makita ang status at schedule ng pagdinig.",
     "cta_btn_register": "Gumawa ng Account",
     "cta_btn_signin": "Mag-sign in",
     "q1": "Paano gumawa ng account at maghain ng reklamo online?",

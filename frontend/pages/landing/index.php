@@ -71,6 +71,7 @@ declare(strict_types=1);
 
             <div class="landing-nav-links">
                 <a href="#top" data-i18n="nav.home">Home</a>
+                <a href="#mission-vision" data-i18n="nav.mission_vision">Vision &amp; Mission</a>
                 <a href="#process" data-i18n="nav.process">KP Process</a>
                 <a href="#services" data-i18n="nav.services">Services</a>
                 <a href="#faq" data-i18n="nav.faq">FAQ / Jurisdictions</a>
@@ -113,7 +114,6 @@ declare(strict_types=1);
 
                     <div class="hero-banner-actions">
                         <a href="../resident/login.php" class="hero-btn-primary" data-i18n="hero.cta_file_complaint">File a Complaint</a>
-                        <a href="#track-complaint" class="hero-btn-outline" data-i18n="hero.cta_track_case">Track Case Status</a>
                     </div>
                 </div>
             </div>
@@ -130,14 +130,6 @@ declare(strict_types=1);
                     </span>
                     <strong>File Online Complaint</strong>
                     <small>Requires BPSO-verified resident account</small>
-                </a>
-
-                <a href="#track-complaint" class="quick-service-card">
-                    <span class="quick-service-icon" aria-hidden="true">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    </span>
-                    <strong>Track Complaint Status</strong>
-                    <small>INT- / BLT- / Docket lookup</small>
                 </a>
 
                 <a href="anonymous-concern.php" class="quick-service-card">
@@ -175,6 +167,82 @@ declare(strict_types=1);
         </section>
 
         <!-- ========================================================================= -->
+        <!-- BARANGAY TUMANA LUPONG TAGAPAMAYAPA — VISION, MISSION & GOALS -->
+        <!-- ========================================================================= -->
+        <section id="mission-vision" class="landing-section landing-mv" aria-labelledby="mv-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="landing-kicker" data-i18n="mv.kicker">Barangay Tumana · Lupong Tagapamayapa</p>
+                    <h2 id="mv-heading" data-i18n="mv.title">Vision, Mission &amp; Goals</h2>
+                </div>
+                <p data-i18n="mv.subtitle">Guided by the official charter of the Katarungang Pambarangay — Lupong Tagapamayapa of Barangay Tumana, Marikina City under RA 7160.</p>
+            </div>
+
+            <div class="mv-charter-layout">
+                <article class="mv-card">
+                    <div class="mv-card-header">
+                        <span class="mv-eyebrow" data-i18n="mv.vision_eyebrow">Vision · Bisyon</span>
+                        <h3 data-i18n="mv.vision_heading">An Orderly, Peaceful, Joyful, and United Barangay Tumana</h3>
+                    </div>
+                    <p class="mv-body" data-i18n="mv.vision_body">Now and in the future, the Lupong Tagapamayapa, through resolving community matters with integrity and wisdom, strives to achieve an orderly, peaceful, joyful, and united Barangay Tumana.</p>
+                    <div class="mv-official-quote">
+                        <small data-i18n="mv.vision_official_label">Official Filipino Charter (Lupong Tagapamayapa):</small>
+                        <p data-i18n="mv.vision_official_text">“Ngayon at sa hinaharap, ang Lupong Tagapamayapa, sa pamamagitan ng may integridad at talinong pagresolba sa mga usaping pang-komunidad; nagsusumikap na makamit ang isang maayos, mapayapa, masaya at nagkakaisang Barangay Tumana.”</p>
+                    </div>
+                </article>
+
+                <article class="mv-card mv-card-mission">
+                    <div class="mv-card-header">
+                        <span class="mv-eyebrow" data-i18n="mv.mission_eyebrow">Mission · Misyon</span>
+                        <h3 data-i18n="mv.mission_heading">Prompt, Fair, and Integrity-Driven Community Justice</h3>
+                    </div>
+                    <p class="mv-body" data-i18n="mv.mission_body">It is the mission of the Lupong Tagapamayapa of Barangay Tumana to provide prompt and peaceful settlement of community challenges through an open, fair, and integrity-driven service, and to be an effective partner of the Courts and Homeowners' Associations (HOA) in de-escalating cases in accordance with the mandate of Republic Act 7160, Local Government Code of 1991.</p>
+                    <div class="mv-official-quote">
+                        <small data-i18n="mv.mission_official_label">Official Filipino Charter (Lupong Tagapamayapa):</small>
+                        <p data-i18n="mv.mission_official_text">“Misyon ng Lupong Tagapamayapa ng Barangay Tumana na makapagbigay ng isang maagap at mapayapang pag-aayos ng mga hamong pang-komunidad sa pamamagitan ng isang bukas, patas at may integridad na serbisyo at maging epektibong katuwang ng Korte at ng HOA sa pagpapababa ng kaso nang naaayon sa mandato ng Republic Act 7160, Local Government Code of 1991.”</p>
+                    </div>
+                </article>
+
+                <article class="mv-card mv-card-goals" aria-labelledby="mv-goals-heading">
+                    <div class="mv-card-header">
+                        <span class="mv-eyebrow" data-i18n="mv.goals_eyebrow">Goals · Mga Layunin</span>
+                        <h3 id="mv-goals-heading" data-i18n="mv.goals_heading">Katarungang Pambarangay Objectives</h3>
+                    </div>
+                    <ol class="mv-goals-list">
+                        <li>
+                            <span class="mv-goal-num">01</span>
+                            <div>
+                                <strong data-i18n="mv.goal1_title">Accessible &amp; Timely Grievance Intake</strong>
+                                <p data-i18n="mv.goal1_desc">Provide residents with an organized online and walk-in channel for submitting community concerns without unnecessary delay.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mv-goal-num">02</span>
+                            <div>
+                                <strong data-i18n="mv.goal2_title">Amicable &amp; Impartial Settlement</strong>
+                                <p data-i18n="mv.goal2_desc">Promote voluntary dialogue, mediation, and conciliation within statutory timelines under Republic Act No. 7160.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mv-goal-num">03</span>
+                            <div>
+                                <strong data-i18n="mv.goal3_title">De-Escalation &amp; Court Partnership</strong>
+                                <p data-i18n="mv.goal3_desc">Reduce formal court congestion by resolving neighborhood disputes peacefully in coordination with local HOAs and justice offices.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mv-goal-num">04</span>
+                            <div>
+                                <strong data-i18n="mv.goal4_title">Transparent &amp; Accountable Records</strong>
+                                <p data-i18n="mv.goal4_desc">Maintain accurate, verifiable Katarungang Pambarangay forms, hearing schedules, and settlement documentation.</p>
+                            </div>
+                        </li>
+                    </ol>
+                </article>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
         <!-- COMPLAINT HANDLING PROCESS (FILING -> PAANYAYA -> MEDIATION -> RESOLUTION) -->
         <!-- ========================================================================= -->
         <section id="process" class="landing-section landing-process" aria-labelledby="process-heading">
@@ -183,7 +251,7 @@ declare(strict_types=1);
                     <p class="landing-kicker" data-i18n="process.kicker">Katarungang Pambarangay Workflow · RA 7160</p>
                     <h2 id="process-heading" data-i18n="process.title">How Barangay Tumana Handles Complaints</h2>
                 </div>
-                <p data-i18n="process.subtitle">From submitting your grievance to final resolution, track every official stage transparently under Republic Act No. 7160.</p>
+                <p data-i18n="process.subtitle">From submitting your grievance to final resolution, every official stage is handled transparently under Republic Act No. 7160.</p>
             </div>
 
             <div class="process-pipeline" aria-label="Complaint lifecycle stages">
@@ -276,84 +344,6 @@ declare(strict_types=1);
         </section>
 
         <!-- ========================================================================= -->
-        <!-- BARANGAY TUMANA LUPONG TAGAPAMAYAPA — VISION, MISSION & GOALS -->
-        <!-- ========================================================================= -->
-        <section id="mission-vision" class="landing-section landing-mv" aria-labelledby="mv-heading">
-            <div class="section-heading">
-                <div>
-                    <p class="landing-kicker" data-i18n="mv.kicker">Barangay Tumana · Lupong Tagapamayapa</p>
-                    <h2 id="mv-heading" data-i18n="mv.title">Vision, Mission &amp; Goals</h2>
-                </div>
-                <p data-i18n="mv.subtitle">Guided by the official charter of the Katarungang Pambarangay — Lupong Tagapamayapa of Barangay Tumana, Marikina City under RA 7160.</p>
-            </div>
-
-            <div class="mv-charter-layout">
-                <div class="mv-statements">
-                    <article class="mv-card">
-                        <div class="mv-card-header">
-                            <span class="mv-eyebrow" data-i18n="mv.vision_eyebrow">Vision · Bisyon</span>
-                            <h3 data-i18n="mv.vision_heading">An Orderly, Peaceful, Joyful, and United Barangay Tumana</h3>
-                        </div>
-                        <p class="mv-body" data-i18n="mv.vision_body">Now and in the future, the Lupong Tagapamayapa, through resolving community matters with integrity and wisdom, strives to achieve an orderly, peaceful, joyful, and united Barangay Tumana.</p>
-                        <div class="mv-official-quote">
-                            <small data-i18n="mv.vision_official_label">Official Filipino Charter (Lupong Tagapamayapa):</small>
-                            <p data-i18n="mv.vision_official_text">“Ngayon at sa hinaharap, ang Lupong Tagapamayapa, sa pamamagitan ng may integridad at talinong pagresolba sa mga usaping pang-komunidad; nagsusumikap na makamit ang isang maayos, mapayapa, masaya at nagkakaisang Barangay Tumana.”</p>
-                        </div>
-                    </article>
-
-                    <article class="mv-card mv-card-mission">
-                        <div class="mv-card-header">
-                            <span class="mv-eyebrow" data-i18n="mv.mission_eyebrow">Mission · Misyon</span>
-                            <h3 data-i18n="mv.mission_heading">Prompt, Fair, and Integrity-Driven Community Justice</h3>
-                        </div>
-                        <p class="mv-body" data-i18n="mv.mission_body">It is the mission of the Lupong Tagapamayapa of Barangay Tumana to provide prompt and peaceful settlement of community challenges through an open, fair, and integrity-driven service, and to be an effective partner of the Courts and Homeowners' Associations (HOA) in de-escalating cases in accordance with the mandate of Republic Act 7160, Local Government Code of 1991.</p>
-                        <div class="mv-official-quote">
-                            <small data-i18n="mv.mission_official_label">Official Filipino Charter (Lupong Tagapamayapa):</small>
-                            <p data-i18n="mv.mission_official_text">“Misyon ng Lupong Tagapamayapa ng Barangay Tumana na makapagbigay ng isang maagap at mapayapang pag-aayos ng mga hamong pang-komunidad sa pamamagitan ng isang bukas, patas at may integridad na serbisyo at maging epektibong katuwang ng Korte at ng HOA sa pagpapababa ng kaso nang naaayon sa mandato ng Republic Act 7160, Local Government Code of 1991.”</p>
-                        </div>
-                    </article>
-                </div>
-
-                <aside class="mv-card-goals" aria-labelledby="mv-goals-heading">
-                    <div class="mv-card-header">
-                        <span class="mv-eyebrow" data-i18n="mv.goals_eyebrow">Goals · Mga Layunin</span>
-                        <h3 id="mv-goals-heading" data-i18n="mv.goals_heading">Katarungang Pambarangay Objectives</h3>
-                    </div>
-                    <ol class="mv-goals-list">
-                        <li>
-                            <span class="mv-goal-num">01</span>
-                            <div>
-                                <strong data-i18n="mv.goal1_title">Accessible &amp; Timely Grievance Intake</strong>
-                                <p data-i18n="mv.goal1_desc">Provide residents with an organized online and walk-in channel for submitting community concerns without unnecessary delay.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mv-goal-num">02</span>
-                            <div>
-                                <strong data-i18n="mv.goal2_title">Amicable &amp; Impartial Settlement</strong>
-                                <p data-i18n="mv.goal2_desc">Promote voluntary dialogue, mediation, and conciliation within statutory timelines under Republic Act No. 7160.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mv-goal-num">03</span>
-                            <div>
-                                <strong data-i18n="mv.goal3_title">De-Escalation &amp; Court Partnership</strong>
-                                <p data-i18n="mv.goal3_desc">Reduce formal court congestion by resolving neighborhood disputes peacefully in coordination with local HOAs and justice offices.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mv-goal-num">04</span>
-                            <div>
-                                <strong data-i18n="mv.goal4_title">Transparent &amp; Accountable Records</strong>
-                                <p data-i18n="mv.goal4_desc">Maintain accurate, verifiable Katarungang Pambarangay forms, hearing schedules, and settlement documentation.</p>
-                            </div>
-                        </li>
-                    </ol>
-                </aside>
-            </div>
-        </section>
-
-        <!-- ========================================================================= -->
         <!-- FREQUENTLY ASKED QUESTIONS & JURISDICTIONS -->
         <!-- ========================================================================= -->
         <section id="faq" class="landing-section landing-faq" aria-labelledby="faq-heading">
@@ -438,18 +428,6 @@ declare(strict_types=1);
             </div>
         </section>
 
-        <!-- Public Complaint Status Tracker (Zero-PII) -->
-        <section id="track-complaint" style="max-width:860px; margin:48px auto; padding:28px; background:#ffffff; border:1px solid #d5e2db; border-radius:10px;">
-            <h2 style="margin:0 0 8px; color:#102b2d; font-size:1.35rem;">Track Your Complaint Status</h2>
-            <p style="margin:0 0 16px; color:#475569; font-size:0.92rem;">Enter your Intake Reference or Case Number along with the complainant's last name or last 4 digits of their contact number.</p>
-            <form id="publicTrackerForm" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-                <input type="text" id="trackerReference" placeholder="Reference / Case No. (e.g. INT-2026-0001)" required style="flex:1 1 220px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem;">
-                <input type="text" id="trackerVerifier" placeholder="Last name or last 4 digits" required style="flex:1 1 180px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem;">
-                <button type="submit" style="padding:10px 20px; background:#2b6b5e; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Check Status</button>
-            </form>
-            <div id="publicTrackerResult" hidden style="margin-top:14px; padding:12px 14px; border-radius:10px; font-size:0.9rem;"></div>
-        </section>
-
         <!-- Bottom City of Marikina Seal Strip & Office Contact -->
         <section id="contact" class="landing-bottom">
             <div class="bottom-mark">
@@ -489,42 +467,6 @@ declare(strict_types=1);
     <script src="../../assets/js/modules/i18n.js?v=<?= file_exists(__DIR__ . '/../../assets/js/modules/i18n.js') ? filemtime(__DIR__ . '/../../assets/js/modules/i18n.js') : '1' ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const trackerForm = document.getElementById('publicTrackerForm');
-            const trackerResult = document.getElementById('publicTrackerResult');
-            if (trackerForm && trackerResult) {
-                trackerForm.addEventListener('submit', async (e) => {
-                    e.preventDefault();
-                    const reference = document.getElementById('trackerReference')?.value.trim() || '';
-                    const verifier = document.getElementById('trackerVerifier')?.value.trim() || '';
-                    trackerResult.hidden = false;
-                    trackerResult.style.background = '#f1f5f9';
-                    trackerResult.style.color = '#334155';
-                    trackerResult.textContent = 'Checking status...';
-                    try {
-                        const res = await fetch('../../../backend/api/public/track-complaint.php', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ reference, verifier })
-                        });
-                        const data = await res.json();
-                        if (data.success && data.record) {
-                            const r = data.record;
-                            trackerResult.style.background = '#ecfdf5';
-                            trackerResult.style.color = '#065f46';
-                            trackerResult.textContent = `Ref: ${r.reference} | Stage: ${r.current_stage} | Status: ${r.status} (Filed ${r.filed_date})`;
-                        } else {
-                            trackerResult.style.background = '#fef2f2';
-                            trackerResult.style.color = '#991b1b';
-                            trackerResult.textContent = data.message || 'No matching complaint record was found.';
-                        }
-                    } catch {
-                        trackerResult.style.background = '#fef2f2';
-                        trackerResult.style.color = '#991b1b';
-                        trackerResult.textContent = 'Unable to check status right now.';
-                    }
-                });
-            }
-
             const items = document.querySelectorAll('.faq-item');
             items.forEach((item) => {
                 const trigger = item.querySelector('.faq-trigger');

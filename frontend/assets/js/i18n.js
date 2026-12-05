@@ -239,7 +239,263 @@
         "Compact": "Maliit",
         "Normal": "Normal",
         "Large": "Malaki",
-        "Extra Large": "Pinakamalaki"
+        "Extra Large": "Pinakamalaki",
+
+        // Shared staff shell and role navigation
+        "Workspace": "Lugar ng Trabaho",
+        "Case management": "Pamamahala ng Kaso",
+        "Case Management": "Pamamahala ng Kaso",
+        "Operations": "Mga Operasyon",
+        "Administration": "Pangangasiwa",
+        "Personal": "Personal",
+        "Account Settings": "Mga Setting ng Account",
+        "Blotter": "Talaan ng Blotter",
+        "Cases and assignments": "Mga Kaso at Takdang Gawain",
+        "Proof of service": "Patunay ng Paghahatid",
+        "LTIA & Transmittals": "LTIA at mga Transmittal",
+        "Resident Anti-Spam": "Proteksyon sa Spam ng Residente",
+        "System Audit Trail": "Talaan ng Audit ng Sistema",
+        "Users & Residents": "Mga User at Residente",
+        "Resident Verification": "Beripikasyon ng Residente",
+        "Administrator": "Administrator",
+        "Super Administrator": "Pangunahing Administrator",
+        "Lupon Clerk": "Klerk ng Lupon",
+        "Lupon Member": "Miyembro ng Lupon",
+        "Summons Server": "Tagapagdala ng Patawag",
+        "Barangay Secretary": "Kalihim ng Barangay",
+        "Secretary": "Kalihim",
+        "Staff Member": "Kawani",
+        "User": "Gumagamit",
+        "Cloud Synced": "Naka-sync sa Cloud",
+        "Open notifications": "Buksan ang mga abiso",
+        "Notifications Dropdown": "Listahan ng mga Abiso",
+        "Mark all as read": "Markahan lahat bilang nabasa",
+        "All": "Lahat",
+        "Urgent": "Agaran",
+        "Deadlines": "Mga Takdang Panahon",
+        "Updates": "Mga Update",
+        "Loading notifications...": "Kinukuha ang mga abiso...",
+        "View all in Notifications Inbox": "Tingnan lahat sa Inbox ng mga Abiso",
+        "Toggle navigation": "Buksan o isara ang nabigasyon",
+
+        // Reusable forms, tables, states, and account controls
+        "Actions": "Mga Aksyon",
+        "Status": "Katayuan",
+        "Date": "Petsa",
+        "Time": "Oras",
+        "Name": "Pangalan",
+        "Email": "Email",
+        "Phone": "Telepono",
+        "Address": "Tirahan",
+        "Role": "Tungkulin",
+        "Description": "Paglalarawan",
+        "Category": "Kategorya",
+        "Reference": "Sanggunian",
+        "Created": "Ginawa",
+        "Updated": "In-update",
+        "Active": "Aktibo",
+        "Inactive": "Hindi Aktibo",
+        "Approved": "Inaprubahan",
+        "Rejected": "Tinanggihan",
+        "Draft": "Burador",
+        "Open": "Bukas",
+        "Closed": "Sarado",
+        "View": "Tingnan",
+        "Edit": "I-edit",
+        "Delete": "Tanggalin",
+        "Add": "Magdagdag",
+        "Create": "Gumawa",
+        "Update": "I-update",
+        "Remove": "Alisin",
+        "Clear": "I-clear",
+        "Reset": "I-reset",
+        "Apply": "Ilapat",
+        "Refresh": "I-refresh",
+        "Upload": "Mag-upload",
+        "Choose file": "Pumili ng file",
+        "No file chosen": "Walang napiling file",
+        "Previous": "Nakaraan",
+        "First": "Una",
+        "Last": "Huli",
+        "Yes": "Oo",
+        "No": "Hindi",
+        "None": "Wala",
+        "Unknown": "Hindi Alam",
+        "Loading...": "Kinukuha...",
+        "No records found.": "Walang nakitang tala.",
+        "Search...": "Maghanap...",
+        "Select...": "Pumili...",
+        "Select status": "Pumili ng katayuan",
+        "Select role": "Pumili ng tungkulin",
+        "Select category": "Pumili ng kategorya",
+        "Start date": "Petsa ng simula",
+        "End date": "Petsa ng pagtatapos",
+        "From": "Mula",
+        "To": "Hanggang",
+        "Showing": "Ipinapakita",
+        "of": "sa",
+        "results": "mga resulta",
+        "Required": "Kinakailangan",
+        "Optional": "Opsyonal",
+        "Save Changes": "I-save ang mga Pagbabago",
+        "Discard Changes": "Huwag Ituloy ang mga Pagbabago",
+        "Change Password": "Palitan ang Password",
+        "Current Password": "Kasalukuyang Password",
+        "New Password": "Bagong Password",
+        "Confirm Password": "Kumpirmahin ang Password",
+        "Personal Account Settings": "Mga Personal na Setting ng Account",
+        "System & Account Settings": "Mga Setting ng Sistema at Account",
+        "Operational Settings": "Mga Setting ng Operasyon",
+        "Profile": "Profile",
+        "Password & Security": "Password at Seguridad",
+        "Language / Wika": "Wika / Language",
+
+        // Staff dashboards and operational workspaces
+        "BPSO Intake & Blotter Pipeline": "Daloy ng Intake at Blotter ng BPSO",
+        "Incoming grievances needing verification, blotter recording, and LISO forwarding.": "Mga bagong reklamo na kailangang beripikahin, itala sa blotter, at ipasa sa LISO.",
+        "Incoming complaints, anonymous reports, incomplete notices, and LISO forwards": "Mga bagong reklamo, anonymous na ulat, abiso sa kulang na detalye, at pagpasa sa LISO",
+        "Quick BPSO Actions": "Mabilisang Aksyon ng BPSO",
+        "+ Record BPSO Blotter": "+ Magtala ng BPSO Blotter",
+        "+ Walk-in Intake": "+ Magtala ng Walk-in",
+        "Open Complaints & Blotter Desk →": "Buksan ang Tanggapan ng Reklamo at Blotter →",
+        "Forwarded to Lupon": "Naipasa sa Lupon",
+        "Forwarding Rate": "Antas ng Pagpasa",
+        "Needs BPSO Verification": "Kailangan ng Beripikasyon ng BPSO",
+        "Incomplete (Notice)": "Kulang (May Abiso)",
+        "Incomplete (Rejected)": "Kulang (Tinanggihan)",
+        "Anonymous Filed": "Naihain nang Anonymous",
+        "LISO Duty & Screening Overview": "Buod ng Duty at Pagsusuri ng LISO",
+        "Awaiting Screening (Duty Day)": "Naghihintay ng Pagsusuri (Araw ng Duty)",
+        "Blotters forwarded on your duty day & scheduled Paanyaya / Conciliation": "Mga blotter na ipinasa sa araw ng iyong duty at mga nakatakdang Paanyaya / Konsilyasyon",
+        "Blotters forwarded to LISO on your assigned duty day, plus cases you approved for Paanyaya and scheduled hearings.": "Mga blotter na ipinasa sa LISO sa araw ng iyong duty, kasama ang mga kasong inaprubahan mo para sa Paanyaya at mga nakatakdang pagdinig.",
+        "Approved for Paanyaya": "Inaprubahan para sa Paanyaya",
+        "Open LISO Cases →": "Buksan ang mga Kaso ng LISO →",
+        "My Duty Day Hearing Calendar": "Kalendaryo ng Pagdinig sa Araw ng Aking Duty",
+        "Duty Day Action & Schedule Stream": "Daloy ng mga Aksyon at Iskedyul sa Araw ng Duty",
+        "Assigned Duty Day": "Itinalagang Araw ng Duty",
+        "Scheduled on Duty": "Nakatakda sa Duty",
+        "Checking duty status…": "Sinusuri ang katayuan ng duty…",
+        "Checking assigned schedule…": "Sinusuri ang nakatalagang iskedyul…",
+        "Lupon Court Room": "Silid ng Pagdinig ng Lupon",
+        "Lupon Court Session": "Sesyon ng Pagdinig ng Lupon",
+        "Quick Attendance / Check-In": "Mabilisang Pagtala ng Pagdalo",
+        "Pangkat Conciliation & Duty Hearings": "Konsilyasyon ng Pangkat at mga Pagdinig sa Duty",
+        "My Assigned Pangkat Cases": "Mga Kaso ng Pangkat na Nakatalaga sa Akin",
+        "Active cases assigned to you as Chairperson, Secretary, or Member with one-click Digital Case Dossier access.": "Mga aktibong kasong nakatalaga sa iyo bilang Tagapangulo, Kalihim, o Miyembro na may mabilis na access sa Digital Case Dossier.",
+        "Open Cases & Assignments →": "Buksan ang mga Kaso at Takdang Gawain →",
+        "Digital Case Dossier": "Digital na Dossier ng Kaso",
+        "Print Dossier": "I-print ang Dossier",
+        "Loading full case dossier...": "Kinukuha ang buong dossier ng kaso...",
+        "Quick review of complaint details, parties, contact information, and prior agreements": "Mabilisang pagsusuri ng detalye ng reklamo, mga panig, impormasyon sa pakikipag-ugnayan, at mga naunang kasunduan",
+        "Paanyaya next actions": "Mga susunod na aksyon sa Paanyaya",
+        "Needs Paanyaya Setup": "Kailangang Ihanda ang Paanyaya",
+        "Needs schedule & Summons Server assignment.": "Kailangan ng iskedyul at pagtatalaga ng Tagapagdala ng Patawag.",
+        "Open Paanyaya Table →": "Buksan ang Talaan ng Paanyaya →",
+        "Stage 0 · LISO-Approved Workflow": "Yugto 0 · Daloy na Inaprubahan ng LISO",
+        "LISO-approved pre-mediation invitations, server deliveries, and dialogue follow-ups ordered newest to oldest.": "Mga imbitasyon bago ang medyasyon na inaprubahan ng LISO, paghahatid, at follow-up sa pag-uusap mula pinakabago hanggang pinakaluma.",
+        "No LISO-approved complaints are currently waiting for Paanyaya preparation or follow-up.": "Walang reklamong inaprubahan ng LISO na naghihintay ng paghahanda o follow-up sa Paanyaya.",
+        "Show Needs Paanyaya →": "Ipakita ang Kailangang Ihanda sa Paanyaya →",
+        "Field Dispatch & Service Pipeline": "Daloy ng Dispatch at Paghahatid sa Field",
+        "Pending field deliveries, Officer's Returns, and served notices.": "Mga nakabinbing paghahatid, Officer's Return, at mga naihatid na abiso.",
+        "Pending Deliveries": "Mga Nakabinbing Paghahatid",
+        "Awaiting Server": "Naghihintay ng Tagapagdala",
+        "Delivery & Case Updates": "Mga Update sa Paghahatid at Kaso",
+        "Delivery Rate": "Antas ng Paghahatid",
+        "Open Field Dispatch →": "Buksan ang Field Dispatch →",
+        "Open Proof of Service →": "Buksan ang Patunay ng Paghahatid →",
+        "Attach Photo Proof": "Maglakip ng Larawang Patunay",
+        "Log Officer's Return": "Itala ang Officer's Return",
+        "Delivery Notes / Remarks": "Mga Tala / Puna sa Paghahatid",
+        "Recipient / Receiving Party Name": "Pangalan ng Tumanggap",
+        "Recipient Name (Role)": "Pangalan ng Tumanggap (Tungkulin)",
+        "Served Personally": "Personal na Naihatid",
+        "Served via Substituted Service (Adult Household Member)": "Naihatid sa Pamamagitan ng Kapalit na Serbisyo (Nasa Hustong Gulang na Kasambahay)",
+        "Refused to Sign / Tendered": "Tumangging Lumagda / Inialok",
+        "Unserved — Address Not Found": "Hindi Naihatid — Hindi Natagpuan ang Tirahan",
+        "Unserved — No One Home": "Hindi Naihatid — Walang Tao sa Bahay",
+        "Unserved — Party Moved Out": "Hindi Naihatid — Lumipat na ang Panig",
+        "Unserved — Out of Town / Deceased": "Hindi Naihatid — Wala sa Bayan / Pumanaw",
+        "Barangay Justice Summary & Oversight": "Buod at Pangangasiwa ng Katarungang Pambarangay",
+        "Paanyaya invitations, Mediation & Pangkat Conciliation dockets, and KP Form records.": "Mga imbitasyon sa Paanyaya, docket ng Medyasyon at Konsilyasyon ng Pangkat, at mga tala ng KP Form.",
+        "Documents, KP Forms & Hearing Minutes": "Mga Dokumento, KP Form, at Katitikan ng Pagdinig",
+        "Barangay Justice records, generated KP Forms, hearing minutes, and LTIA reporting.": "Mga tala ng Katarungang Pambarangay, nabuong KP Form, katitikan ng pagdinig, at mga ulat ng LTIA.",
+        "Create Reports": "Gumawa ng mga Ulat",
+        "Monitor official records and generate Barangay Justice / LTIA reports": "Subaybayan ang mga opisyal na tala at gumawa ng mga ulat ng Katarungang Pambarangay / LTIA",
+        "Secretary Reports & Tools": "Mga Ulat at Kasangkapan ng Kalihim",
+        "Monthly Report": "Buwanang Ulat",
+        "Quarterly Report": "Ulat Kada Tatlong Buwan",
+        "LTIA & Settlement Rate": "LTIA at Antas ng Pagkakasundo",
+        "Purok & Blocks": "Mga Purok at Block",
+        "Hearing Calendar": "Kalendaryo ng Pagdinig",
+        "Full calendar →": "Buong kalendaryo →",
+        "Generate LTIA Report →": "Gumawa ng Ulat ng LTIA →",
+        "Reports →": "Mga Ulat →",
+        "All Upcoming Scheduled Sessions": "Lahat ng Paparating na Nakatakdang Sesyon",
+        "Today's Schedule": "Iskedyul Ngayon",
+        "Loading today's schedule...": "Kinukuha ang iskedyul ngayong araw...",
+        "No blotter or intake records found yet.": "Wala pang nakitang tala ng blotter o intake.",
+        "No complaint or case records found yet.": "Wala pang nakitang tala ng reklamo o kaso.",
+        "No items match your current filter or search.": "Walang item na tumutugma sa kasalukuyang filter o paghahanap.",
+        "No records match your current filter.": "Walang tala na tumutugma sa kasalukuyang filter.",
+        "Action Needed": "Kailangang Aksyonan",
+        "Follow-up Needed": "Kailangan ng Follow-up",
+        "Formal Cases (Docketed)": "Mga Pormal na Kaso (Naka-docket)",
+        "Paanyaya / Pre-Docket": "Paanyaya / Bago ang Docket",
+        "CFA / Docketed": "CFA / Naka-docket",
+        "Cases with Active Sessions": "Mga Kasong may Aktibong Sesyon",
+        "With Recorded Minutes": "May Naitalang Katitikan",
+        "Minutes Recorded": "Naitala ang Katitikan",
+        "Save Draft": "I-save ang Burador",
+        "Hide": "Itago",
+        "See Progress →": "Tingnan ang Progreso →",
+        "Back to Dispatch List": "Bumalik sa Listahan ng Dispatch",
+        "Address not specified": "Hindi tinukoy ang tirahan",
+        "All caught up": "Wala nang nakabinbing gawain",
+        "All Concerns & Cases": "Lahat ng Reklamo at Kaso",
+        "All Concerns & Routes": "Lahat ng Reklamo at Ruta",
+        "Case #": "Kaso #",
+        "Delay Remarks (Optional)": "Puna sa Pagkaantala (Opsyonal)",
+        "KP Forms, hearing minutes, and case disposition status": "Mga KP Form, katitikan ng pagdinig, at katayuan ng disposisyon ng kaso",
+        "LISO-approved blotter": "Blotter na inaprubahan ng LISO",
+        "Loading updates...": "Kinukuha ang mga update...",
+        "Mediation Hearing": "Pagdinig sa Medyasyon",
+        "Needs Verification": "Kailangan ng Beripikasyon",
+        "Next →": "Susunod →",
+        "Open LTIA & Transmittals →": "Buksan ang LTIA at mga Transmittal →",
+        "Paanyaya, KP 8/KP 9 Summons, and optional Settlement Certificates": "Paanyaya, Patawag na KP 8/KP 9, at opsyonal na Sertipiko ng Kasunduan",
+        "Puroks": "Mga Purok",
+        "Served": "Naihatid",
+        "Set by Admin": "Itinakda ng Admin",
+        "Settled (KP 16)": "Naayos (KP 16)",
+        "Showing only Paanyaya, Mediation & Conciliation scheduled for today": "Ipinapakita lamang ang Paanyaya, Medyasyon, at Konsilyasyong nakatakda ngayong araw",
+        "The Paanyaya queue is currently unavailable. Please refresh or check database connectivity.": "Kasalukuyang hindi magamit ang talaan ng Paanyaya. I-refresh ang pahina o suriin ang koneksyon sa database.",
+        "Total Assigned": "Kabuuang Nakatalaga",
+        "Total Visible": "Kabuuang Nakikita",
+        "Documents & Minutes Overview": "Buod ng mga Dokumento at Katitikan",
+        "LTIA Form 06 (Yearly / Quarterly / Monthly)": "LTIA Form 06 (Taunan / Kada Tatlong Buwan / Buwanan)",
+        "Edit / Add Purok Blocks →": "I-edit / Magdagdag ng mga Block sa Purok →",
+        "LISO Duty: OFF · Go ON": "Duty ng LISO: NAKA-OFF · I-ON",
+        "LISO Duty: ON ✓ · Go OFF": "Duty ng LISO: NAKA-ON ✓ · I-OFF",
+        "Submit Delivery Status": "Isumite ang Katayuan ng Paghahatid"
+    };
+
+    const PREFIX_DICTIONARY = {
+        "BPSO Desk Dashboard —": "Talaan ng BPSO Desk —",
+        "Lupon / LISO Dashboard —": "Talaan ng Lupon / LISO —",
+        "Lupon Clerk Dashboard —": "Talaan ng Klerk ng Lupon —",
+        "Summons Server Dashboard —": "Talaan ng Tagapagdala ng Patawag —",
+        "Secretary Dashboard —": "Talaan ng Kalihim —",
+        "Showing ": "Ipinapakita ",
+        "Active (": "Aktibo (",
+        "Pending (": "Nakabinbin (",
+        "Served (": "Naihatid (",
+        "Settled (": "Naayos (",
+        "Awaiting (": "Naghihintay (",
+        "Follow-up (": "Follow-up (",
+        "Paanyaya (": "Paanyaya (",
+        "Mediation (": "Medyasyon (",
+        "Conciliation (": "Konsilyasyon (",
+        "Today's Schedule (": "Iskedyul Ngayon ("
     };
 
     // State tracking
@@ -253,14 +509,15 @@
         currentLang = DEFAULT_LANG;
     }
 
-    // WeakMap to store original English text for exact restoration
+    // WeakMaps keep the original English UI intact when switching repeatedly.
     const originalTextMap = new WeakMap();
+    const originalAttributeMap = new WeakMap();
 
     /**
      * Bidirectional attribute-based translation for Tagalog-default pages (Resident Portal).
      * Supports data-en, data-en-html, data-en-placeholder, data-en-title, data-en-aria-label, data-en-label, data-en-alt.
      */
-    function applyDataEnTranslations(root, lang) {
+    function applyAuthoredTranslations(root, lang) {
         if (!root) return;
 
         const attrPairs = [
@@ -278,15 +535,31 @@
             for (const [enKey, tlKey, targetKind] of attrPairs) {
                 const enAttr = `data-${enKey}`;
                 const tlAttr = `data-${tlKey}`;
-                if (!el.hasAttribute(enAttr)) continue;
+                if (!el.hasAttribute(enAttr) && !el.hasAttribute(tlAttr)) continue;
+
+                // Resident pages are authored in Tagalog and normally provide data-en.
+                // Staff pages are authored in English and can provide data-tl. Capture the
+                // authored side once so both directions always restore losslessly.
+                if (!el.hasAttribute(enAttr) && el.hasAttribute(tlAttr)) {
+                    const authoredEn = targetKind === 'text'
+                        ? el.textContent
+                        : (targetKind === 'html' ? el.innerHTML : (el.getAttribute(targetKind) ?? ''));
+                    el.setAttribute(enAttr, authoredEn);
+                }
+                if (!el.hasAttribute(tlAttr) && el.hasAttribute(enAttr)) {
+                    const authoredTl = targetKind === 'text'
+                        ? el.textContent
+                        : (targetKind === 'html' ? el.innerHTML : (el.getAttribute(targetKind) ?? ''));
+                    const authoredEn = el.getAttribute(enAttr) ?? '';
+                    const inferredTl = !isTagalogDefaultPage && authoredTl === authoredEn
+                        ? translateString(authoredTl)
+                        : authoredTl;
+                    if (inferredTl !== authoredEn || isTagalogDefaultPage) {
+                        el.setAttribute(tlAttr, inferredTl);
+                    }
+                }
 
                 if (lang === 'en') {
-                    if (!el.hasAttribute(tlAttr)) {
-                        const currentVal = targetKind === 'text'
-                            ? el.textContent
-                            : (targetKind === 'html' ? el.innerHTML : (el.getAttribute(targetKind) ?? ''));
-                        el.setAttribute(tlAttr, currentVal);
-                    }
                     const nextVal = el.getAttribute(enAttr) ?? '';
                     if (targetKind === 'text') {
                         if (el.textContent !== nextVal) el.textContent = nextVal;
@@ -309,7 +582,7 @@
         };
 
         if (root === document.body) {
-            const titleEl = document.querySelector('head > title[data-en]');
+            const titleEl = document.querySelector('head > title[data-en], head > title[data-tl]');
             if (titleEl) {
                 processTarget(titleEl);
                 document.title = titleEl.textContent;
@@ -318,7 +591,7 @@
 
         if (root.nodeType === Node.ELEMENT_NODE) {
             processTarget(root);
-            const selector = '[data-en],[data-en-html],[data-en-placeholder],[data-en-title],[data-en-aria-label],[data-en-label],[data-en-alt]';
+            const selector = '[data-en],[data-tl],[data-en-html],[data-tl-html],[data-en-placeholder],[data-tl-placeholder],[data-en-title],[data-tl-title],[data-en-aria-label],[data-tl-aria-label],[data-en-label],[data-tl-label],[data-en-alt],[data-tl-alt]';
             root.querySelectorAll(selector).forEach(processTarget);
         }
     }
@@ -330,7 +603,7 @@
     function shouldSkipElement(el) {
         if (!el || el.nodeType !== Node.ELEMENT_NODE) return true;
         const tag = el.tagName.toLowerCase();
-        if (['script', 'style', 'input', 'textarea', 'select', 'option', 'code', 'pre'].includes(tag)) {
+        if (['script', 'style', 'code', 'pre'].includes(tag)) {
             return true;
         }
         if (el.hasAttribute('data-no-i18n') || el.classList.contains('no-translate')) {
@@ -338,7 +611,35 @@
         }
         // Skip user-editable fields or contenteditable
         if (el.isContentEditable) return true;
+        // Explicit bilingual copy is handled by applyAuthoredTranslations().
+        const hasTextPair = el.hasAttribute('data-en') && el.hasAttribute('data-tl');
+        const hasHtmlPair = el.hasAttribute('data-en-html') && el.hasAttribute('data-tl-html');
+        if (hasTextPair || hasHtmlPair) {
+            return true;
+        }
         return false;
+    }
+
+    function translateElementAttributes(el, lang) {
+        if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
+        const names = ['placeholder', 'title', 'aria-label', 'alt'];
+        let originals = originalAttributeMap.get(el);
+        if (!originals) {
+            originals = {};
+            originalAttributeMap.set(el, originals);
+        }
+
+        names.forEach((name) => {
+            if (!el.hasAttribute(name)) return;
+            if (el.hasAttribute(`data-en-${name}`) && el.hasAttribute(`data-tl-${name}`)) return;
+            if (!(name in originals)) originals[name] = el.getAttribute(name) ?? '';
+            el.setAttribute(name, lang === 'tl' ? translateString(originals[name]) : originals[name]);
+        });
+
+        if (el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type)) {
+            if (!('value' in originals)) originals.value = el.value;
+            el.value = lang === 'tl' ? translateString(originals.value) : originals.value;
+        }
     }
 
     /**
@@ -351,6 +652,29 @@
 
         if (DICTIONARY[trimmed]) {
             return str.replace(trimmed, DICTIONARY[trimmed]);
+        }
+
+        for (const [prefix, translatedPrefix] of Object.entries(PREFIX_DICTIONARY)) {
+            if (trimmed.startsWith(prefix)) {
+                return str.replace(trimmed, translatedPrefix + trimmed.slice(prefix.length));
+            }
+        }
+
+        const countedCases = trimmed.match(/^(\d+)\s+Cases?(\s+\(Chairperson\))?$/i);
+        if (countedCases) {
+            return str.replace(trimmed, `${countedCases[1]} Kaso${countedCases[2] ? ' (Tagapangulo)' : ''}`);
+        }
+        const countedSchedules = trimmed.match(/^(\d+)\s+Schedules?$/i);
+        if (countedSchedules) {
+            return str.replace(trimmed, `${countedSchedules[1]} Iskedyul`);
+        }
+        const servedCount = trimmed.match(/^(\d+)\s+of\s+(\d+)\s+served$/i);
+        if (servedCount) {
+            return str.replace(trimmed, `${servedCount[1]} sa ${servedCount[2]} ang naihatid`);
+        }
+        const settledCount = trimmed.match(/^(\d+)\s+cases?\s+settled$/i);
+        if (settledCount) {
+            return str.replace(trimmed, `${settledCount[1]} kaso ang naayos`);
         }
 
         // Substring replacements for core terms if part of phrases
@@ -398,20 +722,8 @@
         }
 
         if (node.nodeType === Node.ELEMENT_NODE) {
+            translateElementAttributes(node, lang);
             if (shouldSkipElement(node)) return;
-
-            // Handle title or placeholder attributes safely
-            if (node.hasAttribute('placeholder')) {
-                const ph = node.getAttribute('placeholder');
-                if (lang === 'tl') {
-                    if (!node.hasAttribute('data-en-placeholder')) {
-                        node.setAttribute('data-en-placeholder', ph);
-                    }
-                    node.setAttribute('placeholder', translateString(ph));
-                } else if (node.hasAttribute('data-en-placeholder')) {
-                    node.setAttribute('placeholder', node.getAttribute('data-en-placeholder'));
-                }
-            }
 
             // Recurse children
             for (let i = 0; i < node.childNodes.length; i++) {
@@ -480,9 +792,8 @@
         } catch (e) {}
 
         updateTogglePills(currentLang);
-        if (isTagalogDefaultPage) {
-            applyDataEnTranslations(document.body, currentLang);
-        } else {
+        applyAuthoredTranslations(document.body, currentLang);
+        if (!isTagalogDefaultPage) {
             applyTranslationsToNode(document.body, currentLang);
         }
 
@@ -534,22 +845,13 @@
     function initObserver() {
         if (!window.MutationObserver) return;
         observer = new MutationObserver(mutations => {
-            if (isTagalogDefaultPage) {
-                if (currentLang !== 'en') return;
-                mutations.forEach(m => {
-                    m.addedNodes.forEach(addedNode => {
-                        if (addedNode.nodeType === Node.ELEMENT_NODE) {
-                            applyDataEnTranslations(addedNode, 'en');
-                        }
-                    });
-                });
-                return;
-            }
-            if (currentLang !== 'tl') return;
             mutations.forEach(m => {
                 m.addedNodes.forEach(addedNode => {
-                    if (addedNode.nodeType === Node.ELEMENT_NODE || addedNode.nodeType === Node.TEXT_NODE) {
-                        applyTranslationsToNode(addedNode, 'tl');
+                    if (addedNode.nodeType === Node.ELEMENT_NODE) {
+                        applyAuthoredTranslations(addedNode, currentLang);
+                    }
+                    if (!isTagalogDefaultPage && currentLang === 'tl' && (addedNode.nodeType === Node.ELEMENT_NODE || addedNode.nodeType === Node.TEXT_NODE)) {
+                        applyTranslationsToNode(addedNode, currentLang);
                     }
                 });
             });
@@ -632,13 +934,12 @@
     const bootI18nAndFont = () => {
         updateTogglePills(currentLang);
         bindFontSliders();
-        if (isTagalogDefaultPage) {
-            if (currentLang === 'en') {
-                applyDataEnTranslations(document.body, 'en');
-                window.dispatchEvent(new CustomEvent('agapLanguageChanged', { detail: { language: currentLang } }));
-            }
-        } else if (currentLang === 'tl') {
+        applyAuthoredTranslations(document.body, currentLang);
+        if (!isTagalogDefaultPage && currentLang === 'tl') {
             applyTranslationsToNode(document.body, 'tl');
+        }
+        if (currentLang !== DEFAULT_LANG) {
+            window.dispatchEvent(new CustomEvent('agapLanguageChanged', { detail: { language: currentLang } }));
         }
         initObserver();
     };

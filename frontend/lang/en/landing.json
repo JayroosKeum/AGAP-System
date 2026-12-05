@@ -22,7 +22,6 @@
   },
   "utility": {
     "office_hours": "Mon–Fri, 8:00 AM – 5:00 PM",
-    "track": "Track Complaint",
     "verify_closure": "Verify Closure",
     "staff_login": "Staff Login"
   },
@@ -34,7 +33,6 @@
     "title_sub": "",
     "description": "A transparent, orderly public portal for peaceful community dispute resolution, preliminary Paanyaya dialogue, Lupon mediation, and amicable settlements under Republic Act No. 7160.",
     "cta_file_complaint": "File a Complaint",
-    "cta_track_case": "Track Case Status",
     "cta_create_account": "Create Account",
     "cta_guide": "Grievance Guide",
     "cta_sign_in": "Resident Sign In",
@@ -53,7 +51,7 @@
   "process": {
     "kicker": "Katarungang Pambarangay Workflow · RA 7160",
     "title": "How Barangay Tumana Handles Complaints",
-    "subtitle": "From submitting your grievance to final resolution, track every official stage transparently under Republic Act No. 7160.",
+    "subtitle": "From submitting your grievance to final resolution, every official stage is handled transparently under Republic Act No. 7160.",
     "flow_1": "Filing",
     "flow_2": "Review & Approval",
     "flow_3": "Paanyaya",
@@ -123,7 +121,7 @@
     "title": "Answers About Filing & Barangay Hearings",
     "subtitle": "Helpful information for Barangay Tumana residents before submitting a complaint or attending a Lupon session.",
     "cta_title": "Ready to file or check your case?",
-    "cta_desc": "Register with your email address or sign in to track your complaint status and hearing schedule.",
+    "cta_desc": "Register with your email address or sign in to review your complaint status and hearing schedule.",
     "cta_btn_register": "Create Account",
     "cta_btn_signin": "Sign In",
     "q1": "How do I create an account and file a complaint online?",

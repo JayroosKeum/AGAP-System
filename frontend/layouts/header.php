@@ -61,7 +61,7 @@ $headerAiTranscriptionConfig = AiTranscriptionUsageService::getConfig();
     <?php if ($headerIsResident): ?>
     <title data-en="AGAP | Automated Grievance Assistance Platform">AGAP | Plataporma ng Tulong sa Sumbong ng Barangay</title>
     <?php else: ?>
-    <title>AGAP | Automated Grievance Assistance Platform</title>
+    <title data-tl="AGAP | Plataporma ng Tulong sa Sumbong ng Barangay">AGAP | Automated Grievance Assistance Platform</title>
     <?php endif; ?>
     <link rel="stylesheet" href="../../assets/css/app.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/app.css'); ?>">
     <link rel="stylesheet" href="../../assets/css/notifications.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/notifications.css'); ?>">

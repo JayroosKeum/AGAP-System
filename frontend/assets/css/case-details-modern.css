@@ -3869,7 +3869,6 @@
 .civic-case-folder .cd-title-row { margin-bottom: 2px; }
 
 .civic-case-folder .cd-parties-headline {
-    font-family: Georgia, "Times New Roman", serif;
     font-size: clamp(1.35rem, 2.4vw, 1.75rem);
     font-weight: 700;
     letter-spacing: -0.015em;
@@ -4128,7 +4127,6 @@
 
 .civic-case-folder .cd-p-stage-head h2,
 .civic-case-folder .stage-card-title {
-    font-family: Georgia, "Times New Roman", serif;
     color: #0f172a !important;
 }
 
