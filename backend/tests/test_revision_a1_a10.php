@@ -760,35 +760,48 @@ try {
             @unlink($f);
         }
     }
-    // Clean up disposable test rows (note: audit_trails rows remain append-only per A7)
+    // Clean up disposable test rows (note: audit_trails rows remain append-only per A7,
+    // and core complaint/case tables reject hard DELETE via database triggers).
+    $cleanupStatements = [];
     if ($createdComplaintIds !== []) {
         $in = implode(',', array_map('intval', $createdComplaintIds));
-        $db->exec("DELETE FROM closure_requests WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM complaint_routing_logs WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM proof_of_service WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))");
-        $db->exec("DELETE FROM generated_documents WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))");
-        $db->exec("DELETE FROM settlements WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))");
-        $db->exec("DELETE FROM hearings WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))");
-        $db->exec("DELETE FROM case_assignments WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))");
-        $db->exec("DELETE FROM cases WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM complaint_parties WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM complaint_intake_screenings WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM incident_locations WHERE complaint_id IN ({$in})");
-        $db->exec("DELETE FROM complaints WHERE complaint_id IN ({$in})");
+        $cleanupStatements = array_merge($cleanupStatements, [
+            "DELETE FROM closure_requests WHERE complaint_id IN ({$in})",
+            "DELETE FROM complaint_routing_logs WHERE complaint_id IN ({$in})",
+            "DELETE FROM proof_of_service WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))",
+            "DELETE FROM generated_documents WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))",
+            "DELETE FROM settlements WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))",
+            "DELETE FROM hearings WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))",
+            "DELETE FROM case_assignments WHERE case_id IN (SELECT case_id FROM cases WHERE complaint_id IN ({$in}))",
+            "DELETE FROM cases WHERE complaint_id IN ({$in})",
+            "DELETE FROM complaint_parties WHERE complaint_id IN ({$in})",
+            "DELETE FROM complaint_intake_screenings WHERE complaint_id IN ({$in})",
+            "DELETE FROM incident_locations WHERE complaint_id IN ({$in})",
+            "DELETE FROM complaints WHERE complaint_id IN ({$in})",
+        ]);
     }
     if ($createdAnonymousIds !== []) {
         $in = implode(',', array_map('intval', $createdAnonymousIds));
-        $db->exec("DELETE FROM anonymous_concerns WHERE concern_id IN ({$in})");
+        $cleanupStatements[] = "DELETE FROM anonymous_concerns WHERE concern_id IN ({$in})";
     }
     if ($createdUserIds !== []) {
         $in = implode(',', array_map('intval', $createdUserIds));
-        $db->exec("DELETE FROM resident_user_profiles WHERE user_id IN ({$in})");
-        $db->exec("DELETE FROM notifications WHERE user_id IN ({$in})");
-        $db->exec("DELETE FROM users WHERE user_id IN ({$in})");
+        $cleanupStatements = array_merge($cleanupStatements, [
+            "DELETE FROM resident_user_profiles WHERE user_id IN ({$in})",
+            "DELETE FROM notifications WHERE user_id IN ({$in})",
+            "DELETE FROM users WHERE user_id IN ({$in})",
+        ]);
     }
     if ($createdResidentIds !== []) {
         $in = implode(',', array_map('intval', $createdResidentIds));
-        $db->exec("DELETE FROM residents WHERE resident_id IN ({$in})");
+        $cleanupStatements[] = "DELETE FROM residents WHERE resident_id IN ({$in})";
+    }
+    foreach ($cleanupStatements as $cleanupSql) {
+        try {
+            $db->exec($cleanupSql);
+        } catch (Throwable $cleanupErr) {
+            fwrite(STDERR, 'Test cleanup warning: ' . $cleanupErr->getMessage() . PHP_EOL);
+        }
     }
     @unlink($logPath);
     if (is_dir($sessionDir)) {
