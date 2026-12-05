@@ -305,12 +305,17 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
 <link rel="stylesheet" href="../../assets/css/case-details-modern.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/case-details-modern.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/hearings.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/hearings.css'); ?>">
 <link rel="stylesheet" href="../../assets/css/paanyaya-preparation.css?v=<?= filemtime(__DIR__ . '/../../assets/css/paanyaya-preparation.css') ?>">
+<style>
+    .complaint-details-iconless > :not(.navbar) svg {
+        display: none !important;
+    }
+</style>
 
 <div class="dashboard-layout">
 
     <?php include '../../layouts/sidebar.php'; ?>
 
-    <div class="main-content case-details-main">
+    <div class="main-content case-details-main complaint-details-iconless">
 
         <?php include '../../layouts/navbar.php'; ?>
 
@@ -319,6 +324,71 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             window.__agapCanScreenClassification = <?php echo $canScreenClassification ? 'true' : 'false'; ?>;
             window.__agapIsBpsoUser = <?php echo $isBpsoUser ? 'true' : 'false'; ?>;
             window.__agapHasPendingBpsoRequest = <?php echo $hasPendingBpsoRequest ? 'true' : 'false'; ?>;
+
+            // This page intentionally uses text-only controls and status labels. Keep
+            // asynchronously rendered complaint content consistent without affecting
+            // the shared navbar, sidebar, or other pages that use complaints.js.
+            (function enforceTextOnlyComplaintDetails() {
+                const pageRoot = document.currentScript.closest('.complaint-details-iconless');
+                if (!pageRoot) return;
+
+                const decorativeSymbolPattern = /[\p{Extended_Pictographic}\uFE0F\u200D✓✔✕✖▲▼▶◀ℹ←→↗]/gu;
+                const cleanTextValue = (value) => value.replace(decorativeSymbolPattern, '').replace(/ {2,}/g, ' ');
+                const accessibleControlLabel = (textNode) => {
+                    const control = textNode.parentElement?.closest('button, a');
+                    if (!control || cleanTextValue(control.textContent).trim() !== '') return '';
+                    return control.getAttribute('aria-label') || control.getAttribute('title') || '';
+                };
+                const cleanNode = (node) => {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        if (node.parentElement?.closest('.navbar, script, style')) return;
+                        const cleaned = cleanTextValue(node.nodeValue) || accessibleControlLabel(node);
+                        if (cleaned !== node.nodeValue) node.nodeValue = cleaned;
+                        return;
+                    }
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        const element = /** @type {Element} */ (node);
+                        if (element.closest('.navbar')) return;
+                        if (element.matches('svg')) {
+                            const control = element.closest('button, a');
+                            if (control && cleanTextValue(control.textContent).trim() === '') {
+                                const label = control.getAttribute('aria-label') || control.getAttribute('title');
+                                if (label) control.append(document.createTextNode(label));
+                            }
+                            element.remove();
+                            return;
+                        }
+                        element.querySelectorAll('svg').forEach((svg) => {
+                            if (svg.closest('.navbar')) return;
+                            const control = svg.closest('button, a');
+                            if (control && cleanTextValue(control.textContent).trim() === '') {
+                                const label = control.getAttribute('aria-label') || control.getAttribute('title');
+                                if (label) control.append(document.createTextNode(label));
+                            }
+                            svg.remove();
+                        });
+                    }
+
+                    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+                    let textNode;
+                    while ((textNode = walker.nextNode())) {
+                        if (textNode.parentElement?.closest('.navbar, script, style')) continue;
+                        const cleaned = cleanTextValue(textNode.nodeValue) || accessibleControlLabel(textNode);
+                        if (cleaned !== textNode.nodeValue) textNode.nodeValue = cleaned;
+                    }
+                };
+
+                cleanNode(pageRoot);
+                new MutationObserver((mutations) => {
+                    mutations.forEach((mutation) => {
+                        if (mutation.type === 'characterData') {
+                            cleanNode(mutation.target.parentElement || mutation.target);
+                            return;
+                        }
+                        mutation.addedNodes.forEach(cleanNode);
+                    });
+                }).observe(pageRoot, { childList: true, subtree: true, characterData: true });
+            })();
         </script>
 
         <?php if ($complaintFlash && !empty($complaintFlash['message'])): ?>
@@ -2748,7 +2818,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                     📥 PDF
                                 </a>
                                 <button type="button" class="btn-secondary" onclick="openKpFormModal(window.currentCaseId || window.complaintData?.case_id || window.currentComplaintId || window.complaintData?.complaint_id, 'KP Form 16', null, window.currentComplaintId || window.complaintData?.complaint_id)" title="Fullscreen / Scale View" style="font-size: 0.78rem; padding: 5px 8px;">
-                                    🔍
+                                    View
                                 </button>
                             </div>
                         </div>
@@ -2782,7 +2852,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                                     📥 PDF
                                 </a>
                                 <button type="button" class="btn-secondary" onclick="openPreviewTransmittalModal(window.currentCaseId || window.complaintData?.case_id || window.currentComplaintId || window.complaintData?.complaint_id, window.currentComplaintId || window.complaintData?.complaint_id)" title="Fullscreen / Scale View" style="font-size: 0.78rem; padding: 5px 8px;">
-                                    🔍
+                                    View
                                 </button>
                             </div>
                         </div>
