@@ -52,7 +52,25 @@ try {
         }
         return true;
     };
-    $revisionA1A10Ready = static function () use ($db, $columnType): bool {
+    $blockedMutation = static function (string $sql, array $acceptedStates = ['45000', '42000']) use ($db): bool {
+        $ownsTransaction = !$db->inTransaction();
+        try {
+            if ($ownsTransaction) {
+                $db->beginTransaction();
+            }
+            $db->exec($sql);
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            return false;
+        } catch (PDOException $e) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            return in_array((string) ($e->errorInfo[0] ?? $e->getCode()), $acceptedStates, true);
+        }
+    };
+    $revisionA1A10Ready = static function () use ($db, $columnType, $blockedMutation): bool {
         $hasColumns = $columnType('complaints', 'deleted_at') !== ''
             && $columnType('complaints', 'assigned_queue') !== ''
             && $columnType('complaints', 'routing_rule_version') !== ''
@@ -77,10 +95,19 @@ try {
             return false;
         }
         $hasSuperAdmin = (bool) $db->query("SELECT 1 FROM roles WHERE role_name = 'Super Administrator' LIMIT 1")->fetchColumn();
+        if (!$hasSuperAdmin) {
+            return false;
+        }
         $triggers = $db->query("SHOW TRIGGERS LIKE 'audit_trails'")->fetchAll(PDO::FETCH_COLUMN);
-        $hasTriggers = in_array('trg_audit_trails_no_update', $triggers, true)
-            && in_array('trg_audit_trails_no_delete', $triggers, true);
-        return $hasSuperAdmin && $hasTriggers;
+        if (in_array('trg_audit_trails_no_update', $triggers, true) && in_array('trg_audit_trails_no_delete', $triggers, true)) {
+            return true;
+        }
+        $auditId = $db->query('SELECT audit_id FROM audit_trails ORDER BY audit_id LIMIT 1')->fetchColumn();
+        if ($auditId === false) {
+            return false;
+        }
+        return $blockedMutation('DELETE FROM audit_trails WHERE audit_id = ' . (int) $auditId, ['45000', '42000'])
+            && $blockedMutation('UPDATE audit_trails SET action = action WHERE audit_id = ' . (int) $auditId, ['45000']);
     };
     $workflowSnapshotsReady = static function () use ($columnType): bool {
         return strtolower($columnType('paanyayas', 'complainant_name')) === 'varchar(512)'
@@ -95,7 +122,7 @@ try {
             && strtolower($columnType('paanyaya_sessions', 'invitee_name')) === 'varchar(512)'
             && strtolower($columnType('summon_deliveries', 'recipient_name')) === 'varchar(512)';
     };
-    $coreImmutabilityReady = static function () use ($db): bool {
+    $coreImmutabilityReady = static function () use ($db, $blockedMutation): bool {
         $rows = $db->query(
             "SELECT TRIGGER_NAME
              FROM information_schema.TRIGGERS
@@ -122,25 +149,12 @@ try {
         if ($complaintId === false || $caseId === false || $auditId === false) {
             return false;
         }
-        $blocked = static function (PDO $db, string $sql, array $acceptedStates): bool {
-            try {
-                $db->beginTransaction();
-                $db->exec($sql);
-                $db->rollBack();
-                return false;
-            } catch (PDOException $e) {
-                if ($db->inTransaction()) {
-                    $db->rollBack();
-                }
-                return in_array((string) ($e->errorInfo[0] ?? $e->getCode()), $acceptedStates, true);
-            }
-        };
-        return $blocked($db, 'DELETE FROM complaints WHERE complaint_id = ' . (int) $complaintId, ['45000', '42000'])
-            && $blocked($db, 'DELETE FROM cases WHERE case_id = ' . (int) $caseId, ['45000', '42000'])
-            && $blocked($db, 'DELETE FROM audit_trails WHERE audit_id = ' . (int) $auditId, ['45000', '42000'])
-            && $blocked($db, 'UPDATE audit_trails SET action = action WHERE audit_id = ' . (int) $auditId, ['45000']);
+        return $blockedMutation('DELETE FROM complaints WHERE complaint_id = ' . (int) $complaintId, ['45000', '42000'])
+            && $blockedMutation('DELETE FROM cases WHERE case_id = ' . (int) $caseId, ['45000', '42000'])
+            && $blockedMutation('DELETE FROM audit_trails WHERE audit_id = ' . (int) $auditId, ['45000', '42000'])
+            && $blockedMutation('UPDATE audit_trails SET action = action WHERE audit_id = ' . (int) $auditId, ['45000']);
     };
-    $databaseSecurityEventsReady = static function () use ($db, $columnType): bool {
+    $databaseSecurityEventsReady = static function () use ($db, $columnType, $blockedMutation): bool {
         if ($columnType('database_security_events', 'event_fingerprint') === '') {
             return false;
         }
@@ -156,24 +170,6 @@ try {
         if (count(array_unique($rows)) === 2) {
             return true;
         }
-        $blocked = static function (PDO $db, string $sql): bool {
-            $ownsTransaction = !$db->inTransaction();
-            try {
-                if ($ownsTransaction) {
-                    $db->beginTransaction();
-                }
-                $db->exec($sql);
-                if ($ownsTransaction && $db->inTransaction()) {
-                    $db->rollBack();
-                }
-                return false;
-            } catch (PDOException $e) {
-                if ($ownsTransaction && $db->inTransaction()) {
-                    $db->rollBack();
-                }
-                return in_array((string) ($e->errorInfo[0] ?? $e->getCode()), ['45000', '42000'], true);
-            }
-        };
         $eventId = $db->query('SELECT security_event_id FROM database_security_events ORDER BY security_event_id LIMIT 1')->fetchColumn();
         $ownsProbeTransaction = false;
         if ($eventId === false) {
@@ -195,8 +191,8 @@ try {
                 return false;
             }
         }
-        $ready = $blocked($db, 'UPDATE database_security_events SET event_message = event_message WHERE security_event_id = ' . (int) $eventId)
-            && $blocked($db, 'DELETE FROM database_security_events WHERE security_event_id = ' . (int) $eventId);
+        $ready = $blockedMutation('UPDATE database_security_events SET event_message = event_message WHERE security_event_id = ' . (int) $eventId)
+            && $blockedMutation('DELETE FROM database_security_events WHERE security_event_id = ' . (int) $eventId);
         if ($ownsProbeTransaction && $db->inTransaction()) {
             $db->rollBack();
         }
@@ -239,17 +235,23 @@ try {
         }
     }
 
-    if (!$orderFourReady() || !$revisionA1A10Ready() || !$workflowSnapshotsReady() || !$coreImmutabilityReady() || !$databaseSecurityEventsReady()
-        || $columnType('closure_requests', 'notice_delivery_status') === ''
-        || $columnType('closure_requests', 'notice_delivery_channels') === ''
-        || $columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)'
-        || $columnType('paanyayas', 'parent_paanyaya_id') === ''
-        || $columnType('mediation_pause_decisions', 'decision_id') === ''
-        || !str_contains($columnType('show_cause_evaluations', 'action_taken'), "'Excused'")
-        || $columnType('cfa_records', 'resident_id') === ''
-        || $columnType('users', 'google_subject') === ''
-        || !$db->query("SHOW INDEX FROM users WHERE Key_name = 'uq_users_google_subject' AND Non_unique = 0")->fetch()) {
-        throw new RuntimeException('The target schema failed the release checks.');
+    $failedChecks = [];
+    if (!$orderFourReady()) $failedChecks[] = 'order_four';
+    if (!$revisionA1A10Ready()) $failedChecks[] = 'revision_a1_a10';
+    if (!$workflowSnapshotsReady()) $failedChecks[] = 'workflow_snapshots';
+    if (!$coreImmutabilityReady()) $failedChecks[] = 'core_immutability';
+    if (!$databaseSecurityEventsReady()) $failedChecks[] = 'database_security_events';
+    if ($columnType('closure_requests', 'notice_delivery_status') === '') $failedChecks[] = 'closure_notice_delivery_status';
+    if ($columnType('closure_requests', 'notice_delivery_channels') === '') $failedChecks[] = 'closure_notice_delivery_channels';
+    if ($columnType('residents', 'first_name') !== 'varchar(512)' || $columnType('users', 'first_name') !== 'varchar(512)') $failedChecks[] = 'encrypt_names';
+    if ($columnType('paanyayas', 'parent_paanyaya_id') === '') $failedChecks[] = 'paanyaya_threads';
+    if ($columnType('mediation_pause_decisions', 'decision_id') === '') $failedChecks[] = 'mediation_pause_decisions';
+    if (!str_contains($columnType('show_cause_evaluations', 'action_taken'), "'Excused'")) $failedChecks[] = 'show_cause_excused';
+    if ($columnType('cfa_records', 'resident_id') === '') $failedChecks[] = 'cfa_resident_id';
+    if ($columnType('users', 'google_subject') === '') $failedChecks[] = 'google_subject';
+    if (!$db->query("SHOW INDEX FROM users WHERE Key_name = 'uq_users_google_subject' AND Non_unique = 0")->fetch()) $failedChecks[] = 'uq_users_google_subject';
+    if ($failedChecks !== []) {
+        throw new RuntimeException('The target schema failed the release checks: ' . implode(', ', $failedChecks));
     }
     fwrite(STDOUT, "Release schema verified.\n");
 } catch (Throwable $e) {
