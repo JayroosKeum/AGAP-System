@@ -509,42 +509,20 @@ try {
     assertTrue(httpCall($base, $actors['resident_owner'], "settlements/view.php?case_id={$caseId}")['status'] === 200, 'A4: Owning Resident can view their own settlement (200)');
 
     // =====================================================
-    // A5: ANONYMOUS REPORTING & HASHED-TOKEN FOLLOW-UP
+    // A5: ANONYMOUS REPORTING ENDPOINTS RETIRED (HTTP 410)
     // =====================================================
     $anonSub = httpCall($base, null, 'public/anonymous-submit.php', [
         'concern_title' => 'Anonymous street lighting & noise report ' . $token,
         'narrative' => 'Repeated loud disturbance near Purok 3 alley after midnight.',
         'barangay_area' => 'BLK 3',
     ], true);
-    assertTrue($anonSub['status'] === 201 && !empty($anonSub['json']['follow_up_token']), 'A5: Anonymous submission succeeds and returns one-time follow-up token');
-    $anonId = (int) $anonSub['json']['concern_id'];
-    $createdAnonymousIds[] = $anonId;
-    $anonRef = (string) $anonSub['json']['reference_code'];
-    $anonToken = (string) $anonSub['json']['follow_up_token'];
-
-    $storedHash = (string) $db->query("SELECT token_hash FROM anonymous_concerns WHERE concern_id = {$anonId}")->fetchColumn();
-    assertTrue($storedHash !== $anonToken && hash_equals($storedHash, hash('sha256', $anonToken)), 'A5: Database stores only SHA-256 hash of anonymous token');
-    $anonAuditIp = $db->query("SELECT ip_address FROM audit_trails WHERE module_name = 'AnonymousConcerns' AND affected_record = {$anonId} ORDER BY audit_id DESC LIMIT 1")->fetchColumn();
-    assertTrue($anonAuditIp === null || $anonAuditIp === false, 'A5: audit_trails records NULL ip_address for anonymous submissions');
+    assertTrue($anonSub['status'] === 410 && ($anonSub['json']['code'] ?? '') === 'ANONYMOUS_CONCERN_REMOVED', 'A5: Retired anonymous-submit endpoint returns HTTP 410');
 
     $anonTrack = httpCall($base, null, 'public/anonymous-track.php', [
-        'reference_code' => $anonRef,
-        'follow_up_token' => $anonToken,
+        'reference_code' => 'ANON-0000',
+        'follow_up_token' => 'retired-token',
     ], true);
-    assertTrue($anonTrack['status'] === 200 && ($anonTrack['json']['record']['status'] ?? '') === 'Submitted', 'A5: Anonymous token tracking returns safe milestone without PII');
-
-    // Brute-force lockout check
-    for ($attempt = 1; $attempt <= AnonymousConcernService::MAX_FAILED_ATTEMPTS; $attempt++) {
-        $badTrack = httpCall($base, null, 'public/anonymous-track.php', [
-            'reference_code' => $anonRef,
-            'follow_up_token' => 'wrong-token-' . $attempt,
-        ], true);
-    }
-    $lockedTrack = httpCall($base, null, 'public/anonymous-track.php', [
-        'reference_code' => $anonRef,
-        'follow_up_token' => $anonToken,
-    ], true);
-    assertTrue($lockedTrack['status'] === 429, 'A5: Anonymous token tracker enforces lockout (429) after repeated invalid attempts');
+    assertTrue($anonTrack['status'] === 410 && ($anonTrack['json']['code'] ?? '') === 'ANONYMOUS_CONCERN_REMOVED', 'A5: Retired anonymous-track endpoint returns HTTP 410');
 
     // =====================================================
     // A7: IMMUTABLE / TAMPER-EVIDENT AUDIT TRAIL
