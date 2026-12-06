@@ -4,7 +4,7 @@ SecurityBootstrap::startSession();
 require_once '../../../backend/config/database.php';
 require_once '../../../backend/middleware/rbac.php';
 
-if (!agapHasRole(['Administrator', 'Secretary', 'BPSO'], (new Database())->connect())) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Secretary', 'Barangay Secretary', 'BPSO'], (new Database())->connect())) {
     $roleId = (int) ($_SESSION['role_id'] ?? 0);
     $fallback = match ($roleId) {
         2 => '../dashboard/clerk-dashboard.php',

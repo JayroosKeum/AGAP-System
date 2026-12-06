@@ -263,15 +263,15 @@ include '../../layouts/header.php';
     .liso-gate-badge.is-eligible { color: #047857; }
     .liso-gate-badge.is-outside { color: #b91c1c; }
 
-    /* AI Suggestion & KP Jurisdiction Reference */
-    .liso-ai-card { background: #f0fdf4; border: 1.5px solid #10b981; border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08); }
+    /* Advisory Classification Note & KP Jurisdiction Reference */
+    .liso-ai-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
     .liso-ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .liso-ai-label { font-size: 0.84rem; font-weight: 800; color: #047857; display: inline-flex; align-items: center; gap: 6px; }
+    .liso-ai-label { font-size: 0.82rem; font-weight: 700; color: #334155; display: inline-flex; align-items: center; gap: 6px; }
     .liso-ai-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .liso-btn-apply-ai { border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-    .liso-btn-apply-ai:hover { background: #f8fafc; border-color: #94a3b8; }
-    .liso-btn-ai { border: 1px solid #10b981; background: #ecfdf5; color: #065f46; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
-    .liso-btn-ai:hover:not(:disabled) { background: #d1fae5; }
+    .liso-btn-apply-ai { border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; border-radius: 8px; padding: 5px 11px; font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .liso-btn-apply-ai:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .liso-btn-ai { border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .liso-btn-ai:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
     .liso-btn-ai:disabled { opacity: 0.6; cursor: not-allowed; }
     .liso-ref-card { background: #ffffff; border: 1px solid #dbe3ef; border-radius: 14px; padding: 16px 18px; display: grid; gap: 10px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04); }
     .liso-ref-card h3 { margin: 0; font-size: 0.9rem; font-weight: 800; color: #0f172a; }
@@ -606,8 +606,7 @@ include '../../layouts/header.php';
                             <div id="lisoSystemSuggestionCard" class="liso-ai-card">
                                 <div class="liso-ai-head">
                                     <span class="liso-ai-label">
-                                        <span aria-hidden="true">&#10022;</span>
-                                        <span>AI Suggestion (Advisory Only)</span>
+                                        <span>Advisory Classification Note</span>
                                     </span>
                                     <div class="liso-ai-actions">
                                         <button type="button" id="btnLisoAutoClassify" class="liso-btn-ai" onclick="runLisoAutoClassify(<?= (int) $complaintId ?>)" title="Re-analyze narrative">Analyze</button>
@@ -619,7 +618,7 @@ include '../../layouts/header.php';
                                                 data-outside="<?= $isAiOutsideSuggested ? '1' : '0' ?>"
                                                 data-agency="<?= htmlspecialchars($initialEndorseAgency, ENT_QUOTES, 'UTF-8') ?>"
                                                 onclick="applyLisoSystemSuggestion()">
-                                            Apply AI Suggestion
+                                            Apply Suggestion
                                         </button>
                                     </div>
                                 </div>

@@ -156,6 +156,12 @@ if ($isSecretarySidebar && isset($_SESSION['user_id']) && isset($db) && $db inst
             <details class="nav-group" open data-nav-group="administration">
                 <summary>Administration</summary>
                 <div class="nav-group-links">
+                    <a href="../users/user-list.php?tab=residents"<?php echo $isActive(['user-list.php', 'resident-verification.php'], 'users'); ?> title="Resident Verification">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m16 11 2 2 4-4"></path></svg>
+                        </span>
+                        <span class="nav-link-label">Resident Verification</span>
+                    </a>
                     <a href="../users/resident-antispam.php"<?php echo $isActive(['resident-antispam.php'], 'users'); ?> title="Resident Anti-Spam">
                         <span class="nav-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>

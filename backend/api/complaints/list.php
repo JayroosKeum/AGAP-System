@@ -11,6 +11,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 $db = (new Database())->connect();
 agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary', 'Secretary', 'Resident'], $db);
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 
 $controller = new ComplaintController();
 echo json_encode($controller->index());

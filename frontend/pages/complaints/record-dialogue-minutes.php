@@ -477,10 +477,10 @@ include '../../layouts/header.php';
                                     <span>I consent to send notes/audio to Gemini AI</span>
                                 </label>
                                 <button type="button" id="btnPaanyayaVoice" class="btn-secondary" onclick="togglePaanyayaVoiceRecording()" style="font-size: 0.76rem; padding: 5px 10px;">
-                                    <span id="paanyayaVoiceText">🎙️ Record Voice (STT)</span>
+                                    <span id="paanyayaVoiceText">Voice Recording</span>
                                 </button>
-                                <button type="button" id="btnPaanyayaAiDraft" class="btn-secondary" onclick="generatePaanyayaAiDraft()" style="font-size: 0.76rem; padding: 5px 10px; border-color: #8b5cf6; color: #6d28d9; background: #f5f3ff;">
-                                    ✨ AI Draft Minutes
+                                <button type="button" id="btnPaanyayaAiDraft" class="btn-secondary" onclick="generatePaanyayaAiDraft()" style="font-size: 0.76rem; padding: 5px 10px; border-color: #cbd5e1; color: #334155; background: #ffffff;">
+                                    Draft Summary
                                 </button>
                             </div>
                         </div>
@@ -2005,7 +2005,7 @@ async function generatePaanyayaAiDraft() {
         if (box) {
             const esc = (v) => String(v || '—').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
             box.style.display = 'block';
-            box.innerHTML = `<div style="padding:12px 14px; border:1px solid #c4b5fd; border-radius:8px; background:#faf5ff; color:#3b0764; font-size:0.82rem;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><strong>✨ AI Draft — Review Required</strong><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary" onclick="applyPaanyayaAiDraft()" style="font-size:0.76rem; padding:4px 10px; border-color:#8b5cf6; color:#6d28d9; background:#fff;">Apply to Fields</button><button type="button" class="btn-secondary" onclick="document.getElementById('paanyayaAiDraftPreview').style.display='none'" style="font-size:0.76rem; padding:4px 10px;">Dismiss</button></div></div><div><strong>Main issue:</strong> ${esc(json.draft.main_dispute_identified)}</div><div style="margin-top:4px;"><strong>Summary:</strong> ${esc(json.draft.discussion_summary)}</div><div style="margin-top:4px;"><strong>Agreed terms:</strong> ${esc(json.draft.agreements_action_items)}</div><div style="margin-top:4px;"><strong>Unresolved:</strong> ${esc(json.draft.unresolved_issues)}</div><div style="margin-top:6px; font-size:0.76rem; color:#6b21a8;">${esc(json.draft.review_note)}</div></div>`;
+            box.innerHTML = `<div style="padding:12px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#1e293b; font-size:0.82rem;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><strong>Draft Summary — Review Required</strong><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary" onclick="applyPaanyayaAiDraft()" style="font-size:0.76rem; padding:4px 10px; border-color:#cbd5e1; color:#0f172a; background:#fff;">Apply to Fields</button><button type="button" class="btn-secondary" onclick="document.getElementById('paanyayaAiDraftPreview').style.display='none'" style="font-size:0.76rem; padding:4px 10px;">Dismiss</button></div></div><div><strong>Main issue:</strong> ${esc(json.draft.main_dispute_identified)}</div><div style="margin-top:4px;"><strong>Summary:</strong> ${esc(json.draft.discussion_summary)}</div><div style="margin-top:4px;"><strong>Agreed terms:</strong> ${esc(json.draft.agreements_action_items)}</div><div style="margin-top:4px;"><strong>Unresolved:</strong> ${esc(json.draft.unresolved_issues)}</div><div style="margin-top:6px; font-size:0.76rem; color:#475569;">${esc(json.draft.review_note)}</div></div>`;
         }
         setPaanyayaAiStatus('<strong>AI draft ready for review.</strong> Verify against the audio/written record before applying.');
     } catch (err) {

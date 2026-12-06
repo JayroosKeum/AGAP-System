@@ -481,7 +481,7 @@ include '../../layouts/header.php';
 .subject-what-group {
     margin-top: 16px;
     padding-top: 16px;
-    border-top: 1px dashed #e2e8f0;
+    border-top: 1px solid #e2e8f0;
 }
 .subject-label-row {
     display: flex;
@@ -504,12 +504,12 @@ include '../../layouts/header.php';
     padding: 2px 8px;
     border-radius: 999px;
     font-size: 0.7rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    background: #dbeafe;
-    color: #1e40af;
-    border: 1px solid #bfdbfe;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
 }
 .ai-title-status {
     font-size: 0.74rem;
@@ -539,19 +539,19 @@ include '../../layouts/header.php';
     align-items: center;
     gap: 6px;
     padding: 0 14px;
-    border-radius: 10px;
-    border: 1.5px solid #bfdbfe;
-    background: #eff6ff;
-    color: #1d4ed8;
-    font-size: 0.84rem;
-    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 .btn-ai-suggest-title:hover:not(:disabled) {
-    background: #dbeafe;
-    border-color: #93c5fd;
+    background: #f8fafc;
+    border-color: #94a3b8;
 }
 .btn-ai-suggest-title:disabled {
     opacity: 0.65;
@@ -2573,34 +2573,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (IS_RESIDENT_PORTAL && narrativeFieldEl) {
-        narrativeFieldEl.addEventListener('input', () => {
-            clearTimeout(autoTitleDebounceTimer);
-            const len = narrativeFieldEl.value.trim().length;
-            if (len < 15) {
-                if (!isTitleUserCustomized && titleSuggestionSource !== 'empty' && complaintTitleInputEl) {
-                    applySuggestedTitleValue('', 'empty', '');
-                    lastAutoLabeledNarrative = '';
-                }
-                return;
-            }
-            autoTitleDebounceTimer = setTimeout(() => {
-                requestComplaintTitleSuggestion({ force: false });
-            }, 850);
-        });
-
-        narrativeFieldEl.addEventListener('blur', () => {
-            if (!isTitleUserCustomized && narrativeFieldEl.value.trim().length >= 15) {
-                clearTimeout(autoTitleDebounceTimer);
-                requestComplaintTitleSuggestion({ force: false });
-            }
-        });
-
-        document.querySelector('[data-ai-external-consent]')?.addEventListener('change', (e) => {
-            if (e.target.checked && !isTitleUserCustomized && narrativeFieldEl.value.trim().length >= 15) {
-                requestComplaintTitleSuggestion({ force: true });
-            }
-        });
-
         btnSuggestTitleEl?.addEventListener('click', () => {
             requestComplaintTitleSuggestion({ force: true, allowPromptConsent: true });
         });

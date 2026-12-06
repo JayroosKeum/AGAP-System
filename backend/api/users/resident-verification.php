@@ -13,7 +13,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
 $db = (new Database())->connect();
-agapRequireApiRoles(['Administrator', 'Secretary', 'BPSO'], $db);
+agapRequireApiRoles(['Super Administrator', 'Administrator', 'Secretary', 'Barangay Secretary', 'BPSO'], $db);
 $actorUserId = agapSessionUserId();
 
 function findMatchedResidentForUser(PDO $db, array $user): ?array
@@ -28,6 +28,9 @@ function findMatchedResidentForUser(PDO $db, array $user): ?array
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
     try {
         $uStmt = $db->query("
             SELECT u.user_id, u.first_name, u.middle_name, u.last_name, u.username,

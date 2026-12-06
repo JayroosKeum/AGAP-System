@@ -176,7 +176,7 @@ async function toggleVoiceRecording() {
         btn.classList.remove('recording');
         textSpan.textContent = 'Record Voice';
         btn.disabled = true;
-        statusBanner.innerHTML = 'Transcribing audio with Gemini 1.5 Flash... Please wait.';
+        statusBanner.innerHTML = 'Transcribing audio recording... Please wait.';
     }
 }
 

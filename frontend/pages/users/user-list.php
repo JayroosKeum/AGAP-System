@@ -10,7 +10,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['role_id'])) {
 }
 
 $rbacDb = (new Database())->connect();
-if (!agapHasRole(['Administrator', 'Secretary', 'BPSO'], $rbacDb)) {
+if (!agapHasRole(['Super Administrator', 'Administrator', 'Secretary', 'Barangay Secretary', 'BPSO'], $rbacDb)) {
     $roleId = (int) ($_SESSION['role_id'] ?? 0);
     $redirect = match ($roleId) {
         2 => '../dashboard/clerk-dashboard.php',

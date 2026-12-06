@@ -33,6 +33,10 @@ try {
         exit;
     }
 
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     require_once __DIR__ . '/../../controllers/NotificationController.php';
 
     $inboxUserId = (int) $_SESSION['user_id'];
