@@ -68,14 +68,14 @@
 .case-stage-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 12px;
+    padding: 3px 10px;
     border-radius: 9999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    background: #ede9fe;
-    color: #4f46e5;
-    border: 1px solid #ddd6fe;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
 }
 
 .case-bar-right {
@@ -3891,7 +3891,7 @@
 
 .civic-case-folder .cd-key-fact {
     min-width: 0;
-    padding: 10px 12px;
+    padding: 11px 14px;
     border-right: 1px solid #e2e8f0;
 }
 

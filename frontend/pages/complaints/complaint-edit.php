@@ -861,21 +861,21 @@ include __DIR__ . '/../../layouts/header.php';
                                 <?php include __DIR__ . '/tabs/narrative-dictation.php'; ?>
                                 <div class="ai-narrative-actions">
                                     <div class="ai-narrative-tools">
-                                        <button type="button" class="btn-outline-sm" data-enhance-narrative>Enhance with AI</button>
+                                        <button type="button" class="btn-outline-sm" data-enhance-narrative>Refine Wording</button>
                                         <button type="button" class="btn-outline-sm" data-classify-complaint>Suggest Category &amp; Title</button>
-                                        <small class="field-hint">Keep statements chronological, clear, and focused on key incident details.</small>
+                                        <small class="field-hint">Keep statements chronological and focused on key incident details.</small>
                                     </div>
                                     <label class="ai-consent-checkbox-label">
                                         <input type="checkbox" data-ai-external-consent>
-                                        <span>I understand this narrative will be sent to Google Gemini for AI processing.</span>
+                                        <span>I understand this narrative will be sent to Google Gemini for processing.</span>
                                     </label>
                                 </div>
                                 <div class="ai-narrative-preview" data-narrative-preview hidden>
-                                    <strong>AI suggestion</strong>
+                                    <strong>Suggested Revision</strong>
                                     <p data-narrative-suggestion></p>
                                     <div class="ai-narrative-preview-actions">
-                                        <button type="button" class="btn-create btn-sm" data-apply-narrative>Apply suggestion</button>
-                                        <button type="button" class="btn-secondary btn-sm" data-discard-narrative>Keep my original</button>
+                                        <button type="button" class="btn-create btn-sm" data-apply-narrative>Apply</button>
+                                        <button type="button" class="btn-secondary btn-sm" data-discard-narrative>Keep Original</button>
                                     </div>
                                 </div>
                             </div>

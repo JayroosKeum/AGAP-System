@@ -9428,7 +9428,7 @@ async function generateAiCaseBrief() {
             outputContainer.innerHTML = `
                 <div class="ai-brief-content">
                     <div class="ai-brief-toolbar">
-                        <span class="ai-brief-tag">${result.is_fallback ? 'Structured Case Brief' : 'Gemini AI Case Brief'}</span>
+                        <span class="ai-brief-tag">${result.is_fallback ? 'Case Summary' : 'Case Summary (Draft)'}</span>
                         <span class="ai-brief-timestamp">Generated on ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                     <div class="ai-brief-body">${formatAiSummaryHtml(result.summary)}</div>
@@ -9442,7 +9442,7 @@ async function generateAiCaseBrief() {
     } finally {
         if (btn) btn.disabled = false;
         if (spinner) spinner.style.display = 'none';
-        if (btnText) btnText.textContent = 'Regenerate AI Brief';
+        if (btnText) btnText.textContent = 'Regenerate Summary';
     }
 }
 window.generateAiCaseBrief = generateAiCaseBrief;

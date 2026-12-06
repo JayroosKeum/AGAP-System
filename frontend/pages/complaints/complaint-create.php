@@ -404,18 +404,19 @@ include '../../layouts/header.php';
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    background: #f0fdf4;
-    border: 1.5px solid #86efac;
-    color: #166534;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
     font-size: 0.84rem;
-    font-weight: 700;
-    transition: all 0.2s ease;
+    font-weight: 600;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 .wizard-header-alt-btn:hover {
-    background: #dcfce7;
-    border-color: #4ade80;
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
 }
 
 /* Review summary styling */
@@ -423,10 +424,10 @@ include '../../layouts/header.php';
 /* Pre-filing Review Summary Card in Step 5 */
 .wizard-review-summary {
     background: #f8fafc;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 20px 22px;
-    margin-bottom: 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
 }
 .review-summary-header {
     display: flex;
@@ -445,10 +446,10 @@ include '../../layouts/header.php';
 }
 .review-summary-badge {
     font-size: 0.74rem;
-    color: #0284c7;
-    font-weight: 700;
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
+    color: #334155;
+    font-weight: 600;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
     padding: 2px 8px;
     border-radius: 6px;
 }
@@ -561,11 +562,10 @@ include '../../layouts/header.php';
 /* Step 5 Barangay Blotter Review Card */
 .blotter-summary-card {
     background: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
     overflow: hidden;
     margin-bottom: 22px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 .blotter-summary-header {
     display: flex;
@@ -719,13 +719,13 @@ include '../../layouts/header.php';
 }
 /* Single-form intake surface */
 .five-field-intake {
-    background:#fff; border:1px solid #dbe3ee; border-radius:14px; padding:22px;
-    margin-bottom:18px; box-shadow:0 8px 24px rgba(15,23,42,.06);
+    background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:20px 22px;
+    margin-bottom:18px;
 }
-.five-field-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; }
+.five-field-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px; }
 .five-field-head h2 { margin:0; font-size:1.08rem; color:#0f172a; }
-.five-field-head p { margin:5px 0 0; font-size:.82rem; color:#64748b; }
-.resident-summary-banner { padding:11px 13px; border-radius:9px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:.8rem; line-height:1.45; margin-bottom:16px; }
+.five-field-head p { margin:4px 0 0; font-size:.82rem; color:#64748b; }
+.resident-summary-banner { padding:10px 13px; border-radius:8px; background:#f8fafc; border:1px solid #cbd5e1; color:#1e293b; font-size:.8rem; line-height:1.45; margin-bottom:16px; }
 .five-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .five-field-item { min-width:0; }
 .five-field-item.full { grid-column:1/-1; }
@@ -742,13 +742,13 @@ include '../../layouts/header.php';
 .five-ai-state { color:#2563eb; font-size:.74rem; font-weight:700; }
 @media (max-width:760px) { .five-field-grid { grid-template-columns:1fr; } .five-field-head { display:block; } }
 .five-field-item select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:10px 11px; font:inherit; color:#0f172a; background:#fff; box-sizing:border-box; }
-.five-map-card { margin-top:10px; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:#f8fafc; }
-.five-map-topbar { padding:8px 11px; background:#eff6ff; border-bottom:1px solid #bfdbfe; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.76rem; color:#1e3a8a; }
-.five-tumana-pill { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; background:#dbeafe; color:#1d4ed8; font-weight:700; font-size:.71rem; }
+.five-map-card { margin-top:10px; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; background:#f8fafc; }
+.five-map-topbar { padding:8px 11px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.76rem; color:#334155; }
+.five-tumana-pill { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; background:#f1f5f9; border:1px solid #cbd5e1; color:#334155; font-weight:600; font-size:.71rem; }
 .five-tumana-dot { width:8px; height:8px; border-radius:999px; background:#2563eb; display:inline-block; }
 .five-map-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.five-map-mini-btn { border:1px solid #93c5fd; background:#ffffff; color:#1e40af; border-radius:6px; padding:3px 8px; font-size:.72rem; font-weight:700; cursor:pointer; }
-.five-map-mini-btn:hover { background:#dbeafe; }
+.five-map-mini-btn { border:1px solid #cbd5e1; background:#ffffff; color:#334155; border-radius:6px; padding:3px 9px; font-size:.72rem; font-weight:600; cursor:pointer; }
+.five-map-mini-btn:hover { background:#f1f5f9; border-color:#94a3b8; }
 .five-map-canvas { height:235px; min-height:235px; width:100%; position:relative; display:block; background:#e2e8f0; z-index:1; isolation:isolate; overflow:hidden; }
 .five-map-footer { padding:8px 11px; background:#ffffff; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.74rem; color:#475569; }
 .five-map-coords { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.71rem; color:#334155; }
@@ -2548,7 +2548,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     applySuggestedTitleValue(
                         data.title,
                         'ai',
-                        tr('✨ Iminungkahi ng AI', '✨ Suggested by AI')
+                        tr('Iminungkahing Paksa', 'Suggested Subject')
                     );
                 }
                 return;
@@ -2562,7 +2562,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 applySuggestedTitleValue(
                     fallbackTitle,
                     'local',
-                    tr('⚡ Awtomatikong binuo mula sa salaysay', '⚡ Auto-labeled from narrative')
+                    tr('Binuo mula sa salaysay', 'Labeled from narrative')
                 );
             } else if (force) {
                 setAiTitleStatus('error', tr('Hindi nakabuo ng mungkahi; ilagay nang manu-mano.', 'Unable to auto-suggest; please enter manually.'));

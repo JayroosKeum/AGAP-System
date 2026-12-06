@@ -1891,10 +1891,10 @@ async function togglePaanyayaVoiceRecording() {
             const durationSec = Math.min(maxSeconds, Math.max(0, (Date.now() - paanyayaRecordingStartedAt) / 1000));
             if (blob.size > maxCaptureBytes) {
                 setPaanyayaAiStatus('The recording exceeded the 4 MB client limit. Record a shorter clip or enter the minutes manually.', 'warning');
-                if (btnText) btnText.textContent = '🎙️ Record Voice (STT)';
+                if (btnText) btnText.textContent = 'Voice Recording';
                 return;
             }
-            setPaanyayaAiStatus('<strong>Transcribing dialogue audio with Gemini AI...</strong>');
+            setPaanyayaAiStatus('<strong>Transcribing dialogue audio...</strong>');
             try {
                 const fd = new FormData();
                 fd.append('audio', blob, 'paanyaya_session.webm');
@@ -1945,7 +1945,7 @@ async function togglePaanyayaVoiceRecording() {
             } catch (err) {
                 setPaanyayaAiStatus('Audio transcription failed.', true);
             } finally {
-                if (btnText) btnText.textContent = '🎙️ Record Voice (STT)';
+                if (btnText) btnText.textContent = 'Voice Recording';
             }
         };
         paanyayaMediaRecorder.start();
@@ -1983,7 +1983,7 @@ async function generatePaanyayaAiDraft() {
         window.agapNotify?.('Enter at least 20 characters of notes or audio transcript first.', 'warning', 'AI Draft');
         return;
     }
-    setPaanyayaAiStatus('<strong>Gemini AI is preparing an editable Paanyaya draft...</strong>');
+    setPaanyayaAiStatus('<strong>Preparing an editable Paanyaya draft...</strong>');
     try {
         const res = await fetch('../../../backend/api/ai/draft-hearing-minutes.php', {
             method: 'POST',
