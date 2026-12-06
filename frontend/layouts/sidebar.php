@@ -100,12 +100,19 @@ if ($isSecretarySidebar && isset($_SESSION['user_id']) && isset($db) && $db inst
         <?php if ($roleName === 'BPSO'): ?>
             <?php
             $bpsoPendingBadge = 0;
+            $bpsoUnverifiedResidentsBadge = 0;
             if (isset($db) && $db instanceof PDO) {
                 try {
                     $bpStmt = $db->query("SELECT COUNT(*) FROM complaints WHERE is_draft = 0 AND deleted_at IS NULL AND bpso_status IN ('Pending BPSO Review', 'Needs Clarification')");
                     $bpsoPendingBadge = (int) ($bpStmt ? $bpStmt->fetchColumn() : 0);
                 } catch (Throwable $bpEx) {
                     $bpsoPendingBadge = 0;
+                }
+                try {
+                    $rvStmt = $db->query("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id LEFT JOIN resident_user_profiles p ON p.user_id = u.user_id LEFT JOIN residents res ON res.resident_id = p.resident_id WHERE r.role_name = 'Resident' AND COALESCE(res.residency_verified, 0) = 0");
+                    $bpsoUnverifiedResidentsBadge = (int) ($rvStmt ? $rvStmt->fetchColumn() : 0);
+                } catch (Throwable $rvEx) {
+                    $bpsoUnverifiedResidentsBadge = 0;
                 }
             }
             ?>
@@ -119,6 +126,15 @@ if ($isSecretarySidebar && isset($_SESSION['user_id']) && isset($db) && $db inst
                         <span class="nav-link-label">Blotter</span>
                         <?php if ($bpsoPendingBadge > 0): ?>
                             <span style="margin-left:auto; font-size:0.72rem; font-weight:700; padding:1px 7px; border-radius:999px; background:#e2e8f0; color:#334155;"><?= $bpsoPendingBadge ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <a href="../users/user-list.php?tab=residents"<?php echo $isActive(['user-list.php', 'resident-verification.php'], 'users'); ?> title="Resident Verification">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m16 11 2 2 4-4"></path></svg>
+                        </span>
+                        <span class="nav-link-label">Resident Verification</span>
+                        <?php if ($bpsoUnverifiedResidentsBadge > 0): ?>
+                            <span style="margin-left:auto; font-size:0.72rem; font-weight:700; padding:1px 7px; border-radius:999px; background:#fef3c7; color:#92400e;"><?= $bpsoUnverifiedResidentsBadge ?></span>
                         <?php endif; ?>
                     </a>
                 </div>

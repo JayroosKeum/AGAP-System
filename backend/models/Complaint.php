@@ -1705,8 +1705,8 @@ class Complaint
                 || $latitudeValue < -90 || $latitudeValue > 90 || $longitudeValue < -180 || $longitudeValue > 180) {
                 return ['success' => false, 'message' => 'Select a valid point on the map.'];
             }
-            if ($latitudeValue < 14.610 || $latitudeValue > 14.690 || $longitudeValue < 121.075 || $longitudeValue > 121.155) {
-                return ['success' => false, 'message' => 'Incident location must be within Marikina City.'];
+            if (!$this->isWithinTumana($latitudeValue, $longitudeValue)) {
+                return ['success' => false, 'message' => 'Location is outside Barangay Tumana jurisdiction. Please pin a location inside the Barangay Tumana boundary.'];
             }
         } elseif ($state === 'unchanged') {
             if ($latitude !== '' || $longitude !== '') {
@@ -1719,6 +1719,23 @@ class Complaint
             }
         } elseif ($latitude !== '' || $longitude !== '') {
             return ['success' => false, 'message' => 'Select a map point or clear the map location.'];
+        }
+
+        foreach (['complainant', 'respondent'] as $partyPrefix) {
+            $pLatRaw = trim((string) ($data[$partyPrefix . '_latitude'] ?? ''));
+            $pLngRaw = trim((string) ($data[$partyPrefix . '_longitude'] ?? ''));
+            if ($pLatRaw === '' && $pLngRaw === '') {
+                continue;
+            }
+            $pLatVal = filter_var($pLatRaw, FILTER_VALIDATE_FLOAT);
+            $pLngVal = filter_var($pLngRaw, FILTER_VALIDATE_FLOAT);
+            if ($pLatRaw === '' || $pLngRaw === '' || $pLatVal === false || $pLngVal === false
+                || $pLatVal < -90 || $pLatVal > 90 || $pLngVal < -180 || $pLngVal > 180) {
+                return ['success' => false, 'message' => 'Select a valid point on the map.'];
+            }
+            if (!$this->isWithinTumana($pLatVal, $pLngVal)) {
+                return ['success' => false, 'message' => 'Location is outside Barangay Tumana jurisdiction. Please pin a location inside the Barangay Tumana boundary.'];
+            }
         }
 
         return ['success' => true];

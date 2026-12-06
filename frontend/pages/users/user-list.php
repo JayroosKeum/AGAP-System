@@ -360,7 +360,7 @@ include '../../layouts/header.php';
 <div id="rowActionPopover" class="row-action-popover" role="menu" hidden></div>
 
 <div id="residentVerifyModal" class="modal" style="display:none;">
-    <div class="modal-content" style="max-width:520px;">
+    <div class="modal-content" style="max-width:560px;">
         <div class="modal-header">
             <h2 id="rvModalTitle">Verify Resident Account</h2>
             <button type="button" class="close-btn" onclick="closeResidentVerifyModal()">&times;</button>
@@ -380,10 +380,10 @@ include '../../layouts/header.php';
                 <label for="rvModalNotes">Verification Notes (sent to resident if rejected / re-submission requested)</label>
                 <textarea id="rvModalNotes" rows="2" maxlength="500" placeholder="Optional notes (e.g., ID verified in person at BPSO desk, or specify missing document)..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-family:inherit; font-size:0.86rem; box-sizing:border-box;"></textarea>
             </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:4px;">
-                <button type="button" class="btn-secondary" onclick="closeResidentVerifyModal()">Cancel</button>
-                <button type="button" id="rvModalRejectBtn" class="btn-secondary" style="color:#b91c1c; border-color:#fecaca; background:#fef2f2;">Reject / Request Re-submission</button>
-                <button type="button" id="rvModalApproveBtn" class="btn-primary">Approve &amp; Verify</button>
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:6px; padding-top:12px; border-top:1px solid #e2e8f0;">
+                <button type="button" class="btn-secondary" style="margin-right:auto;" onclick="closeResidentVerifyModal()">Cancel</button>
+                <button type="button" id="rvModalRejectBtn" class="btn-secondary" style="color:#b91c1c; border:1px solid #fecaca; background:#fef2f2; white-space:nowrap;">Reject / Request Re-submission</button>
+                <button type="button" id="rvModalApproveBtn" class="btn-pill-dark" style="white-space:nowrap;">Approve &amp; Verify</button>
             </div>
         </div>
     </div>

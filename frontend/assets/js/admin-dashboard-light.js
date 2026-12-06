@@ -82,12 +82,13 @@
         const narrativeSnippet = truncate(item.narrative, 145);
 
         const schedDate = item.hearing_date || item.next_hearing_date;
+        const schedText = formatSchedule(schedDate);
         const schedStatus = item.latest_summons_status === 'Served'
             ? 'Mediation Summons Served'
             : (item.next_hearing_status || item.status)
                 ? `Mediation ${item.next_hearing_status || item.status}`
                 : 'Awaiting Mediation Schedule';
-        const scheduleLine = `Schedule: ${formatSchedule(schedDate)} · ${schedStatus}`;
+        const scheduleLine = `${schedText} · ${schedStatus}`;
 
         const searchable = [ref, item.case_number, partiesText, title, category, item.narrative, scheduleLine]
             .filter(Boolean)
@@ -102,9 +103,7 @@
                         <span class="admin-brief__case-sep" aria-hidden="true">·</span>
                         <span class="admin-brief__case-parties">${buildPartiesHtml(item)}</span>
                     </div>
-                    ${subtitleLine ? `<p class="admin-brief__case-category">${escapeHtml(subtitleLine)}</p>` : ''}
-                    ${narrativeSnippet ? `<p class="admin-brief__case-narrative">${escapeHtml(narrativeSnippet)}</p>` : ''}
-                    <small class="admin-brief__case-meta">${escapeHtml(scheduleLine)}</small>
+                    <p class="admin-brief__case-substatus">${escapeHtml(scheduleLine)}</p>
                 </div>
                 <a class="admin-brief__button admin-brief__button--primary" href="${escapeHtml(caseUrl(item, 'mediation'))}" data-guard-nav>Open Mediation <span aria-hidden="true">→</span></a>
             </article>

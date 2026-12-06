@@ -791,7 +791,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                 <?php if (!$isResidentPortal && !$isBpsoPortal): ?>
                 <div class="wizard-header-actions">
                     <a href="../paanyaya/index.php" class="wizard-header-alt-btn">
-                        <span>🤝 Prefer an Informal Dialogue first? Go to Paanyaya Module &rarr;</span>
+                        <span>Paanyaya First</span>
                     </a>
                 </div>
                 <?php endif; ?>
@@ -4137,18 +4137,25 @@ document.addEventListener('DOMContentLoaded', () => {
         window.agapNotify?.(tr('Pakikumpleto ang mga kinakailangang impormasyon sa modal.', 'Please complete the required information in the modal.'), 'error');
     }
 
+    let lastValidPartyPin = null;
+
     function initPartyAddressMap() {
         const container = document.getElementById('modalPartyAddressMap');
         if (!container || !window.L) return;
 
         if (!partyMapInstance) {
-            partyMapInstance = L.map(container).setView([14.6565, 121.0945], 16);
+            const boundary = window.tumanaBoundary || [[14.6554682,121.0857081],[14.6562612,121.0859908],[14.6557911,121.0865123],[14.6566853,121.0867891],[14.6573361,121.0874608],[14.6566672,121.0882081],[14.6596216,121.0912009],[14.6605249,121.0911456],[14.6609324,121.0914765],[14.6617729,121.0920319],[14.6634173,121.0935248],[14.6639892,121.0936321],[14.6643486,121.0936995],[14.6645004,121.0938826],[14.6649347,121.0948585],[14.6652695,121.0952371],[14.6652424,121.0956829],[14.6648805,121.0961861],[14.664908,121.0963356],[14.6645002,121.0966408],[14.6642299,121.0967374],[14.6637829,121.0977901],[14.6629907,121.0988145],[14.6625832,121.0991486],[14.6625136,121.0996819],[14.6625395,121.100022],[14.6623861,121.1006225],[14.6621551,121.1005299],[14.6614757,121.1023379],[14.6602368,121.1019108],[14.6595948,121.1016599],[14.6589154,121.1019614],[14.6581343,121.1022551],[14.6574788,121.102553],[14.6569962,121.1027094],[14.6566377,121.102703],[14.656158,121.1026733],[14.6559169,121.1026982],[14.6553478,121.1027577],[14.6550262,121.1027938],[14.6548318,121.1027249],[14.6541841,121.1025018],[14.6534713,121.1024013],[14.6532707,121.102373],[14.6510737,121.101336],[14.6508768,121.1007973],[14.6507211,121.0992879],[14.650753,121.0989571],[14.6509538,121.098811],[14.6514718,121.0983827],[14.6521496,121.0978851],[14.6527322,121.0972236],[14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],[14.6533329,121.0942299],[14.6530062,121.0934184]];
+            const tumanaBounds = L.latLngBounds(boundary);
+            partyMapInstance = L.map(container, {
+                maxBounds: tumanaBounds.pad(0.18),
+                maxBoundsViscosity: 0.9,
+                minZoom: 15
+            }).setView([14.6565, 121.0945], 16);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19
             }).addTo(partyMapInstance);
 
-            const boundary = window.tumanaBoundary || [[14.6554682,121.0857081],[14.6562612,121.0859908],[14.6557911,121.0865123],[14.6566853,121.0867891],[14.6573361,121.0874608],[14.6566672,121.0882081],[14.6596216,121.0912009],[14.6605249,121.0911456],[14.6609324,121.0914765],[14.6617729,121.0920319],[14.6634173,121.0935248],[14.6639892,121.0936321],[14.6643486,121.0936995],[14.6645004,121.0938826],[14.6649347,121.0948585],[14.6652695,121.0952371],[14.6652424,121.0956829],[14.6648805,121.0961861],[14.664908,121.0963356],[14.6645002,121.0966408],[14.6642299,121.0967374],[14.6637829,121.0977901],[14.6629907,121.0988145],[14.6625832,121.0991486],[14.6625136,121.0996819],[14.6625395,121.100022],[14.6623861,121.1006225],[14.6621551,121.1005299],[14.6614757,121.1023379],[14.6602368,121.1019108],[14.6595948,121.1016599],[14.6589154,121.1019614],[14.6581343,121.1022551],[14.6574788,121.102553],[14.6569962,121.1027094],[14.6566377,121.102703],[14.656158,121.1026733],[14.6559169,121.1026982],[14.6553478,121.1027577],[14.6550262,121.1027938],[14.6548318,121.1027249],[14.6541841,121.1025018],[14.6534713,121.1024013],[14.6532707,121.102373],[14.6510737,121.101336],[14.6508768,121.1007973],[14.6507211,121.0992879],[14.650753,121.0989571],[14.6509538,121.098811],[14.6514718,121.0983827],[14.6521496,121.0978851],[14.6527322,121.0972236],[14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],[14.6533329,121.0942299],[14.6530062,121.0934184]];
             L.polygon(boundary, {
                 color: '#2563eb',
                 weight: 2,
@@ -4169,6 +4176,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('btnClearPartyMap')?.addEventListener('click', (e) => {
                 e.preventDefault();
+                lastValidPartyPin = null;
                 if (partyMapMarker && partyMapInstance) {
                     partyMapInstance.removeLayer(partyMapMarker);
                     partyMapMarker = null;
@@ -4182,7 +4190,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     partyMapInstance.invalidateSize();
                 }
                 const statusEl = document.getElementById('modalPartyMapStatus');
-                if (statusEl) statusEl.textContent = tr('Naalis ang pin. I-click ang mapa upang ituro ang address.', 'Pin cleared. Click on map to pin address.');
+                if (statusEl) {
+                    statusEl.textContent = tr('Naalis ang pin. I-click ang mapa upang ituro ang address.', 'Pin cleared. Click on map to pin address.');
+                    statusEl.style.color = '';
+                }
                 const coordsEl = document.getElementById('modalPartyMapCoords');
                 if (coordsEl) coordsEl.textContent = '';
             });
@@ -4191,6 +4202,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function setPartyAddressMapPoint(lat, lng, doReverseGeocode = true) {
         if (!partyMapInstance) return;
+        const inTumana = typeof window.isWithinTumana === 'function' ? window.isWithinTumana(lat, lng) : true;
+        if (!inTumana) {
+            const msg = tr(
+                'Ang lokasyon ay nasa labas ng sakop ng Barangay Tumana. Mangyaring ituro ang lokasyon sa loob ng naka-highlight na hangganan ng Barangay Tumana.',
+                'Location is outside Barangay Tumana jurisdiction. Please pin a location inside the highlighted Barangay Tumana boundary.'
+            );
+            const statusEl = document.getElementById('modalPartyMapStatus');
+            if (statusEl) {
+                statusEl.textContent = msg;
+                statusEl.style.color = '#b91c1c';
+            }
+            window.agapNotify?.(msg, 'warning');
+            if (partyMapMarker && lastValidPartyPin) {
+                partyMapMarker.setLatLng([lastValidPartyPin.lat, lastValidPartyPin.lng]);
+            } else {
+                if (partyMapMarker && partyMapInstance.hasLayer(partyMapMarker)) {
+                    partyMapInstance.removeLayer(partyMapMarker);
+                }
+                partyMapMarker = null;
+                const latInput = document.getElementById('modalLatitude');
+                const lngInput = document.getElementById('modalLongitude');
+                if (latInput) latInput.value = '';
+                if (lngInput) lngInput.value = '';
+            }
+            return;
+        }
+        lastValidPartyPin = { lat, lng };
 
         if (!partyMapMarker) {
             partyMapMarker = L.marker([lat, lng], { draggable: true }).addTo(partyMapInstance);
@@ -6925,7 +6963,16 @@ document.addEventListener('DOMContentLoaded', () => {
         [14.6535364,121.0959443],[14.6539003,121.0955034],[14.654028,121.0953166],[14.6537619,121.0950108],
         [14.6533329,121.0942299],[14.6530062,121.0934184]
     ];
-    const checkInTumana = (lat, lng) => (typeof window.isWithinTumana === 'function' ? window.isWithinTumana(lat, lng) : false);
+    const checkInTumana = (lat, lng) => {
+        if (typeof window.isWithinTumana === 'function') return window.isWithinTumana(lat, lng);
+        let inside = false;
+        for (let i = 0, j = tumanaPoly.length - 1; i < tumanaPoly.length; j = i++) {
+            const [yi, xi] = tumanaPoly[i];
+            const [yj, xj] = tumanaPoly[j];
+            if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+    };
 
     const buildPinnedAddress = (result, lat, lng, existingText) => {
         const inTumana = checkInTumana(lat, lng);
@@ -6975,7 +7022,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return null;
         }
 
-        const map = L.map(container, { center: [DEFAULT_MAP_LAT, DEFAULT_MAP_LNG], zoom: DEFAULT_MAP_ZOOM });
+        const tumanaBounds = L.latLngBounds(tumanaPoly);
+        const map = L.map(container, {
+            center: [DEFAULT_MAP_LAT, DEFAULT_MAP_LNG],
+            zoom: DEFAULT_MAP_ZOOM,
+            maxBounds: tumanaBounds.pad(0.18),
+            maxBoundsViscosity: 0.9,
+            minZoom: 15
+        });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors',
             maxZoom: 19
@@ -6998,10 +7052,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let marker = null;
+        let lastValidPin = null;
         let lookupVersion = 0;
 
         const setPin = async (lat, lng, options = {}) => {
             const { reverseGeocode = true, pan = true } = options;
+            const inTumana = checkInTumana(lat, lng);
+            if (!inTumana) {
+                const outMsg = tr(
+                    'Ang lokasyon ay nasa labas ng sakop ng Barangay Tumana. Mangyaring ituro ang lokasyon sa loob ng naka-highlight na hangganan ng Barangay Tumana.',
+                    'Location is outside Barangay Tumana jurisdiction. Please pin a location inside the highlighted Barangay Tumana boundary.'
+                );
+                if (statusEl) {
+                    statusEl.textContent = outMsg;
+                    statusEl.style.color = '#b91c1c';
+                }
+                window.agapNotify?.(outMsg, 'warning');
+                if (marker && lastValidPin) {
+                    marker.setLatLng([lastValidPin.lat, lastValidPin.lng]);
+                } else {
+                    if (marker && map.hasLayer(marker)) {
+                        map.removeLayer(marker);
+                    }
+                    marker = null;
+                    if (latInput) latInput.value = '';
+                    if (lngInput) lngInput.value = '';
+                    if (stateInput) stateInput.value = 'none';
+                }
+                return;
+            }
+            lastValidPin = { lat, lng };
             if (!marker) {
                 marker = L.marker([lat, lng], { draggable: true }).addTo(map);
                 marker.on('dragend', (ev) => {
@@ -7070,6 +7150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const clearPin = () => {
+            lastValidPin = null;
             if (marker && map.hasLayer(marker)) {
                 map.removeLayer(marker);
             }

@@ -7392,9 +7392,14 @@ function initialiseComplaintMap(mapId, emptyState) {
     const city = form.querySelector('[name="incident_city"]');
     const barangay = form.querySelector('[name="incident_barangay"]');
     const tumanaBounds = L.latLngBounds(tumanaBoundary);
-    const map = L.map(element).fitBounds(tumanaBounds, { padding: [8, 8] });
+    const map = L.map(element, {
+        maxBounds: tumanaBounds.pad(0.18),
+        maxBoundsViscosity: 0.9,
+        minZoom: 15
+    }).fitBounds(tumanaBounds, { padding: [8, 8] });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
     }).addTo(map);
     L.polygon(tumanaBoundary, { color: '#2563eb', weight: 2, fillColor: '#60a5fa', fillOpacity: 0.10, interactive: false }).addTo(map);
 
@@ -7570,17 +7575,27 @@ function initialiseComplaintMap(mapId, emptyState) {
         const lngNum = Number(lng);
         if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return false;
 
-        // Immediate bounding box check for Marikina City (Lat 14.610 to 14.690, Lng 121.075 to 121.155)
-        if (latNum < 14.610 || latNum > 14.690 || lngNum < 121.075 || lngNum > 121.155) {
-            window.agapNotify?.(mapTr('Ang lugar ng insidente ay dapat nasa loob ng Lungsod ng Marikina.', 'Incident location must be within Marikina City.'), 'error');
-            if (marker) {
-                map.removeLayer(marker);
-                marker = null;
+        // Enforce strict Barangay Tumana polygon boundary
+        if (!isWithinTumana(latNum, lngNum)) {
+            const msg = mapTr(
+                'Ang lokasyon ay nasa labas ng sakop ng Barangay Tumana. Mangyaring ituro ang lokasyon sa loob ng naka-highlight na hangganan ng Barangay Tumana.',
+                'Location is outside Barangay Tumana jurisdiction. Please pin a location inside the highlighted Barangay Tumana boundary.'
+            );
+            window.agapNotify?.(msg, 'warning');
+            const prevLat = Number(latitude.value);
+            const prevLng = Number(longitude.value);
+            if (marker && latitude.value !== '' && longitude.value !== '' && Number.isFinite(prevLat) && Number.isFinite(prevLng) && isWithinTumana(prevLat, prevLng)) {
+                marker.setLatLng([prevLat, prevLng]);
+            } else {
+                if (marker) {
+                    map.removeLayer(marker);
+                    marker = null;
+                }
+                latitude.value = '';
+                longitude.value = '';
+                state.value = (mapId === 'editComplaintMap' ? 'clear' : 'none');
             }
-            latitude.value = '';
-            longitude.value = '';
-            state.value = (mapId === 'editComplaintMap' ? 'clear' : 'none');
-            setStatus(mapTr('Ang lugar ng insidente ay dapat nasa loob ng Lungsod ng Marikina.', 'Incident location must be within Marikina City.'));
+            setStatus(msg);
             return false;
         }
 
