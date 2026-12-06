@@ -2546,10 +2546,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             </div>
 
                             <div class="form-group" style="margin-bottom: 14px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                                    <label for="schedComplainantAddress" style="margin-bottom:0;">House No. / Street Address</label>
-                                    <button type="button" id="btnPinCompAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">📍 Pin on Map</button>
-                                </div>
+                                <label for="schedComplainantAddress">House No. / Street Address</label>
                                 <input type="text" id="schedComplainantAddress" name="complainant_address" data-validate="address" minlength="3" maxlength="255" class="form-control" placeholder="e.g. Blk 4 Lot 12 Champagne St." required>
                             </div>
 
@@ -2569,24 +2566,8 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 </div>
                             </div>
 
-                            <div class="wiz-map-box">
-                                <input type="hidden" id="compLocationLat" name="complainant_latitude" value="">
-                                <input type="hidden" id="compLocationLng" name="complainant_longitude" value="">
-                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                                    <div style="font-size: 0.79rem; font-weight: 700; color: #1b6553; display: flex; align-items: center; gap: 5px;">
-                                        📍 Pin Complainant Residence Location on Map
-                                    </div>
-                                    <div style="display: flex; gap: 6px;">
-                                        <button type="button" id="compRecenterMapBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 6px; cursor: pointer;">Recenter Tumana</button>
-                                        <button type="button" id="compClearPinBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; cursor: pointer;">Clear Pin</button>
-                                    </div>
-                                </div>
-                                <div id="compLocationMap" style="width: 100%; height: 195px; border-radius: 8px; border: 1px solid #cbd5e1; z-index: 1;"></div>
-                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.73rem;">
-                                    <span id="compMapStatus" style="color: #64748b;">No pin placed yet. Click on map to auto-fill address.</span>
-                                    <span id="compMapCoords" style="font-family: monospace; color: #475569; font-weight: 600;"></span>
-                                </div>
-                            </div>
+                            <input type="hidden" id="compLocationLat" name="complainant_latitude" value="">
+                            <input type="hidden" id="compLocationLng" name="complainant_longitude" value="">
                         </div>
 
                         <!-- STEP 2: RESPONDENT / INVITEE (INANYAYAHAN) -->
@@ -2626,8 +2607,8 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="form-row-3" style="margin-bottom: 10px;">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="schedInviteeFirstName">1. Pangalan ng Inirereklamo — First Name <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal kung may alyas)</span></label>
-                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" data-validate="name" maxlength="100" class="form-control" placeholder="hal. Juan">
+                                    <label for="schedInviteeFirstName">Respondent First Name <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Optional if alias provided)</span></label>
+                                    <input type="text" id="schedInviteeFirstName" name="invitee_first_name" data-validate="name" maxlength="100" class="form-control" placeholder="e.g. Juan">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeMiddleName">Middle Name</label>
@@ -2635,15 +2616,15 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeLastName">Last Name</label>
-                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" data-validate="name" maxlength="100" class="form-control" placeholder="hal. Dela Cruz">
+                                    <input type="text" id="schedInviteeLastName" name="invitee_last_name" data-validate="name" maxlength="100" class="form-control" placeholder="e.g. Dela Cruz">
                                 </div>
                             </div>
                             <div class="form-group" style="margin-bottom: 14px;">
-                                <label for="schedInviteeAlias">Alyas / Palayaw ng Inirereklamo <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Kailangan kung walang pangalan)</span></label>
-                                <input type="text" id="schedInviteeAlias" name="invitee_alias" maxlength="100" class="form-control" placeholder="hal. Ka Berto, Boying (kung kilala sa alyas)">
+                                <label for="schedInviteeAlias">Respondent Alias / Nickname <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Required if name is blank)</span></label>
+                                <input type="text" id="schedInviteeAlias" name="invitee_alias" maxlength="100" class="form-control" placeholder="e.g. Ka Berto, Boying (if known by alias)">
                             </div>
 
-                            <div class="wiz-subhead">2. Tirahan ng Inirereklamo (Opsyonal) &amp; Contact Details</div>
+                            <div class="wiz-subhead">Respondent Address &amp; Contact Details (Optional)</div>
                             <div class="form-row" style="margin-bottom: 14px;">
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeIsTenant">Residency Status</label>
@@ -2663,21 +2644,16 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="form-group" style="margin-bottom: 14px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                                    <label for="schedInviteeAddress" style="margin-bottom:0;">2. Tirahan ng Inirereklamo <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Opsyonal)</span></label>
-                                    <button type="button" id="btnPinInvAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">📍 Pin on Map</button>
+                                    <label for="schedInviteeAddress" style="margin-bottom:0;">Respondent Street Address <span style="font-size:0.74rem;color:#64748b;font-weight:normal;">(Optional)</span></label>
+                                    <button type="button" id="btnPinInvAddress" style="padding:2px 8px; font-size:0.72rem; font-weight:600; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; cursor:pointer;">Pin on Map</button>
                                 </div>
-                                <input type="text" id="schedInviteeAddress" name="invitee_address" data-validate="address" maxlength="255" class="form-control" placeholder="hal. Block 3 Lot 8, Purok 2, Tumana (opsyonal)">
+                                <input type="text" id="schedInviteeAddress" name="invitee_address" data-validate="address" maxlength="255" class="form-control" placeholder="e.g. Block 3 Lot 8, Purok 2, Tumana (optional)">
                             </div>
 
                             <div class="form-row" style="margin-bottom: 0;">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <label for="schedInviteeContact" style="margin-bottom: 0; white-space: nowrap;">Contact Number <span style="color:#ef4444;" id="invContactReqStar">*</span></label>
-                                        <label style="margin-bottom: 0; font-size: 0.74rem; font-weight: 500; color: #64748b; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
-                                            <input type="checkbox" id="chkInvNoContact"> Unknown / None
-                                        </label>
-                                    </div>
-                                    <input type="tel" id="schedInviteeContact" name="invitee_contact_no" class="form-control" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" data-validate="phone" placeholder="09XXXXXXXXX" required>
+                                    <label for="schedInviteeContact">Contact Number <span style="font-size: 0.74rem; color: #64748b; font-weight: normal;">(Optional)</span></label>
+                                    <input type="tel" id="schedInviteeContact" name="invitee_contact_no" class="form-control" inputmode="numeric" minlength="11" maxlength="11" pattern="^09\d{9}$" data-validate="phone" placeholder="09XXXXXXXXX">
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="schedInviteeEmail">Email Address <span style="font-size: 0.74rem; color: #64748b; font-weight: normal;">(Optional)</span></label>
@@ -2690,11 +2666,11 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                 <input type="hidden" id="invLocationLng" name="invitee_longitude" value="">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
                                     <div style="font-size: 0.76rem; font-weight: 700; color: #1d4ed8; display: flex; align-items: center; gap: 6px;">
-                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;">● Naka-highlight ang Barangay Tumana</span>
+                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;">● Barangay Tumana Highlighted</span>
                                     </div>
                                     <div style="display: flex; gap: 6px;">
-                                        <button type="button" id="invRecenterMapBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #93c5fd; background: #ffffff; color: #1e40af; border-radius: 6px; cursor: pointer;">Igitna sa Tumana</button>
-                                        <button type="button" id="invClearPinBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; cursor: pointer;">Alisin ang Pin</button>
+                                        <button type="button" id="invRecenterMapBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #93c5fd; background: #ffffff; color: #1e40af; border-radius: 6px; cursor: pointer;">Recenter Tumana</button>
+                                        <button type="button" id="invClearPinBtn" style="padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; cursor: pointer;">Clear Pin</button>
                                     </div>
                                 </div>
                                 <div id="invLocationMap" style="width: 100%; height: 195px; border-radius: 8px; border: 1px solid #cbd5e1; z-index: 1;"></div>
@@ -2724,34 +2700,34 @@ tr[data-paanyaya-row="1"].is-expanded td {
 
                             <div class="form-group" style="margin-bottom: 14px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                                    <label for="schedIncidentPlace" style="margin-bottom:0;">3. Saan ito nangyari? <span style="color:#ef4444;">*</span></label>
+                                    <label for="schedIncidentPlace" style="margin-bottom:0;">Incident Location <span style="color:#ef4444;">*</span></label>
                                     <label style="margin-bottom:0; font-size:0.76rem; font-weight:500; color:#475569; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                                        <input type="checkbox" id="schedSameAddress"> Kapareho ng Tirahan ng Inirereklamo
+                                        <input type="checkbox" id="schedSameAddress"> Same as Respondent's Address
                                     </label>
                                 </div>
-                                <input type="text" id="schedIncidentPlace" name="incident_location" data-validate="address" class="form-control" minlength="3" maxlength="255" placeholder="hal. Sa harap ng Tumana Market" required>
+                                <input type="text" id="schedIncidentPlace" name="incident_location" data-validate="address" class="form-control" minlength="3" maxlength="255" placeholder="e.g. In front of Tumana Market" required>
                                 <div class="wiz-map-box" style="margin-top:8px;">
                                     <input type="hidden" id="schedIncidentLat" name="incident_latitude" value="">
                                     <input type="hidden" id="schedIncidentLng" name="incident_longitude" value="">
                                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:0.74rem;font-weight:700;">● Naka-highlight ang Barangay Tumana</span>
+                                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:0.74rem;font-weight:700;">● Barangay Tumana Highlighted</span>
                                         <div style="display:flex; gap:6px;">
-                                            <button type="button" id="schedIncidentRecenterMapBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #93c5fd; background:#ffffff; color:#1e40af; border-radius:6px; cursor:pointer;">Igitna sa Tumana</button>
-                                            <button type="button" id="schedIncidentClearPinBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:6px; cursor:pointer;">Alisin ang Pin</button>
+                                            <button type="button" id="schedIncidentRecenterMapBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #93c5fd; background:#ffffff; color:#1e40af; border-radius:6px; cursor:pointer;">Recenter Tumana</button>
+                                            <button type="button" id="schedIncidentClearPinBtn" style="padding:3px 8px; font-size:0.72rem; font-weight:600; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:6px; cursor:pointer;">Clear Pin</button>
                                         </div>
                                     </div>
                                     <div id="schedIncidentMap" style="width:100%; height:195px; border-radius:8px; border:1px solid #cbd5e1; z-index:1; isolation:isolate; overflow:hidden;"></div>
                                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; font-size:0.73rem;">
-                                        <span id="schedIncidentMapStatus" style="color:#64748b;">I-click ang mapa sa loob ng Barangay Tumana upang ituro kung saan ito nangyari.</span>
+                                        <span id="schedIncidentMapStatus" style="color:#64748b;">Click on the map inside Barangay Tumana to pin where it happened.</span>
                                         <span id="schedIncidentMapCoords" style="font-family:monospace; color:#475569; font-weight:600;"></span>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="form-group" style="margin-bottom: 14px;">
-                                <label for="schedIncidentDateTime">4. Petsa at Oras ng Insidente <span style="color:#ef4444;">*</span></label>
+                                <label for="schedIncidentDateTime">Incident Date &amp; Time <span style="color:#ef4444;">*</span></label>
                                 <input type="datetime-local" id="schedIncidentDateTime" name="incident_datetime" class="form-control" max="<?php echo date('Y-m-d\TH:i'); ?>" required>
-                                <div id="schedIncidentFutureHint" style="display:none; font-size:0.75rem; color:#dc2626; font-weight:600; margin-top:4px;">Ang petsa at oras ng insidente ay hindi maaaring nasa hinaharap.</div>
+                                <div id="schedIncidentFutureHint" style="display:none; font-size:0.75rem; color:#dc2626; font-weight:600; margin-top:4px;">Incident date and time cannot be in the future.</div>
                             </div>
 
                             <div class="wiz-subhead">Dialogue Schedule &amp; Venue</div>
@@ -2791,8 +2767,8 @@ tr[data-paanyaya-row="1"].is-expanded td {
                             </div>
 
                             <div class="form-group" style="margin-bottom: 14px;">
-                                <label for="schedSalaysay">5. Salaysay ng Pangyayari <span style="color:#ef4444;">*</span></label>
-                                <textarea id="schedSalaysay" name="salaysay" class="form-control" rows="6" minlength="10" maxlength="15000" placeholder="Ilahad ang pahayag ng pangyayari sa iyong sariling mga salita..." required></textarea>
+                                <label for="schedSalaysay">Incident Narrative (Salaysay) <span style="color:#ef4444;">*</span></label>
+                                <textarea id="schedSalaysay" name="salaysay" class="form-control" rows="6" minlength="10" maxlength="15000" placeholder="State the incident narrative in your own words..." required></textarea>
                                 <div style="margin-top: 8px;">
                                     <?php $dictationTargetId = 'schedSalaysay'; include __DIR__ . '/../complaints/tabs/narrative-dictation.php'; ?>
                                 </div>
@@ -4018,8 +3994,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         [
-            { chk: 'chkCompNoContact', inp: 'schedComplainantContact', star: 'compContactReqStar' },
-            { chk: 'chkInvNoContact', inp: 'schedInviteeContact', star: 'invContactReqStar' }
+            { chk: 'chkCompNoContact', inp: 'schedComplainantContact', star: 'compContactReqStar' }
         ].forEach(cfg => {
             const chkEl = document.getElementById(cfg.chk);
             const inpEl = document.getElementById(cfg.inp);
@@ -4031,6 +4006,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             if (starEl) starEl.style.display = 'inline';
         });
+        const invContactEl = document.getElementById('schedInviteeContact');
+        if (invContactEl) {
+            invContactEl.disabled = false;
+            invContactEl.required = false;
+        }
 
         document.getElementById('compClearPinBtn')?.click();
         document.getElementById('invClearPinBtn')?.click();
