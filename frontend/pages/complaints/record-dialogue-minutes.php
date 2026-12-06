@@ -244,8 +244,8 @@ include '../../layouts/header.php';
                         </h1>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" class="btn-secondary" onclick="window.open('print-blank-minutes.php?id=<?= $complaintId ?>&stage=' + encodeURIComponent(<?= json_encode($stageType) ?>), '_blank')" style="font-size: 0.82rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" title="Print pre-filled Smart Paper Sheet for pen-and-paper Lupon members">
-                            🖨️ Print Smart Paper Sheet
+                        <button type="button" class="btn-secondary" onclick="window.open('print-blank-minutes.php?id=<?= $complaintId ?>&stage=' + encodeURIComponent(<?= json_encode($stageType) ?>), '_blank')" style="font-size: 0.82rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" title="Print pre-filled minutes sheet for pen-and-paper Lupon members">
+                            Print Minutes Sheet
                         </button>
                         <span class="paanyaya-stage-tag" style="font-size: 0.82rem; padding: 4px 12px; border-radius: 9999px; background: #e0f2fe; color: #0369a1; font-weight: 700;">
                             <?= htmlspecialchars($stageType) ?>
@@ -474,7 +474,7 @@ include '../../layouts/header.php';
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <label style="font-size: 0.75rem; color: #475569; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
                                     <input type="checkbox" id="paanyayaAiConsentCheckbox" style="accent-color: #2563eb;">
-                                    <span>I consent to send notes/audio to Gemini AI</span>
+                                    <span>I consent to send notes/audio for external transcription &amp; draft summary</span>
                                 </label>
                                 <button type="button" id="btnPaanyayaVoice" class="btn-secondary" onclick="togglePaanyayaVoiceRecording()" style="font-size: 0.76rem; padding: 5px 10px;">
                                     <span id="paanyayaVoiceText">Voice Recording</span>
@@ -1869,13 +1869,13 @@ async function togglePaanyayaVoiceRecording() {
     const maxSeconds = Math.min(180, Math.max(30, Number(aiConfig.max_duration_sec || 120)));
     const maxCaptureBytes = Number(aiConfig.max_capture_bytes || (4 * 1024 * 1024));
     if (!consent?.checked) {
-        window.agapNotify?.('Please check the Gemini AI consent box before recording audio.', 'warning', 'Consent Required');
+        window.agapNotify?.('Please check the consent box before recording audio.', 'warning', 'Consent Required');
         return;
     }
     if (paanyayaMediaRecorder && paanyayaMediaRecorder.state === 'recording') {
         paanyayaMediaRecorder.stop();
         clearInterval(paanyayaRecordingTimer);
-        if (btnText) btnText.textContent = '⏳ Transcribing...';
+        if (btnText) btnText.textContent = 'Transcribing...';
         return;
     }
     try {
@@ -1976,11 +1976,11 @@ async function generatePaanyayaAiDraft() {
     const ta = document.getElementById('minutesDiscussionSummary');
     const text = (ta?.value || '').trim();
     if (!consent?.checked) {
-        window.agapNotify?.('Check the Gemini AI consent box first.', 'warning', 'Consent Required');
+        window.agapNotify?.('Check the consent box first.', 'warning', 'Consent Required');
         return;
     }
     if (text.length < 20) {
-        window.agapNotify?.('Enter at least 20 characters of notes or audio transcript first.', 'warning', 'AI Draft');
+        window.agapNotify?.('Enter at least 20 characters of notes or audio transcript first.', 'warning', 'Draft Summary');
         return;
     }
     setPaanyayaAiStatus('<strong>Preparing an editable Paanyaya draft...</strong>');
@@ -1997,7 +1997,7 @@ async function generatePaanyayaAiDraft() {
         });
         const json = await res.json();
         if (!res.ok || !json.success || !json.draft) {
-            setPaanyayaAiStatus(json.message || 'Unable to generate AI draft.', true);
+            setPaanyayaAiStatus(json.message || 'Unable to generate draft.', true);
             return;
         }
         paanyayaPendingDraft = json.draft;
@@ -2007,9 +2007,9 @@ async function generatePaanyayaAiDraft() {
             box.style.display = 'block';
             box.innerHTML = `<div style="padding:12px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#1e293b; font-size:0.82rem;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><strong>Draft Summary — Review Required</strong><div style="display:flex; gap:6px;"><button type="button" class="btn-secondary" onclick="applyPaanyayaAiDraft()" style="font-size:0.76rem; padding:4px 10px; border-color:#cbd5e1; color:#0f172a; background:#fff;">Apply to Fields</button><button type="button" class="btn-secondary" onclick="document.getElementById('paanyayaAiDraftPreview').style.display='none'" style="font-size:0.76rem; padding:4px 10px;">Dismiss</button></div></div><div><strong>Main issue:</strong> ${esc(json.draft.main_dispute_identified)}</div><div style="margin-top:4px;"><strong>Summary:</strong> ${esc(json.draft.discussion_summary)}</div><div style="margin-top:4px;"><strong>Agreed terms:</strong> ${esc(json.draft.agreements_action_items)}</div><div style="margin-top:4px;"><strong>Unresolved:</strong> ${esc(json.draft.unresolved_issues)}</div><div style="margin-top:6px; font-size:0.76rem; color:#475569;">${esc(json.draft.review_note)}</div></div>`;
         }
-        setPaanyayaAiStatus('<strong>AI draft ready for review.</strong> Verify against the audio/written record before applying.');
+        setPaanyayaAiStatus('<strong>Draft ready for review.</strong> Verify against the audio/written record before applying.');
     } catch (err) {
-        setPaanyayaAiStatus('Failed to generate AI draft.', true);
+        setPaanyayaAiStatus('Failed to generate draft.', true);
     }
 }
 
@@ -2023,7 +2023,7 @@ function applyPaanyayaAiDraft() {
     if (d.outcome_remarks && document.getElementById('minutesSessionRemarks')) document.getElementById('minutesSessionRemarks').value = d.outcome_remarks;
     const box = document.getElementById('paanyayaAiDraftPreview');
     if (box) box.style.display = 'none';
-    window.agapNotify?.('AI draft applied. Verify accuracy and outcome before saving.', 'success', 'Draft Applied');
+    window.agapNotify?.('Draft applied. Verify accuracy and outcome before saving.', 'success', 'Draft Applied');
 }
 </script>
 

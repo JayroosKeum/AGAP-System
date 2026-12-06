@@ -183,7 +183,7 @@ $hasCarryoverBox = ($priorSummaryText !== '' || $priorUnresolvedText !== '' || $
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Katitikan ng Pagdinig (Smart Paper Sheet) - <?= htmlspecialchars($caseNumber) ?></title>
+    <title>Katitikan ng Pagdinig (Printable Minutes Sheet) - <?= htmlspecialchars($caseNumber) ?></title>
     <link rel="icon" href="../../assets/images/tumana_logo.jpg" type="image/jpeg">
     <style>
         * { box-sizing: border-box; }
@@ -326,10 +326,10 @@ $hasCarryoverBox = ($priorSummaryText !== '' || $priorUnresolvedText !== '' || $
 
     <div class="action-bar">
         <div class="title">
-            <span>Smart Paper Sheet (Pen-and-Paper Minutes) &bull; <?= htmlspecialchars($caseNumber) ?></span>
+            <span>Printable Minutes Sheet (Pen-and-Paper Minutes) &bull; <?= htmlspecialchars($caseNumber) ?></span>
         </div>
         <div class="btn-group">
-            <button type="button" class="btn-print" onclick="window.print()">Print Smart Minutes Sheet</button>
+            <button type="button" class="btn-print" onclick="window.print()">Print Minutes Sheet</button>
             <button type="button" class="btn-close" onclick="window.close()">Close</button>
         </div>
     </div>

@@ -58,7 +58,7 @@ $dictationHelpId = 'dictationHelp_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $dict
             <div data-dictation-send-controls>
                 <label class="ai-consent-checkbox-label">
                     <input type="checkbox" data-dictation-consent>
-                    <span<?= $isResidentDictation ? ' data-en="I agree to send this recording to Google Gemini for transcription."' : '' ?>>Sumasang-ayon akong ipadala ang rekord na ito sa Google Gemini para sa transkripsyon.</span>
+                    <span<?= $isResidentDictation ? ' data-en="I agree to send this recording to an external transcription service."' : '' ?>>Sumasang-ayon akong ipadala ang rekord na ito sa panlabas na serbisyo para sa transkripsyon.</span>
                 </label>
                 <div class="ai-narrative-preview-actions">
                     <button type="button" class="btn-create btn-sm" data-dictation-send<?= $isResidentDictation ? ' data-en="Transcribe recording"' : '' ?>>I-transcribe ang rekord</button>

@@ -236,62 +236,56 @@ declare(strict_types=1);
                     <p class="landing-kicker" data-i18n="process.kicker">Katarungang Pambarangay Workflow · RA 7160</p>
                     <h2 id="process-heading" data-i18n="process.title">How Barangay Tumana Handles Complaints</h2>
                 </div>
-                <p data-i18n="process.subtitle">From submitting your grievance to final resolution, every official stage is handled transparently under Republic Act No. 7160.</p>
+                <p data-i18n="process.subtitle">Official dispute resolution stages under Republic Act No. 7160.</p>
             </div>
 
             <div class="process-grid">
                 <article class="process-card">
                     <div class="process-card-head">
                         <span class="process-step-tag" data-i18n="process.step1_badge">Step 01 · Filing</span>
-                        <span class="process-status-pill" data-i18n="process.step1_status">For Review / Saved Draft</span>
                     </div>
                     <h3 data-i18n="process.step1_title">Online or Walk-In Filing</h3>
-                    <p data-i18n="process.step1_desc">Create a resident account or visit Barangay Tumana Hall. Provide your narrative, incident details, the people involved, and any supporting files.</p>
+                    <p data-i18n="process.step1_desc">Submit a verified online concern or file in person at Barangay Tumana Hall with your incident details.</p>
                 </article>
 
                 <article class="process-card">
                     <div class="process-card-head">
                         <span class="process-step-tag" data-i18n="process.step2_badge">Step 02 · LISO Screening</span>
-                        <span class="process-status-pill" data-i18n="process.step2_status">Approved / Needs Information</span>
                     </div>
                     <h3 data-i18n="process.step2_title">Jurisdiction Check &amp; Approval</h3>
-                    <p data-i18n="process.step2_desc">The Lupon Intake &amp; Screening Officer (LISO) reviews whether the dispute falls under Barangay Tumana KP jurisdiction, verifies party information, confirms up to 2 complaint categories, and marks valid filings Approved (or asks for missing details).</p>
+                    <p data-i18n="process.step2_desc">LISO checks Barangay Tumana KP jurisdiction, verifies party details, and approves valid filings or requests missing info.</p>
                 </article>
 
                 <article class="process-card">
                     <div class="process-card-head">
-                        <span class="process-step-tag" data-i18n="process.step3_badge">Step 03 · Stage 0 Dialogue</span>
-                        <span class="process-status-pill" data-i18n="process.step3_status">Paanyaya</span>
+                        <span class="process-step-tag" data-i18n="process.step3_badge">Step 03 · Paanyaya</span>
                     </div>
                     <h3 data-i18n="process.step3_title">Informal Paanyaya</h3>
-                    <p data-i18n="process.step3_desc">Before formal docketing, the Barangay Secretary or Clerk schedules a polite informal invitation (Paanyaya) giving both parties a chance for private, constructive dialogue and early voluntary settlement.</p>
+                    <p data-i18n="process.step3_desc">Before formal docketing, the Secretary or Clerk schedules an informal invitation (Paanyaya) for early voluntary settlement.</p>
                 </article>
 
                 <article class="process-card">
                     <div class="process-card-head">
-                        <span class="process-step-tag" data-i18n="process.step4_badge">Step 04 · Punong Barangay</span>
-                        <span class="process-status-pill" data-i18n="process.step4_status">Mediation</span>
+                        <span class="process-step-tag" data-i18n="process.step4_badge">Step 04 · Mediation</span>
                     </div>
                     <h3 data-i18n="process.step4_title">Formal Mediation (KP Form 9)</h3>
-                    <p data-i18n="process.step4_desc">If unresolved during Paanyaya or a party fails to appear, the case is officially docketed and formal Summons (KP Form 9) are served for Mediation presided over by the Punong Barangay within the statutory 15-day period.</p>
+                    <p data-i18n="process.step4_desc">If unresolved at Paanyaya, the case is docketed and Summons (KP Form 9) are served for Punong Barangay Mediation (15 days).</p>
                 </article>
 
                 <article class="process-card">
                     <div class="process-card-head">
-                        <span class="process-step-tag" data-i18n="process.step5_badge">Step 05 · Lupon Panel</span>
-                        <span class="process-status-pill" data-i18n="process.step5_status">Conciliation / Arbitration</span>
+                        <span class="process-step-tag" data-i18n="process.step5_badge">Step 05 · Pangkat</span>
                     </div>
                     <h3 data-i18n="process.step5_title">Pangkat Conciliation or Arbitration</h3>
-                    <p data-i18n="process.step5_desc">If Mediation does not settle the dispute, a three-member Pangkat Tagapagkasundo is constituted from the Lupon to hold formal Conciliation hearings (15 days, extendible up to 15 more days), or conduct Arbitration upon written mutual agreement.</p>
+                    <p data-i18n="process.step5_desc">Unsettled cases move to a three-member Pangkat Tagapagkasundo for Conciliation (15 days, extendible +15) or written Arbitration.</p>
                 </article>
 
                 <article class="process-card process-card-outcomes">
                     <div class="process-card-head">
-                        <span class="process-step-tag" data-i18n="process.step6_badge">Step 06 · Final Outcomes</span>
-                        <span class="process-status-pill" data-i18n="process.step6_status">Case Closure</span>
+                        <span class="process-step-tag" data-i18n="process.step6_badge">Step 06 · Outcomes</span>
                     </div>
                     <h3 data-i18n="process.step6_title">Resolution, Repudiation, CFA, or Dismissal</h3>
-                    <p data-i18n="process.step6_desc">Depending on hearing results and statutory rules, the case concludes under one of these official dispositions:</p>
+                    <p data-i18n="process.step6_desc">Cases conclude under one of four official dispositions:</p>
                     <div class="process-outcomes-list">
                         <div class="process-outcome-item">
                             <strong data-i18n="process.outcome_settled_label">Settled (Amicable Settlement / Arbitration)</strong>
@@ -342,7 +336,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-2" hidden data-i18n="faq.a2">
-                            Generally, disputes between individuals residing in Marikina City (following Barangay Tumana territorial jurisdiction rules under Section 409 of RA 7160) involving civil matters or minor criminal offenses punishable by not more than one (1) year imprisonment or a fine not exceeding &#8369;5,000 are handled here. During review, LISO screens jurisdiction—disputes involving non-negotiable criminal cases, urgent court relief, or excluded parties may be referred or closed accordingly.
+                            Disputes between individuals residing in Marikina City under Barangay Tumana jurisdiction (RA 7160, Sec. 409) involving civil matters or minor offenses punishable by up to 1 year imprisonment or &#8369;5,000 fine. Excluded or out-of-jurisdiction matters are referred by LISO.
                         </div>
                     </div>
 
@@ -352,7 +346,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-3" hidden data-i18n="faq.a3">
-                            <strong>Paanyaya</strong> is an informal pre-docket dialogue scheduled by the Barangay Secretary/Clerk to help both parties settle early without formal summons. If unresolved, the case moves to <strong>Mediation</strong> presided over by the Punong Barangay with official Summons (KP Form 9) for up to 15 days. If still unsettled, a three-member <strong>Pangkat Tagapagkasundo</strong> leads formal <strong>Conciliation</strong> hearings for 15 days (extendible up to 15 more days), or <strong>Arbitration</strong> if both parties agree in writing.
+                            <strong>Paanyaya</strong> is an informal pre-docket dialogue for early settlement. If unresolved, <strong>Mediation</strong> is led by the Punong Barangay (up to 15 days) with official Summons (KP Form 9), followed by <strong>Pangkat Conciliation</strong> (15 days, extendible +15) or written <strong>Arbitration</strong>.
                         </div>
                     </div>
 
@@ -372,7 +366,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-5" hidden data-i18n="faq.a5">
-                            Sign in to your <strong>Resident Portal</strong> using your username or email address. Your dashboard and case record show your exact live stage along with your assigned Paanyaya or Lupon hearing schedules.
+                            Sign in to your <strong>Resident Portal</strong> to view your live complaint stage and upcoming Paanyaya or Lupon hearing schedules.
                         </div>
                     </div>
 
@@ -382,7 +376,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-6" hidden data-i18n="faq.a6">
-                            If a party does not attend informal Paanyaya, the Lupon proceeds with formal docketing and official Summons (KP Form 9) for Punong Barangay Mediation. If no agreement is reached through Mediation and Pangkat Conciliation—or if a settlement is validly repudiated within 10 days—the Lupon issues a <strong>Certificate to File Action (CFA)</strong> so the complainant can bring the case to court or the prosecutor's office.
+                            If a party skips Paanyaya, formal Summons (KP Form 9) are issued for Mediation. If no settlement is reached after mandatory KP stages (or a settlement is validly repudiated), the Lupon issues a <strong>Certificate to File Action (CFA)</strong> for court filing.
                         </div>
                     </div>
 
@@ -392,7 +386,7 @@ declare(strict_types=1);
                             <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="faq-panel" id="faq-panel-7" hidden data-i18n="faq.a7">
-                            Yes. Residents without internet access or preferring personal assistance may file directly at the <strong>Office of the Punong Barangay / Lupon Secretariat in Barangay Tumana Hall</strong>. Walk-in complaints are also recorded in AGAP so your case details and hearing notices remain organized.
+                            Yes. You may file in person at the <strong>Lupon Secretariat in Barangay Tumana Hall</strong>; walk-in complaints are also recorded in AGAP.
                         </div>
                     </div>
                 </div>

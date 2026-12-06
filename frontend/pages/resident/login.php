@@ -51,16 +51,16 @@ $showResend = in_array($notice, ['verification_sent', 'verification_pending', 'v
             </a>
             <div>
                 <p class="resident-eyebrow">Resident Services</p>
-                <h1 id="resident-auth-title">Your community concerns, <span>in one secure place.</span></h1>
-                <p>Sign in to submit a concern, follow its screening status, and keep your contact details up to date.</p>
+                <h1 id="resident-auth-title">Resident Portal <span>Sign In</span></h1>
+                <p>Submit a concern, track screening status, and view hearing schedules.</p>
             </div>
         </section>
 
         <section class="resident-auth-panel" aria-label="Resident sign in">
             <div class="resident-auth-card">
                 <p class="resident-eyebrow">Resident Portal</p>
-                <h2>Welcome back</h2>
-                <p class="resident-auth-lead">Sign in with your Resident ID, mobile number, or email and password, or continue with Google.</p>
+                <h2>Sign In</h2>
+                <p class="resident-auth-lead">Use your Resident ID, mobile number, or email, or continue with Google.</p>
 
                 <?php if (isset($messages[$notice])): ?>
                     <?php $isSuccess = in_array($notice, ['email_verified', 'registered', 'verification_sent', 'logged_out'], true); ?>

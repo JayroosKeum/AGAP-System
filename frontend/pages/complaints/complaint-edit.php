@@ -867,7 +867,7 @@ include __DIR__ . '/../../layouts/header.php';
                                     </div>
                                     <label class="ai-consent-checkbox-label">
                                         <input type="checkbox" data-ai-external-consent>
-                                        <span>I understand this narrative will be sent to Google Gemini for processing.</span>
+                                        <span>I understand this narrative will be sent to an external service for processing.</span>
                                     </label>
                                 </div>
                                 <div class="ai-narrative-preview" data-narrative-preview hidden>

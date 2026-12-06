@@ -2494,8 +2494,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!hasConsent && allowPromptConsent) {
             const approved = window.confirm(tr(
-                'Ipapadala sa Google Gemini ang iyong salaysay upang awtomatikong makabuo ng maikling paksa ng sumbong. Payagan at ituloy?',
-                'This will send your narrative to Google Gemini to generate a concise concern subject. Approve and continue?'
+                'Ipapadala ang iyong salaysay sa panlabas na serbisyo upang makabuo ng maikling paksa ng sumbong. Payagan at ituloy?',
+                'This will send your narrative to an external service to suggest a concise concern subject. Approve and continue?'
             ));
             if (approved && consentBox) {
                 consentBox.checked = true;
@@ -2521,7 +2521,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         autoTitleAbortController = new AbortController();
 
-        setAiTitleStatus('loading', tr('Sinusuri ng AI ang salaysay...', 'AI analyzing narrative...'));
+        setAiTitleStatus('loading', tr('Bumubuo ng mungkahing paksa...', 'Suggesting subject...'));
         if (btnSuggestTitleEl) btnSuggestTitleEl.disabled = true;
 
         try {
@@ -2553,7 +2553,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 return;
             }
-            throw new Error(data?.message || 'AI title suggestion unavailable.');
+            throw new Error(data?.message || 'Title suggestion unavailable.');
         } catch (err) {
             if (err && err.name === 'AbortError') return;
             const fallbackTitle = buildLocalBlotterTitle(narrativeText);
@@ -6412,9 +6412,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const consentBox = document.querySelector('[data-ai-external-consent]');
         if (!consentBox?.checked) {
-            const approved = window.confirm('Voice dictation sends audio to Google Gemini to draft an editable narrative. Check consent and start recording?');
+            const approved = window.confirm('Voice dictation sends audio to an external transcription service to draft an editable narrative. Check consent and start recording?');
             if (!approved) {
-                window.agapNotify?.('Check external AI consent before recording voice dictation.', 'info', 'Voice Dictation');
+                window.agapNotify?.('Check transcription consent before recording voice dictation.', 'info', 'Voice Dictation');
                 return;
             }
             if (consentBox) consentBox.checked = true;

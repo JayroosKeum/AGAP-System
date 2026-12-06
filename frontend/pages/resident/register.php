@@ -57,8 +57,8 @@ $displayError = is_string($flashError) && $flashError !== ''
             </a>
             <div>
                 <p class="resident-eyebrow">Resident Services</p>
-                <h1 id="resident-register-title">Start with a <span>secure resident account.</span></h1>
-                <p>Your account lets you submit a concern online and view its status after staff screening.</p>
+                <h1 id="resident-register-title">Create a <span>resident account</span></h1>
+                <p>Register to file concerns online and track case updates.</p>
             </div>
             <div class="resident-registration-note"><strong>No ID Upload Required</strong><span>Your address and contact details are submitted with your registration so BPSO can verify your Barangay Tumana residency.</span></div>
         </section>
@@ -72,7 +72,7 @@ $displayError = is_string($flashError) && $flashError !== ''
                     </div>
                 </div>
                 <p class="resident-auth-lead">
-                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your resident profile to continue to complaint submission.' : 'Enter your details and Gmail address to create a resident profile.' ?>
+                    <?= $googleProfile ? 'Your Gmail is confirmed. Complete your profile below.' : 'Enter your details and Gmail address to register.' ?>
                 </p>
 
                 <?php if ($displayError !== null): ?>
