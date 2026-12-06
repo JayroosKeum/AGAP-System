@@ -195,7 +195,7 @@ include '../../layouts/header.php';
     .bpso-pipeline-total { font-size: 1.6rem; font-weight: 800; color: #0f172a; line-height: 1; }
     .bpso-stat-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
     }
     .bpso-stat-tile {
@@ -347,7 +347,7 @@ include '../../layouts/header.php';
                         <div class="bpso-subcard-head">
                             <div>
                                 <h2>BPSO Intake &amp; Blotter Pipeline</h2>
-                                <p>Incoming complaints, anonymous reports, incomplete notices, and LISO forwards</p>
+                                <p>Incoming complaints, incomplete notices, and LISO forwards</p>
                             </div>
                             <strong class="bpso-pipeline-total"><?= $totalPipeline ?></strong>
                         </div>
@@ -356,10 +356,6 @@ include '../../layouts/header.php';
                             <button type="button" class="bpso-stat-tile <?= $defaultFilter === 'verification' ? 'is-selected' : '' ?>" data-bpso-filter="verification">
                                 <span class="bpso-stat-label">Needs Verification</span>
                                 <strong class="bpso-stat-val is-amber"><?= $needsVerificationCount ?></strong>
-                            </button>
-                            <button type="button" class="bpso-stat-tile" data-bpso-filter="anonymous">
-                                <span class="bpso-stat-label">Anonymous Filed</span>
-                                <strong class="bpso-stat-val is-red"><?= $anonymousTotal ?></strong>
                             </button>
                             <button type="button" class="bpso-stat-tile" data-bpso-filter="incomplete">
                                 <span class="bpso-stat-label">Incomplete (Notice)</span>
@@ -390,7 +386,6 @@ include '../../layouts/header.php';
                         <select id="bpsoDashFilter" class="bpso-select" aria-label="Filter BPSO items">
                             <option value="all" <?= $defaultFilter === 'all' ? 'selected' : '' ?>>All Concerns &amp; Cases</option>
                             <option value="verification" <?= $defaultFilter === 'verification' ? 'selected' : '' ?>>Needs Verification</option>
-                            <option value="anonymous">Anonymous Filed</option>
                             <option value="incomplete">Incomplete (Rejected)</option>
                             <option value="forwarded">Forwarded to Lupon</option>
                         </select>
@@ -475,7 +470,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const headingMap = {
         all: 'All BPSO Pipeline Items',
         verification: 'Needs BPSO Verification',
-        anonymous: 'Anonymous Filed Submissions',
         incomplete: 'Incomplete / Rejected Submissions',
         forwarded: 'Forwarded to Lupon / LISO',
     };
@@ -491,9 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let visible = 0;
         rows.forEach((row) => {
             const bucket = row.dataset.bucket || '';
-            const isAnon = row.dataset.anonymous === '1';
-            const matchBucket = filter === 'all'
-                || (filter === 'anonymous' ? isAnon : bucket === filter);
+            const matchBucket = filter === 'all' || bucket === filter;
             const matchQuery = !q || (row.dataset.search || '').includes(q);
             const show = matchBucket && matchQuery;
             row.hidden = !show;

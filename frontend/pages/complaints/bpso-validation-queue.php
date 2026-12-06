@@ -236,10 +236,6 @@ include '../../layouts/header.php';
                         <span>Blotter / Pending</span>
                         <span class="bpso-vq-count"><?= $cntPending ?></span>
                     </button>
-                    <button type="button" class="bpso-vq-tab <?= $initialFilter === 'anonymous' ? 'is-active' : '' ?>" data-vq-filter="anonymous" aria-pressed="<?= $initialFilter === 'anonymous' ? 'true' : 'false' ?>">
-                        <span>Anonymous Filed</span>
-                        <span class="bpso-vq-count"><?= $cntAnon ?></span>
-                    </button>
                     <button type="button" class="bpso-vq-tab <?= $initialFilter === 'rejected' ? 'is-active' : '' ?>" data-vq-filter="rejected" aria-pressed="<?= $initialFilter === 'rejected' ? 'true' : 'false' ?>">
                         <span>Incomplete (Rejected)</span>
                         <span class="bpso-vq-count"><?= $cntRejected ?></span>

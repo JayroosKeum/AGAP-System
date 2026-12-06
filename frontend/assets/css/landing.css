@@ -392,7 +392,8 @@ html {
 
 /* Quick-Access Service Card Strip */
 .quick-services-wrap {
-    margin: 28px auto 0;
+    box-sizing: border-box;
+    margin: 32px auto;
     max-width: 1240px;
     padding: 0 32px;
     position: relative;
@@ -1329,7 +1330,7 @@ html[lang="tl"] .mv-official-quote {
     }
 
     .quick-services-wrap {
-        margin-top: -48px;
+        margin: 24px auto;
         padding: 0 18px;
     }
 

@@ -149,7 +149,7 @@ window.addEventListener('pageshow', (event) => {
     }
 
     initialiseComplaintMaps();
-    initialiseNarrativeEnhancement();
+    // Removed initialiseNarrativeEnhancement()
     initialiseCaseTabs();
     initialiseDropzone();
 
@@ -165,99 +165,6 @@ window.addEventListener('pageshow', (event) => {
         }
     }
 });
-
-function initialiseNarrativeEnhancement() {
-    const button = document.querySelector('[data-enhance-narrative]');
-    const narrative = document.getElementById('narrative');
-    const preview = document.querySelector('[data-narrative-preview]');
-    const suggestion = document.querySelector('[data-narrative-suggestion]');
-    const consent = document.querySelector('[data-ai-external-consent]');
-    if (!button || !narrative || !preview || !suggestion || !consent) return;
-
-    const isTl = () => (typeof window.getAppLanguage === 'function'
-        ? window.getAppLanguage() === 'tl'
-        : document.documentElement.getAttribute('data-agap-lang') === 'tl');
-    const applyButton = preview.querySelector('[data-apply-narrative]');
-    const discardButton = preview.querySelector('[data-discard-narrative]');
-    let proposedNarrative = '';
-    const setBusy = (busy) => {
-        button.disabled = busy;
-        button.textContent = busy
-            ? (isTl() ? 'Pinapahusay…' : 'Enhancing…')
-            : (isTl() ? 'Pahusayin gamit ang AI' : 'Enhance with AI');
-    };
-
-    button.addEventListener('click', async () => {
-        const original = narrative.value.trim();
-        if (original.length < 10) {
-            window.agapNotify?.(
-                isTl()
-                    ? 'Maglagay ng hindi bababa sa 10 karakter bago gamitin ang AI.'
-                    : 'Enter at least 10 characters before using AI enhancement.',
-                'error'
-            );
-            narrative.focus();
-            return;
-        }
-        if (!consent.checked) {
-            window.agapNotify?.(
-                isTl()
-                    ? 'Kumpirmahin na maaaring ipadala ang salaysay sa Google Gemini bago gamitin ang AI.'
-                    : 'Confirm that the narrative may be sent to Google Gemini before using AI enhancement.',
-                'error'
-            );
-            consent.focus();
-            return;
-        }
-
-        setBusy(true);
-        preview.hidden = true;
-        try {
-            const response = await fetch('../../../backend/api/ai/refine-narrative.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    // The endpoint correctly protects state-changing AI calls;
-                    // supply the page's session token instead of failing at 419.
-                    'X-CSRF-Token': window.agapCsrfToken || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-                },
-                body: JSON.stringify({ narrative: original, external_ai_consent: consent.checked })
-            });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok || !result.success || !result.narrative) {
-                throw new Error(result.message || (isTl() ? 'Hindi mapahusay ang salaysay.' : 'Unable to enhance the narrative.'));
-            }
-            proposedNarrative = result.narrative;
-            suggestion.textContent = proposedNarrative;
-            preview.hidden = false;
-            preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } catch (error) {
-            window.agapNotify?.(error.message || (isTl() ? 'Hindi mapahusay ang salaysay.' : 'Unable to enhance the narrative.'), 'error');
-        } finally {
-            setBusy(false);
-        }
-    });
-
-    applyButton?.addEventListener('click', () => {
-        if (!proposedNarrative) return;
-        narrative.value = proposedNarrative;
-        narrative.dispatchEvent(new Event('input', { bubbles: true }));
-        preview.hidden = true;
-        window.agapNotify?.(
-            isTl()
-                ? 'Nailapat ang mungkahi ng AI. Pakisuri ito bago i-save.'
-                : 'AI suggestion applied. Please review it before saving.',
-            'success'
-        );
-    });
-
-    discardButton?.addEventListener('click', () => {
-        proposedNarrative = '';
-        preview.hidden = true;
-        narrative.focus();
-    });
-}
 
 function canAccessTab(tabId, caseStatus, stageProgress) {
     if (tabId === 'tab-overview') {
