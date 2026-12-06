@@ -1522,14 +1522,6 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     ? (trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City')
                     : trim((string)($old['complainant_address'] ?? ''));
                 $initCompPurok = trim((string)($old['complainant_purok'] ?? ''));
-                if ($isResidentPortal && $initCompPurok === '') {
-                    if (!class_exists('User')) {
-                        require_once __DIR__ . '/../../../backend/models/User.php';
-                    }
-                    $initCompPurok = (class_exists('User') && method_exists('User', 'extractPurokFromAddress')
-                        ? User::extractPurokFromAddress($initCompAddress)
-                        : null) ?: 'Barangay Tumana';
-                }
                 ?>
                 <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?= htmlspecialchars((string)($old['complainant_resident_id'] ?? '')) ?>">
                 <input type="hidden" id="complainantName" name="complainant_name" value="<?= htmlspecialchars((string)($old['complainant_name'] ?? '')) ?>">
