@@ -2100,10 +2100,11 @@ button:disabled, button.is-disabled, button[disabled], .btn-create:disabled, .bt
     pointer-events: none;
 }
 
-.dictation-help-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
+.dictation-inline-note {
+    color: #475569;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    flex: 1 1 220px;
 }
 
 .dictation-help-btn {

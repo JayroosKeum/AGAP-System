@@ -1522,6 +1522,9 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     ? (trim((string)($old['complainant_address'] ?? '')) ?: 'Barangay Tumana, Marikina City')
                     : trim((string)($old['complainant_address'] ?? ''));
                 $initCompPurok = trim((string)($old['complainant_purok'] ?? ''));
+                if ($isResidentPortal && $initCompPurok === '') {
+                    $initCompPurok = User::extractPurokFromAddress($initCompAddress) ?: 'Barangay Tumana';
+                }
                 ?>
                 <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?= htmlspecialchars((string)($old['complainant_resident_id'] ?? '')) ?>">
                 <input type="hidden" id="complainantName" name="complainant_name" value="<?= htmlspecialchars((string)($old['complainant_name'] ?? '')) ?>">
@@ -3177,9 +3180,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const compPurok = document.getElementById('complainantPurok')?.value?.trim();
-            const compAddress = document.getElementById('complainantAddress')?.value?.trim();
-            if (!compPurok || !compAddress) {
+            const compPurokEl = document.getElementById('complainantPurok');
+            const compAddressEl = document.getElementById('complainantAddress');
+            let compPurok = compPurokEl?.value?.trim() || '';
+            const compAddress = compAddressEl?.value?.trim() || '';
+            if (IS_RESIDENT_PORTAL && !compPurok && compPurokEl) {
+                compPurok = 'Barangay Tumana';
+                compPurokEl.value = compPurok;
+            }
+            if ((!IS_RESIDENT_PORTAL && !compPurok) || !compAddress) {
                 e.preventDefault();
                 window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
                 (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
