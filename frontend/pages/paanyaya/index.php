@@ -22,9 +22,35 @@ $statusFilter = isset($_GET['status']) ? trim((string)$_GET['status']) : '';
 $searchFilter = isset($_GET['search']) ? trim((string)$_GET['search']) : '';
 
 require_once __DIR__ . '/../../../backend/services/PiiCryptoService.php';
-$paanyayas = PiiCryptoService::decryptPayload(
-    $paanyayaModel->getGroupedPaanyayaCases($statusFilter !== '' ? $statusFilter : null, $searchFilter !== '' ? $searchFilter : null)
-);
+$isActivePaanyayaStage = static function (array $item): bool {
+    $st = trim((string) ($item['workflow_status'] ?? ($item['display_status'] ?? 'Scheduled')));
+    $stage = trim((string) ($item['workflow_stage'] ?? 'Stage 0 · Informal Dialogue'));
+    $latestRow = $item['latest'] ?? $item;
+    if ($stage !== 'Stage 0 · Informal Dialogue') {
+        return false;
+    }
+    if (!empty($latestRow['has_linked_case_workflow'])) {
+        return false;
+    }
+    if (str_starts_with($st, 'Settled')) {
+        return false;
+    }
+    $nonPaanyayaStatuses = [
+        'Resolved', 'Completed', 'Done', 'Settled',
+        'Escalated', 'Dismissed', 'Cancelled', 'Failed',
+        'Docketed', 'Mediation', 'Conciliation', 'Arbitration',
+        'CFA Issued', 'Archived', 'DISMISSED_BARRED',
+        'RESPONDENT_DEFAULT', 'Repudiated',
+    ];
+    return !in_array($st, $nonPaanyayaStatuses, true);
+};
+
+$paanyayas = array_values(array_filter(
+    PiiCryptoService::decryptPayload(
+        $paanyayaModel->getGroupedPaanyayaCases($statusFilter !== '' ? $statusFilter : null, $searchFilter !== '' ? $searchFilter : null)
+    ),
+    $isActivePaanyayaStage
+));
 
 $dbConn = (new Database())->connect();
 $residentsForLookup = [];
@@ -50,8 +76,13 @@ try {
     $paanyayaCategories = [];
 }
 
-// Count summary across grouped cases
-$allList = $statusFilter === '' && $searchFilter === '' ? $paanyayas : $paanyayaModel->getGroupedPaanyayaCases();
+// Count summary across active Paanyaya-stage cases only
+$allList = $statusFilter === '' && $searchFilter === ''
+    ? $paanyayas
+    : array_values(array_filter(
+        PiiCryptoService::decryptPayload($paanyayaModel->getGroupedPaanyayaCases()),
+        $isActivePaanyayaStage
+    ));
 $countTotal = count($allList);
 $countScheduled = 0;
 $countCompleted = 0;
@@ -1921,20 +1952,6 @@ tr[data-paanyaya-row="1"].is-expanded td {
                            id="paanyayaCardScheduled">
                             <span>Scheduled</span>
                             <span class="agap-tab-count"><?php echo $countScheduled; ?></span>
-                        </a>
-                        <a href="index.php?status=Resolved<?php echo $searchFilter !== '' ? '&search=' . urlencode($searchFilter) : ''; ?>"
-                           class="agap-tab-item <?php echo in_array($statusFilter, ['Resolved', 'Completed', 'Settled', 'Done'], true) ? 'active' : ''; ?>"
-                           data-status="Resolved"
-                           id="paanyayaCardSettled">
-                            <span>Settled</span>
-                            <span class="agap-tab-count"><?php echo $countCompleted; ?></span>
-                        </a>
-                        <a href="index.php?status=Cancelled<?php echo $searchFilter !== '' ? '&search=' . urlencode($searchFilter) : ''; ?>"
-                           class="agap-tab-item <?php echo in_array($statusFilter, ['Cancelled', 'Escalated', 'Dismissed', 'Failed'], true) ? 'active' : ''; ?>"
-                           data-status="Cancelled"
-                           id="paanyayaCardCancelled">
-                            <span>Escalated / Dismissed</span>
-                            <span class="agap-tab-count"><?php echo $countCancelled; ?></span>
                         </a>
                     </nav>
 
