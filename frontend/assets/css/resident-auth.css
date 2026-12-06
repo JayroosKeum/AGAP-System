@@ -58,8 +58,10 @@
 .resident-field { margin-bottom: 16px; }
 .resident-field label { color: #344d49; display: block; font-size: 11px; font-weight: 750; margin-bottom: 7px; }
 .resident-field label span { color: #b43e3e; }
-.resident-field input { background: #fff; border: 1px solid var(--resident-line); border-radius: 7px; color: var(--resident-deep); font: inherit; font-size: 13px; min-height: 44px; outline: 0; padding: 10px 12px; width: 100%; }
-.resident-field input:focus { border-color: #5f9279; box-shadow: 0 0 0 3px rgba(68, 132, 99, .12); }
+.resident-field input,
+.resident-field select { background: #fff; border: 1px solid var(--resident-line); border-radius: 7px; color: var(--resident-deep); font: inherit; font-size: 13px; min-height: 44px; outline: 0; padding: 10px 12px; width: 100%; }
+.resident-field input:focus,
+.resident-field select:focus { border-color: #5f9279; box-shadow: 0 0 0 3px rgba(68, 132, 99, .12); }
 .resident-password-wrap { position: relative; }
 .resident-password-wrap input { padding-right: 52px; font-size: 13px; }
 .resident-password-wrap input::placeholder { font-size: 12px; }
@@ -204,7 +206,8 @@
 .resident-profile-fields .resident-field { margin-bottom: 10px; }
 .resident-profile-fields .resident-name-grid:last-child .resident-field { margin-bottom: 0; }
 .resident-registration-page .resident-field label { font-size: 11px; }
-.resident-registration-page .resident-field input { min-height: 38px; }
+.resident-registration-page .resident-field input,
+.resident-registration-page .resident-field select { min-height: 38px; }
 .resident-registration-page .resident-submit { min-height: 40px; }
 .resident-registration-page .resident-agreement { align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
 .resident-registration-page .resident-agreement input { margin-right: 2px; }
@@ -227,7 +230,8 @@
 }
 
 .resident-registration-page .g_id_signin { min-height: 36px; display: flex; justify-content: center; }
-.resident-field input.is-invalid { border-color: #b91c1c; box-shadow: 0 0 0 3px rgba(185, 28, 28, .12); }
+.resident-field input.is-invalid,
+.resident-field select.is-invalid { border-color: #b91c1c; box-shadow: 0 0 0 3px rgba(185, 28, 28, .12); }
 .resident-field-hint { color: var(--resident-muted); display: block; font-size: 10px; line-height: 1.45; margin-top: 5px; }
 .resident-field-error { color: #b91c1c; display: block; font-size: 10.5px; font-weight: 650; line-height: 1.4; margin-top: 5px; min-height: 0; }
 .resident-field-error:empty { display: none; }

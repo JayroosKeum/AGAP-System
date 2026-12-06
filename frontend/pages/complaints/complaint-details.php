@@ -1623,8 +1623,9 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                     @media(max-width:900px){ .bpso-party-grid,.bpso-incident-grid,.bpso-decision-cards,.bpso-two-col{ grid-template-columns:1fr; } }
                 </style>
 
-                <section id="bpso-validation" class="liso-compact-card" style="margin-bottom:18px;" aria-labelledby="bpso-validation-title">
-                    <div class="bpso-review-case">
+                <section id="bpso-validation" class="liso-compact-card" style="margin:18px 0;" aria-labelledby="bpso-validation-title">
+                    <div class="liso-compact-body">
+                    <div class="bpso-review-case" style="margin-bottom:0;">
                         <div class="bpso-review-case-line">
                             <div class="bpso-review-channel-wrap">
                                 <span class="bpso-review-badge"><?= (($intakeScreeningMeta['intake_source'] ?? 'Online') === 'Online') ? 'ONLINE SUBMISSION' : 'WALK-IN SUBMISSION' ?></span>
@@ -1634,7 +1635,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         </div>
                     </div>
 
-                    <div class="bpso-party-grid">
+                    <div class="bpso-party-grid" style="margin-bottom:0;">
                         <div class="bpso-party-card">
                             <div class="bpso-party-head">
                                 <span class="bpso-party-role" id="bpso-validation-title">Complainant</span>
@@ -1662,7 +1663,7 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         </div>
                     </div>
 
-                    <div class="bpso-incident-grid">
+                    <div class="bpso-incident-grid" style="margin-bottom:0;">
                         <div class="bpso-review-summary-card"><span>Place of Incident</span><strong><?= htmlspecialchars($bpsoPlace, ENT_QUOTES, 'UTF-8') ?></strong></div>
                         <div class="bpso-review-summary-card"><span>Date &amp; Time of Incident</span><strong><?= htmlspecialchars($bpsoIncidentDateTime ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?></strong></div>
                     </div>
@@ -1676,8 +1677,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                             </div>
                         <?php endif; ?>
                     </div>
-
-                    <div class="liso-compact-body">
 
                         <?php if ($hasPendingBpsoRequest): ?>
                             <div id="bpsoPendingRequestLockBanner" class="bpso-pending-lock-banner" role="status">
@@ -3807,23 +3806,6 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
             </div>
 
             <div class="embedded-referral-step" id="refStep2" style="display:none;">
-                <!-- BULK PANGKAT GROUP SELECTION (1-Click Assignment) -->
-                <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <label for="referBulkPangkatSelect" style="font-size: 0.84rem; font-weight: 800; color: #166534; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
-                            <span>⚡ One-Click Pangkat Group Selection</span>
-                            <span style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: #dcfce7; color: #15803d;">Recommended</span>
-                        </label>
-                        <a href="../settings/index.php?tab=duty-groups" target="_blank" style="font-size: 0.76rem; color: #0284c7; text-decoration: none; font-weight: 600;">
-                            ⚙️ Manage Duty Groups &rarr;
-                        </a>
-                    </div>
-                    <select id="referBulkPangkatSelect" onchange="applyEmbeddedBulkPangkatGroup(this.value)" style="padding: 8px 12px; width: 100%; border: 1.5px solid #86efac; border-radius: 6px; font-size: 0.86rem; font-weight: 600; background: #ffffff; color: #0f172a;">
-                        <option value="">-- Choose Standing Pangkat Group (e.g. Wednesday Team) --</option>
-                    </select>
-                    <div id="referBulkGroupInfo" style="display: none; margin-top: 8px; font-size: 0.78rem; color: #166534; background: #dcfce7; padding: 6px 10px; border-radius: 6px; line-height: 1.45;"></div>
-                </div>
-
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label for="referSelectionMethod" style="font-weight: 600; font-size: 0.84rem; display: block; margin-bottom: 6px;">Pangkat Selection Method</label>
                     <select id="referSelectionMethod" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem;">

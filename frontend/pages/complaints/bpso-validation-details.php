@@ -175,13 +175,7 @@ include '../../layouts/header.php';
             <header class="cd-shell-header">
                 <div class="cd-breadcrumb-row">
                     <a href="bpso-validation-queue.php" class="cd-btn-soft" style="padding: 6px 12px; font-size: 0.8rem;">&larr; Back to BPSO Validation Queue</a>
-                    <div style="display:inline-flex; align-items:center; gap:8px;">
-                        <span class="cd-office-pill">BPSO Desk &amp; Blotter Validation</span>
-                        <div class="agap-lang-switch" role="group" aria-label="Language toggle" style="display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden;background:#fff;">
-                            <button type="button" class="agap-lang-btn active" data-set-lang="en" style="border:0;background:transparent;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">EN</button>
-                            <button type="button" class="agap-lang-btn" data-set-lang="tl" style="border:0;background:transparent;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">TL</button>
-                        </div>
-                    </div>
+                    <span class="cd-office-pill">BPSO Desk &amp; Blotter Validation</span>
                 </div>
 
                 <div class="cd-title-row" style="gap: 10px;">
