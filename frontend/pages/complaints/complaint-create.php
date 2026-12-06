@@ -7099,7 +7099,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (coordsEl) coordsEl.textContent = `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`;
             if (pan) map.panTo([lat, lng]);
 
-            const inTumana = checkInTumana(lat, lng);
             if (!reverseGeocode) {
                 if (statusEl) {
                     statusEl.textContent = inTumana
