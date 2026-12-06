@@ -1523,7 +1523,12 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     : trim((string)($old['complainant_address'] ?? ''));
                 $initCompPurok = trim((string)($old['complainant_purok'] ?? ''));
                 if ($isResidentPortal && $initCompPurok === '') {
-                    $initCompPurok = User::extractPurokFromAddress($initCompAddress) ?: 'Barangay Tumana';
+                    if (!class_exists('User')) {
+                        require_once __DIR__ . '/../../../backend/models/User.php';
+                    }
+                    $initCompPurok = (class_exists('User') && method_exists('User', 'extractPurokFromAddress')
+                        ? User::extractPurokFromAddress($initCompAddress)
+                        : null) ?: 'Barangay Tumana';
                 }
                 ?>
                 <input type="hidden" id="complainantResidentId" name="complainant_resident_id" value="<?= htmlspecialchars((string)($old['complainant_resident_id'] ?? '')) ?>">
@@ -2989,7 +2994,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fv && effectiveCompContact && !fv.isValidPhone(effectiveCompContact, false)) {
                 addMissing('Valid 11-digit Complainant Mobile Number (09XXXXXXXXX)', staffContactEl || null);
             }
-            if (!isWithheldIdentityMode() && (!effectiveCompPurok || !effectiveCompAddress || (fv && !fv.isValidAddress(effectiveCompAddress, 3, 255)))) {
+            if (!IS_RESIDENT_PORTAL && !isWithheldIdentityMode() && (!effectiveCompPurok || !effectiveCompAddress || (fv && !fv.isValidAddress(effectiveCompAddress, 3, 255)))) {
                 addMissing('Valid Complainant Block / Area & Address', !effectiveCompPurok ? (staffPurokEl || null) : (staffAddrEl || null));
             }
         }
@@ -3180,31 +3185,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const compPurokEl = document.getElementById('complainantPurok');
-            const compAddressEl = document.getElementById('complainantAddress');
-            let compPurok = compPurokEl?.value?.trim() || '';
-            const compAddress = compAddressEl?.value?.trim() || '';
-            if (IS_RESIDENT_PORTAL && !compPurok && compPurokEl) {
-                compPurok = 'Barangay Tumana';
-                compPurokEl.value = compPurok;
-            }
-            if ((!IS_RESIDENT_PORTAL && !compPurok) || !compAddress) {
-                e.preventDefault();
-                window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
-                (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
-                return;
-            }
-
-            for (let i = 0; i < complainantsList.length; i++) {
-                const c = complainantsList[i];
-                if (!c.purok || !c.address) {
+            if (!IS_RESIDENT_PORTAL) {
+                const compPurokEl = document.getElementById('complainantPurok');
+                const compAddressEl = document.getElementById('complainantAddress');
+                const compPurok = compPurokEl?.value?.trim() || '';
+                const compAddress = compAddressEl?.value?.trim() || '';
+                if (!compPurok || !compAddress) {
                     e.preventDefault();
-                    window.agapNotify?.(tr(
-                        `Pakilagay ang kumpletong detalye ng tirahan para sa Nagsusumbong ${i + 1} (${c.first_name} ${c.last_name}).`,
-                        `Please provide complete residence details for Complainant ${i + 1} (${c.first_name} ${c.last_name}).`
-                    ), 'error');
-                    (document.getElementById('staffCompAddress') || document.getElementById('staffCompPurok'))?.focus();
+                    window.agapNotify?.(tr('Pakilagay ang kumpletong detalye ng paninirahan ng nagsusumbong (Purok/Lugar at Address sa Kalye).', 'Please provide the complainant\'s complete residence details (Purok/Area and Street Address).'), 'error');
+                    (!compPurok ? document.getElementById('staffCompPurok') : document.getElementById('staffCompAddress'))?.focus();
                     return;
+                }
+
+                for (let i = 0; i < complainantsList.length; i++) {
+                    const c = complainantsList[i];
+                    if (!c.purok || !c.address) {
+                        e.preventDefault();
+                        window.agapNotify?.(tr(
+                            `Pakilagay ang kumpletong detalye ng tirahan para sa Nagsusumbong ${i + 1} (${c.first_name} ${c.last_name}).`,
+                            `Please provide complete residence details for Complainant ${i + 1} (${c.first_name} ${c.last_name}).`
+                        ), 'error');
+                        (document.getElementById('staffCompAddress') || document.getElementById('staffCompPurok'))?.focus();
+                        return;
+                    }
                 }
             }
 
