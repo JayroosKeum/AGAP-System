@@ -189,9 +189,9 @@ html {
 .landing-brand img {
     border: 1px solid #e6e9e2;
     border-radius: 50%;
-    height: 72px;
+    height: 84px;
     object-fit: contain;
-    width: 72px;
+    width: 84px;
 }
 
 .landing-brand strong,
@@ -289,10 +289,10 @@ html {
     border: 2px solid rgba(255, 255, 255, 0.85);
     border-radius: 50%;
     flex-shrink: 0;
-    height: 132px;
+    height: 168px;
     object-fit: contain;
-    padding: 3px;
-    width: 132px;
+    padding: 4px;
+    width: 168px;
 }
 
 .hero-identity-text {
@@ -991,22 +991,21 @@ html {
 }
 
 .landing-mv {
-    background: #eaf2ed;
-    border-bottom: 1px solid #dce7e0;
-    border-top: 1px solid #dce7e0;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    border-top: 1px solid #e2e8f0;
 }
 
 .mv-charter-layout {
     align-items: stretch;
     display: grid;
-    gap: 18px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    grid-template-columns: 1fr;
 }
 
 .mv-card {
     background: #ffffff;
     border: 1px solid #d5e2db;
-    border-left: 4px solid var(--landing-green);
     border-radius: 8px;
     box-sizing: border-box;
     display: flex;
@@ -1016,13 +1015,12 @@ html {
 }
 
 .mv-card-mission {
-    border-left-color: var(--landing-deep);
+    background: #ffffff;
 }
 
 .mv-card-goals {
     background: #ffffff;
     border: 1px solid #d5e2db;
-    border-top: 4px solid var(--landing-green);
     border-radius: 8px;
     display: flex;
     flex-direction: column;

@@ -476,8 +476,10 @@ class User {
             ]);
             $userId = (int) $this->db->lastInsertId();
 
+            $purokClean = trim((string) ($data['purok'] ?? ''));
             $addressClean = trim((string) ($data['address'] ?? '')) ?: null;
-            $extractedPurok = self::extractPurokFromAddress($addressClean);
+            $resolvedPurok = $purokClean !== '' ? $purokClean : self::extractPurokFromAddress($addressClean);
+            $encryptedAddress = $addressClean !== null ? $this->crypto->encrypt($addressClean) : null;
 
             $resident = $this->db->prepare(
                 "INSERT INTO residents (first_name, last_name, contact_no, contact_no_hash, contact_last4_hash, email, email_hash, purok, address, barangay, city_municipality, residency_verified)
@@ -491,8 +493,8 @@ class User {
                 $this->crypto->contactLast4BlindIndex($contactRaw),
                 $this->crypto->encrypt($emailRaw),
                 $this->crypto->emailBlindIndex($emailRaw),
-                $extractedPurok,
-                $addressClean,
+                $resolvedPurok,
+                $encryptedAddress,
             ]);
             $residentId = (int) $this->db->lastInsertId();
 

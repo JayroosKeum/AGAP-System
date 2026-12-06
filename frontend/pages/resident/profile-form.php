@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../backend/services/BlockOptions.php';
 $prefillName = $googleProfile
     ? trim((string) (($identity['first_name'] ?? '') . ' ' . ($identity['last_name'] ?? '')))
     : trim((string) ($oldRegister['full_name'] ?? ''));
@@ -6,6 +7,8 @@ $prefillEmail = $googleProfile
     ? (string) $confirmedEmail
     : trim((string) ($oldRegister['email'] ?? ''));
 $prefillContact = preg_replace('/\D+/', '', (string) ($oldRegister['contact_no'] ?? '')) ?? '';
+$prefillPurok = trim((string) ($oldRegister['purok'] ?? ''));
+$prefillAddress = trim((string) ($oldRegister['address'] ?? ''));
 $emailAlreadyOtpVerified = false;
 if (!$googleProfile && $prefillEmail !== '') {
     require_once __DIR__ . '/../../../backend/services/EmailOtpService.php';
@@ -75,6 +78,19 @@ if (!$googleProfile && $prefillEmail !== '') {
         <input id="contact_no" name="contact_no" type="tel" inputmode="numeric" pattern="^09\d{9}$" minlength="11" maxlength="11" title="Enter an 11-digit Philippine mobile number starting with 09 (numbers only)." autocomplete="tel-national" placeholder="e.g., 09171234567" value="<?= htmlspecialchars($prefillContact, ENT_QUOTES, 'UTF-8') ?>" required>
         <small class="resident-field-hint">11-digit Philippine SIM number starting with 09 (numbers only).</small>
         <small class="resident-field-error" data-error-for="contact_no" aria-live="polite"></small>
+    </div>
+    <div class="resident-field">
+        <label for="purok">Barangay Tumana Block / Purok <span>*</span></label>
+        <select id="purok" name="purok" required>
+            <?= BlockOptions::renderSelectOptions($prefillPurok, ['includeNonResident' => false, 'allowLegacy' => true, 'placeholder' => 'Select Barangay Tumana Block / Purok']) ?>
+        </select>
+        <small class="resident-field-error" data-error-for="purok" aria-live="polite"></small>
+    </div>
+    <div class="resident-field">
+        <label for="address">Complete street address <span>*</span></label>
+        <input id="address" name="address" type="text" minlength="3" maxlength="255" autocomplete="street-address" placeholder="e.g., Block 2 Lot 7, Sampaguita St., Tumana" value="<?= htmlspecialchars($prefillAddress, ENT_QUOTES, 'UTF-8') ?>" required>
+        <small class="resident-field-hint">Your Barangay Tumana house/lot number and street for BPSO residency verification.</small>
+        <small class="resident-field-error" data-error-for="address" aria-live="polite"></small>
     </div>
     <div class="resident-agreement">
         <input id="terms_agreed" name="terms_agreed" type="checkbox" value="1" required aria-label="I agree to the Resident Portal User Agreement and Privacy Notice">

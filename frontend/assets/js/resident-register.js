@@ -9,6 +9,8 @@
     const passwordEl = document.getElementById('password');
     const confirmEl = document.getElementById('password_confirmation');
     const contactEl = document.getElementById('contact_no');
+    const purokEl = document.getElementById('purok');
+    const addressEl = document.getElementById('address');
     const termsEl = document.getElementById('terms_agreed');
     const sendOtpBtn = document.getElementById('btnSendEmailOtp');
     const verifyOtpBtn = document.getElementById('btnVerifyEmailOtp');
@@ -333,6 +335,19 @@
         confirmEl.addEventListener('blur', validatePasswordConfirm);
     }
 
+    if (purokEl) {
+        purokEl.addEventListener('change', validatePurok);
+    }
+
+    if (addressEl) {
+        addressEl.addEventListener('input', () => {
+            if (addressEl.classList.contains('is-invalid')) {
+                validateAddress();
+            }
+        });
+        addressEl.addEventListener('blur', validateAddress);
+    }
+
     if (termsEl) {
         termsEl.addEventListener('change', validateTerms);
     }
@@ -398,6 +413,23 @@
         return setError('contact_no', '');
     }
 
+    function validatePurok() {
+        if (!purokEl) return true;
+        if (!String(purokEl.value || '').trim()) {
+            return setError('purok', 'Please select your Barangay Tumana Block / Purok.');
+        }
+        return setError('purok', '');
+    }
+
+    function validateAddress() {
+        if (!addressEl) return true;
+        const val = addressEl.value.replace(/\s+/g, ' ').trim();
+        if (val.length < 3 || val.length > 255) {
+            return setError('address', 'Enter your complete street address in Barangay Tumana (at least 3 characters).');
+        }
+        return setError('address', '');
+    }
+
     function validateTerms() {
         if (!termsEl) return true;
         if (!termsEl.checked) {
@@ -418,6 +450,8 @@
             [passwordEl, validatePassword()],
             [confirmEl, validatePasswordConfirm()],
             [contactEl, validateContact()],
+            [purokEl, validatePurok()],
+            [addressEl, validateAddress()],
             [termsEl, validateTerms()],
         ];
         const firstInvalid = checks.find(([, ok]) => !ok)?.[0];

@@ -32,6 +32,8 @@ if (!$result['success']) {
         'full_name' => trim((string) ($_POST['full_name'] ?? '')),
         'email' => trim((string) ($_POST['email'] ?? '')),
         'contact_no' => trim((string) ($_POST['contact_no'] ?? '')),
+        'purok' => trim((string) ($_POST['purok'] ?? '')),
+        'address' => trim((string) ($_POST['address'] ?? '')),
     ];
     header('Location: ../../../frontend/pages/resident/register.php?error=' . rawurlencode($code), true, 303);
     exit;

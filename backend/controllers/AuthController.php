@@ -67,6 +67,8 @@ class AuthController {
         $username = $this->userModel->generateResidentHandle();
         $email = $googleMode ? strtolower(trim((string) $identity['email'])) : strtolower(trim((string) ($data['email'] ?? '')));
         $contactNo = trim((string) ($data['contact_no'] ?? ''));
+        $purok = trim((string) ($data['purok'] ?? ''));
+        $address = (string) (preg_replace('/\s+/', ' ', trim((string) ($data['address'] ?? ''))) ?? '');
         // Google accounts do not expose a local password during registration,
         // but the stored fallback credential must still satisfy the same
         // complexity validator as a resident-supplied password.
@@ -93,6 +95,18 @@ class AuthController {
             return ['success' => false, 'code' => 'validation', 'message' => 'Enter a valid 11-digit Philippine mobile number starting with 09 (numbers only, e.g., 09171234567).'];
         }
         $contactNo = ValidationService::normalizeMobile($contactNo);
+        if (mb_strlen($address) < 3 || mb_strlen($address) > 255) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Enter your complete street address in Barangay Tumana (at least 3 characters).'];
+        }
+        if ($purok === '') {
+            $extractedPurok = array_key_exists('purok', $data) ? null : User::extractPurokFromAddress($address);
+            if ($extractedPurok === null || $extractedPurok === '') {
+                return ['success' => false, 'code' => 'validation', 'message' => 'Please select your Barangay Tumana Block / Purok.'];
+            }
+            $purok = $extractedPurok;
+        } elseif (mb_strlen($purok) > 100) {
+            return ['success' => false, 'code' => 'validation', 'message' => 'Barangay Tumana Block / Purok is too long.'];
+        }
         if (($error = $this->passwordError($password, $confirmation)) !== null) {
             return ['success' => false, 'code' => 'validation', 'message' => $error];
         }
@@ -126,7 +140,8 @@ class AuthController {
             'username' => $username,
             'email' => $email,
             'contact_no' => $contactNo,
-            'address' => null,
+            'purok' => $purok,
+            'address' => $address,
             'password' => $password,
             'google_subject' => $googleMode ? $identity['google_subject'] : null,
         ]);

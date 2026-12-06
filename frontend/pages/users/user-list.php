@@ -369,12 +369,13 @@ include '../../layouts/header.php';
             <div id="rvModalSummary" style="padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; font-size:0.84rem; color:#334155; line-height:1.5;"></div>
             <input type="hidden" id="rvModalUserId" value="">
             <div class="form-group">
-                <label for="rvModalPurok">Barangay Tumana Block / Purok</label>
-                <input id="rvModalPurok" type="text" maxlength="100" placeholder="e.g., Purok 4 or BLK 2">
+                <label for="rvModalPurok">Resident-Submitted Barangay Tumana Block / Purok</label>
+                <input id="rvModalPurok" type="text" maxlength="100" readonly placeholder="Not provided by resident" style="background:#f8fafc; color:#334155; cursor:default;">
             </div>
             <div class="form-group">
-                <label for="rvModalAddress">Complete Street Address</label>
-                <input id="rvModalAddress" type="text" maxlength="255" placeholder="e.g., Block 2 Lot 7, Sampaguita St., Tumana">
+                <label for="rvModalAddress">Resident-Submitted Complete Street Address</label>
+                <input id="rvModalAddress" type="text" maxlength="255" readonly placeholder="Not provided by resident" style="background:#f8fafc; color:#334155; cursor:default;">
+                <small style="display:block; margin-top:4px; color:#64748b; font-size:0.78rem;">Submitted by the resident during registration. Confirm residency before approving.</small>
             </div>
             <div class="form-group">
                 <label for="rvModalNotes">Verification Notes (sent to resident if rejected / re-submission requested)</label>

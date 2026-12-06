@@ -21,6 +21,8 @@ declare(strict_types=1);
             display: flex;
             align-items: center;
             gap: 12px;
+            flex-wrap: nowrap;
+            white-space: nowrap;
         }
 
         .lang-switcher {
@@ -68,15 +70,6 @@ declare(strict_types=1);
                     <small data-i18n="nav.brand_sub">Barangay Tumana · Lupong Tagapamayapa</small>
                 </span>
             </a>
-
-            <div class="landing-nav-links">
-                <a href="#top" data-i18n="nav.home">Home</a>
-                <a href="#mission-vision" data-i18n="nav.mission_vision">Vision &amp; Mission</a>
-                <a href="#process" data-i18n="nav.process">KP Process</a>
-                <a href="#services" data-i18n="nav.services">Services</a>
-                <a href="#faq" data-i18n="nav.faq">FAQ / Jurisdictions</a>
-                <a href="#contact" data-i18n="nav.contact">Contact</a>
-            </div>
 
             <div class="landing-nav-actions">
                 <div class="lang-switcher" role="group" aria-label="Pumili ng Wika / Select Language">

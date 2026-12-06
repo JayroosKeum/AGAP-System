@@ -60,7 +60,7 @@ $displayError = is_string($flashError) && $flashError !== ''
                 <h1 id="resident-register-title">Start with a <span>secure resident account.</span></h1>
                 <p>Your account lets you submit a concern online and view its status after staff screening.</p>
             </div>
-            <div class="resident-registration-note"><strong>No ID Upload Required</strong><span>Your contact details help the Barangay coordinate with you. Address and residency details are verified separately during BPSO review or complaint intake.</span></div>
+            <div class="resident-registration-note"><strong>No ID Upload Required</strong><span>Your address and contact details are submitted with your registration so BPSO can verify your Barangay Tumana residency.</span></div>
         </section>
 
         <section class="resident-auth-panel" aria-label="Create a resident account">
