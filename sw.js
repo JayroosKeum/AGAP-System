@@ -5,7 +5,6 @@ const PAGE_CACHE = 'agap-pages-v5';
 const CORE_PRECACHE_PATHS = [
   'frontend/manifest.webmanifest',
   'frontend/pages/landing/closure-verify.php',
-  'frontend/pages/landing/anonymous-concern.php',
   'frontend/assets/css/app.css',
   'frontend/assets/css/connectivity.css',
   'frontend/assets/css/offline-sync.css',

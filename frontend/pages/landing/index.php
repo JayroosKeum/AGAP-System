@@ -132,14 +132,6 @@ declare(strict_types=1);
                     <small>Requires BPSO-verified resident account</small>
                 </a>
 
-                <a href="anonymous-concern.php" class="quick-service-card">
-                    <span class="quick-service-icon" aria-hidden="true">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    </span>
-                    <strong>Submit Anonymous Concern</strong>
-                    <small>Non-KP community concern</small>
-                </a>
-
                 <a href="../resident/register.php" class="quick-service-card">
                     <span class="quick-service-icon" aria-hidden="true">
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -252,20 +244,6 @@ declare(strict_types=1);
                     <h2 id="process-heading" data-i18n="process.title">How Barangay Tumana Handles Complaints</h2>
                 </div>
                 <p data-i18n="process.subtitle">From submitting your grievance to final resolution, every official stage is handled transparently under Republic Act No. 7160.</p>
-            </div>
-
-            <div class="process-pipeline" aria-label="Complaint lifecycle stages">
-                <span class="pipeline-pill"><span class="pipeline-pill-num">1</span> <span data-i18n="process.flow_1">Filing</span></span>
-                <span class="pipeline-arrow" aria-hidden="true">&#8594;</span>
-                <span class="pipeline-pill"><span class="pipeline-pill-num">2</span> <span data-i18n="process.flow_2">Review &amp; Approval</span></span>
-                <span class="pipeline-arrow" aria-hidden="true">&#8594;</span>
-                <span class="pipeline-pill"><span class="pipeline-pill-num">3</span> <span data-i18n="process.flow_3">Paanyaya</span></span>
-                <span class="pipeline-arrow" aria-hidden="true">&#8594;</span>
-                <span class="pipeline-pill"><span class="pipeline-pill-num">4</span> <span data-i18n="process.flow_4">Mediation</span></span>
-                <span class="pipeline-arrow" aria-hidden="true">&#8594;</span>
-                <span class="pipeline-pill"><span class="pipeline-pill-num">5</span> <span data-i18n="process.flow_5">Conciliation / Arbitration</span></span>
-                <span class="pipeline-arrow" aria-hidden="true">&#8594;</span>
-                <span class="pipeline-pill"><span class="pipeline-pill-num">6</span> <span data-i18n="process.flow_6">Resolution / Closure</span></span>
             </div>
 
             <div class="process-grid">
