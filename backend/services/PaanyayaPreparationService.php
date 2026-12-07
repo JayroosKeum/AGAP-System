@@ -418,8 +418,8 @@ final class PaanyayaPreparationService
         $complainants = [];
         $respondents = [];
         foreach ($parties as $party) {
-            if ($party['full_name'] === '' || $party['address'] === '') {
-                throw new DomainException('Each complainant and respondent needs a name and an address or purok on the intake record.');
+            if ($party['full_name'] === '') {
+                throw new DomainException('Each complainant and respondent needs a name on the intake record.');
             }
             if ($party['party_type'] === 'Complainant') {
                 $complainants[] = $party;

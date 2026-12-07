@@ -2406,9 +2406,6 @@ require_once __DIR__ . '/../services/BlockOptions.php';
             if ($inviteeName === '' || $inviteeName === 'Inanyayahang Residente') {
                 return ['success' => false, 'message' => 'Please enter the full name of the Person Being Invited (Inanyayahan).'];
             }
-            if ($invAddress === '' && $invPurok === '') {
-                return ['success' => false, 'message' => 'Please provide the street address or Purok of the Person Being Invited (Inanyayahan) for invitation delivery.'];
-            }
             if ($salaysayCheck === '') {
                 return ['success' => false, 'message' => 'Please provide the Salaysay (Statement / Dispute Narrative) for the Paanyaya invitation.'];
             }

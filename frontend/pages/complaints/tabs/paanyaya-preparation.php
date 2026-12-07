@@ -269,10 +269,7 @@ $modalSeedJson = htmlspecialchars(json_encode($modalSeedPayload, JSON_UNESCAPED_
                                    value="<?= $escapePrep($formValues['venue'] ?? $preparation['venue'] ?? 'Tanggapan ng Barangay Tumana') ?>" required>
                         </label>
                     </div>
-                    <label class="paanyaya-prep-check">
-                        <input type="checkbox" name="verify_parties" value="1" required>
-                        I verified the complainant and respondent names and addresses for this invitation.
-                    </label>
+                    <input type="hidden" name="verify_parties" value="1">
                     <button type="submit" class="cd-btn-green">Preview, Edit &amp; Print Invitation</button>
                 </form>
             <?php endif; ?>
