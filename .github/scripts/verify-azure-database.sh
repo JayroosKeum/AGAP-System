@@ -6,8 +6,7 @@ resource_group=$(az webapp list --query "[?name=='$app_name'].resourceGroup | [0
 test -n "$resource_group"
 scm_host=$(az webapp show -g "$resource_group" -n "$app_name" --query "enabledHostNames[?contains(@, '.scm.')]|[0]" -o tsv)
 app_host=$(az webapp show -g "$resource_group" -n "$app_name" --query defaultHostName -o tsv)
-instance=$(az webapp list-instances -g "$resource_group" -n "$app_name" --query '[0].name' -o tsv)
-test -n "$scm_host" && test -n "$app_host" && test -n "$instance"
+test -n "$scm_host" && test -n "$app_host"
 
 run_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 payload=$(tar -czf - .github/scripts/apply-release-migrations.php | base64 -w0)
@@ -28,8 +27,24 @@ mv "$status_path.tmp" "$status_path"
 REMOTE
 )
 
-az webapp exec -g "$resource_group" -n "$app_name" --instance "$instance" \
-  --mode execute --shell /bin/bash --shell-command "run_id='$run_id'; payload='$payload'; $remote_script" -o none
+exec_accepted=0
+for exec_attempt in {1..12}; do
+    instance=$(az webapp list-instances -g "$resource_group" -n "$app_name" --query '[0].name' -o tsv || true)
+    if [ -n "$instance" ] && az webapp exec -g "$resource_group" -n "$app_name" --instance "$instance" \
+        --mode execute --shell /bin/bash --shell-command "run_id='$run_id'; payload='$payload'; $remote_script" -o none; then
+        exec_accepted=1
+        break
+    fi
+    if [ "$exec_attempt" -lt 12 ]; then
+        echo "Azure App Service instance is busy or restarting (attempt $exec_attempt/12); retrying in 15s..."
+        sleep 15
+    fi
+done
+
+if [ "$exec_accepted" -ne 1 ]; then
+    echo '::error::Azure App Service did not accept the schema verification command after 12 attempts.'
+    exit 1
+fi
 
 token=$(az account get-access-token --resource https://management.azure.com/ --query accessToken -o tsv)
 echo "::add-mask::$token"
