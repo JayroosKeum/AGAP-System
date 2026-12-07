@@ -317,6 +317,8 @@ try {
         'jurisdiction_screened' => '1',
         'jurisdiction_complainant_resides' => '1',
         'jurisdiction_respondent_resides' => '1',
+        'bpso_identity_verified' => '1',
+        'bpso_respondent_in_tumana' => '1',
         'privacy_notice_acknowledged' => '1',
     ]);
     assertTrue(!empty($vawcCreate['success']), 'Complaint creation succeeds with automated routing');
@@ -347,6 +349,8 @@ try {
         'jurisdiction_screened' => '1',
         'jurisdiction_complainant_resides' => '1',
         'jurisdiction_respondent_resides' => '1',
+        'bpso_identity_verified' => '1',
+        'bpso_respondent_in_tumana' => '1',
         'duplicate_acknowledged' => '1',
     ]);
     assertTrue(!empty($ambigCreate['success']), 'Ambiguous intake created');
@@ -363,6 +367,7 @@ try {
         'incident_date' => date('Y-m-d', strtotime('-2 days')), 'incident_street' => 'Synthetic test street',
         'narrative' => 'Synthetic legacy invitation test only.', 'complainant_resident_id' => $compResId,
         'respondent_resident_id' => $respResId, 'jurisdiction_screened' => '1', 'duplicate_acknowledged' => '1',
+        'bpso_identity_verified' => '1', 'bpso_respondent_in_tumana' => '1',
     ]);
     assertTrue(!empty($legacyCreate['success']), 'A6: Legacy invitation snapshot fixture created');
     $legacyCid = (int) $legacyCreate['complaint_id'];

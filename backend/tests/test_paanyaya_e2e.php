@@ -245,6 +245,8 @@ try {
             'jurisdiction_screened' => '1',
             'duplicate_acknowledged' => '1',
             'liso_assigned_to' => $liso['user_id'],
+            'bpso_identity_verified' => '1',
+            'bpso_respondent_in_tumana' => '1',
         ]);
         $id = (int) ($created['json']['complaint_id'] ?? 0);
         $cleanup->trackComplaint($id);
@@ -253,10 +255,12 @@ try {
         $complaint = $complaintLookup->fetch();
         check($complaint['intake_source'] === $source, 'Intake source is recorded');
         if ($source === 'Walk-in') {
-            check($complaint['status'] === 'Accepted', 'Walk-in intake is immediately Accepted without LISO duty screening');
-            check($complaint['liso_assigned_duty_session_id'] === null, 'Walk-in intake bypasses LISO duty session assignment');
+            check($complaint['status'] === 'Under Review', 'Walk-in intake enters Under Review awaiting LISO screening');
+            check($complaint['liso_assigned_duty_session_id'] !== null, 'Walk-in intake routes to assigned LISO duty session');
             $review = request($base, $liso, 'complaints/review.php', ['complaint_id' => $id, 'status' => 'Accepted']);
-            check($review['status'] === 422, 'Already-accepted Walk-in does not accept duplicate LISO screening');
+            check($review['status'] === 200, 'Walk-in intake completes LISO screening before Paanyaya');
+            $dupReview = request($base, $liso, 'complaints/review.php', ['complaint_id' => $id, 'status' => 'Accepted']);
+            check($dupReview['status'] === 422, 'Already-accepted Walk-in does not accept duplicate LISO screening');
         } else {
             check((int) $complaint['submitted_by'] === $residentUserId && $complaint['liso_assigned_duty_session_id'] === null, 'Online intake belongs to the resident account');
             $bpsoReview = request($base, $actors['bpso'], 'complaints/bpso-review.php', [
@@ -691,12 +695,16 @@ try {
         'respondent_resident_id' => $residents[1],
         'jurisdiction_screened' => '1',
         'duplicate_acknowledged' => '1',
+        'bpso_identity_verified' => '1',
+        'bpso_respondent_in_tumana' => '1',
     ]);
     $streamId = (int) ($streamRes['json']['complaint_id'] ?? 0);
     if ($streamId > 0) {
         $cleanup->trackComplaint($streamId);
     }
     check($streamRes['status'] === 201 && $streamId > 0, 'Streamlined Paanyaya walk-in complaint created');
+    $streamLisoReview = request($base, $liso, 'complaints/review.php', ['complaint_id' => $streamId, 'status' => 'Accepted']);
+    check($streamLisoReview['status'] === 200, 'Streamlined Paanyaya walk-in complaint approved by LISO');
 
     $streamPage = request($base, $clerk, '../../frontend/pages/complaints/complaint-details.php?id=' . $streamId . '&tab=paanyaya');
     check(
@@ -751,72 +759,53 @@ try {
         'Confirm & print automatically marks ready and dispatches Paanyaya to Summons Server Proof of Service queue'
     );
 
-    // Direct Formal Complaint -> Stage 1 Mediation (bypasses Stage 0 Paanyaya)
+    // Unified Walk-In Pipeline: Filing Track selector removed and formal_mediation bypass disabled
     $staffCreatePage = request($base, $clerk, '/frontend/pages/complaints/complaint-create.php');
     $residentCreatePage = request($base, $filer, '/frontend/pages/complaints/complaint-create.php');
     check(
         $staffCreatePage['status'] === 200
         && str_contains($staffCreatePage['body'], 'id="filingTrackCard"')
-        && str_contains($staffCreatePage['body'], 'name="filing_track"')
-        && str_contains($staffCreatePage['body'], 'value="formal_mediation"')
+        && str_contains($staffCreatePage['body'], 'id="bpsoValidationChecklistBox"')
+        && !str_contains($staffCreatePage['body'], 'value="formal_mediation"')
         && $residentCreatePage['status'] === 200
         && !str_contains($residentCreatePage['body'], 'id="filingTrackCard"')
         && !str_contains($residentCreatePage['body'], 'name="filing_track"'),
-        'Direct Formal Complaint (Mediation) filing track appears for staff only'
+        'Filing Track bypass options are removed and BPSO Desk Validation appears for staff only'
     );
 
-    $resFormalBlocked = request($base, $filer, 'complaints/create.php', [
-        'complaint_title' => "Resident Formal Spoof $token",
-        'category_id' => 1,
-        'case_type' => 'Civil',
-        'incident_date' => date('Y-m-d', strtotime('-1 day')),
-        'incident_street' => 'Tumana Test St',
-        'narrative' => 'Resident attempting to bypass LISO and Paanyaya via formal_mediation.',
-        'respondent_resident_id' => $residents[1],
-        'privacy_notice_acknowledged' => '1',
-        'filing_track' => 'formal_mediation',
-    ]);
-    check(
-        $resFormalBlocked['status'] === 403 && ($resFormalBlocked['json']['code'] ?? '') === 'FORMAL_MEDIATION_FORBIDDEN',
-        'Residents cannot bypass screening/Paanyaya by spoofing formal_mediation'
-    );
-
-    $formalRes = request($base, $clerk, 'complaints/create.php', [
-        'complaint_title' => "Direct Formal Complaint $token",
+    $spoofedTrackRes = request($base, $clerk, 'complaints/create.php', [
+        'complaint_title' => "Unified Walk-in Spoof Check $token",
         'category_id' => 1,
         'case_type' => 'Civil',
         'incident_date' => date('Y-m-d', strtotime('-1 day')),
         'incident_time' => '09:30',
         'incident_street' => 'Tumana Test St',
-        'narrative' => 'Complainant executed formal complaint (KP Form 7) directly for Punong Barangay Mediation.',
+        'narrative' => 'Walk-in submission attempting to pass legacy formal_mediation track parameter.',
         'complainant_resident_id' => $residents[0],
         'respondent_resident_id' => $residents[1],
         'privacy_notice_acknowledged' => '1',
         'jurisdiction_screened' => '1',
         'duplicate_acknowledged' => '1',
+        'bpso_identity_verified' => '1',
+        'bpso_respondent_in_tumana' => '1',
         'filing_track' => 'formal_mediation',
     ]);
-    $formalId = (int) ($formalRes['json']['complaint_id'] ?? 0);
-    if ($formalId > 0) {
-        $cleanup->trackComplaint($formalId);
+    $spoofedId = (int) ($spoofedTrackRes['json']['complaint_id'] ?? 0);
+    if ($spoofedId > 0) {
+        $cleanup->trackComplaint($spoofedId);
     }
-    $caseLookup->execute([$formalId]);
-    $formalCases = $caseLookup->fetchAll();
-    $complaintLookup->execute([$formalId]);
-    $formalRow = $complaintLookup->fetch();
-    $inPrepQueueIds = array_map(fn ($r) => (int) ($r['complaint_id'] ?? 0), $preparations->queue());
+    $caseLookup->execute([$spoofedId]);
+    $spoofedCases = $caseLookup->fetchAll();
+    $complaintLookup->execute([$spoofedId]);
+    $spoofedRow = $complaintLookup->fetch();
     check(
-        $formalRes['status'] === 201
-        && !empty($formalRes['json']['direct_formal_mediation'])
-        && str_contains((string) ($formalRes['json']['redirect_url'] ?? ''), '&tab=mediation')
-        && count($formalCases) === 1
-        && ($formalCases[0]['case_status'] ?? '') === 'Mediation'
-        && ($formalRow['status'] ?? '') === 'Mediation'
-        && !PaanyayaPreparationService::requiresPreparation($db, $formalId)
-        && !in_array($formalId, $inPrepQueueIds, true),
-        'Direct Formal Complaint skips Paanyaya queue and dockets directly into Mediation (got ' . $formalRes['status'] . ': ' . ($formalRes['json']['message'] ?? $formalRes['body']) . ')'
+        $spoofedTrackRes['status'] === 201
+        && empty($spoofedTrackRes['json']['direct_formal_mediation'])
+        && count($spoofedCases) === 0
+        && ($spoofedRow['intake_source'] ?? '') === 'Walk-in'
+        && ($spoofedRow['status'] ?? '') === 'Under Review',
+        'Walk-in complaint cannot skip BPSO/LISO/Paanyaya even if filing_track=formal_mediation is sent (got ' . $spoofedTrackRes['status'] . ': ' . ($spoofedTrackRes['json']['message'] ?? $spoofedTrackRes['body']) . ')'
     );
-    expectKp7($base, $clerk, $formalId, true);
 } catch (Throwable $exception) {
     fwrite(STDERR, file_get_contents($logPath));
     throw $exception;

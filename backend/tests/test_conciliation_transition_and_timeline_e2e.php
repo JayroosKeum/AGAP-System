@@ -119,6 +119,8 @@ try {
         'duplicate_acknowledged' => 1,
         'liso_assigned_to' => $lisoId,
         'jurisdiction_screened' => 1,
+        'bpso_identity_verified' => 1,
+        'bpso_respondent_in_tumana' => 1,
         'created_by' => 1
     ]);
     $testComplaintId = (int)($compCreate['complaint_id'] ?? 0);
