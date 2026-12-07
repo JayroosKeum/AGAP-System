@@ -21,8 +21,8 @@
             <p class="resident-terms-note">The Barangay may suspend access that violates this agreement, compromises system security, or is inconsistent with official procedures.</p>
         </div>
         <footer class="resident-terms-footer">
-            <span>Barangay Tumana · AGAP</span>
-            <button type="button" class="resident-terms-ack" data-close-resident-terms>I Understand</button>
+            <span id="residentTermsScrollStatus">Barangay Tumana · AGAP</span>
+            <button type="button" class="resident-terms-ack" id="residentTermsAckBtn" data-close-resident-terms>I Understand</button>
         </footer>
     </div>
 </div>
@@ -30,16 +30,69 @@
 (() => {
     const modal = document.getElementById('residentTermsModal');
     if (!modal) return;
+    const bodyEl = modal.querySelector('.resident-terms-body');
+    const ackBtn = document.getElementById('residentTermsAckBtn');
+    const statusEl = document.getElementById('residentTermsScrollStatus');
+    const termsCheckbox = document.getElementById('terms_agreed');
+    const scrollHint = document.getElementById('termsScrollHint');
+    const requireScroll = Boolean(termsCheckbox);
+    let scrolledToBottom = !requireScroll;
+
+    const unlockTermsCheckbox = () => {
+        if (!termsCheckbox) return;
+        termsCheckbox.disabled = false;
+        termsCheckbox.dataset.termsRead = '1';
+        delete termsCheckbox.dataset.termsLocked;
+        if (scrollHint) {
+            scrollHint.textContent = 'Agreement reviewed. You may now check the box to agree.';
+            scrollHint.classList.add('is-unlocked');
+        }
+        const errEl = document.querySelector('[data-error-for="terms_agreed"]');
+        if (errEl) errEl.textContent = '';
+    };
+
+    const checkScrollProgress = () => {
+        if (!requireScroll || !bodyEl) return;
+        const atBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 8;
+        if (atBottom) {
+            scrolledToBottom = true;
+            if (ackBtn) ackBtn.disabled = false;
+            if (statusEl) statusEl.textContent = 'You have reached the end of the agreement.';
+            unlockTermsCheckbox();
+        } else if (!scrolledToBottom) {
+            if (ackBtn) ackBtn.disabled = true;
+            if (statusEl) statusEl.textContent = 'Scroll down to the bottom to continue.';
+        }
+    };
+
     const open = (event) => {
         event?.preventDefault();
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
-        modal.querySelector('.resident-terms-ack')?.focus();
+        if (requireScroll && bodyEl) {
+            if (!scrolledToBottom) {
+                bodyEl.scrollTop = 0;
+            }
+            requestAnimationFrame(() => {
+                checkScrollProgress();
+                (scrolledToBottom ? ackBtn : bodyEl)?.focus();
+            });
+        } else {
+            ackBtn?.focus();
+        }
     };
+
     const close = () => {
         modal.hidden = true;
         document.body.style.overflow = '';
+        if (scrolledToBottom && termsCheckbox && !termsCheckbox.checked) {
+            termsCheckbox.focus();
+        }
     };
+
+    if (bodyEl && requireScroll) {
+        bodyEl.addEventListener('scroll', checkScrollProgress, { passive: true });
+    }
     document.querySelectorAll('[data-open-resident-terms]').forEach((button) => button.addEventListener('click', open));
     modal.querySelectorAll('[data-close-resident-terms]').forEach((button) => button.addEventListener('click', close));
     modal.addEventListener('click', (event) => { if (event.target === modal) close(); });

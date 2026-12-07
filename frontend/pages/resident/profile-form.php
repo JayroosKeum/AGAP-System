@@ -92,9 +92,10 @@ if (!$googleProfile && $prefillEmail !== '') {
         <small class="resident-field-hint">Your Barangay Tumana house/lot number and street for BPSO residency verification.</small>
         <small class="resident-field-error" data-error-for="address" aria-live="polite"></small>
     </div>
-    <div class="resident-agreement">
-        <input id="terms_agreed" name="terms_agreed" type="checkbox" value="1" required aria-label="I agree to the Resident Portal User Agreement and Privacy Notice">
+    <div class="resident-agreement" id="residentAgreementBox">
+        <input id="terms_agreed" name="terms_agreed" type="checkbox" value="1" required disabled data-terms-locked="1" aria-label="I agree to the Resident Portal User Agreement and Privacy Notice">
         <span>I have read and agree to the </span><button type="button" data-open-resident-terms>Resident Portal User Agreement and Privacy Notice</button><span>.</span>
+        <small class="resident-field-hint resident-terms-scroll-hint" id="termsScrollHint">Open and scroll to the bottom of the agreement above to unlock this checkbox.</small>
         <small class="resident-field-error resident-field-error--full" data-error-for="terms_agreed" aria-live="polite"></small>
     </div>
     <button class="resident-submit" type="submit">Save Profile &amp; Continue to Complaint Form <span aria-hidden="true">→</span></button>

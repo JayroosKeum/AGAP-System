@@ -432,10 +432,23 @@
 
     function validateTerms() {
         if (!termsEl) return true;
+        if (termsEl.disabled || termsEl.dataset.termsRead !== '1') {
+            return setError('terms_agreed', 'Please open and scroll to the bottom of the Resident Portal User Agreement and Privacy Notice first.');
+        }
         if (!termsEl.checked) {
             return setError('terms_agreed', 'You must agree to the Resident Portal User Agreement and Privacy Notice.');
         }
         return setError('terms_agreed', '');
+    }
+
+    const agreementBox = document.getElementById('residentAgreementBox');
+    if (agreementBox && termsEl) {
+        agreementBox.addEventListener('click', (event) => {
+            if (!termsEl.disabled) return;
+            if (event.target.closest('[data-open-resident-terms]')) return;
+            const openBtn = agreementBox.querySelector('[data-open-resident-terms]');
+            if (openBtn) openBtn.click();
+        });
     }
 
     form.addEventListener('submit', (event) => {
