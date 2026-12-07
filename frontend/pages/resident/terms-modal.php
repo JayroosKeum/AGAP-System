@@ -2,23 +2,78 @@
     <div class="resident-terms-dialog">
         <header class="resident-terms-header">
             <div>
-                <p class="resident-eyebrow">AGAP Resident Portal</p>
-                <h2 id="residentTermsTitle">User Agreement and Privacy Notice</h2>
+                <p class="resident-eyebrow">Barangay Tumana · AGAP</p>
+                <h2 id="residentTermsTitle">Terms and Conditions</h2>
             </div>
-            <button type="button" class="resident-terms-close" data-close-resident-terms aria-label="Close User Agreement">&times;</button>
+            <button type="button" class="resident-terms-close" data-close-resident-terms aria-label="Close Terms and Conditions">&times;</button>
         </header>
         <div class="resident-terms-body" tabindex="0">
-            <p>By creating or using a Resident Portal account, you agree to the following:</p>
-            <ol>
-                <li><strong>Official purpose.</strong> Use AGAP only to submit or follow up on concerns connected with Barangay Tumana's Katarungang Pambarangay services.</li>
-                <li><strong>Accurate information.</strong> Provide truthful, current contact and complaint information. The Barangay may verify residency, identity, and submitted details before acting on a concern.</li>
-                <li><strong>Privacy.</strong> AGAP processes personal information only for legitimate barangay justice administration, case handling, official notices, and lawful recordkeeping under the Data Privacy Act of 2012 (RA 10173).</li>
-                <li><strong>Account security.</strong> Keep your password and verification codes confidential. You are responsible for activity performed through your account and must promptly report suspected unauthorized use.</li>
-                <li><strong>Respectful and lawful use.</strong> Do not submit fabricated, threatening, abusive, or unauthorized information, and do not attempt to access another person's account or case information.</li>
-                <li><strong>Not for emergencies.</strong> AGAP is not an emergency-response service. Contact the appropriate emergency authority for immediate danger, violence, or urgent police assistance.</li>
-                <li><strong>Review and updates.</strong> Online submissions remain subject to barangay screening and applicable Katarungang Pambarangay procedures. Continued use after a published update means acceptance of the updated agreement.</li>
-            </ol>
-            <p class="resident-terms-note">The Barangay may suspend access that violates this agreement, compromises system security, or is inconsistent with official procedures.</p>
+            <p>By creating or using an Automated Grievance Assistance Platform (AGAP) account, you agree to the following Terms and Conditions:</p>
+
+            <h3>1. General Use</h3>
+            <p>1.1. The Automated Grievance Assistance Platform (AGAP) is provided as a web-based platform for recording, managing, tracking, and accessing complaint records, mediation and conciliation activities, hearing schedules, and related barangay case information in Barangay Tumana.</p>
+            <p>1.2. Users&mdash;both registered residents and authorized barangay personnel&mdash;may only access and use the system for legitimate barangay justice and administrative purposes appropriate to their assigned role, including filing and tracking complaints, verification, screening, mediation, documentation, and official reporting.</p>
+            <p>1.3. The system content, including case records, notices, documents, and reports, is protected by applicable laws and must not be used beyond the purposes defined in these Terms and Conditions.</p>
+            <p>1.4. AGAP is not an emergency-response service. In cases of immediate danger, ongoing violence, or urgent police or medical assistance, users must contact the appropriate emergency authorities directly.</p>
+
+            <h3>2. User Accounts</h3>
+            <p>2.1. Residents and authorized barangay personnel&mdash;including Barangay Officials, Lupon Members, Lupon Clerks, Barangay Peace and Security Officers (BPSO), Summons Servers, and Staff&mdash;must register or be issued accounts to access system features.</p>
+            <p>2.2. Users are responsible for maintaining the confidentiality of their login credentials and verification codes, and for all activities performed under their accounts. Suspected unauthorized access must be reported promptly to the system administrator.</p>
+            <p>2.3. Role-Based Access Control (RBAC) is implemented to ensure that each user can only access functions, records, and data appropriate to their assigned role.</p>
+            <p>2.4. The system administrator reserves the right to suspend or terminate accounts due to unauthorized access, misuse, false information, or violation of these Terms and Conditions.</p>
+
+            <h3>3. Submission and Management of Complaint Data</h3>
+            <p>3.1. By entering or submitting complaint data, users confirm that:</p>
+            <ul>
+                <li>The information provided is truthful, accurate, and based on actual incidents, reports, or records.</li>
+                <li>The data is entered with proper authority and consent where required, and remains subject to barangay residency, identity, and jurisdiction verification.</li>
+            </ul>
+            <p>3.2. Users grant the Barangay and system administrators a non-exclusive right to store, process, and manage submitted data for barangay governance, official notices, and dispute resolution purposes.</p>
+            <p>3.3. The Barangay and system administrators reserve the right to review, screen, modify administrative classifications, or restrict access to submissions that violate policies, procedures, or legal standards.</p>
+
+            <h3>4. Use of System Data and Records</h3>
+            <p>4.1. Data stored in the system may only be accessed for legitimate barangay justice and administrative functions appropriate to the user's role, such as complaint tracking, verification, mediation, conciliation, documentation, monitoring, and reporting.</p>
+            <p>4.2. Users must ensure proper handling and confidentiality of sensitive information, especially complaint records, case documents, and personal data.</p>
+            <p>4.3. Unauthorized copying, sharing, scraping, or external distribution of system data and case records is strictly prohibited.</p>
+
+            <h3>5. Privacy and Data Protection</h3>
+            <p>5.1. The system complies with Republic Act No. 10173 (Data Privacy Act of 2012) and ensures the secure handling of personal and complaint data.</p>
+            <p>5.2. Data collected through the system shall be used strictly for barangay administration, complaint processing, official notifications, dispute resolution, and legal compliance.</p>
+            <p>5.3. Sensitive data is protected through encryption, role-based access control, authentication measures, and controlled data visibility.</p>
+
+            <h3>6. Intellectual Property</h3>
+            <p>6.1. All complaint records, case files, reports, and generated official documents remain the property of Barangay Tumana and the respective stakeholders involved in the case.</p>
+            <p>6.2. The system developers may use anonymized and aggregated system outputs for academic, research, and system improvement purposes without disclosing personally identifiable information.</p>
+
+            <h3>7. Prohibited Activities</h3>
+            <p>Users are prohibited from:</p>
+            <ul>
+                <li>Engaging in activities that compromise system security, reliability, or performance.</li>
+                <li>Submitting or entering false, fabricated, misleading, threatening, abusive, or unauthorized complaint data.</li>
+                <li>Accessing or attempting to access confidential records, another person's account, or case information without authorization.</li>
+                <li>Misusing the system to manipulate case records, schedules, or outcomes.</li>
+                <li>Using the system for non-official, commercial, or personal purposes unrelated to legitimate barangay operations and services.</li>
+            </ul>
+
+            <h3>8. System Maintenance and Availability</h3>
+            <p>8.1. The system will undergo regular maintenance to ensure performance, security, and functionality.</p>
+            <p>8.2. Temporary service interruptions may occur due to updates, hosting issues, or technical maintenance.</p>
+
+            <h3>9. Legal Compliance and Responsibility</h3>
+            <p>9.1. The system supports barangay compliance with:</p>
+            <ul>
+                <li>Republic Act No. 7160 (Local Government Code of 1991)</li>
+                <li>Katarungang Pambarangay Law and implementing procedures</li>
+            </ul>
+            <p>9.2. The system does not replace legal judgment, screening, or official decision-making, and is intended solely for documentation, monitoring, and administrative support.</p>
+
+            <h3>10. Limitation of Liability</h3>
+            <p>10.1. The system developers and administrators are not liable for legal or administrative decisions made based on system data or reports.</p>
+            <p>10.2. The system is provided as a support tool, and final responsibility for complaint verification, screening, mediation, conciliation, and case handling remains with authorized barangay officials.</p>
+
+            <h3>11. Amendments to Terms and Conditions</h3>
+            <p>11.1. These Terms and Conditions may be updated as necessary to reflect system improvements, legal requirements, or operational changes.</p>
+            <p>11.2. Continued use of the system following a published update constitutes acceptance of the revised Terms and Conditions.</p>
         </div>
         <footer class="resident-terms-footer">
             <span id="residentTermsScrollStatus">Barangay Tumana · AGAP</span>
