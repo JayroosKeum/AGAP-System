@@ -1133,63 +1133,23 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                         </div>
                     </div>
                     <?php else: ?>
-                    <?php
-                        $initTrack = ($isBpsoPortal || ($old['filing_track'] ?? '') === 'bpso_to_liso')
-                            ? 'bpso_to_liso'
-                            : (($old['filing_track'] ?? '') === 'formal_mediation' ? 'formal_mediation' : 'paanyaya_intake');
-                    ?>
                     <div id="filingTrackCard" style="margin: 14px 0; padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc;">
+                        <input type="hidden" name="filing_track" value="bpso_to_liso">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
                             <div>
-                                <strong style="font-size:0.9rem; color:#0f172a;"><?= $isBpsoPortal ? 'BPSO Desk Validation &amp; LISO Endorsement' : 'Filing Track (Intake vs. Formal Complaint)' ?></strong>
-                                <div style="font-size:0.78rem; color:#64748b;"><?= $isBpsoPortal ? 'Validate complainant identity and respondent Barangay Tumana residency, log the blotter, and endorse directly to LISO.' : 'Choose whether this enters LISO screening first, Stage 0 Paanyaya, or proceeds directly as a Formal Complaint.' ?></div>
+                                <strong style="font-size:0.9rem; color:#0f172a;">BPSO Desk Validation &amp; LISO Endorsement</strong>
+                                <div style="font-size:0.78rem; color:#64748b;">Validate complainant identity and respondent Barangay Tumana residency, log the blotter, and endorse directly to LISO.</div>
                             </div>
-                            <span id="kp7AutoTrackBadge" style="display:none; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:9999px; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;">Auto-selected (KP Form 7 Scan Attached)</span>
                         </div>
-                        <?php if ($isBpsoPortal): ?>
-                            <div style="display:grid; grid-template-columns:1fr; gap:10px;">
-                                <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid #0f766e; border-radius:10px; background:#f0fdfa; cursor:pointer;">
-                                    <input type="radio" name="filing_track" value="bpso_to_liso" checked style="margin-top:3px; accent-color:#0f766e;">
-                                    <div>
-                                        <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Desk Blotter &rarr; Endorse to LISO Screening (<code>bpso_to_liso</code>)</div>
-                                        <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Validate complainant identity &amp; Tumana residency, log official barangay blotter (BLT), and endorse directly to LISO.</div>
-                                    </div>
-                                </label>
-                            </div>
-                        <?php else: ?>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-                            <label id="cardTrackBpsoLiso" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'bpso_to_liso' ? '#0f766e' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'bpso_to_liso' ? '#f0fdfa' : '#ffffff' ?>; cursor:pointer;">
-                                <input type="radio" name="filing_track" value="bpso_to_liso" <?= $initTrack === 'bpso_to_liso' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#0f766e;">
-                                <div>
-                                    <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">BPSO Blotter &rarr; LISO Screening</div>
-                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Validate details &amp; Tumana residency, log blotter, and endorse to LISO for Step 2 jurisdiction review.</div>
-                                </div>
-                            </label>
-                            <label id="cardTrackPaanyaya" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'paanyaya_intake' ? '#1b6553' : '#cbd5e1' ?>; border-radius:10px; background:#ffffff; cursor:pointer;">
-                                <input type="radio" name="filing_track" value="paanyaya_intake" <?= $initTrack === 'paanyaya_intake' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1b6553;">
-                                <div>
-                                    <div style="font-size:0.84rem; font-weight:700; color:#0f172a;">Preliminary Intake (Stage 0 Paanyaya)</div>
-                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Standard walk-in intake for Paanyaya invitation and informal dialogue before formal docketing.</div>
-                                </div>
-                            </label>
-                            <label id="cardTrackFormal" style="display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border:1.5px solid <?= $initTrack === 'formal_mediation' ? '#1d4ed8' : '#cbd5e1' ?>; border-radius:10px; background:<?= $initTrack === 'formal_mediation' ? '#eff6ff' : '#ffffff' ?>; cursor:pointer;">
-                                <input type="radio" name="filing_track" value="formal_mediation" <?= $initTrack === 'formal_mediation' ? 'checked' : '' ?> style="margin-top:3px; accent-color:#1d4ed8;">
-                                <div>
-                                    <div style="font-size:0.84rem; font-weight:700; color:#1e3a8a;">Formal Complaint (Direct to Mediation)</div>
-                                    <div style="font-size:0.76rem; color:#475569; margin-top:2px;">Skips Paanyaya, immediately dockets a formal Case Number (KP Form 7), and enters Stage 1 Mediation.</div>
-                                </div>
-                            </label>
-                        </div>
-                        <?php endif; ?>
 
-                        <div id="bpsoValidationChecklistBox" style="display:<?= $initTrack === 'bpso_to_liso' ? 'grid' : 'none' ?>; gap:10px; margin-top:12px; padding:12px 14px; border:1.5px solid #99f6e4; border-radius:10px; background:#ffffff;">
+                        <div id="bpsoValidationChecklistBox" style="display:grid; gap:10px; padding:12px 14px; border:1.5px solid #99f6e4; border-radius:10px; background:#ffffff;">
                             <div style="font-size:0.84rem; font-weight:700; color:#115e59;">BPSO Desk Validation Checklist (Required before forwarding to LISO)</div>
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= (!isset($old['bpso_identity_verified']) || !empty($old['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
                                 <span><strong>Complainant Identity &amp; Details Verified:</strong> Walk-in complainant personally narrated the grievance and details are complete.</span>
                             </label>
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= ($initTrack === 'bpso_to_liso' || !empty($old['bpso_respondent_in_tumana'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= (!isset($old['bpso_respondent_in_tumana']) || !empty($old['bpso_respondent_in_tumana'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
                                 <span><strong>Respondent is a Barangay Tumana Resident:</strong> Confirmed that the respondent resides or is situated within Barangay Tumana.</span>
                             </label>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
@@ -1207,61 +1167,6 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                                 <div>
                                     <label for="bpsoPrivateNotesInput" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Private BPSO Desk Notes (Staff Only)</label>
                                     <input type="text" id="bpsoPrivateNotesInput" name="bpso_private_notes" maxlength="2000" value="<?= htmlspecialchars((string) ($old['bpso_private_notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Internal BPSO notes..." style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
-                                </div>
-                            </div>
-                        </div>
-                        <div id="formalMediationScheduleBox" style="display:<?= $initTrack === 'formal_mediation' ? 'block' : 'none' ?>; margin-top:12px; padding:10px 12px; border:1px dashed #93c5fd; border-radius:8px; background:#ffffff;">
-                            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:600; color:#1e40af; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chkDirectMedSchedule" <?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'checked' : '' ?>>
-                                <span>Schedule 1st Formal Mediation Hearing now (optional — otherwise schedule on Mediation tab)</span>
-                            </label>
-                            <div id="directMedScheduleFields" style="display:<?= (!empty($old['mediation_date']) && !empty($old['mediation_time'])) ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                                <div>
-                                    <label for="directMedDate" style="font-size:0.75rem; font-weight:600; color:#334155;">1st Mediation Date</label>
-                                    <input type="date" id="directMedDate" name="mediation_date" class="form-control" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= htmlspecialchars((string) ($old['mediation_date'] ?? '')) ?>" disabled>
-                                </div>
-                                <div>
-                                    <label for="directMedTime" style="font-size:0.75rem; font-weight:600; color:#334155;">Target Call Time</label>
-                                    <input type="time" id="directMedTime" name="mediation_time" class="form-control" min="08:00" max="17:00" value="<?= htmlspecialchars((string) ($old['mediation_time'] ?? '13:00')) ?>" disabled>
-                                </div>
-                            </div>
-                            <?php
-                                $initDirectFeeStatus = trim((string) ($old['filing_fee_status'] ?? ($strictFilingFee ? 'Paid' : '')));
-                            ?>
-                            <input type="hidden" id="directFilingFeeEnforce" name="enforce_filing_fee" value="<?= $strictFilingFee ? '1' : '0' ?>">
-                            <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-                                <div style="font-size:0.78rem; font-weight:700; color:#1e3a8a; margin-bottom:6px;">
-                                    Official KP Form No. 7 Filing Fee <?= $strictFilingFee ? '(Required before Docketing)' : '(Optional unless Paid/Exempt)' ?>
-                                </div>
-                                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                                    <?php if (!$strictFilingFee): ?>
-                                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer;">
-                                            <input type="radio" name="filing_fee_status" value="" <?= $initDirectFeeStatus === '' ? 'checked' : '' ?>>
-                                            <span>Record Later / Unpaid</span>
-                                        </label>
-                                    <?php endif; ?>
-                                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#065f46;">
-                                        <input type="radio" name="filing_fee_status" value="Paid" <?= $initDirectFeeStatus === 'Paid' ? 'checked' : '' ?>>
-                                        <span>Paid (Official Receipt Issued)</span>
-                                    </label>
-                                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; font-weight:600; color:#1e40af;">
-                                        <input type="radio" name="filing_fee_status" value="Exempt / Indigent" <?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'checked' : '' ?>>
-                                        <span>Exempt / Indigent (Barangay Waiver)</span>
-                                    </label>
-                                </div>
-                                <div id="directFeePaidRow" style="display:<?= $initDirectFeeStatus === 'Paid' ? 'grid' : 'none' ?>; grid-template-columns:1fr 1fr; gap:10px;">
-                                    <div>
-                                        <label for="directFilingFeeOr" style="font-size:0.75rem; font-weight:600; color:#334155;">Official Receipt (OR) No. <span style="color:#dc2626;">*</span></label>
-                                        <input type="text" id="directFilingFeeOr" name="filing_fee_or_number" class="form-control" maxlength="64" placeholder="e.g. OR-2026-00142" value="<?= htmlspecialchars((string) ($old['filing_fee_or_number'] ?? '')) ?>">
-                                    </div>
-                                    <div>
-                                        <label for="directFilingFeeAmount" style="font-size:0.75rem; font-weight:600; color:#334155;">Filing Fee Amount (PHP)</label>
-                                        <input type="number" step="0.01" min="0" id="directFilingFeeAmount" name="filing_fee_amount" class="form-control" value="<?= htmlspecialchars((string) ($old['filing_fee_amount'] ?? $defaultFilingFeeAmount)) ?>">
-                                    </div>
-                                </div>
-                                <div id="directFeeWaiverRow" style="display:<?= $initDirectFeeStatus === 'Exempt / Indigent' ? 'block' : 'none' ?>;">
-                                    <label for="directFilingFeeWaiver" style="font-size:0.75rem; font-weight:600; color:#334155;">Indigency / Exemption Basis <span style="color:#dc2626;">*</span></label>
-                                    <input type="text" id="directFilingFeeWaiver" name="filing_fee_waiver_reason" class="form-control" maxlength="255" placeholder="e.g. Barangay Indigency Cert #2026-014" value="<?= htmlspecialchars((string) ($old['filing_fee_waiver_reason'] ?? '')) ?>">
                                 </div>
                             </div>
                         </div>
@@ -1441,7 +1346,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             <input type="file" id="scannedKp7Input" name="scanned_kp7" accept=".pdf,.jpg,.jpeg,.png" style="display:none;">
                             <div id="kp7DropZone" class="kp7-upload-dropzone" style="padding: 14px 16px;">
                                 <div class="kp7-dropzone-title" style="font-size: 0.84rem; margin-bottom: 2px;">Drop pre-signed paper form scan here or click to browse</div>
-                                <div class="kp7-dropzone-hint" style="font-size: 0.74rem; margin-bottom: 8px;">Attaching a KP Form 7 scan automatically tags it to Formal Complaint track &amp; indexes the file for versioned retrieval.</div>
+                                <div class="kp7-dropzone-hint" style="font-size: 0.74rem; margin-bottom: 8px;">Attaching a KP Form 7 scan indexes the file for versioned retrieval.</div>
                                 <button type="button" id="btnBrowseKp7" class="btn-browse-files" style="padding: 5px 12px; font-size: 0.78rem;">Select Signed Scan</button>
                             </div>
                             <div id="kp7UploadAlert" class="evidence-alert-inline" style="display:none; margin-top:8px;"></div>
@@ -3012,8 +2917,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <?php if (!$isResidentPortal): ?>
         const primaryCatInputEl = document.getElementById('primaryCategoryInput');
-        const isFormalOrHandoff = <?= $isFromPaanyaya ? 'true' : 'false' ?>
-            || ((document.querySelector('input[name="filing_track"]:checked')?.value || '') === 'formal_mediation');
+        const isFormalOrHandoff = <?= $isFromPaanyaya ? 'true' : 'false' ?>;
         if (isFormalOrHandoff && primaryCatInputEl && !primaryCatInputEl.value.trim()) {
             addMissing('Complaint Category', primaryCatInputEl);
         }
@@ -3025,26 +2929,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 addMissing('Safe Spaces 1st Offense Confirmation', document.getElementById('chkFirstOffenseCatcalling'));
             }
         }
-        <?php if (!$isResidentPortal): ?>
-        const selectedTrack = document.querySelector('input[name="filing_track"]:checked')?.value || 'paanyaya_intake';
-        if (selectedTrack === 'bpso_to_liso') {
-            if (!document.getElementById('chkBpsoIdentityVerified')?.checked) {
-                addMissing('BPSO Identity Verification Checkbox', document.getElementById('chkBpsoIdentityVerified'));
-            }
-            if (!document.getElementById('chkBpsoRespondentTumana')?.checked) {
-                addMissing('BPSO Respondent Tumana Residency Checkbox', document.getElementById('chkBpsoRespondentTumana'));
-            }
+        <?php if (!$isResidentPortal && !$isFromPaanyaya): ?>
+        if (!document.getElementById('chkBpsoIdentityVerified')?.checked) {
+            addMissing('BPSO Identity Verification Checkbox', document.getElementById('chkBpsoIdentityVerified'));
         }
-        if (selectedTrack === 'formal_mediation') {
-            const feeChoice = document.querySelector('input[name="filing_fee_status"]:checked')?.value || '';
-            const strictFeePolicy = <?= $strictFilingFee ? 'true' : 'false' ?>;
-            if (strictFeePolicy && feeChoice === '') {
-                addMissing('KP Form No. 7 Filing Fee Status', document.getElementById('filingTrackCard'));
-            } else if (feeChoice === 'Paid' && !document.getElementById('directFilingFeeOr')?.value?.trim()) {
-                addMissing('Official Receipt (OR) Number', document.getElementById('directFilingFeeOr'));
-            } else if (feeChoice === 'Exempt / Indigent' && !document.getElementById('directFilingFeeWaiver')?.value?.trim()) {
-                addMissing('Fee Exemption / Indigency Basis', document.getElementById('directFilingFeeWaiver'));
-            }
+        if (!document.getElementById('chkBpsoRespondentTumana')?.checked) {
+            addMissing('BPSO Respondent Tumana Residency Checkbox', document.getElementById('chkBpsoRespondentTumana'));
         }
         <?php endif; ?>
         const privacyBoxStaff = document.getElementById('privacyNoticeAcknowledged');
@@ -3212,36 +3102,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('fiveRespondentName')?.focus();
                 return;
             }
-
-            <?php if (!$isResidentPortal): ?>
-            const selectedTrack = document.querySelector('input[name="filing_track"]:checked')?.value || 'paanyaya_intake';
-            if (selectedTrack === 'formal_mediation' && document.getElementById('complaintIsDraftInput')?.value !== '1') {
-                const feeChoice = document.querySelector('input[name="filing_fee_status"]:checked')?.value || '';
-                const strictFeePolicy = <?= $strictFilingFee ? 'true' : 'false' ?>;
-                if (strictFeePolicy && feeChoice === '') {
-                    e.preventDefault();
-                    window.agapNotify?.('Official KP Form No. 7 filing fee payment (OR Number) or Indigency exemption is required before direct formal docketing.', 'error');
-                    return;
-                }
-                if (feeChoice === 'Paid') {
-                    const orInput = document.getElementById('directFilingFeeOr');
-                    if (!orInput || !orInput.value.trim()) {
-                        e.preventDefault();
-                        window.agapNotify?.('Enter the Official Receipt (OR) Number for the formal KP filing fee.', 'error');
-                        orInput?.focus();
-                        return;
-                    }
-                } else if (feeChoice === 'Exempt / Indigent') {
-                    const waiverInput = document.getElementById('directFilingFeeWaiver');
-                    if (!waiverInput || !waiverInput.value.trim()) {
-                        e.preventDefault();
-                        window.agapNotify?.('Specify the indigency / fee exemption basis (waiver reason).', 'error');
-                        waiverInput?.focus();
-                        return;
-                    }
-                }
-            }
-            <?php endif; ?>
 
             const cityInput = document.getElementById('incidentCity');
             if (cityInput && (!cityInput.value || !cityInput.value.toLowerCase().includes('marikina'))) {
@@ -5660,125 +5520,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Digital intake is the unified single-form entry across all roles.
 
     <?php if (!$isResidentPortal): ?>
-    // ── Staff Filing Track (Stage 0 Paanyaya vs. Direct Formal Complaint to Mediation) ──
-    const trackRadios = document.querySelectorAll('input[name="filing_track"]');
-    const cardTrackBpsoLiso = document.getElementById('cardTrackBpsoLiso');
-    const cardTrackPaanyaya = document.getElementById('cardTrackPaanyaya');
-    const cardTrackFormal = document.getElementById('cardTrackFormal');
-    const bpsoChecklistBox = document.getElementById('bpsoValidationChecklistBox');
-    const chkBpsoIdentityVerified = document.getElementById('chkBpsoIdentityVerified');
-    const chkBpsoRespondentTumana = document.getElementById('chkBpsoRespondentTumana');
-    const formalScheduleBox = document.getElementById('formalMediationScheduleBox');
-    const chkDirectMedSchedule = document.getElementById('chkDirectMedSchedule');
-    const directMedFields = document.getElementById('directMedScheduleFields');
-    const directMedDate = document.getElementById('directMedDate');
-    const directMedTime = document.getElementById('directMedTime');
-    const kp7AutoTrackBadge = document.getElementById('kp7AutoTrackBadge');
     const submitComplaintBtn = document.getElementById('btnSubmitComplaint');
-    let autoSelectedFormalFromKp7 = false;
-
-    function syncFilingTrack() {
-        if (!trackRadios.length) return;
-        const selected = document.querySelector('input[name="filing_track"]:checked')?.value || 'paanyaya_intake';
-        const isFormal = selected === 'formal_mediation';
-        const isBpsoLiso = selected === 'bpso_to_liso';
-
-        if (cardTrackBpsoLiso) {
-            cardTrackBpsoLiso.style.borderColor = isBpsoLiso ? '#0f766e' : '#cbd5e1';
-            cardTrackBpsoLiso.style.background = isBpsoLiso ? '#f0fdfa' : '#ffffff';
-        }
-        if (cardTrackPaanyaya) {
-            cardTrackPaanyaya.style.borderColor = (!isFormal && !isBpsoLiso) ? '#1b6553' : '#cbd5e1';
-            cardTrackPaanyaya.style.background = (!isFormal && !isBpsoLiso) ? '#f0fdf4' : '#ffffff';
-        }
-        if (cardTrackFormal) {
-            cardTrackFormal.style.borderColor = isFormal ? '#1d4ed8' : '#cbd5e1';
-            cardTrackFormal.style.background = isFormal ? '#eff6ff' : '#ffffff';
-        }
-        if (bpsoChecklistBox) {
-            bpsoChecklistBox.style.display = isBpsoLiso ? 'grid' : 'none';
-        }
-        if (chkBpsoIdentityVerified) chkBpsoIdentityVerified.disabled = !isBpsoLiso;
-        if (chkBpsoRespondentTumana) chkBpsoRespondentTumana.disabled = !isBpsoLiso;
-        if (formalScheduleBox) {
-            formalScheduleBox.style.display = isFormal ? 'block' : 'none';
-        }
-
-        const schedActive = isFormal && Boolean(chkDirectMedSchedule?.checked);
-        if (directMedFields) {
-            directMedFields.style.display = schedActive ? 'grid' : 'none';
-        }
-        if (directMedDate) {
-            directMedDate.disabled = !schedActive;
-            directMedDate.required = schedActive;
-        }
-        if (directMedTime) {
-            directMedTime.disabled = !schedActive;
-            directMedTime.required = schedActive;
-        }
-        syncDirectFeeFields(isFormal);
-
-        if (submitComplaintBtn && !<?= $isFromPaanyaya ? 'true' : 'false' ?>) {
-            submitComplaintBtn.innerHTML = isFormal
-                ? 'File Formal Complaint &amp; Go to Mediation &rarr;'
-                : (isBpsoLiso ? 'Record Blotter &amp; Endorse to LISO &rarr;' : 'Submit &amp; Accept Complaint &rarr;');
-        }
+    if (submitComplaintBtn && !<?= $isFromPaanyaya ? 'true' : 'false' ?>) {
+        submitComplaintBtn.innerHTML = 'Record Blotter &amp; Endorse to LISO &rarr;';
     }
-    syncFilingTrack();
-
-    function syncDirectFeeFields(isFormal) {
-        const paidRow = document.getElementById('directFeePaidRow');
-        const waiverRow = document.getElementById('directFeeWaiverRow');
-        const orInp = document.getElementById('directFilingFeeOr');
-        const amtInp = document.getElementById('directFilingFeeAmount');
-        const waiverInp = document.getElementById('directFilingFeeWaiver');
-        const feeStatus = document.querySelector('input[name="filing_fee_status"]:checked')?.value || '';
-        const isPaid = isFormal && feeStatus === 'Paid';
-        const isExempt = isFormal && feeStatus === 'Exempt / Indigent';
-        if (paidRow) paidRow.style.display = isPaid ? 'grid' : 'none';
-        if (waiverRow) waiverRow.style.display = isExempt ? 'block' : 'none';
-        if (orInp) { orInp.disabled = !isPaid; orInp.required = isPaid; }
-        if (amtInp) { amtInp.disabled = !isPaid; }
-        if (waiverInp) { waiverInp.disabled = !isExempt; waiverInp.required = isExempt; }
-        document.querySelectorAll('input[name="filing_fee_status"]').forEach((r) => { r.disabled = !isFormal; });
-    }
-    document.querySelectorAll('input[name="filing_fee_status"]').forEach((r) => {
-        r.addEventListener('change', () => syncDirectFeeFields((document.querySelector('input[name="filing_track"]:checked')?.value || '') === 'formal_mediation'));
-    });
-
-    trackRadios.forEach((r) => r.addEventListener('change', () => {
-        autoSelectedFormalFromKp7 = false;
-        if (r.value !== 'formal_mediation' && kp7AutoTrackBadge) {
-            kp7AutoTrackBadge.style.display = 'none';
-        }
-        syncFilingTrack();
-    }));
-    chkDirectMedSchedule?.addEventListener('change', syncFilingTrack);
-
-    window.onKp7ScanAttachedForTrack = function (hasScan) {
-        if (!trackRadios.length) return;
-        if (hasScan) {
-            const formalRadio = document.querySelector('input[name="filing_track"][value="formal_mediation"]');
-            if (formalRadio && !formalRadio.checked) {
-                formalRadio.checked = true;
-                autoSelectedFormalFromKp7 = true;
-            }
-            if (kp7AutoTrackBadge) {
-                kp7AutoTrackBadge.style.display = 'inline-flex';
-            }
-        } else {
-            if (kp7AutoTrackBadge) {
-                kp7AutoTrackBadge.style.display = 'none';
-            }
-            if (autoSelectedFormalFromKp7) {
-                const paanyayaRadio = document.querySelector('input[name="filing_track"][value="paanyaya_intake"]');
-                if (paanyayaRadio) paanyayaRadio.checked = true;
-                autoSelectedFormalFromKp7 = false;
-            }
-        }
-        syncFilingTrack();
-    };
-    syncFilingTrack();
+    window.onKp7ScanAttachedForTrack = function () {};
     <?php endif; ?>
 
 

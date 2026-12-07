@@ -185,8 +185,7 @@ class Complaint
             $actorRoleName = (string) ($_SESSION['role_name'] ?? '');
             $isResidentPortal = $actorRoleName === 'Resident';
             $isBpsoActor = $actorRoleName === 'BPSO';
-            $filingTrack = trim((string) ($data['filing_track'] ?? ''));
-            $isBpsoToLiso = !$isResidentPortal && !$paanyayaHandoff && ($isBpsoActor || $filingTrack === 'bpso_to_liso');
+            $isBpsoToLiso = !$isResidentPortal && !$paanyayaHandoff;
             $data['intake_source'] = $isResidentPortal ? 'Online' : 'Walk-in';
             if ($isResidentPortal) {
                 $profile = $this->conn->prepare('SELECT resident_id FROM resident_user_profiles WHERE user_id = ?');
@@ -226,7 +225,7 @@ class Complaint
                 if (empty($data['case_type'])) {
                     $data['case_type'] = 'Civil';
                 }
-            } elseif (!$paanyayaHandoff && $filingTrack !== 'formal_mediation' && empty($data['formal_direct_mediation']) && empty($data['category_id']) && trim((string)($data['category_name'] ?? '')) === '') {
+            } elseif (!$paanyayaHandoff && empty($data['category_id']) && trim((string)($data['category_name'] ?? '')) === '') {
                 // Staff walk-in submissions from the unified 5-step intake without a
                 // manually chosen category auto-classify from the narrative or defer
                 // to "Others (Pending LISO / Desk Classification)".
@@ -274,7 +273,7 @@ class Complaint
 
             $assignedLisoId = null;
             $assignedDutySessionId = null;
-            $isWalkInImmediateAccept = !$isResidentPortal && !$paanyayaHandoff && !$isBpsoToLiso;
+            $isWalkInImmediateAccept = false;
 
             if ($isBpsoToLiso) {
                 if (empty($data['bpso_identity_verified'])) {

@@ -30,11 +30,13 @@ $navSettingsHref = $isResidentNav || !(in_array($navRoleId, [1, 2], true) || in_
         </form>
     <?php endif; ?>
     <div class="navbar-right">
+        <?php if (!$isResidentNav): ?>
         <!-- Global Offline / Cloud Sync Status Pill (Approach 1: IndexedDB + Azure Sync) -->
         <button type="button" class="nav-sync-pill" id="navOfflineSyncBtn" data-sync-state="online" data-agap-no-lock="1" title="Local &amp; Cloud Sync Queue" data-tl-title="Talaan ng Lokal at Cloud Sync" aria-label="Open Local &amp; Cloud Sync Queue" data-tl-aria-label="Buksan ang talaan ng Lokal at Cloud Sync">
             <span class="sync-dot" aria-hidden="true"></span>
-            <span class="sync-label-full" id="navOfflineSyncText" data-en="Cloud Synced" data-tl="Naka-sync sa Cloud"><?= $isResidentNav ? 'Naka-sync sa Cloud' : 'Cloud Synced' ?></span>
+            <span class="sync-label-full" id="navOfflineSyncText" data-en="Cloud Synced" data-tl="Naka-sync sa Cloud">Cloud Synced</span>
         </button>
+        <?php endif; ?>
 
         <!-- Global UI Language Switch Toggle (English / Tagalog) -->
         <div class="lang-switch-wrapper" id="langSwitchWrapper">

@@ -229,19 +229,7 @@ class ComplaintController
             }
         }
 
-        $filingTrack = trim((string) ($data['filing_track'] ?? ''));
-        $wantsFormalDirect = ($sourcePaanyayaId === null)
-            && ($filingTrack === 'formal_mediation' || !empty($data['formal_direct_mediation']));
-        if ($wantsFormalDirect) {
-            if ($actorId < 1 || in_array(($_SESSION['role_name'] ?? ''), ['Resident', 'BPSO'], true) || !in_array((int) ($_SESSION['role_id'] ?? 0), [1, 2], true)) {
-                return [
-                    'success' => false,
-                    'code' => 'FORMAL_MEDIATION_FORBIDDEN',
-                    'message' => 'Only authorized Lupon Clerk or Administrator accounts may file a formal complaint directly into Mediation.'
-                ];
-            }
-        }
-        $isFormalDirect = $wantsFormalDirect && empty($data['is_draft']);
+        $isFormalDirect = false;
         $isResidentOnlineSubmit = ($sourcePaanyayaId === null)
             && $actorId > 0
             && (($_SESSION['role_name'] ?? '') === 'Resident')
@@ -283,8 +271,6 @@ class ComplaintController
 
         if ($sourcePaanyayaId !== null) {
             $result = $this->createFromPaanyaya($sourcePaanyayaId, $actorId, $data);
-        } elseif ($isFormalDirect) {
-            $result = $this->createFormalDirect($actorId, $data);
         } else {
             $result = $this->complaint->create($data);
         }
