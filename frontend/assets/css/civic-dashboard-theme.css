@@ -336,3 +336,169 @@
 [data-dictation-start].is-recording::before {
     color: #dc2626;
 }
+
+/* --------------------------------------------------------------------------
+   3. Admin / Punong Barangay Full-Module Civic Case-Folder Redesign
+   Covers: Talaan, Mga Abiso, Paanyaya, Mga Reklamo, Patunay ng Paghahatid,
+           LTIA & Transmittals, Mga User at Residente, Spam Protection,
+           System Audit Trail, and Mga Setting.
+   Benchmark: complaint-details.php (4px–6px radius, 1px borders, flat white).
+   -------------------------------------------------------------------------- */
+
+/* Primary cards, shells, tables, modals & structural containers (6px max) */
+.kpi-stat-card,
+.users-table-card,
+.duty-reschedule-banner,
+.row-action-popover,
+.ras-card,
+.ras-kpi-box,
+.at-card,
+.at-kpi-box,
+.at-modal-card,
+.settings-nav-card,
+.settings-card,
+.seal-upload-box,
+.settings-floating-bar,
+.settings-modal,
+.notif-shell-card,
+.notif-feed-card,
+.notif-selection-bar,
+.notif-popover-menu,
+.complaints-toolbar-card,
+.complaints-table-container,
+.complaints-pagination,
+.kpi-card,
+.detail-kpi-card,
+.paanyaya-queue-card,
+.paanyaya-queue-item,
+.paanyaya-preparation,
+.att-dialogue-card,
+.gps-card,
+.delivery-card,
+.proof-metric-card,
+.proof-modal-content,
+.service-status-banner,
+.report-card,
+.summary-card,
+.official-form-tile,
+.reports-modal-card,
+.ltia-inline-kpi,
+.ltia-inline-sheet,
+.modal-content {
+    border-radius: var(--civic-radius-card) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Flat white surfaces & crisp 1px neutral borders across Admin panels/KPIs */
+.kpi-stat-card,
+.users-table-card,
+.ras-card,
+.ras-kpi-box,
+.at-card,
+.at-kpi-box,
+.settings-nav-card,
+.settings-card,
+.notif-shell-card,
+.notif-feed-card,
+.complaints-toolbar-card,
+.complaints-table-container,
+.kpi-card,
+.detail-kpi-card,
+.gps-card,
+.delivery-card,
+.proof-metric-card,
+.report-card,
+.summary-card,
+.official-form-tile,
+.ltia-inline-kpi,
+.ltia-inline-sheet {
+    background: var(--civic-surface) !important;
+    background-image: none !important;
+    border: 1px solid var(--civic-border) !important;
+}
+
+/* Remove decorative sparklines & loud icon boxes on Admin KPI cards */
+.kpi-stat-card .kpi-sparkline,
+.kpi-stat-card .kpi-icon-box {
+    display: none !important;
+}
+
+.kpi-stat-card .kpi-card-top {
+    display: none !important;
+}
+
+.kpi-card .kpi-icon-wrap,
+.proof-metric-card .metric-icon-wrap {
+    border-radius: var(--civic-radius-control) !important;
+    background: #f8fafc !important;
+    border: 1px solid var(--civic-border) !important;
+    box-shadow: none !important;
+}
+
+/* Crisp uppercase muted micro-labels on Admin KPI & table headers */
+.kpi-stat-card .kpi-card-label,
+.ras-kpi-box .ras-kpi-label,
+.at-kpi-box .at-kpi-label,
+.proof-metric-card .metric-label,
+.summary-card .summary-label,
+.ltia-inline-kpi .kpi-label {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: var(--civic-muted) !important;
+}
+
+/* Tighter 4px civic radius for tabs, filter pills, inputs, search bars, & buttons */
+.users-segmented-tabs,
+.users-seg-tab,
+.users-pill-search,
+.users-pill-select,
+.btn-pill-dark,
+.btn-kebab,
+.kpi-delta-pill,
+.role-chip,
+.user-status-badge,
+.tab-count-pill,
+.filter-chip,
+.proof-filter-tabs,
+.proof-tab-btn,
+.reports-hub-tab,
+.notif-stat-pill,
+.notif-back-btn,
+.notif-btn-mark-all,
+.notif-btn-settings,
+.notif-category-badge,
+.notif-status-pill,
+.ras-btn,
+.ras-input,
+.ras-select,
+.at-btn,
+.at-select,
+.at-input,
+.at-chain-badge,
+.at-security-badge,
+.agap-stage-pill,
+.navbar-search {
+    border-radius: var(--civic-radius-control) !important;
+}
+
+/* Flat subtle ambient canvas (remove busy gradients on Admin pages) */
+.users-ambient-bg {
+    background: var(--civic-bg) !important;
+    background-image: none !important;
+}
+
+/* Settings & Admin inputs/buttons consistent 4px geometry */
+.settings-card input:not([type="checkbox"]):not([type="radio"]),
+.settings-card select,
+.settings-card textarea,
+.settings-card button,
+.at-card input:not([type="checkbox"]):not([type="radio"]),
+.at-card select,
+.at-card button,
+.ras-card input:not([type="checkbox"]):not([type="radio"]),
+.ras-card select,
+.ras-card button {
+    border-radius: var(--civic-radius-control) !important;
+}
