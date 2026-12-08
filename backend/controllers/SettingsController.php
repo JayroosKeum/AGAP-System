@@ -432,6 +432,142 @@ class SettingsController
     }
 
     /**
+     * Uploads a custom Punong Barangay / Lupon Chairman e-signature image (PNG/JPG/WEBP).
+     */
+    public function uploadESignature(array $file, int $actorUserId, int $roleId): array
+    {
+        if (!in_array($roleId, [1, 2], true)) {
+            return ['success' => false, 'message' => 'Unauthorized to update e-signature.'];
+        }
+
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => 'File upload error code: ' . ($file['error'] ?? 'unknown')];
+        }
+
+        $allowedMimes = ['image/png', 'image/jpeg', 'image/webp'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_file($finfo, $file['tmp_name']);
+        finfo_close($finfo);
+
+        if (!in_array($mime, $allowedMimes, true)) {
+            return ['success' => false, 'message' => 'Invalid image format. Allowed formats: PNG, JPG, WEBP.'];
+        }
+
+        if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            return ['success' => false, 'message' => 'Signature image exceeds maximum limit of 2 MB.'];
+        }
+
+        $ext = match ($mime) {
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => 'png',
+        };
+
+        $targetDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'signatures';
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        $filename = 'captain_esig_' . date('Ymd_His') . '.' . $ext;
+        $destPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+            return ['success' => false, 'message' => 'Failed to save uploaded e-signature image.'];
+        }
+
+        $relativePath = "../../../storage/uploads/signatures/{$filename}";
+        $this->model->set('captain_esignature_path', $relativePath);
+        $this->audit->log($actorUserId, 'Uploaded custom Punong Barangay e-signature image', 'Settings', null);
+
+        return [
+            'success' => true,
+            'message' => 'E-signature uploaded and saved successfully.',
+            'path' => $relativePath,
+            'filename' => $filename,
+        ];
+    }
+
+    /**
+     * Saves a drawn e-signature from an HTML5 canvas (base64 PNG data URI).
+     */
+    public function saveDrawnESignature(string $dataUrl, int $actorUserId, int $roleId): array
+    {
+        if (!in_array($roleId, [1, 2], true)) {
+            return ['success' => false, 'message' => 'Unauthorized to update e-signature.'];
+        }
+
+        $trimmed = trim($dataUrl);
+        if (!preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/=\r\n]+)$/', $trimmed, $m)) {
+            return ['success' => false, 'message' => 'Invalid drawn signature format. Expected PNG data URI.'];
+        }
+
+        $binary = base64_decode($m[1], true);
+        if ($binary === false || strlen($binary) < 64) {
+            return ['success' => false, 'message' => 'Drawn signature image is empty or corrupted.'];
+        }
+        if (strlen($binary) > 2 * 1024 * 1024) {
+            return ['success' => false, 'message' => 'Drawn signature exceeds 2 MB limit.'];
+        }
+        // Verify PNG magic header
+        if (substr($binary, 0, 8) !== "\x89PNG\r\n\x1a\n") {
+            return ['success' => false, 'message' => 'Invalid PNG binary payload.'];
+        }
+
+        $targetDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'signatures';
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        $filename = 'captain_esig_' . date('Ymd_His') . '.png';
+        $destPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+
+        if (file_put_contents($destPath, $binary, LOCK_EX) === false) {
+            return ['success' => false, 'message' => 'Failed to save drawn e-signature image.'];
+        }
+
+        $relativePath = "../../../storage/uploads/signatures/{$filename}";
+        $this->model->set('captain_esignature_path', $relativePath);
+        $this->audit->log($actorUserId, 'Saved drawn Punong Barangay e-signature', 'Settings', null);
+
+        return [
+            'success' => true,
+            'message' => 'Drawn e-signature saved successfully.',
+            'path' => $relativePath,
+            'filename' => $filename,
+        ];
+    }
+
+    /**
+     * Resets the e-signature back to the built-in test e-signature asset.
+     */
+    public function resetESignature(int $actorUserId, int $roleId): array
+    {
+        if (!in_array($roleId, [1, 2], true)) {
+            return ['success' => false, 'message' => 'Unauthorized to reset e-signature.'];
+        }
+
+        $currentVal = trim((string) $this->model->get('captain_esignature_path', ''));
+        if ($currentVal !== '') {
+            $basename = basename(parse_url($currentVal, PHP_URL_PATH) ?: $currentVal);
+            if ($basename !== '' && $basename !== 'default_esignature.png') {
+                $localFile = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'signatures' . DIRECTORY_SEPARATOR . $basename;
+                if (is_file($localFile)) {
+                    @unlink($localFile);
+                }
+            }
+        }
+
+        $this->model->set('captain_esignature_path', '');
+        $this->audit->log($actorUserId, 'Reset Punong Barangay e-signature to built-in test default', 'Settings', null);
+
+        return [
+            'success' => true,
+            'message' => 'E-signature reset to built-in test default.',
+            'path' => '../../assets/images/default_esignature.png',
+        ];
+    }
+
+    /**
      * Tests live connection to Google Gemini API.
      */
     public function testGeminiApi(?string $apiKey): array

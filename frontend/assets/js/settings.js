@@ -288,6 +288,185 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // 4B. Punong Barangay E-Signature Upload / Draw / Reset
+    let esigCanvasInitialized = false;
+    let esigHasStroke = false;
+
+    function initESigCanvas() {
+        const canvas = document.getElementById('esigDrawCanvas');
+        if (!canvas || esigCanvasInitialized) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#122a6c';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        let drawing = false;
+        const getPos = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        };
+
+        const start = (e) => {
+            e.preventDefault();
+            drawing = true;
+            esigHasStroke = true;
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        };
+        const move = (e) => {
+            if (!drawing) return;
+            e.preventDefault();
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+        };
+        const stop = () => {
+            drawing = false;
+        };
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', stop);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        canvas.addEventListener('touchend', stop);
+
+        esigCanvasInitialized = true;
+    }
+
+    window.toggleESigDrawPad = function(forceState) {
+        const wrapper = document.getElementById('esigDrawPadWrapper');
+        if (!wrapper) return;
+        const show = typeof forceState === 'boolean' ? forceState : (wrapper.style.display === 'none');
+        wrapper.style.display = show ? 'block' : 'none';
+        if (show) {
+            initESigCanvas();
+        }
+    };
+
+    window.clearESigCanvas = function() {
+        const canvas = document.getElementById('esigDrawCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        esigHasStroke = false;
+    };
+
+    window.saveDrawnESignature = async function() {
+        const canvas = document.getElementById('esigDrawCanvas');
+        const previewEl = document.getElementById('captainESigPreview');
+        const statusEl = document.getElementById('captainESigStatus');
+        if (!canvas || !esigHasStroke) {
+            showToast('Please draw a signature on the pad first.', 'error');
+            return;
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        const formData = new FormData();
+        formData.append('action', 'draw');
+        formData.append('signature_data', dataUrl);
+        formData.append('csrf_token', csrfToken);
+
+        if (statusEl) statusEl.textContent = 'Saving drawn e-signature...';
+        try {
+            const res = await fetch('../../../backend/api/settings/upload-esignature.php', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (previewEl && data.path) previewEl.src = data.path + '?v=' + Date.now();
+                if (statusEl) statusEl.textContent = 'Drawn e-signature saved!';
+                toggleESigDrawPad(false);
+                showToast(data.message || 'Drawn e-signature saved successfully.', 'success');
+            } else {
+                if (statusEl) statusEl.textContent = 'Save failed';
+                showToast(data.message || 'Failed to save drawn e-signature.', 'error');
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = 'Error';
+            showToast('Failed to save drawn e-signature: ' + err.message, 'error');
+        }
+    };
+
+    window.handleESignatureUpload = async function(fileInput) {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('action', 'upload');
+        formData.append('signature_file', file);
+        formData.append('csrf_token', csrfToken);
+
+        const previewEl = document.getElementById('captainESigPreview');
+        const statusEl = document.getElementById('captainESigStatus');
+        if (statusEl) statusEl.textContent = 'Uploading e-signature...';
+
+        try {
+            const res = await fetch('../../../backend/api/settings/upload-esignature.php', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (previewEl && data.path) previewEl.src = data.path + '?v=' + Date.now();
+                if (statusEl) statusEl.textContent = 'E-signature uploaded successfully!';
+                showToast(data.message || 'E-signature uploaded.', 'success');
+            } else {
+                if (statusEl) statusEl.textContent = 'Upload failed';
+                showToast(data.message || 'Upload failed.', 'error');
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = 'Error';
+            showToast('Failed to upload e-signature: ' + err.message, 'error');
+        } finally {
+            fileInput.value = '';
+        }
+    };
+
+    window.resetESignature = async function() {
+        if (!confirm('Reset Punong Barangay e-signature back to the built-in test default?')) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append('action', 'reset');
+        formData.append('csrf_token', csrfToken);
+
+        const previewEl = document.getElementById('captainESigPreview');
+        const statusEl = document.getElementById('captainESigStatus');
+        if (statusEl) statusEl.textContent = 'Resetting...';
+
+        try {
+            const res = await fetch('../../../backend/api/settings/upload-esignature.php', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (previewEl && data.path) previewEl.src = data.path + '?v=' + Date.now();
+                if (statusEl) statusEl.textContent = 'Reset to built-in test default.';
+                showToast(data.message || 'E-signature reset to default.', 'success');
+            } else {
+                if (statusEl) statusEl.textContent = 'Reset failed';
+                showToast(data.message || 'Unable to reset e-signature.', 'error');
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = 'Error';
+            showToast('Failed to reset e-signature: ' + err.message, 'error');
+        }
+    };
+
     // 5. Leaflet Mini Map Picker
     function initLeafletMiniMap() {
         const mapContainer = document.getElementById('settingsMiniMap');

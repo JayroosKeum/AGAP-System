@@ -211,11 +211,6 @@ include '../../layouts/header.php';
                                 </button>
                             </li>
                             <?php endif; ?>
-                            <li class="settings-nav-item">
-                                <a class="settings-nav-btn" href="../users/user-list.php?tab=staff&amp;duty=reschedule">
-                                    <span>Open Users &amp; Duty Day Assignments</span>
-                                </a>
-                            </li>
                             <?php if ($canManageSensitiveSettings): ?>
                             <li class="settings-nav-item">
                                 <button type="button" class="settings-nav-btn <?php echo $activeTab === 'tab-security' ? 'active' : ''; ?>" data-tab="tab-security">
@@ -478,15 +473,60 @@ include '../../layouts/header.php';
 
                                         <div class="form-group" style="margin-top: 12px;">
                                             <label class="form-label">Default Document Signature Style</label>
-                                            <div style="display: flex; gap: 20px; align-items: center; margin-top: 6px;">
+                                            <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 6px;">
                                                 <label style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer;">
-                                                    <input type="radio" name="signature_style" value="wet" <?php echo ($settings['signature_style'] ?? 'wet') === 'wet' ? 'checked' : ''; ?>>
+                                                    <input type="radio" name="signature_style" value="wet" <?php echo ($settings['signature_style'] ?? 'digital') === 'wet' ? 'checked' : ''; ?>>
                                                     <span><strong>Wet-Signature</strong> (Clean blank line for physical signing)</span>
                                                 </label>
                                                 <label style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer;">
-                                                    <input type="radio" name="signature_style" value="digital" <?php echo ($settings['signature_style'] ?? '') === 'digital' ? 'checked' : ''; ?>>
-                                                    <span><strong>Digital Placeholder</strong> (Renders e-signature / seal stamp)</span>
+                                                    <input type="radio" name="signature_style" value="digital" <?php echo ($settings['signature_style'] ?? 'digital') === 'digital' ? 'checked' : ''; ?>>
+                                                    <span><strong>Digital E-Signature</strong> (Renders Punong Barangay e-signature on Paanyaya &amp; official KP forms)</span>
                                                 </label>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" style="margin-top: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;">
+                                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
+                                                <div>
+                                                    <label class="form-label" style="margin-bottom: 2px;">Punong Barangay E-Signature</label>
+                                                    <div class="form-help" style="margin-top: 0;">Displayed above the Punong Barangay signatory line on Paanyaya notices (before dispatch) and official KP forms when <strong>Digital E-Signature</strong> is selected.</div>
+                                                </div>
+                                            </div>
+
+                                            <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                                                <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px 18px; min-width: 240px; text-align: center;">
+                                                    <img id="captainESigPreview" src="<?php echo htmlspecialchars(Setting::resolveESignatureUrl($settings)); ?>" alt="Punong Barangay E-Signature" style="max-height: 64px; max-width: 210px; object-fit: contain; display: block; margin: 0 auto 4px auto;">
+                                                    <div style="border-top: 1px solid #334155; padding-top: 3px; font-size: 0.72rem; font-weight: 700; color: #1e293b; text-transform: uppercase;">
+                                                        <?php echo htmlspecialchars($settings['captain_name'] ?? 'HON. AKIKO LYNNE CENTENO'); ?>
+                                                    </div>
+                                                    <div style="font-size: 0.68rem; color: #64748b;">Punong Barangay / Lupon Chairman</div>
+                                                </div>
+
+                                                <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 220px;">
+                                                    <input type="file" id="inputCaptainESig" accept="image/png,image/jpeg,image/webp" style="display: none;" onchange="handleESignatureUpload(this)">
+                                                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                                        <button type="button" class="btn-secondary btn-sm" onclick="toggleESigDrawPad()">
+                                                            Draw E-Signature
+                                                        </button>
+                                                        <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('inputCaptainESig').click()">
+                                                            Upload Image (PNG/JPG)
+                                                        </button>
+                                                        <button type="button" class="btn-secondary btn-sm" onclick="resetESignature()" title="Restore built-in test e-signature">
+                                                            Reset to Test Default
+                                                        </button>
+                                                    </div>
+                                                    <div id="captainESigStatus" style="font-size: 0.78rem; color: #64748b;">Recommended: Transparent PNG or draw directly using the signature pad.</div>
+                                                </div>
+                                            </div>
+
+                                            <div id="esigDrawPadWrapper" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                                                <div style="font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Draw E-Signature Below (Mouse or Touch):</div>
+                                                <canvas id="esigDrawCanvas" width="460" height="140" style="background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 8px; cursor: crosshair; touch-action: none; max-width: 100%; display: block;"></canvas>
+                                                <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                                                    <button type="button" class="btn-primary btn-sm" onclick="saveDrawnESignature()">Save Drawn E-Signature</button>
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="clearESigCanvas()">Clear Pad</button>
+                                                    <button type="button" class="btn-secondary btn-sm" onclick="toggleESigDrawPad(false)">Cancel</button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

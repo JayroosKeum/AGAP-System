@@ -193,9 +193,11 @@ $firstMondayTs = strtotime('first monday of ' . date('F Y', $monthTimestamp));
 $assemblyDateFormatted = date('F j, Y', $firstMondayTs ?: time());
 $printedAt = date('F j, Y \a\t h:i A');
 $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
-?>
-<?php if ($isPdf) { ob_start(); } ?>
-<!DOCTYPE html>
+if ($isPdf) {
+    ini_set('display_errors', '0');
+    ob_start();
+}
+?><!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -204,485 +206,325 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
     <style>
         @page {
             size: A4 portrait;
-            margin: 8mm 10mm;
+            margin: 11mm;
         }
         *, *::before, *::after {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
         body {
-            font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
-            font-size: 8.5pt;
-            line-height: 1.3;
-            color: #111827;
-            background: <?php echo $isPdf ? '#ffffff' : '#cbd5e1'; ?>;
+            margin: 0;
+            color: #111111;
+            font: 10px "DejaVu Sans", Arial, Helvetica, sans-serif;
+            line-height: 1.35;
+            background: <?php echo $isPdf ? '#ffffff' : '#eef2f1'; ?>;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        /* Screen Toolbar */
-        .no-print-toolbar {
+        /* Screen Toolbar — matches official.php */
+        .toolbar {
             position: sticky;
             top: 0;
-            z-index: 999;
-            background: #0f172a;
-            color: #ffffff;
-            padding: 10px 24px;
+            padding: 10px 16px;
             display: flex;
-            align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 12px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
-        }
-        .toolbar-left {
-            display: flex;
             align-items: center;
             gap: 12px;
             flex-wrap: wrap;
+            background: #ffffff;
+            border-bottom: 1px solid #d1d5db;
+            z-index: 10;
         }
-        .toolbar-badge {
-            background: #1e3a8a;
-            border: 1px solid #3b82f6;
-            color: #ffffff;
-            font-size: 0.72rem;
-            font-weight: 800;
-            padding: 3px 9px;
-            border-radius: 4px;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-        .toolbar-title {
-            font-size: 0.92rem;
+        .toolbar-meta {
+            font-size: 12px;
             font-weight: 700;
-            color: #f8fafc;
+            color: #0f172a;
         }
-        .toolbar-controls {
+        .toolbar-actions {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
         .toolbar-select {
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #475569;
-            border-radius: 5px;
-            padding: 6px 10px;
-            font-size: 0.82rem;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 6px 9px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
         }
-        .btn-toolbar {
+        .toolbar button,
+        .toolbar .btn-pdf {
+            background: #166534;
+            color: #ffffff;
+            border: 0;
+            border-radius: 4px;
+            padding: 7px 13px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 7px 14px;
-            border-radius: 5px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            border: none;
-            cursor: pointer;
-            text-decoration: none;
-            transition: all 0.15s ease;
         }
-        .btn-toolbar-print {
-            background: #1e3a8a;
-            color: #ffffff;
-            border: 1px solid #3b82f6;
-        }
-        .btn-toolbar-print:hover {
+        .toolbar .btn-pdf {
             background: #1d4ed8;
         }
-        .btn-toolbar-secondary {
-            background: #334155;
-            color: #f8fafc;
-        }
-        .btn-toolbar-secondary:hover {
-            background: #475569;
-        }
-
-        /* 1-Page Formal Executive Sheet */
-        .council-brief-sheet {
-            position: relative;
+        .toolbar .btn-close {
+            color: #334155;
             background: #ffffff;
-            width: 210mm;
-            min-height: 280mm;
-            max-width: 100%;
-            margin: 18px auto 28px;
-            padding: 10mm 12mm;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
-            border: 1px solid #94a3b8;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 10px;
+            cursor: pointer;
         }
 
-        /* Subtle Official Seal Watermark */
-        .sheet-watermark {
-            position: absolute;
-            top: 52%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 310px;
-            height: 310px;
-            opacity: 0.035;
-            pointer-events: none;
-            user-select: none;
-            z-index: 0;
-            object-fit: contain;
+        /* Formal Printable Sheet — matches official.php */
+        .sheet {
+            max-width: 210mm;
+            margin: <?php echo $isPdf ? '0' : '16px auto 28px'; ?>;
+            background: #ffffff;
+            padding: <?php echo $isPdf ? '4px' : '16mm 14mm'; ?>;
+            <?php echo $isPdf ? '' : 'box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);'; ?>
         }
-        .sheet-content-layer {
+
+        /* Official Government Heading — matches official.php */
+        .heading {
             position: relative;
-            z-index: 1;
+            min-height: 68px;
+            text-align: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #111111;
+        }
+        .heading img.logo-left {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+        .heading img.logo-right {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+        .heading p {
+            margin: 1px 72px;
+            font-size: 9.5px;
+            color: #111111;
+        }
+        .heading h1 {
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            margin: 3px 72px 2px;
+            color: #111111;
+            text-transform: uppercase;
+        }
+        .heading h2 {
+            font-size: 10.5px;
+            font-weight: 700;
+            margin: 4px 72px 2px;
+            color: #111111;
+            text-transform: uppercase;
+        }
+        .heading .addr {
+            font-size: 8.5px;
+            color: #334155;
         }
 
-        /* Formal Philippine Government Letterhead */
-        .gov-letterhead {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding-bottom: 7px;
-            border-bottom: 3px double #0f2547;
+        /* Form Metadata Table — matches official.php .form-info-table */
+        .form-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0 12px;
+            border: 1px solid #222222;
         }
-        .gov-seal {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            flex-shrink: 0;
+        .form-info-table td {
+            padding: 4px 7px;
+            font-size: 9px;
+            border: 1px solid #222222;
+            vertical-align: top;
         }
-        .gov-header-text {
+        .form-info-table td.meta-label {
+            width: 15%;
+            font-weight: 700;
+            background: #f1f5f9;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .form-info-table td.meta-value {
+            width: 35%;
+        }
+
+        /* Section Titles — plain formal headings */
+        .section-title {
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #111111;
+            margin: 11px 0 4px;
+            padding-bottom: 2px;
+            border-bottom: 1px solid #222222;
+        }
+        .section-note {
+            font-size: 8.5px;
+            color: #334155;
+            margin: 0 0 5px;
+        }
+
+        /* Formal Government Tables — matches official.php .formal-table */
+        .formal-table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        .formal-table th,
+        .formal-table td {
+            border: 1px solid #222222;
+            padding: 4px 6px;
+            vertical-align: middle;
+            font-size: 8.8px;
+            overflow-wrap: anywhere;
+        }
+        .formal-table th {
             text-align: center;
-            flex: 1;
-            font-family: 'Times New Roman', Georgia, serif;
-            color: #0f172a;
-            line-height: 1.18;
-        }
-        .gov-header-text .rep-line {
-            font-size: 9pt;
+            font-size: 8.2px;
+            background: #f1f5f9;
             font-weight: 700;
-            letter-spacing: 0.06em;
             text-transform: uppercase;
+            color: #111111;
         }
-        .gov-header-text .city-line {
-            font-size: 10pt;
+        .formal-table td.num,
+        .formal-table th.num {
+            text-align: right;
+        }
+        .formal-table td.center,
+        .formal-table th.center {
+            text-align: center;
+        }
+        .formal-table tr.total-row td {
             font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            color: #1e293b;
+            background: #f8fafc;
         }
-        .gov-header-text .brgy-line {
-            font-size: 13pt;
-            font-weight: 900;
-            letter-spacing: 0.05em;
-            color: #0f2547;
-            text-transform: uppercase;
-            margin: 1px 0;
+
+        .split-tables {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 4px;
         }
-        .gov-header-text .office-line {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 8.2pt;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            color: #1e3a8a;
-            text-transform: uppercase;
-            margin-top: 2px;
+        .split-tables > tbody > tr > td {
+            width: 50%;
+            vertical-align: top;
+            padding: 0;
         }
-        .gov-header-text .addr-line {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 7.2pt;
-            color: #475569;
+        .split-tables > tbody > tr > td:first-child {
+            padding-right: 6px;
+        }
+        .split-tables > tbody > tr > td:last-child {
+            padding-left: 6px;
+        }
+
+        /* Formal Summary Remarks Paragraph */
+        .remarks-block {
+            font-size: 9px;
+            line-height: 1.45;
+            color: #111111;
+            text-align: justify;
+            margin: 4px 0 10px;
+        }
+
+        /* Certification & Signatures — matches official.php .signatures */
+        .certification {
+            font-size: 9px;
+            font-style: italic;
+            color: #111111;
+            margin: 12px 0 8px;
+            text-align: justify;
+        }
+        .signatures {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            text-align: center;
+        }
+        .signatures td {
+            width: 33.33%;
+            vertical-align: top;
+            padding: 0 10px;
+            font-size: 8.8px;
+        }
+        .signatures .sig-caption {
+            text-align: left;
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #334155;
+            margin-bottom: 24px;
+        }
+        .signatures .line {
+            border-top: 1px solid #111111;
+            padding-top: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 9px;
+        }
+        .signatures .role {
+            font-size: 8px;
+            color: #334155;
             margin-top: 1px;
         }
 
-        /* Formal Memorandum Header Block */
-        .memo-title-banner {
-            margin-top: 6px;
-            background: #0f2547;
-            color: #ffffff;
-            text-align: center;
-            padding: 4.5px 10px;
-            font-size: 8.8pt;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            border: 1px solid #0f2547;
-        }
-        .memo-meta-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 5px;
-            margin-bottom: 6px;
-            font-size: 7.6pt;
-            border: 1px solid #94a3b8;
-        }
-        .memo-meta-table td {
-            padding: 3px 7px;
-            border: 1px solid #cbd5e1;
-        }
-        .memo-meta-label {
-            font-weight: 800;
-            color: #0f2547;
-            text-transform: uppercase;
-            width: 13%;
-            background: #f1f5f9;
-            white-space: nowrap;
-        }
-        .memo-meta-val {
-            color: #0f172a;
-            width: 37%;
-        }
-
-        /* Section Headings */
-        .sec-heading {
-            font-size: 8pt;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #0f2547;
-            background: #f1f5f9;
-            border: 1px solid #94a3b8;
-            border-left: 4px solid #0f2547;
-            padding: 3px 7px;
-            margin: 6px 0 5px;
+        .doc-footer {
+            margin-top: 14px;
+            padding-top: 5px;
+            border-top: 1px solid #cbd5e1;
             display: flex;
             justify-content: space-between;
-            align-items: center;
-        }
-        .sec-heading span.sec-sub {
-            font-size: 7pt;
-            font-weight: 600;
-            color: #334155;
-            text-transform: none;
-            letter-spacing: 0;
-        }
-
-        /* 6-Box Formal Executive KPI Matrix */
-        .kpi-strip {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 5px;
-            margin-bottom: 6px;
-        }
-        .kpi-card {
-            border: 1px solid #94a3b8;
-            padding: 5px 5px;
-            background: #ffffff;
-            text-align: center;
-        }
-        .kpi-card.highlight-formal {
-            background: #f8fafc;
-            border-top: 2.5px solid #0f2547;
-        }
-        .kpi-val {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 13pt;
-            font-weight: 800;
-            color: #0f2547;
-            line-height: 1.05;
-        }
-        .kpi-card.savings-cell .kpi-val {
-            font-size: 10.5pt;
-            color: #14532d;
-        }
-        .kpi-lbl {
-            font-size: 6.6pt;
-            font-weight: 700;
-            color: #334155;
-            text-transform: uppercase;
-            margin-top: 2px;
-            line-height: 1.15;
-        }
-
-        /* Two-Column Council Intelligence Grid */
-        .two-col-grid {
-            display: grid;
-            grid-template-columns: 1.05fr 0.95fr;
-            gap: 8px;
-            margin-bottom: 5px;
-        }
-        .panel-box {
-            border: 1px solid #94a3b8;
-            padding: 5px 7px;
-            background: #ffffff;
-        }
-        .panel-subtitle {
-            font-size: 7.5pt;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: #0f2547;
-            border-bottom: 1.5px solid #0f2547;
-            padding-bottom: 2px;
-            margin-bottom: 4px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .panel-subtitle small {
-            font-size: 6.7pt;
-            font-weight: 600;
+            font-size: 7.8px;
             color: #475569;
-            text-transform: none;
-        }
-
-        /* Formal Government Tables */
-        table.brief-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 7.4pt;
-            border: 1px solid #cbd5e1;
-        }
-        table.brief-table th {
-            background: #e2e8f0;
-            color: #0f172a;
-            font-weight: 800;
-            text-align: left;
-            padding: 3px 5px;
-            border: 1px solid #94a3b8;
-            font-size: 6.9pt;
-            text-transform: uppercase;
-        }
-        table.brief-table td {
-            padding: 2.8px 5px;
-            border: 1px solid #cbd5e1;
-            color: #111827;
-        }
-        table.brief-table tr:nth-child(even) td {
-            background: #f8fafc;
-        }
-        .text-right { text-align: right; }
-        .text-center { text-align: center; }
-
-        /* Mini SLA & Demographics Table */
-        .mini-stat-row {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 4px;
-            margin-top: 4px;
-        }
-        .mini-stat-pill {
-            border: 1px solid #94a3b8;
-            padding: 3px 4px;
-            text-align: center;
-            background: #f8fafc;
-        }
-        .mini-stat-pill strong {
-            display: block;
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 9.5pt;
-            color: #0f2547;
-            line-height: 1.05;
-        }
-        .mini-stat-pill span {
-            font-size: 6.4pt;
-            color: #334155;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        /* Executive Narrative Callout */
-        .executive-synthesis-box {
-            background: #f8fafc;
-            border: 1px solid #64748b;
-            border-left: 4px solid #0f2547;
-            padding: 5.5px 8px;
-            margin: 5px 0;
-            font-size: 7.5pt;
-            color: #0f172a;
-            line-height: 1.35;
-            text-align: justify;
-        }
-        .executive-synthesis-box strong {
-            color: #0f2547;
-        }
-
-        /* Formal Certification & Signatories */
-        .certification-statement {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 7.8pt;
-            font-style: italic;
-            color: #1e293b;
-            margin-top: 4px;
-            margin-bottom: 10px;
-            text-align: center;
-        }
-        .signatories-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-top: 4px;
-        }
-        .sig-block {
-            text-align: center;
-            font-size: 7.5pt;
-        }
-        .sig-role-caption {
-            font-size: 6.7pt;
-            color: #334155;
-            text-transform: uppercase;
-            font-weight: 700;
-            margin-bottom: 18px;
-            text-align: left;
-        }
-        .sig-line {
-            border-top: 1.2px solid #0f172a;
-            padding-top: 3px;
-            font-family: 'Times New Roman', Georgia, serif;
-            font-weight: 800;
-            font-size: 8.5pt;
-            color: #0f172a;
-            text-transform: uppercase;
-            letter-spacing: 0.02em;
-        }
-        .sig-sub {
-            font-size: 6.9pt;
-            color: #334155;
-            font-weight: 700;
-        }
-
-        /* Footer */
-        .brief-footer {
-            margin-top: 6px;
-            padding-top: 4px;
-            border-top: 1.5px solid #0f2547;
-            display: flex;
-            justify-content: space-between;
-            font-size: 6.7pt;
-            color: #334155;
-            font-weight: 600;
         }
 
         @media print {
             body {
                 background: #ffffff;
             }
-            .no-print-toolbar {
+            .toolbar {
                 display: none !important;
             }
-            .council-brief-sheet {
-                width: 100%;
-                min-height: auto;
+            .sheet {
+                box-shadow: none;
                 margin: 0;
                 padding: 0;
-                border: none;
-                box-shadow: none;
+                max-width: none;
+            }
+            .formal-table thead {
+                display: table-header-group;
+            }
+            .formal-table tr {
+                break-inside: avoid;
             }
         }
     </style>
 </head>
 <body>
 
-<!-- Screen-Only Action & Period Selector Bar -->
 <?php if (!$isPdf): ?>
-<div class="no-print-toolbar">
-    <div class="toolbar-left">
-        <span class="toolbar-badge">Official 1-Page Executive Brief</span>
-        <span class="toolbar-title">Sangguniang Barangay Monthly Assembly Report — <?php echo htmlspecialchars($periodLabel); ?></span>
-    </div>
-    <form method="GET" action="council_brief.php" class="toolbar-controls">
+<div class="toolbar">
+    <div class="toolbar-meta"><?php echo htmlspecialchars($barangay); ?> &bull; Sangguniang Barangay Monthly Council Brief &bull; <?php echo htmlspecialchars($periodLabel); ?></div>
+    <form method="GET" action="council_brief.php" class="toolbar-actions">
         <select name="month" class="toolbar-select" aria-label="Select Month" onchange="this.form.submit()">
             <?php for ($m = 1; $m <= 12; $m++): ?>
                 <option value="<?php echo $m; ?>" <?php echo $m === (int) $month ? 'selected' : ''; ?>>
@@ -697,326 +539,258 @@ $controlNumber = sprintf('SB-KP-%04d-%02d-Q%d', $year, $month, $quarterNum);
                 </option>
             <?php endfor; ?>
         </select>
-        <a href="council_brief.php?year=<?php echo (int) $year; ?>&amp;month=<?php echo (int) $month; ?>&amp;format=pdf" class="btn-toolbar btn-toolbar-print" style="background:#1d4ed8;text-decoration:none;">
+        <a class="btn-pdf" href="council_brief.php?year=<?php echo (int) $year; ?>&amp;month=<?php echo (int) $month; ?>&amp;format=pdf" download="agap-council-brief-<?php echo (int) $year; ?>-<?php echo sprintf('%02d', (int) $month); ?>.pdf">
             Download PDF
         </a>
-        <button type="button" class="btn-toolbar btn-toolbar-print" onclick="window.print()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-            Print Brief
-        </button>
-        <button type="button" class="btn-toolbar btn-toolbar-secondary" onclick="window.close()">
-            Close
-        </button>
+        <button type="button" onclick="window.print()">Print Report</button>
+        <button type="button" class="btn-close" onclick="window.close()">Close Window</button>
     </form>
 </div>
 <?php endif; ?>
 
-<div class="council-brief-sheet">
-    <!-- Subtle Official Barangay Tumana Seal Watermark -->
-    <img src="<?php echo htmlspecialchars($tumanaLogoUri); ?>" alt="" class="sheet-watermark" aria-hidden="true">
+<main class="sheet">
+    <!-- OFFICIAL GOVERNMENT HEADING -->
+    <div class="heading">
+        <img class="logo-left" src="<?php echo htmlspecialchars($tumanaLogoUri); ?>" alt="Barangay Tumana Seal">
+        <img class="logo-right" src="<?php echo htmlspecialchars($marikinaLogoUri); ?>" alt="City of Marikina Seal">
+        <p>Republic of the Philippines</p>
+        <p><?php echo htmlspecialchars($city); ?>, <?php echo htmlspecialchars($province); ?></p>
+        <h1><?php echo htmlspecialchars($barangay); ?></h1>
+        <p><strong>OFFICE OF THE SANGGUNIANG BARANGAY AND LUPONG TAGAPAMAYAPA</strong></p>
+        <p class="addr"><?php echo htmlspecialchars($address); ?></p>
+        <h2>Monthly Katarungang Pambarangay Council Report</h2>
+    </div>
 
-    <div class="sheet-content-layer">
-        <!-- OFFICIAL GOVERNMENT LETTERHEAD WITH BARANGAY TUMANA & MARIKINA CITY SEALS -->
-        <header class="gov-letterhead">
-            <img src="<?php echo htmlspecialchars($tumanaLogoUri); ?>" alt="Barangay Tumana Official Seal" class="gov-seal">
-            <div class="gov-header-text">
-                <div class="rep-line">Republic of the Philippines</div>
-                <div class="city-line"><?php echo htmlspecialchars($city); ?> &bull; <?php echo htmlspecialchars($province); ?></div>
-                <div class="brgy-line"><?php echo htmlspecialchars($barangay); ?></div>
-                <div class="office-line">Office of the Sangguniang Barangay &amp; Lupong Tagapamayapa</div>
-                <div class="addr-line"><?php echo htmlspecialchars($address); ?></div>
-            </div>
-            <img src="<?php echo htmlspecialchars($marikinaLogoUri); ?>" alt="City of Marikina Official Seal" class="gov-seal">
-        </header>
+    <!-- FORMAL MEMORANDUM METADATA TABLE -->
+    <table class="form-info-table">
+        <tr>
+            <td class="meta-label">FOR:</td>
+            <td class="meta-value"><strong>The Honorable Sangguniang Barangay</strong> (Regular Monthly Session)</td>
+            <td class="meta-label">CONTROL NO.:</td>
+            <td class="meta-value"><strong><?php echo htmlspecialchars($controlNumber); ?></strong></td>
+        </tr>
+        <tr>
+            <td class="meta-label">FROM:</td>
+            <td class="meta-value"><strong><?php echo htmlspecialchars($pbName); ?></strong>, Punong Barangay &amp; Lupon Chairperson</td>
+            <td class="meta-label">PERIOD COVERED:</td>
+            <td class="meta-value"><strong><?php echo htmlspecialchars(strtoupper($periodLabel)); ?></strong> (CY <?php echo (int) $year; ?>, Q<?php echo $quarterNum; ?>)</td>
+        </tr>
+        <tr>
+            <td class="meta-label">SUBJECT:</td>
+            <td class="meta-value">Monthly Case Disposition, LTIA Summary, and Peace and Order Report</td>
+            <td class="meta-label">ASSEMBLY DATE:</td>
+            <td class="meta-value"><?php echo htmlspecialchars($assemblyDateFormatted); ?></td>
+        </tr>
+    </table>
 
-        <!-- FORMAL MEMORANDUM TITLE & METADATA TABLE -->
-        <div class="memo-title-banner">
-            Monthly Barangay Council Assembly — Katarungang Pambarangay Executive Brief
-        </div>
-        <table class="memo-meta-table">
+    <!-- SECTION I: SUMMARY OF CASE VOLUME & RESOLUTION -->
+    <div class="section-title">I. Summary of Case Volume and Judiciary Decongestion</div>
+    <p class="section-note">Pursuant to Sections 399–422, Republic Act No. 7160 (Local Government Code of 1991) and DILG LTIA Guidelines.</p>
+    <table class="formal-table">
+        <thead>
             <tr>
-                <td class="memo-meta-label">FOR:</td>
-                <td class="memo-meta-val"><strong>The Honorable Sangguniang Barangay</strong> (Regular Monthly Council Session)</td>
-                <td class="memo-meta-label">CONTROL NO.:</td>
-                <td class="memo-meta-val"><strong><?php echo htmlspecialchars($controlNumber); ?></strong></td>
+                <th>Total Grievances &amp; Intakes</th>
+                <th>Resolved at Paanyaya (Stage 0)</th>
+                <th>Formal KP Cases Docketed</th>
+                <th>Amicably Settled (Formal Docket)</th>
+                <th>Overall Resolution Rate</th>
+                <th>Estimated Judiciary Savings (PHP 9,500/case)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr class="total-row">
+                <td class="center"><?php echo (int) $totalIntakeAll; ?></td>
+                <td class="center"><?php echo (int) $paanyayaSettled; ?></td>
+                <td class="center"><?php echo (int) $totalDocketed; ?></td>
+                <td class="center"><?php echo (int) $totalSettledFormal; ?></td>
+                <td class="center"><?php echo $overallResolutionRate; ?>%</td>
+                <td class="center">PHP <?php echo number_format($totalSavingsWithPaanyaya, 2); ?></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- SECTION II: ADJUDICATION & SETTLEMENT DISPOSITION MATRIX -->
+    <div class="section-title">II. Adjudication, Settlement Disposition, and Summons Service Compliance</div>
+    <p class="section-note">Case Nature Breakdown — Civil: <?php echo (int) $civil; ?> | Criminal: <?php echo (int) $criminal; ?> | Others: <?php echo (int) $others; ?> &nbsp;&bull;&nbsp; Summons SLA Compliance (1-Day Target): <?php echo $slaComplianceRate !== null ? ($slaComplianceRate . '%') : 'N/A'; ?> (On-Time: <?php echo (int) $slaOnTime; ?>, Delayed: <?php echo (int) $slaDelayed; ?>, Pending/Unserved: <?php echo (int) $slaNotServed; ?>)</p>
+    <table class="formal-table">
+        <thead>
+            <tr>
+                <th style="width: 68%; text-align: left;">Adjudication / Settlement Stage</th>
+                <th class="num" style="width: 16%;">Count</th>
+                <th class="num" style="width: 16%;">Share</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Stage 0: Paanyaya (Pre-Docketing Dialogue Resolved)</td>
+                <td class="num"><?php echo (int) $paanyayaSettled; ?></td>
+                <td class="num"><?php echo $totalIntakeAll > 0 ? round(($paanyayaSettled / $totalIntakeAll) * 100, 1) : 0; ?>%</td>
             </tr>
             <tr>
-                <td class="memo-meta-label">FROM:</td>
-                <td class="memo-meta-val"><strong><?php echo htmlspecialchars($pbName); ?></strong>, Punong Barangay &amp; Lupon Chairperson</td>
-                <td class="memo-meta-label">PERIOD COVERED:</td>
-                <td class="memo-meta-val"><strong><?php echo htmlspecialchars(strtoupper($periodLabel)); ?></strong> (CY <?php echo (int) $year; ?> &bull; Q<?php echo $quarterNum; ?>)</td>
+                <td>Stage 1: Punong Barangay Mediation (KP Form 16)</td>
+                <td class="num"><?php echo (int) $settledMediation; ?></td>
+                <td class="num"><?php echo $totalDocketed > 0 ? round(($settledMediation / $totalDocketed) * 100, 1) : 0; ?>%</td>
             </tr>
             <tr>
-                <td class="memo-meta-label">SUBJECT:</td>
-                <td class="memo-meta-val">Monthly Case Disposition, LTIA Court Savings &amp; Peace and Order Intelligence</td>
-                <td class="memo-meta-label">ASSEMBLY DATE:</td>
-                <td class="memo-meta-val"><?php echo htmlspecialchars($assemblyDateFormatted); ?> (1st Monday Session)</td>
+                <td>Stage 2: Pangkat ng Tagapagkasundo Conciliation</td>
+                <td class="num"><?php echo (int) $settledConciliation; ?></td>
+                <td class="num"><?php echo $totalDocketed > 0 ? round(($settledConciliation / $totalDocketed) * 100, 1) : 0; ?>%</td>
             </tr>
-        </table>
+            <tr>
+                <td>Stage 3: Voluntary Arbitration Award (KP Form 15)</td>
+                <td class="num"><?php echo (int) $settledArbitration; ?></td>
+                <td class="num"><?php echo $totalDocketed > 0 ? round(($settledArbitration / $totalDocketed) * 100, 1) : 0; ?>%</td>
+            </tr>
+            <tr>
+                <td>Certificate to File Action Issued (KP Form 20 Series)</td>
+                <td class="num"><?php echo (int) $cfaIssued; ?></td>
+                <td class="num"><?php echo $totalDocketed > 0 ? round(($cfaIssued / $totalDocketed) * 100, 1) : 0; ?>%</td>
+            </tr>
+            <tr>
+                <td>Dismissed / Dropped / Withdrawn / Repudiated / Referred</td>
+                <td class="num"><?php echo (int) ($dismissed + $dropped + $repudiated + $referred); ?></td>
+                <td class="num"><?php echo $totalDocketed > 0 ? round((($dismissed + $dropped + $repudiated + $referred) / $totalDocketed) * 100, 1) : 0; ?>%</td>
+            </tr>
+            <tr class="total-row">
+                <td>Pending Carry-Over (Ongoing Paanyaya / Mediation / Pangkat)</td>
+                <td class="num"><?php echo (int) ($pending + $paanyayaPending); ?></td>
+                <td class="num">&mdash;</td>
+            </tr>
+        </tbody>
+    </table>
 
-        <!-- SECTION I: EXECUTIVE KPI STRIP -->
-        <div class="sec-heading">
-            <span>I. Executive Performance &amp; Judiciary Decongestion Summary</span>
-            <span class="sec-sub">Pursuant to Sec. 399–422, R.A. No. 7160 (Local Government Code of 1991) &amp; DILG LTIA Criteria</span>
-        </div>
-        <div class="kpi-strip">
-            <div class="kpi-card highlight-formal">
-                <div class="kpi-val"><?php echo (int) $totalIntakeAll; ?></div>
-                <div class="kpi-lbl">Total Grievances<br>&amp; Intakes</div>
-            </div>
-            <div class="kpi-card highlight-formal">
-                <div class="kpi-val"><?php echo (int) $paanyayaSettled; ?></div>
-                <div class="kpi-lbl">Resolved at<br>Paanyaya (Stage 0)</div>
-            </div>
-            <div class="kpi-card highlight-formal">
-                <div class="kpi-val"><?php echo (int) $totalDocketed; ?></div>
-                <div class="kpi-lbl">Formal KP Cases<br>Docketed</div>
-            </div>
-            <div class="kpi-card highlight-formal">
-                <div class="kpi-val"><?php echo (int) $totalSettledFormal; ?></div>
-                <div class="kpi-lbl">Amicably Settled<br>(Formal Docket)</div>
-            </div>
-            <div class="kpi-card highlight-formal">
-                <div class="kpi-val"><?php echo $overallResolutionRate; ?>%</div>
-                <div class="kpi-lbl">Overall Dispute<br>Resolution Rate</div>
-            </div>
-            <div class="kpi-card highlight-formal savings-cell">
-                <div class="kpi-val">PHP <?php echo number_format($totalSavingsWithPaanyaya, 0); ?></div>
-                <div class="kpi-lbl">Est. Judiciary<br>Savings (₱9.5k/case)</div>
-            </div>
-        </div>
-
-        <!-- SECTION II: TWO-COLUMN COUNCIL BRIEFING GRID -->
-        <div class="two-col-grid">
-            <!-- Left Column: Stage Disposition & Summons SLA -->
-            <div class="panel-box">
-                <div class="panel-subtitle">
-                    <span>II. Adjudication &amp; Settlement Disposition Matrix</span>
-                    <small>Civil: <?php echo $civil; ?> | Crim: <?php echo $criminal; ?> | Others: <?php echo $others; ?></small>
-                </div>
-                <table class="brief-table">
-                    <thead>
-                        <tr>
-                            <th>Adjudication / Settlement Stage</th>
-                            <th class="text-right">Count</th>
-                            <th class="text-right">Share</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Stage 0: Paanyaya</strong> (Pre-Docketing Dialogue Resolved)</td>
-                            <td class="text-right"><strong><?php echo (int) $paanyayaSettled; ?></strong></td>
-                            <td class="text-right"><?php echo $totalIntakeAll > 0 ? round(($paanyayaSettled / $totalIntakeAll) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Stage 1: Punong Barangay Mediation</strong> (KP Form 16)</td>
-                            <td class="text-right"><strong><?php echo (int) $settledMediation; ?></strong></td>
-                            <td class="text-right"><?php echo $totalDocketed > 0 ? round(($settledMediation / $totalDocketed) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Stage 2: Pangkat Conciliation</strong> (3-Member Panel)</td>
-                            <td class="text-right"><strong><?php echo (int) $settledConciliation; ?></strong></td>
-                            <td class="text-right"><?php echo $totalDocketed > 0 ? round(($settledConciliation / $totalDocketed) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Stage 3: Arbitration Award</strong> (KP Form 15)</td>
-                            <td class="text-right"><strong><?php echo (int) $settledArbitration; ?></strong></td>
-                            <td class="text-right"><?php echo $totalDocketed > 0 ? round(($settledArbitration / $totalDocketed) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>CFA Issued (KP Form 20)</strong> / Certified for Court Action</td>
-                            <td class="text-right"><?php echo (int) $cfaIssued; ?></td>
-                            <td class="text-right"><?php echo $totalDocketed > 0 ? round(($cfaIssued / $totalDocketed) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Dismissed / Dropped / Withdrawn / Repudiated</strong></td>
-                            <td class="text-right"><?php echo (int) ($dismissed + $dropped + $repudiated + $referred); ?></td>
-                            <td class="text-right"><?php echo $totalDocketed > 0 ? round((($dismissed + $dropped + $repudiated + $referred) / $totalDocketed) * 100, 1) : 0; ?>%</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Pending Carry-Over</strong> (Ongoing Mediation / Pangkat)</td>
-                            <td class="text-right"><strong><?php echo (int) ($pending + $paanyayaPending); ?></strong></td>
-                            <td class="text-right">—</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <div class="panel-subtitle" style="margin-top:6px;">
-                    <span>Process Server Summons SLA (1-Day Target)</span>
-                    <small>SLA Rate: <?php echo $slaComplianceRate !== null ? ($slaComplianceRate . '%') : 'N/A'; ?></small>
-                </div>
-                <div class="mini-stat-row">
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) $slaOnTime; ?></strong>
-                        <span>Served On-Time (&le;1d)</span>
-                    </div>
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) $slaDelayed; ?></strong>
-                        <span>Delayed (&gt;1d)</span>
-                    </div>
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) $slaNotServed; ?></strong>
-                        <span>Pending / Unserved</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: Peace & Order Intelligence -->
-            <div class="panel-box">
-                <div class="panel-subtitle">
-                    <span>III. Peace &amp; Order Committee Intelligence</span>
-                    <small><?php echo $isBaselineAnalytics ? 'Cumulative Barangay Profile' : 'Period Breakdown'; ?></small>
-                </div>
-                <table class="brief-table">
-                    <thead>
-                        <tr>
-                            <th>Leading Nature of Disputes / Categories</th>
-                            <th class="text-right">Cases</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!empty($topCategories)): ?>
-                            <?php foreach (array_slice($topCategories, 0, 4) as $cat): ?>
+    <!-- SECTION III: LEADING DISPUTE CATEGORIES & PUROK DISTRIBUTION -->
+    <div class="section-title">III. Leading Dispute Categories, Purok Distribution, and Party Demographics</div>
+    <p class="section-note"><?php echo $isBaselineAnalytics ? 'Cumulative Barangay Profile' : 'Reporting Period Breakdown'; ?> &nbsp;&bull;&nbsp; Party Demographics — Female: <?php echo (int) ($genderData['Female'] ?? 0); ?>, Male: <?php echo (int) ($genderData['Male'] ?? 0); ?> | Youth (18–29): <?php echo (int) ($ageData['youth'] ?? 0); ?>, Adults (30–59): <?php echo (int) ($ageData['adults'] ?? 0); ?>, Seniors (60+): <?php echo (int) ($ageData['seniors'] ?? 0); ?></p>
+    <table class="split-tables">
+        <tbody>
+            <tr>
+                <td>
+                    <table class="formal-table">
+                        <thead>
                             <tr>
-                                <td><?php echo htmlspecialchars($cat['display_name'] ?? $cat['category_name'] ?? '—'); ?></td>
-                                <td class="text-right"><strong><?php echo (int) ($cat['total'] ?? 0); ?></strong></td>
+                                <th style="text-align: left;">Leading Nature of Disputes / Categories</th>
+                                <th class="num" style="width: 24%;">Cases</th>
                             </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr><td colspan="2" class="text-center">No categorized complaints recorded.</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-
-                <table class="brief-table" style="margin-top:5px;">
-                    <thead>
-                        <tr>
-                            <th>Purok Dispute Hotspots (Peacekeeping Focus)</th>
-                            <th class="text-right">Volume</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!empty($purokHotspots)): ?>
-                            <?php foreach (array_slice($purokHotspots, 0, 4) as $ph): ?>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($topCategories)): ?>
+                                <?php foreach (array_slice($topCategories, 0, 5) as $cat): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($cat['display_name'] ?? $cat['category_name'] ?? '—'); ?></td>
+                                    <td class="num"><?php echo (int) ($cat['total'] ?? 0); ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr><td colspan="2" class="center">No categorized complaints recorded.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </td>
+                <td>
+                    <table class="formal-table">
+                        <thead>
                             <tr>
-                                <td><?php echo htmlspecialchars($ph['purok_name'] ?? 'Tumana'); ?></td>
-                                <td class="text-right"><strong><?php echo (int) ($ph['total'] ?? 0); ?></strong></td>
+                                <th style="text-align: left;">Purok / Area Distribution</th>
+                                <th class="num" style="width: 24%;">Cases</th>
                             </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr><td colspan="2" class="text-center">No purok hotspot data recorded.</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($purokHotspots)): ?>
+                                <?php foreach (array_slice($purokHotspots, 0, 5) as $ph): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($ph['purok_name'] ?? 'Tumana'); ?></td>
+                                    <td class="num"><?php echo (int) ($ph['total'] ?? 0); ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr><td colspan="2" class="center">No purok distribution data recorded.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 
-                <div class="mini-stat-row" style="grid-template-columns: repeat(4, 1fr); margin-top:4px;">
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) ($genderData['Female'] ?? 0); ?>F / <?php echo (int) ($genderData['Male'] ?? 0); ?>M</strong>
-                        <span>Gender Split</span>
-                    </div>
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) ($ageData['youth'] ?? 0); ?></strong>
-                        <span>Youth (18-29)</span>
-                    </div>
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) ($ageData['adults'] ?? 0); ?></strong>
-                        <span>Adults (30-59)</span>
-                    </div>
-                    <div class="mini-stat-pill">
-                        <strong><?php echo (int) ($ageData['seniors'] ?? 0); ?></strong>
-                        <span>Seniors (60+)</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- SECTION IV: PRIORITY CASE DOCKET SNAPSHOT -->
-        <div class="sec-heading">
-            <span>IV. Priority Docketed Cases &amp; Council Monitoring Registry (<?php echo count($cases); ?> Docketed in Period)</span>
-            <span class="sec-sub">Representative summary of formal cases acted upon by the Lupon</span>
-        </div>
-        <table class="brief-table">
-            <thead>
+    <!-- SECTION IV: DOCKETED CASE REGISTRY -->
+    <div class="section-title">IV. Docketed Case Registry (<?php echo count($cases); ?> Formal Cases in Period)</div>
+    <table class="formal-table">
+        <thead>
+            <tr>
+                <th style="width: 11%;">Case No.</th>
+                <th style="width: 22%; text-align: left;">Complaint Title</th>
+                <th style="width: 15%; text-align: left;">Category</th>
+                <th style="width: 8%;">Nature</th>
+                <th style="width: 24%; text-align: left;">Parties (Complainant vs. Respondent)</th>
+                <th class="center" style="width: 7%;">Hearings</th>
+                <th style="width: 13%;">Disposition</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!empty($priorityCases)): ?>
+                <?php foreach ($priorityCases as $pc):
+                    $sessionsCount = (int) ($pc['mediation_sessions'] ?? 0) + (int) ($pc['conciliation_sessions'] ?? 0);
+                    $outcomeLabel = $pc['case_status'] ?? 'Active';
+                    if (!empty($pc['settlement_date'])) {
+                        $outcomeLabel = 'Settled (' . $pc['settlement_date'] . ')';
+                    } elseif (!empty($pc['cfa_issuance_date'])) {
+                        $outcomeLabel = 'CFA Issued (' . $pc['cfa_issuance_date'] . ')';
+                    }
+                ?>
                 <tr>
-                    <th>Case No.</th>
-                    <th>Dispute / Complaint Title</th>
-                    <th>Category</th>
-                    <th>Nature</th>
-                    <th>Parties (Complainant vs. Respondent)</th>
-                    <th class="text-center">Hearings</th>
-                    <th>Disposition / Status</th>
+                    <td class="center"><strong><?php echo htmlspecialchars($pc['case_number'] ?? '—'); ?></strong></td>
+                    <td><?php echo htmlspecialchars(mb_strimwidth((string) ($pc['complaint_title'] ?? '—'), 0, 42, '…')); ?></td>
+                    <td><?php echo htmlspecialchars(mb_strimwidth((string) ($pc['category_name'] ?? '—'), 0, 26, '…')); ?></td>
+                    <td class="center"><?php echo htmlspecialchars($pc['case_type'] ?? 'Civil'); ?></td>
+                    <td><?php echo htmlspecialchars(mb_strimwidth(($pc['complainant_name'] ?? '—') . ' vs. ' . ($pc['respondent_name'] ?? '—'), 0, 44, '…')); ?></td>
+                    <td class="center"><?php echo $sessionsCount; ?></td>
+                    <td class="center"><?php echo htmlspecialchars($outcomeLabel); ?></td>
                 </tr>
-            </thead>
-            <tbody>
-                <?php if (!empty($priorityCases)): ?>
-                    <?php foreach ($priorityCases as $pc):
-                        $sessionsCount = (int) ($pc['mediation_sessions'] ?? 0) + (int) ($pc['conciliation_sessions'] ?? 0);
-                        $outcomeLabel = $pc['case_status'] ?? 'Active';
-                        if (!empty($pc['settlement_date'])) {
-                            $outcomeLabel = 'Settled (' . $pc['settlement_date'] . ')';
-                        } elseif (!empty($pc['cfa_issuance_date'])) {
-                            $outcomeLabel = 'CFA Issued (' . $pc['cfa_issuance_date'] . ')';
-                        }
-                    ?>
-                    <tr>
-                        <td><strong><?php echo htmlspecialchars($pc['case_number'] ?? '—'); ?></strong></td>
-                        <td><?php echo htmlspecialchars(mb_strimwidth((string) ($pc['complaint_title'] ?? '—'), 0, 34, '…')); ?></td>
-                        <td><?php echo htmlspecialchars(mb_strimwidth((string) ($pc['category_name'] ?? '—'), 0, 22, '…')); ?></td>
-                        <td><?php echo htmlspecialchars($pc['case_type'] ?? 'Civil'); ?></td>
-                        <td><?php echo htmlspecialchars(mb_strimwidth(($pc['complainant_name'] ?? '—') . ' vs. ' . ($pc['respondent_name'] ?? '—'), 0, 36, '…')); ?></td>
-                        <td class="text-center"><?php echo $sessionsCount; ?></td>
-                        <td><strong><?php echo htmlspecialchars($outcomeLabel); ?></strong></td>
-                    </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="7" class="text-center" style="padding: 6px; color: #475569;">
-                            No formal KP cases were docketed during <?php echo htmlspecialchars($periodLabel); ?>. (Refer to Stage 0 Paanyaya &amp; Cumulative Barangay Profile above.)
-                        </td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="7" class="center">No formal KP cases were docketed during <?php echo htmlspecialchars($periodLabel); ?>.</td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
 
-        <!-- SECTION V: AUTOMATED COUNCIL SYNTHESIS & POLICY BRIEF -->
-        <div class="executive-synthesis-box">
-            <strong>V. Executive Synthesis &amp; Legislative Recommendation:</strong>
-            During the reporting period of <strong><?php echo htmlspecialchars($periodLabel); ?></strong>, the Lupong Tagapamayapa of <?php echo htmlspecialchars($barangay); ?> acted upon <strong><?php echo (int) $totalIntakeAll; ?></strong> community grievances
-            (with <strong><?php echo (int) $paanyayaSettled; ?></strong> disputes amicably resolved at Stage 0 Pre-Docketing Paanyaya and <strong><?php echo (int) $totalSettledFormal; ?></strong> formally settled under Punong Barangay Mediation and Pangkat Conciliation),
-            posting a <strong><?php echo $overallResolutionRate; ?>%</strong> overall settlement efficiency and saving the judiciary an estimated <strong>PHP <?php echo number_format($totalSavingsWithPaanyaya, 2); ?></strong> in trial court litigation costs.
-            The Committee on Peace and Order is advised to prioritize preventive barangay ordinances and Purok dialogue initiatives addressing <strong><?php echo htmlspecialchars($topCategoryName); ?></strong>, with focused peacekeeping visibility in <strong><?php echo htmlspecialchars($topPurokName); ?></strong>.
-        </div>
+    <!-- SECTION V: SUMMARY REMARKS -->
+    <div class="section-title">V. Summary Remarks</div>
+    <p class="remarks-block">
+        For the reporting period of <strong><?php echo htmlspecialchars($periodLabel); ?></strong>, the Lupong Tagapamayapa of <?php echo htmlspecialchars($barangay); ?> recorded <strong><?php echo (int) $totalIntakeAll; ?></strong> total grievances and intakes, with <strong><?php echo (int) $paanyayaSettled; ?></strong> resolved at Stage 0 Paanyaya and <strong><?php echo (int) $totalSettledFormal; ?></strong> amicably settled under formal Mediation, Conciliation, or Arbitration, reflecting an overall resolution rate of <strong><?php echo $overallResolutionRate; ?>%</strong> and estimated court savings of <strong>PHP <?php echo number_format($totalSavingsWithPaanyaya, 2); ?></strong>. The leading dispute category recorded is <strong><?php echo htmlspecialchars($topCategoryName); ?></strong>, with the highest case concentration in <strong><?php echo htmlspecialchars($topPurokName); ?></strong>, submitted for the information and appropriate action of the Sangguniang Barangay.
+    </p>
+
+    <!-- CERTIFICATION & SIGNATORIES -->
+    <p class="certification">
+        I HEREBY CERTIFY that the foregoing Monthly Katarungang Pambarangay Council Report is true and correct based on the official records of the Lupong Tagapamayapa of <?php echo htmlspecialchars($barangay . ', ' . $city); ?>, presented this <?php echo htmlspecialchars($assemblyDateFormatted); ?>.
+    </p>
+    <table class="signatures">
+        <tr>
+            <td>
+                <div class="sig-caption">Prepared &amp; Submitted By:</div>
+                <div class="line"><?php echo htmlspecialchars($luponSec); ?></div>
+                <div class="role">Lupon Secretary</div>
+            </td>
+            <td>
+                <div class="sig-caption">Received for the Sanggunian:</div>
+                <div class="line"><?php echo htmlspecialchars($brgySec); ?></div>
+                <div class="role">Barangay Secretary</div>
+            </td>
+            <td>
+                <div class="sig-caption">Attested &amp; Approved By:</div>
+                <div class="line"><?php echo htmlspecialchars($pbName); ?></div>
+                <div class="role">Punong Barangay / Lupon Chairperson</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="doc-footer">
+        <span>Republic of the Philippines &bull; <?php echo htmlspecialchars($city . ' — ' . $barangay); ?> (Control No. <?php echo htmlspecialchars($controlNumber); ?>)</span>
+        <span>Generated on <?php echo htmlspecialchars($printedAt); ?></span>
     </div>
-
-    <!-- CERTIFICATION & FORMAL SIGNATORIES -->
-    <div class="sheet-content-layer">
-        <div class="certification-statement">
-            I HEREBY CERTIFY to the correctness of the foregoing Monthly Katarungang Pambarangay Executive Brief presented before the Sangguniang Barangay this <?php echo htmlspecialchars($assemblyDateFormatted); ?> at <?php echo htmlspecialchars($barangay . ', ' . $city); ?>.
-        </div>
-        <div class="signatories-grid">
-            <div class="sig-block">
-                <div class="sig-role-caption">Prepared &amp; Submitted By:</div>
-                <div class="sig-line"><?php echo htmlspecialchars($luponSec); ?></div>
-                <div class="sig-sub">Lupon Secretary &bull; Lupong Tagapamayapa</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-role-caption">Received for the Sanggunian:</div>
-                <div class="sig-line"><?php echo htmlspecialchars($brgySec); ?></div>
-                <div class="sig-sub">Barangay Secretary &bull; Sangguniang Barangay</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-role-caption">Attested &amp; Approved By:</div>
-                <div class="sig-line"><?php echo htmlspecialchars($pbName); ?></div>
-                <div class="sig-sub">Punong Barangay &amp; Lupon Chairperson</div>
-            </div>
-        </div>
-
-        <footer class="brief-footer">
-            <span>Republic of the Philippines &bull; <?php echo htmlspecialchars($city . ' — ' . $barangay); ?> (Control No. <?php echo htmlspecialchars($controlNumber); ?>)</span>
-            <span>Generated via AGAP Katarungang Pambarangay System on <?php echo htmlspecialchars($printedAt); ?> &bull; Page 1 of 1</span>
-        </footer>
-    </div>
-</div>
+</main>
 
 <script>
     window.addEventListener('load', () => {

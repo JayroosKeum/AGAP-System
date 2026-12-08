@@ -1905,12 +1905,6 @@ tr[data-paanyaya-row="1"].is-expanded td {
                         </div>
                         <p class="agap-list-subtitle">Pre-docketed amicable dispute invitations pursuant to Barangay Tumana KP process.</p>
                     </div>
-                    <?php if ($canEditPaanyaya): ?>
-                        <button type="button" class="agap-list-primary-btn" id="btnOpenScheduleModal">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>Schedule New Paanyaya</span>
-                        </button>
-                    <?php endif; ?>
                 </div>
 
                 <!-- Underlined Tabs + Inline Search -->
@@ -2006,7 +2000,7 @@ tr[data-paanyaya-row="1"].is-expanded td {
                                     <tr id="paanyayaServerEmptyRow">
                                         <td colspan="6" style="text-align: center; color: #64748b; padding: 40px 20px;">
                                             <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a;">No Paanyaya invitations found</div>
-                                            <p style="font-size: 0.84rem; margin: 4px 0 0; color: #64748b;">Click "Schedule New Paanyaya" above to issue an informal invitation.</p>
+                                            <p style="font-size: 0.84rem; margin: 4px 0 0; color: #64748b;">Complaints approved through BPSO Validation and LISO Screening will appear here for Paanyaya preparation.</p>
                                         </td>
                                     </tr>
                             <?php else: ?>

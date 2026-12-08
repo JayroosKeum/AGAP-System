@@ -113,6 +113,47 @@ class Setting
     }
 
     /**
+     * Resolves the configured Punong Barangay / Lupon Chairman e-signature URL for web views.
+     */
+    public static function resolveESignatureUrl(array $settings = [], string $pagePrefix = '../../'): string
+    {
+        $defaultRel = 'assets/images/default_esignature.png';
+        $raw = trim((string) ($settings['captain_esignature_path'] ?? ''));
+        if ($raw === '') {
+            return $pagePrefix . $defaultRel;
+        }
+        $normalized = str_replace('\\', '/', $raw);
+        if (str_contains($normalized, 'storage/uploads/signatures/')) {
+            $basename = basename(parse_url($normalized, PHP_URL_PATH) ?: $normalized);
+            $diskPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'signatures' . DIRECTORY_SEPARATOR . $basename;
+            if (is_file($diskPath)) {
+                return '../' . $pagePrefix . 'storage/uploads/signatures/' . rawurlencode($basename);
+            }
+            return $pagePrefix . $defaultRel;
+        }
+        return $raw;
+    }
+
+    /**
+     * Resolves the filesystem path to the Punong Barangay e-signature image (custom or built-in test default).
+     */
+    public static function resolveESignatureFilePath(?PDO $conn = null): ?string
+    {
+        $raw = trim((string) self::getSetting('captain_esignature_path', '', $conn));
+        if ($raw !== '') {
+            $basename = basename(parse_url(str_replace('\\', '/', $raw), PHP_URL_PATH) ?: $raw);
+            if ($basename !== '') {
+                $customPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'signatures' . DIRECTORY_SEPARATOR . $basename;
+                if (is_file($customPath)) {
+                    return $customPath;
+                }
+            }
+        }
+        $defaultPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'default_esignature.png';
+        return is_file($defaultPath) ? $defaultPath : null;
+    }
+
+    /**
      * Retrieves all system settings as an associative key => value array.
      */
     public function getAllSettings(): array

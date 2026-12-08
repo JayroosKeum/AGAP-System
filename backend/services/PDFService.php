@@ -66,7 +66,7 @@ class PDFService
         $dompdf = new Dompdf($options);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->loadHtml(
-            $this->kp11Html($data, true),
+            $this->applyDynamicLguSettings($this->kp11Html($data, true)),
             'UTF-8'
         );
         $dompdf->render();
@@ -95,7 +95,7 @@ class PDFService
         $dompdf->setPaper('A4', 'portrait');
 
         $dompdf->loadHtml(
-            $this->kp12Html($data),
+            $this->applyDynamicLguSettings($this->kp12Html($data)),
             'UTF-8'
         );
 
@@ -4057,7 +4057,7 @@ class PDFService
             $details['punong_barangay_name'] = $options['punong_barangay_name'];
         }
 
-        $html = $this->transmittalLetterHtml($details, empty($options['return_html']));
+        $html = $this->applyDynamicLguSettings($this->transmittalLetterHtml($details, empty($options['return_html'])));
 
         if (!empty($options['return_html'])) {
             return $html;
@@ -5510,6 +5510,9 @@ class PDFService
             return $html;
         }
         try {
+            if (!class_exists('Setting', false)) {
+                require_once __DIR__ . '/../models/Setting.php';
+            }
             $settings = Setting::all($this->conn);
         } catch (Throwable) {
             return $html;
@@ -5588,18 +5591,45 @@ class PDFService
             }
         }
 
-        // Render an e-signature placeholder when signature_style is set to digital
-        if ($sigStyle === 'digital' && !str_contains($html, 'DIGITAL SIGNATURE')) {
-            $stamp = '<div style="font-size:7.5pt;font-weight:bold;color:#1e3a8a;border:1px solid #93c5fd;background:#eff6ff;display:inline-block;padding:1.5px 7px;border-radius:4px;margin-bottom:3px;letter-spacing:0.4px;">[DIGITALLY SIGNED / VERIFIED E-SEAL]</div>';
-            $html = preg_replace(
-                '/(<(?:div|td)[^>]*>\s*)(<div[^>]*(?:border-top:\s*1px solid|class="sig-capt-line")[^>]*>)/i',
-                '$1' . $stamp . '$2',
-                $html,
-                -1
-            ) ?? $html;
+        // Render the Punong Barangay e-signature image when signature_style is set to digital
+        if ($sigStyle === 'digital' && !str_contains($html, 'agap-esig-wrap')) {
+            $esigFile = Setting::resolveESignatureFilePath($this->conn);
+            if ($esigFile !== null && is_file($esigFile)) {
+                $esigMime = mime_content_type($esigFile) ?: 'image/png';
+                $esigB64 = 'data:' . $esigMime . ';base64,' . base64_encode((string) file_get_contents($esigFile));
+                $esigImg = '<div class="agap-esig-wrap" style="text-align:center;line-height:1;margin:0 auto -4px auto;"><img src="' . $esigB64 . '" alt="Punong Barangay E-Signature" style="max-height:46px;max-width:170px;width:auto;height:auto;display:inline-block;vertical-align:bottom;"></div>';
+                $esigSpaceImg = '<div class="agap-esig-wrap" style="text-align:center;line-height:1;padding:2px 0 0 0;"><img src="' . $esigB64 . '" alt="Punong Barangay E-Signature" style="max-height:48px;max-width:180px;width:auto;height:auto;display:inline-block;vertical-align:bottom;"></div>';
+            } else {
+                $esigImg = '<div class="agap-esig-wrap" style="font-size:7.5pt;font-weight:bold;color:#1e3a8a;border:1px solid #93c5fd;background:#eff6ff;display:inline-block;padding:1.5px 7px;border-radius:4px;margin-bottom:3px;letter-spacing:0.4px;">[DIGITALLY SIGNED]</div>';
+                $esigSpaceImg = $esigImg;
+            }
+
+            // 1. Paanyaya & Transmittal Letter (<div class="sig-space"></div>)
             $html = preg_replace(
                 '/(<div class="sig-space">\s*<\/div>)/i',
-                '<div class="sig-space" style="height:auto;padding:4px 0;">' . $stamp . '</div>',
+                '<div class="sig-space" style="height:auto;min-height:48px;padding:2px 0;">' . $esigSpaceImg . '</div>',
+                $html
+            ) ?? $html;
+
+            // 2. KP Form 7 (<div class="sig-capt-line">)
+            $html = preg_replace(
+                '/(<div class="sig-capt-line">)/i',
+                $esigImg . '$1',
+                $html
+            ) ?? $html;
+
+            // 3. KP Form 8 & similar (<div class="sig-line"> followed by Punong Barangay / Tagapangulo ng Lupon)
+            $html = preg_replace(
+                '/(<div class="sig-line">.*?<\/div>\s*<div[^>]*class="sig-(?:title|role)"[^>]*>[^<]*(?:Punong Barangay|Tagapangulo ng Lupon|Lupon Chairman)[^<]*<\/div>)/isu',
+                $esigImg . '$1',
+                $html
+            ) ?? $html;
+
+            // 4. Inline border-top / border-bottom official signatory blocks (KP Forms 9, 10, 11, 13-25)
+            // Only match Punong Barangay / Tagapangulo ng Lupon / Lupon Chairman — never complainant/respondent lines.
+            $html = preg_replace(
+                '/(<div[^>]*border-(?:top|bottom):\s*1px solid[^>]*>[^<]*<\/div>\s*(?:<br\s*\/?>\s*)?(?:<div[^>]*>[^<]*<\/div>\s*)?<(?:div|span)[^>]*>[^<]*(?:Punong Barangay|Tagapangulo ng Lupon|Lupon Chairman)[^<]*<\/(?:div|span)>)/isu',
+                $esigImg . '$1',
                 $html
             ) ?? $html;
         }
