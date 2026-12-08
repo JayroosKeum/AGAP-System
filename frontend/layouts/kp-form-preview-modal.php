@@ -8,23 +8,197 @@
 ?>
 
 <!-- ======================================================================= -->
-<!-- 1. TRI-PANEL PANGKAT NOTICES MODAL (KP Form 10, 11, and 12)             -->
+<!-- 1. PANGKAT NOTICES MODAL: 3-FORM SWITCHER + SIDE-BY-SIDE LIVE EDITOR    -->
+<!--    (KP Form 10, KP Form 11, and KP Form 12 — Matching Paanyaya Format)  -->
 <!-- ======================================================================= -->
+<style>
+.pangkat-switcher-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex: 0 0 auto;
+}
+.pangkat-switch-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    position: relative;
+}
+.pangkat-switch-btn:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+}
+.pangkat-switch-btn.is-active {
+    border-color: #0f766e;
+    background: #f0fdfa;
+    color: #0f172a;
+    box-shadow: 0 0 0 1px #0f766e inset;
+}
+.pangkat-switch-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    font-weight: 800;
+    font-size: 0.84rem;
+}
+.pangkat-switch-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+}
+.pangkat-switch-btn.is-active .pangkat-switch-badge {
+    background: #0f766e;
+    color: #ffffff;
+}
+.pangkat-switch-sub {
+    font-size: 0.72rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.pangkat-switch-dirty {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d97706;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.pangkat-switch-btn.is-dirty .pangkat-switch-dirty {
+    display: inline-block;
+}
+.pangkat-editor-split {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.pangkat-editor-sidebar {
+    padding: 16px 18px;
+    border-right: 1px solid #e2e8f0;
+    overflow-y: auto;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.pangkat-editor-section {
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.pangkat-editor-section-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.pangkat-editor-field {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+    display: block;
+}
+.pangkat-editor-field input,
+.pangkat-editor-field select,
+.pangkat-editor-field textarea {
+    width: 100%;
+    margin-top: 4px;
+    padding: 7px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: #0f172a;
+    background: #ffffff;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+.pangkat-editor-field input:focus,
+.pangkat-editor-field select:focus,
+.pangkat-editor-field textarea:focus {
+    outline: none;
+    border-color: #0f766e;
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+}
+.pangkat-editor-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.pangkat-preview-pane {
+    background: #475569;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+.pangkat-preview-toolbar {
+    padding: 8px 14px;
+    background: #334155;
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+@media (max-width: 960px) {
+    .pangkat-switcher-bar { grid-template-columns: 1fr; }
+    .pangkat-editor-split { grid-template-columns: 1fr; overflow-y: auto; }
+    .pangkat-editor-sidebar { border-right: none; border-bottom: 1px solid #e2e8f0; max-height: 45vh; }
+    .pangkat-preview-pane { min-height: 480px; }
+}
+</style>
+
 <div id="pangkatNoticesModal" class="modal" style="display: none; padding: 12px; box-sizing: border-box; align-items: center; justify-content: center; z-index: 9999;">
-    <div class="modal-content pangkat-modal-content" style="max-width: 1400px; width: 95vw; height: calc(100vh - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.08); background: #fff; box-sizing: border-box;">
-        
+    <div class="modal-content pangkat-modal-content" style="max-width: 1320px; width: 96vw; height: calc(100vh - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 35px -5px rgba(15, 23, 42, 0.32), 0 10px 10px -5px rgba(15, 23, 42, 0.08); background: #fff; box-sizing: border-box;">
+
         <!-- Modal Header -->
-        <div class="modal-header" style="padding: 12px 20px; margin-bottom: 0; border-bottom: 1px solid #e2e8f0; background: #fff; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center;">
+        <div class="modal-header" style="padding: 13px 20px; margin-bottom: 0; border-bottom: 1px solid #e2e8f0; background: #ffffff; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <div>
-                <h2 id="pangkatModalTitle" style="font-size: 1.2rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2;">
+                <h2 id="pangkatModalTitle" style="font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.2;">
                     Pangkat ng Tagapagkasundo Official Notices &amp; Summons
                 </h2>
-                <p id="pangkatModalSubtitle" style="margin: 2px 0 0; font-size: 0.8rem; color: #64748b; line-height: 1.3;">
-                    KP Form 10 (Notice of Constitution), KP Form 11 (Notice to Chosen Members), and KP Form 12 (Notice of Hearing - Conciliation)
+                <p id="pangkatModalSubtitle" style="margin: 2px 0 0; font-size: 0.79rem; color: #64748b; line-height: 1.3;">
+                    Select a KP form below to edit fields in real time, preview full-width, print, or download PDF.
                 </p>
             </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="btn-secondary" onclick="printAllPangkatNotices()" style="font-size: 0.82rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 5px;" title="Print all 3 Pangkat notices in sequence">
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <button type="button" id="btnPangkatActivePrint" class="btn-secondary" onclick="printActivePangkatForm()" style="font-size: 0.8rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 5px;" title="Print the currently selected KP Form">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    <span id="btnPangkatActivePrintLabel">Print KP Form 10</span>
+                </button>
+                <a href="#" id="btnPangkatActivePdf" class="btn-secondary" target="_blank" rel="noopener" style="font-size: 0.8rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="Open / Download active KP Form PDF">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span id="btnPangkatActivePdfLabel">PDF</span>
+                </a>
+                <button type="button" class="btn-create" onclick="printAllPangkatNotices()" style="font-size: 0.8rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 5px;" title="Print all 3 Pangkat notices in sequence with your edits">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                     Print All 3 Forms
                 </button>
@@ -33,87 +207,199 @@
         </div>
 
         <!-- Success Context Notice -->
-        <div id="pangkatSuccessBanner" style="padding: 8px 20px; background: #f5f3ff; border-bottom: 1px solid #ddd6fe; color: #5b21b6; font-size: 0.82rem; display: flex; align-items: center; gap: 8px; flex: 0 0 auto;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-            <span><strong>Case elevated to Pangkat Conciliation.</strong> Review the 3 statutory notices below (KP 10 for parties, KP 11 for chosen Lupon members, KP 12 for hearing summons with Officer’s Return).</span>
+        <div id="pangkatSuccessBanner" style="padding: 7px 20px; background: #f0fdfa; border-bottom: 1px solid #ccfbf1; color: #115e59; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; flex: 0 0 auto;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span><strong>Case elevated to Pangkat Conciliation.</strong> Switch between KP Form 10, 11, and 12 below—any edits made in the side editor are preserved across tabs and applied to Print &amp; PDF.</span>
         </div>
 
-        <!-- Tri-Panel Preview Body -->
-        <div class="pangkat-preview-body" style="flex: 1 1 0; min-height: 0; background: #f1f5f9; padding: 10px 14px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box;">
-            <div id="pangkatPreviewGrid" class="pangkat-tri-grid" style="display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%; height: 100%; min-height: 0; flex: 1 1 0; gap: 10px; box-sizing: border-box;">
-                
-                <!-- Panel 1: KP Form 10 -->
-                <div class="preview-document-column" style="display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex: 0 0 auto;">
-                        <div style="min-width: 0; overflow: hidden;">
-                            <div style="font-weight: 700; font-size: 0.84rem; color: #0f172a; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-                                <span>KP Form 10</span>
-                                <span style="font-size: 0.68rem; font-weight: 700; background: #e0e7ff; color: #3730a3; padding: 1px 6px; border-radius: 4px;">Pagtatag ng Pangkat</span>
-                            </div>
-                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                Notice to Parties (Complainant &amp; Respondent)
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 5px; align-items: center; flex-shrink: 0;">
-                            <button type="button" class="btn-secondary" onclick="printPangkatFrame('kp10')" style="font-size: 0.74rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 3px;" title="Print KP Form 10">
-                                🖨️ Print
-                            </button>
-                            <a href="#" id="btnDownloadPangkatKp10" class="btn-secondary" style="font-size: 0.74rem; padding: 4px 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;" title="Download KP Form 10 PDF" download>
-                                PDF
-                            </a>
-                        </div>
+        <!-- Top 3-Button KP Form Switcher -->
+        <div class="pangkat-switcher-bar" role="tablist" aria-label="Pangkat KP Form Selector">
+            <button type="button" class="pangkat-switch-btn is-active" id="pangkatTabBtnKp10" role="tab" aria-selected="true" data-pangkat-tab="kp10" onclick="switchPangkatNoticeForm('kp10')">
+                <div class="pangkat-switch-top">
+                    <span>KP Form 10</span>
+                    <span class="pangkat-switch-badge">Pagtatag ng Pangkat</span>
+                    <span class="pangkat-switch-dirty" title="Has unsaved session edits"></span>
+                </div>
+                <div class="pangkat-switch-sub">Notice of Constitution (Nagsusumbong &amp; Inirereklamo)</div>
+            </button>
+
+            <button type="button" class="pangkat-switch-btn" id="pangkatTabBtnKp11" role="tab" aria-selected="false" data-pangkat-tab="kp11" onclick="switchPangkatNoticeForm('kp11')">
+                <div class="pangkat-switch-top">
+                    <span>KP Form 11</span>
+                    <span class="pangkat-switch-badge">Patalastas sa Miyembro</span>
+                    <span class="pangkat-switch-dirty" title="Has unsaved session edits"></span>
+                </div>
+                <div class="pangkat-switch-sub">Notice to Chosen Pangkat Member (3 Lupon Members)</div>
+            </button>
+
+            <button type="button" class="pangkat-switch-btn" id="pangkatTabBtnKp12" role="tab" aria-selected="false" data-pangkat-tab="kp12" onclick="switchPangkatNoticeForm('kp12')">
+                <div class="pangkat-switch-top">
+                    <span>KP Form 12</span>
+                    <span class="pangkat-switch-badge">Patawag ng Pangkat</span>
+                    <span class="pangkat-switch-dirty" title="Has unsaved session edits"></span>
+                </div>
+                <div class="pangkat-switch-sub">Conciliation Hearing Notice &amp; Officer's Return</div>
+            </button>
+        </div>
+
+        <!-- Side-by-Side Live Editor + Full-Width Preview (Matching Paanyaya Format) -->
+        <div class="pangkat-editor-split">
+            <!-- Left Pane: Editable Fields for Active KP Form -->
+            <div class="pangkat-editor-sidebar" id="pangkatEditorSidebar">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+                    <div>
+                        <div id="pangkatEditorFormLabel" style="font-size: 0.86rem; font-weight: 800; color: #0f172a;">KP Form 10 — Pagtatag ng Pangkat</div>
+                        <div style="font-size: 0.72rem; color: #64748b;">Edits update the live document preview automatically.</div>
                     </div>
-                    <iframe id="pangkatPreviewFrameKp10" title="KP Form 10 Preview" style="width: 100%; height: 100%; min-height: 0; flex: 1 1 0; border: none; background: #fff; display: block;"></iframe>
+                    <button type="button" onclick="resetActivePangkatFormEdits()" style="background: none; border: none; padding: 2px 4px; font-size: 0.74rem; color: #0284c7; font-weight: 700; cursor: pointer; white-space: nowrap;">Reset Fields</button>
                 </div>
 
-                <!-- Panel 2: KP Form 11 -->
-                <div class="preview-document-column" style="display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex: 0 0 auto;">
-                        <div style="min-width: 0; overflow: hidden;">
-                            <div style="font-weight: 700; font-size: 0.84rem; color: #0f172a; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-                                <span>KP Form 11</span>
-                                <span style="font-size: 0.68rem; font-weight: 700; background: #f3e8ff; color: #6b21a8; padding: 1px 6px; border-radius: 4px;">Patalastas sa Miyembro</span>
-                            </div>
-                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                Appointment Notice for 3 Chosen Members
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 5px; align-items: center; flex-shrink: 0;">
-                            <button type="button" class="btn-secondary" onclick="printPangkatFrame('kp11')" style="font-size: 0.74rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 3px;" title="Print KP Form 11">
-                                🖨️ Print
-                            </button>
-                            <a href="#" id="btnDownloadPangkatKp11" class="btn-secondary" style="font-size: 0.74rem; padding: 4px 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;" title="Download KP Form 11 PDF" download>
-                                PDF
-                            </a>
-                        </div>
-                    </div>
-                    <iframe id="pangkatPreviewFrameKp11" title="KP Form 11 Preview" style="width: 100%; height: 100%; min-height: 0; flex: 1 1 0; border: none; background: #fff; display: block;"></iframe>
+                <!-- Case Details (KP 11 & KP 12) -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp11,kp12" style="display: none;">
+                    <div class="pangkat-editor-section-title">Case Details</div>
+                    <label class="pangkat-editor-field">
+                        Usapin ng Barangay Blg. (Case Number)
+                        <input type="text" id="pangkatEditCaseNumber" maxlength="80" oninput="onPangkatEditorFieldChange('case_number', this.value)">
+                    </label>
+                    <label class="pangkat-editor-field">
+                        Para sa (Complaint Title / Subject)
+                        <input type="text" id="pangkatEditComplaintTitle" maxlength="255" oninput="onPangkatEditorFieldChange('complaint_title', this.value)">
+                    </label>
                 </div>
 
-                <!-- Panel 3: KP Form 12 -->
-                <div class="preview-document-column" style="display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; border: 1.5px solid #6366f1; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #eef2ff; border-bottom: 1px solid #c7d2fe; flex: 0 0 auto;">
-                        <div style="min-width: 0; overflow: hidden;">
-                            <div style="font-weight: 700; font-size: 0.84rem; color: #1e1b4b; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-                                <span>KP Form 12</span>
-                                <span style="font-size: 0.68rem; font-weight: 700; background: #4f46e5; color: #fff; padding: 1px 6px; border-radius: 4px;">Patawag ng Pangkat</span>
-                            </div>
-                            <div style="font-size: 0.72rem; color: #4338ca; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                Conciliation Hearing Notice &bull; Officer's Return
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 5px; align-items: center; flex-shrink: 0;">
-                            <button type="button" class="btn-secondary" onclick="printPangkatFrame('kp12')" style="font-size: 0.74rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 3px;" title="Print KP Form 12">
-                                🖨️ Print
-                            </button>
-                            <a href="#" id="btnDownloadPangkatKp12" class="btn-secondary" style="font-size: 0.74rem; padding: 4px 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;" title="Download KP Form 12 PDF" download>
-                                PDF
-                            </a>
-                        </div>
-                    </div>
-                    <iframe id="pangkatPreviewFrameKp12" title="KP Form 12 Preview" style="width: 100%; height: 100%; min-height: 0; flex: 1 1 0; border: none; background: #fff; display: block;"></iframe>
+                <!-- Parties (KP 10, KP 11, KP 12) -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp10,kp11,kp12">
+                    <div class="pangkat-editor-section-title">Mga Panig (Parties)</div>
+                    <label class="pangkat-editor-field">
+                        (Mga) Nagrereklamo (Complainant/s)
+                        <input type="text" id="pangkatEditComplainants" maxlength="300" placeholder="Comma-separated names" oninput="onPangkatEditorFieldChange('complainants_text', this.value)">
+                    </label>
+                    <label class="pangkat-editor-field">
+                        (Mga) Inirereklamo (Respondent/s)
+                        <input type="text" id="pangkatEditRespondents" maxlength="300" placeholder="Comma-separated names" oninput="onPangkatEditorFieldChange('respondents_text', this.value)">
+                    </label>
                 </div>
 
+                <!-- KP 10: Constitution Schedule -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp10">
+                    <div class="pangkat-editor-section-title">Constitution Schedule (KP Blg. 10)</div>
+                    <div class="pangkat-editor-row-2">
+                        <label class="pangkat-editor-field">
+                            Constitution Date
+                            <input type="date" id="pangkatEditConstDate" oninput="onPangkatDateTimeChange('constitution')">
+                        </label>
+                        <label class="pangkat-editor-field">
+                            Constitution Time
+                            <input type="time" id="pangkatEditConstTime" oninput="onPangkatDateTimeChange('constitution')">
+                        </label>
+                    </div>
+                    <label class="pangkat-editor-field">
+                        Time-of-Day Period (umaga / hapon / gabi)
+                        <select id="pangkatEditTimePeriod" onchange="onPangkatEditorFieldChange('time_period', this.value)">
+                            <option value="umaga/hapon/gabi">umaga/hapon/gabi (Default)</option>
+                            <option value="umaga">umaga (Morning)</option>
+                            <option value="hapon">hapon (Afternoon)</option>
+                            <option value="gabi">gabi (Evening)</option>
+                        </select>
+                    </label>
+                </div>
+
+                <!-- KP 11: Chosen Pangkat Members -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp11" style="display: none;">
+                    <div class="pangkat-editor-section-title">Chosen Pangkat Members (KP Blg. 11)</div>
+                    <label class="pangkat-editor-field">
+                        Para kay (Chosen Members &amp; Roles)
+                        <textarea id="pangkatEditChosenMember" rows="3" maxlength="500" placeholder="e.g. Elena S. Bautista (Pangkat Chairman), ..." oninput="onPangkatEditorFieldChange('chosen_member', this.value)"></textarea>
+                    </label>
+                </div>
+
+                <!-- KP 12: Conciliation Hearing Schedule & Venue -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp12" style="display: none;">
+                    <div class="pangkat-editor-section-title">Conciliation Hearing Details (KP Blg. 12)</div>
+                    <div class="pangkat-editor-row-2">
+                        <label class="pangkat-editor-field">
+                            Hearing Date
+                            <input type="date" id="pangkatEditHearingDate" oninput="onPangkatDateTimeChange('hearing')">
+                        </label>
+                        <label class="pangkat-editor-field">
+                            Hearing Time
+                            <input type="time" id="pangkatEditHearingTime" oninput="onPangkatDateTimeChange('hearing')">
+                        </label>
+                    </div>
+                    <label class="pangkat-editor-field">
+                        Hearing Venue (Lugar ng Pagdinig)
+                        <input type="text" id="pangkatEditVenue" maxlength="255" placeholder="Barangay Tumana Session Hall" oninput="onPangkatEditorFieldChange('venue', this.value)">
+                    </label>
+                </div>
+
+                <!-- Notice / Issuance Date (All 3) -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp10,kp11,kp12">
+                    <div class="pangkat-editor-section-title">Notice / Issuance Date</div>
+                    <label class="pangkat-editor-field">
+                        Date Issued (Petsa ng Paabiso)
+                        <input type="date" id="pangkatEditNoticeDate" oninput="onPangkatEditorFieldChange('notice_date', this.value)">
+                    </label>
+                </div>
+
+                <!-- Signatories: KP 10 -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp10">
+                    <div class="pangkat-editor-section-title">Signatory (KP Blg. 10)</div>
+                    <label class="pangkat-editor-field">
+                        Punong Barangay Name
+                        <input type="text" id="pangkatEditKp10OfficialName" maxlength="160" oninput="onPangkatEditorFieldChange('official_name', this.value)">
+                    </label>
+                    <label class="pangkat-editor-field">
+                        Signatory Title
+                        <input type="text" id="pangkatEditKp10OfficialTitle" maxlength="120" placeholder="Punong Barangay" oninput="onPangkatEditorFieldChange('official_title', this.value)">
+                    </label>
+                </div>
+
+                <!-- Signatories: KP 11 -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp11" style="display: none;">
+                    <div class="pangkat-editor-section-title">Signatories (KP Blg. 11)</div>
+                    <div class="pangkat-editor-row-2">
+                        <label class="pangkat-editor-field">
+                            Lupon Secretary Name
+                            <input type="text" id="pangkatEditKp11SecretaryName" maxlength="160" oninput="onPangkatEditorFieldChange('secretary_name', this.value)">
+                        </label>
+                        <label class="pangkat-editor-field">
+                            Secretary Title
+                            <input type="text" id="pangkatEditKp11SecretaryTitle" maxlength="120" placeholder="Kalihim ng Lupon" oninput="onPangkatEditorFieldChange('secretary_title', this.value)">
+                        </label>
+                    </div>
+                    <div class="pangkat-editor-row-2">
+                        <label class="pangkat-editor-field">
+                            Punong Barangay Name
+                            <input type="text" id="pangkatEditKp11OfficialName" maxlength="160" oninput="onPangkatEditorFieldChange('official_name', this.value)">
+                        </label>
+                        <label class="pangkat-editor-field">
+                            Official Title
+                            <input type="text" id="pangkatEditKp11OfficialTitle" maxlength="120" placeholder="Punong Barangay" oninput="onPangkatEditorFieldChange('official_title', this.value)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Signatories: KP 12 -->
+                <div class="pangkat-editor-section" data-pangkat-for="kp12" style="display: none;">
+                    <div class="pangkat-editor-section-title">Signatory (KP Blg. 12)</div>
+                    <label class="pangkat-editor-field">
+                        Pangkat Chairperson Name
+                        <input type="text" id="pangkatEditKp12ChairmanName" maxlength="160" oninput="onPangkatEditorFieldChange('chairman_name', this.value)">
+                    </label>
+                    <label class="pangkat-editor-field">
+                        Signatory Title
+                        <input type="text" id="pangkatEditKp12ChairmanTitle" maxlength="120" placeholder="Tagapangulo ng Pangkat" oninput="onPangkatEditorFieldChange('official_title', this.value)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Right Pane: Full-Width Live Printable Document Preview -->
+            <div class="pangkat-preview-pane">
+                <div class="pangkat-preview-toolbar">
+                    <span id="pangkatLivePreviewTitle">Live Printable Preview &mdash; Pormularyo ng KP Blg. 10</span>
+                    <span id="pangkatLivePreviewStatus" style="font-size: 0.74rem; color: #93c5fd;">Ready</span>
+                </div>
+                <iframe id="pangkatActivePreviewFrame" title="Pangkat KP Form Live Preview" style="width: 100%; flex: 1 1 0; min-height: 0; border: none; background: #475569; display: block;"></iframe>
             </div>
         </div>
 
@@ -139,6 +425,418 @@
 
     </div>
 </div>
+
+<script>
+(() => {
+    if (window.__pangkatEditorController) return;
+
+    const FORM_META = {
+        kp10: {
+            code: 'KP Form 10',
+            label: 'KP Form 10 — Pagtatag ng Pangkat',
+            previewTitle: 'Live Printable Preview — Pormularyo ng KP Blg. 10 (Notice of Constitution)',
+            defaultOfficialTitle: 'Punong Barangay',
+        },
+        kp11: {
+            code: 'KP Form 11',
+            label: 'KP Form 11 — Patalastas sa Miyembro',
+            previewTitle: 'Live Printable Preview — Pormularyo ng KP Blg. 11 (Notice to Chosen Pangkat Member)',
+            defaultOfficialTitle: 'Punong Barangay',
+            defaultSecretaryTitle: 'Kalihim ng Lupon',
+        },
+        kp12: {
+            code: 'KP Form 12',
+            label: 'KP Form 12 — Patawag ng Pangkat',
+            previewTitle: 'Live Printable Preview — Pormularyo ng KP Blg. 12 (Conciliation Hearing Notice)',
+            defaultOfficialTitle: 'Tagapangulo ng Pangkat',
+        },
+    };
+
+    const createEmptyFormState = () => ({
+        loaded: false,
+        dirty: false,
+        defaults: {},
+        values: {},
+    });
+
+    const state = {
+        caseId: null,
+        complaintId: '',
+        baseApi: '../../../backend/api/documents/kp-form.php',
+        activeKey: 'kp10',
+        renderTimer: null,
+        forms: {
+            kp10: createEmptyFormState(),
+            kp11: createEmptyFormState(),
+            kp12: createEmptyFormState(),
+        },
+    };
+
+    const setStatus = (text, color) => {
+        const el = document.getElementById('pangkatLivePreviewStatus');
+        if (!el) return;
+        el.textContent = text;
+        el.style.color = color || '#93c5fd';
+    };
+
+    const splitDateTime = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return { date: '', time: '' };
+        const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (!m) return { date: '', time: '' };
+        return { date: m[1] || '', time: m[2] || '' };
+    };
+
+    const buildFormQuery = (key, extra = {}) => {
+        const meta = FORM_META[key] || FORM_META.kp10;
+        const formState = state.forms[key];
+        const params = new URLSearchParams();
+        params.set('case_id', String(state.caseId || ''));
+        params.set('form_code', meta.code);
+        Object.entries(extra).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+        });
+        if (formState && formState.values) {
+            Object.entries(formState.values).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && String(v).trim() !== '') {
+                    params.set(k, String(v));
+                }
+            });
+        }
+        return `${state.baseApi}?${params.toString()}`;
+    };
+
+    const updateHeaderActions = () => {
+        const meta = FORM_META[state.activeKey] || FORM_META.kp10;
+        const printLbl = document.getElementById('btnPangkatActivePrintLabel');
+        const pdfLink = document.getElementById('btnPangkatActivePdf');
+        const pdfLbl = document.getElementById('btnPangkatActivePdfLabel');
+        if (printLbl) printLbl.textContent = `Print ${meta.code}`;
+        if (pdfLbl) pdfLbl.textContent = `${meta.code} PDF`;
+        if (pdfLink) pdfLink.href = buildFormQuery(state.activeKey, { pdf: 1 });
+    };
+
+    const updateTabButtons = () => {
+        ['kp10', 'kp11', 'kp12'].forEach((k) => {
+            const btn = document.querySelector(`[data-pangkat-tab="${k}"]`);
+            if (!btn) return;
+            const active = k === state.activeKey;
+            btn.classList.toggle('is-active', active);
+            btn.classList.toggle('is-dirty', Boolean(state.forms[k]?.dirty));
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+    };
+
+    const updateVisibleSections = () => {
+        const key = state.activeKey;
+        const meta = FORM_META[key] || FORM_META.kp10;
+        const formLabel = document.getElementById('pangkatEditorFormLabel');
+        const previewTitle = document.getElementById('pangkatLivePreviewTitle');
+        if (formLabel) formLabel.textContent = meta.label;
+        if (previewTitle) previewTitle.textContent = meta.previewTitle;
+
+        document.querySelectorAll('#pangkatEditorSidebar [data-pangkat-for]').forEach((el) => {
+            const allowed = (el.getAttribute('data-pangkat-for') || '').split(',').map((s) => s.trim());
+            el.style.display = allowed.includes(key) ? '' : 'none';
+        });
+    };
+
+    const syncInputsFromState = (key) => {
+        const vals = state.forms[key]?.values || {};
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val ?? '';
+        };
+        setVal('pangkatEditCaseNumber', vals.case_number || '');
+        setVal('pangkatEditComplaintTitle', vals.complaint_title || '');
+        setVal('pangkatEditComplainants', vals.complainants_text || '');
+        setVal('pangkatEditRespondents', vals.respondents_text || '');
+        setVal('pangkatEditNoticeDate', vals.notice_date || '');
+
+        if (key === 'kp10') {
+            const dt = splitDateTime(vals.constitution_date || '');
+            setVal('pangkatEditConstDate', dt.date);
+            setVal('pangkatEditConstTime', dt.time);
+            setVal('pangkatEditTimePeriod', vals.time_period || 'umaga/hapon/gabi');
+            setVal('pangkatEditKp10OfficialName', vals.official_name || '');
+            setVal('pangkatEditKp10OfficialTitle', vals.official_title || FORM_META.kp10.defaultOfficialTitle);
+        } else if (key === 'kp11') {
+            setVal('pangkatEditChosenMember', vals.chosen_member || '');
+            setVal('pangkatEditKp11SecretaryName', vals.secretary_name || '');
+            setVal('pangkatEditKp11SecretaryTitle', vals.secretary_title || FORM_META.kp11.defaultSecretaryTitle);
+            setVal('pangkatEditKp11OfficialName', vals.official_name || '');
+            setVal('pangkatEditKp11OfficialTitle', vals.official_title || FORM_META.kp11.defaultOfficialTitle);
+        } else if (key === 'kp12') {
+            const dt = splitDateTime(vals.hearing_date || '');
+            setVal('pangkatEditHearingDate', dt.date);
+            setVal('pangkatEditHearingTime', dt.time);
+            setVal('pangkatEditVenue', vals.venue || '');
+            setVal('pangkatEditKp12ChairmanName', vals.chairman_name || '');
+            setVal('pangkatEditKp12ChairmanTitle', vals.official_title || FORM_META.kp12.defaultOfficialTitle);
+        }
+    };
+
+    const hydrateFromIframeMeta = (key, iframe) => {
+        try {
+            const doc = iframe?.contentDocument;
+            const metaNode = doc?.getElementById('kpFormLiveMeta');
+            if (!metaNode) return;
+            const parsed = JSON.parse(metaNode.textContent || '{}');
+            const f = parsed.fields || {};
+            const formState = state.forms[key];
+            if (!formState || formState.loaded) return;
+
+            const defaults = {
+                case_number: f.case_number || '',
+                complaint_title: f.complaint_title || '',
+                complainants_text: f.complainants_text || '',
+                respondents_text: f.respondents_text || '',
+                notice_date: f.notice_date || '',
+            };
+            if (key === 'kp10') {
+                defaults.constitution_date = f.constitution_date || '';
+                defaults.time_period = f.time_period || 'umaga/hapon/gabi';
+                defaults.official_name = f.official_name || '';
+                defaults.official_title = f.official_title || FORM_META.kp10.defaultOfficialTitle;
+            } else if (key === 'kp11') {
+                defaults.chosen_member = f.chosen_member || '';
+                defaults.secretary_name = f.secretary_name || '';
+                defaults.secretary_title = f.secretary_title || FORM_META.kp11.defaultSecretaryTitle;
+                defaults.official_name = f.official_name || '';
+                defaults.official_title = f.official_title || FORM_META.kp11.defaultOfficialTitle;
+            } else if (key === 'kp12') {
+                defaults.hearing_date = f.hearing_date || '';
+                defaults.venue = f.venue || '';
+                defaults.chairman_name = f.chairman_name || '';
+                defaults.official_title = f.official_title || FORM_META.kp12.defaultOfficialTitle;
+            }
+
+            formState.defaults = { ...defaults };
+            formState.values = { ...defaults, ...formState.values };
+            formState.loaded = true;
+            if (state.activeKey === key) {
+                syncInputsFromState(key);
+                updateHeaderActions();
+            }
+        } catch (err) {
+            console.warn('Could not hydrate Pangkat form metadata:', err);
+        }
+    };
+
+    const loadActiveFrame = (useCacheBust = true) => {
+        const iframe = document.getElementById('pangkatActivePreviewFrame');
+        if (!iframe || !state.caseId) return;
+        const targetKey = state.activeKey;
+        setStatus('Loading preview...', '#fbbf24');
+        iframe.onload = () => {
+            hydrateFromIframeMeta(targetKey, iframe);
+            setStatus('Synced', '#86efac');
+        };
+        const extra = { preview: 1, bare: 1 };
+        if (useCacheBust) extra._t = Date.now();
+        iframe.src = buildFormQuery(targetKey, extra);
+        updateHeaderActions();
+    };
+
+    const schedulePreviewReload = () => {
+        setStatus('Updating preview...', '#fbbf24');
+        updateHeaderActions();
+        updateTabButtons();
+        clearTimeout(state.renderTimer);
+        state.renderTimer = setTimeout(() => {
+            loadActiveFrame(true);
+        }, 220);
+    };
+
+    const controller = {
+        open(caseId, opts = {}) {
+            const modal = document.getElementById('pangkatNoticesModal');
+            if (!modal) return;
+            const resolvedCaseId = Number(caseId || window.complaintData?.case_id || window.complaintData?.complaint?.case_id || (new URLSearchParams(window.location.search)).get('case_id') || 0);
+            if (!resolvedCaseId) {
+                if (typeof notifyUser === 'function') notifyUser('Case ID is required for Pangkat notices preview.', 'warning');
+                else alert('Case ID is required for Pangkat notices preview.');
+                return;
+            }
+            const resolvedComplaintId = opts.complaintId
+                || window.complaintData?.complaint_id
+                || window.complaintData?.complaint?.complaint_id
+                || window.currentComplaintData?.complaint_id
+                || (new URLSearchParams(window.location.search)).get('id')
+                || '';
+
+            if (opts.baseApi) {
+                state.baseApi = opts.baseApi;
+            } else if (typeof getStageApiUrl === 'function') {
+                state.baseApi = getStageApiUrl('documents/kp-form.php');
+            } else {
+                state.baseApi = '../../../backend/api/documents/kp-form.php';
+            }
+
+            if (state.caseId !== resolvedCaseId) {
+                state.caseId = resolvedCaseId;
+                state.forms = {
+                    kp10: createEmptyFormState(),
+                    kp11: createEmptyFormState(),
+                    kp12: createEmptyFormState(),
+                };
+            }
+            state.complaintId = String(resolvedComplaintId || '');
+
+            const retComp = document.getElementById('btnPangkatOfficersReturnComp');
+            const retResp = document.getElementById('btnPangkatOfficersReturnResp');
+            const retFull = document.getElementById('btnPangkatOfficerReturnFull');
+            const gpsBase = opts.gpsBase || '../gps/proof-service.php';
+            const gpsUrl = (party) => `${gpsBase}?case_id=${encodeURIComponent(state.caseId)}&complaint_id=${encodeURIComponent(state.complaintId)}&stage=Conciliation&form=KP12${party ? `&party=${encodeURIComponent(party)}` : ''}`;
+            if (retComp) retComp.href = gpsUrl('Complainant');
+            if (retResp) retResp.href = gpsUrl('Respondent');
+            if (retFull) retFull.href = gpsUrl();
+
+            modal.style.display = 'flex';
+            controller.switchForm(opts.initialForm || state.activeKey || 'kp10');
+        },
+
+        close() {
+            const modal = document.getElementById('pangkatNoticesModal');
+            if (modal) modal.style.display = 'none';
+        },
+
+        switchForm(key) {
+            if (!FORM_META[key]) key = 'kp10';
+            clearTimeout(state.renderTimer);
+            state.activeKey = key;
+            updateTabButtons();
+            updateVisibleSections();
+            syncInputsFromState(key);
+            updateHeaderActions();
+            loadActiveFrame(true);
+        },
+
+        onFieldChange(field, value) {
+            const formState = state.forms[state.activeKey];
+            if (!formState) return;
+            formState.values[field] = value;
+            formState.dirty = true;
+            schedulePreviewReload();
+        },
+
+        onDateTimeChange(kind) {
+            if (kind === 'constitution') {
+                const d = document.getElementById('pangkatEditConstDate')?.value || '';
+                const t = document.getElementById('pangkatEditConstTime')?.value || '';
+                const combined = d ? (t ? `${d} ${t}` : d) : '';
+                controller.onFieldChange('constitution_date', combined);
+            } else if (kind === 'hearing') {
+                const d = document.getElementById('pangkatEditHearingDate')?.value || '';
+                const t = document.getElementById('pangkatEditHearingTime')?.value || '';
+                const combined = d ? (t ? `${d} ${t}` : d) : '';
+                controller.onFieldChange('hearing_date', combined);
+            }
+        },
+
+        resetActive() {
+            const formState = state.forms[state.activeKey];
+            if (!formState) return;
+            formState.values = { ...formState.defaults };
+            formState.dirty = false;
+            syncInputsFromState(state.activeKey);
+            updateTabButtons();
+            updateHeaderActions();
+            loadActiveFrame(true);
+        },
+
+        printActive() {
+            const iframe = document.getElementById('pangkatActivePreviewFrame');
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            }
+        },
+
+        async printAll() {
+            if (!state.caseId) return;
+            setStatus('Preparing all 3 forms for printing...', '#fbbf24');
+            try {
+                const keys = ['kp10', 'kp11', 'kp12'];
+                const htmlDocs = await Promise.all(
+                    keys.map(async (k) => {
+                        const res = await fetch(buildFormQuery(k, { preview: 1, bare: 1, _t: Date.now() }));
+                        if (!res.ok) throw new Error(`Failed to load ${FORM_META[k].code}`);
+                        return res.text();
+                    })
+                );
+
+                const parser = new DOMParser();
+                const styleChunks = [];
+                const bodyChunks = [];
+
+                htmlDocs.forEach((html, idx) => {
+                    const parsed = parser.parseFromString(html, 'text/html');
+                    if (idx === 0) {
+                        parsed.querySelectorAll('style').forEach((s) => styleChunks.push(s.textContent || ''));
+                    }
+                    const sheetHtml = parsed.body ? parsed.body.innerHTML : html;
+                    bodyChunks.push(`<div class="pangkat-print-page">${sheetHtml}</div>`);
+                });
+
+                const printWin = window.open('', '_blank', 'width=960,height=1100');
+                if (!printWin) {
+                    if (typeof notifyUser === 'function') notifyUser('Please allow pop-ups to print all 3 KP forms together.', 'warning');
+                    else alert('Please allow pop-ups to print all 3 KP forms together.');
+                    setStatus('Synced', '#86efac');
+                    return;
+                }
+
+                printWin.document.open();
+                printWin.document.write(`<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<title>Pangkat Official Notices (KP Forms 10, 11, 12)</title>
+<style>
+${styleChunks.join('\n')}
+@page { size: A4 portrait; margin: 12mm 14mm; }
+body { margin: 0; padding: 0; background: #ffffff !important; }
+.pangkat-print-page { page-break-after: always; break-after: page; }
+.pangkat-print-page:last-child { page-break-after: auto; break-after: auto; }
+.pangkat-print-page > div { background: #ffffff !important; padding: 0 !important; min-height: auto !important; box-shadow: none !important; }
+.pangkat-print-page > div > div { box-shadow: none !important; margin: 0 auto !important; padding: 6mm 8mm !important; min-height: auto !important; }
+</style>
+</head>
+<body>
+${bodyChunks.join('\n')}
+<script>window.addEventListener('load', () => { setTimeout(() => { window.focus(); window.print(); }, 250); });<\/script>
+</body>
+</html>`);
+                printWin.document.close();
+                setStatus('Synced', '#86efac');
+            } catch (err) {
+                console.error('printAllPangkatNotices error:', err);
+                setStatus('Print failed', '#fca5a5');
+                if (typeof notifyUser === 'function') notifyUser('Unable to prepare all 3 KP forms for printing.', 'error');
+                else alert('Unable to prepare all 3 KP forms for printing.');
+            }
+        },
+    };
+
+    window.__pangkatEditorController = controller;
+    window.switchPangkatNoticeForm = (key) => controller.switchForm(key);
+    window.onPangkatEditorFieldChange = (field, val) => controller.onFieldChange(field, val);
+    window.onPangkatDateTimeChange = (kind) => controller.onDateTimeChange(kind);
+    window.resetActivePangkatFormEdits = () => controller.resetActive();
+    window.printActivePangkatForm = () => controller.printActive();
+    window.printPangkatFrame = (which) => {
+        if (which && FORM_META[which] && state.activeKey !== which) {
+            controller.switchForm(which);
+            setTimeout(() => controller.printActive(), 450);
+        } else {
+            controller.printActive();
+        }
+    };
+    window.printAllPangkatNotices = () => controller.printAll();
+    window.closeTriPanelPangkatModal = () => controller.close();
+})();
+</script>
 
 <!-- ======================================================================= -->
 <!-- 2. UNIFIED 2-PANEL SPLIT-SCREEN LIVE KP DOCUMENT EDITOR & PREVIEW MODAL -->

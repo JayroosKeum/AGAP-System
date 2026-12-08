@@ -8,6 +8,7 @@
  * POST {action: "remove", id|user_id}  -> remove a Lupon Member from a weekday (Admin, Clerk)
  */
 
+ini_set('display_errors', '0');
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -16,7 +17,7 @@ require_once __DIR__ . '/../../services/LuponDutyScheduleService.php';
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 $roleId = (int) ($_SESSION['role_id'] ?? 0);
 
-if ($userId <= 0 || !in_array($roleId, [1, 2, 3], true)) {
+if ($userId <= 0 || !in_array($roleId, [1, 2, 3, 12], true)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
     exit;
@@ -26,7 +27,7 @@ try {
     $service = new LuponDutyScheduleService();
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        echo json_encode(['success' => true, 'data' => $service->getRoster()]);
+        echo json_encode(['success' => true, 'data' => $service->getRoster()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -36,7 +37,7 @@ try {
         exit;
     }
 
-    if (!in_array($roleId, [1, 2], true)) {
+    if (!in_array($roleId, [1, 2, 12], true)) {
         http_response_code(403);
         echo json_encode(['success' => false, 'message' => 'Only the Administrator or Lupon Clerk can manage Lupon duty schedules.']);
         exit;

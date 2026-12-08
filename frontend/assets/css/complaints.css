@@ -5197,3 +5197,121 @@ input[data-ai-external-consent]:focus {
     color: #b91c1c;
     background: #fff;
 }
+
+/* One-Click Duty-Schedule Group Auto-Fill Pills (Refer to Pangkat Modal) */
+.pangkat-duty-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pangkat-duty-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pangkat-duty-pill:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.pangkat-duty-pill.is-active {
+    background: #ecfdf5;
+    border-color: #059669;
+    color: #065f46;
+    box-shadow: 0 0 0 1px #059669 inset;
+}
+
+.pangkat-duty-pill-count {
+    font-weight: 500;
+    opacity: 0.78;
+}
+
+/* Collapsible Official KP Forms Accordion (Case Overview — Civic Case-Folder Style) */
+.kp-forms-card-box.is-collapsible {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.kp-forms-accordion-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    margin: 0;
+    background: #ffffff;
+    border: none;
+    border-bottom: 1px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    color: #0f172a;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.kp-forms-accordion-toggle:hover {
+    background: #f8fafc;
+}
+
+.kp-forms-accordion-toggle:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: -2px;
+}
+
+.kp-forms-accordion-toggle[aria-expanded="true"] {
+    border-bottom-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.kp-forms-accordion-toggle h3,
+.kp-forms-accordion-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #0f172a;
+}
+
+.kp-forms-accordion-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.kp-forms-chevron {
+    color: #64748b;
+    transition: transform 0.18s ease;
+    flex-shrink: 0;
+}
+
+.kp-forms-accordion-toggle[aria-expanded="true"] .kp-forms-chevron {
+    transform: rotate(180deg);
+    color: #0f766e;
+}
+
+.kp-forms-accordion-body {
+    padding: 14px 16px;
+    background: #ffffff;
+}
+
+.kp-forms-accordion-body[hidden] {
+    display: none;
+}

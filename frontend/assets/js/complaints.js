@@ -5203,16 +5203,173 @@ window.applyEmbeddedBulkPangkatGroup = applyEmbeddedBulkPangkatGroup;
                     opts += `<option value="${Number(m.member_id)}">${escapeHtml(name + dutySuffix)}</option>`;
                 });
                 sel.innerHTML = opts;
+                if (!sel.dataset.pangkatChangeBound) {
+                    sel.addEventListener('change', syncEmbeddedPangkatPanelState);
+                    sel.dataset.pangkatChangeBound = '1';
+                }
             });
         } catch (e) {
             console.warn('Could not load lupon members:', e);
         }
     }
 
+    renderEmbeddedDutySchedulePresets(window.embeddedHearingsState.luponMembers || []);
+    syncEmbeddedPangkatPanelState();
+
     goEmbeddedReferralStep(1);
     modal.style.display = 'flex';
 }
 window.openEmbeddedReferPangkatModal = openEmbeddedReferPangkatModal;
+
+function buildEmbeddedDutyScheduleGroups(members) {
+    const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const byDay = new Map();
+
+    (Array.isArray(members) ? members : []).forEach((m) => {
+        const memberId = Number(m?.member_id || 0);
+        if (!memberId) return;
+        const rawDays = Array.isArray(m.duty_days) && m.duty_days.length > 0
+            ? m.duty_days
+            : (m.duty_day ? [m.duty_day] : []);
+
+        rawDays.forEach((rawDay) => {
+            const day = String(rawDay || '').trim();
+            if (!day) return;
+            if (!byDay.has(day)) byDay.set(day, new Map());
+            byDay.get(day).set(memberId, m);
+        });
+    });
+
+    const roleRank = (m) => {
+        const hint = `${m.pangkat_role || ''} ${m.position || ''} ${m.username || ''} ${m.first_name || ''} ${m.last_name || ''}`.toLowerCase();
+        if (/\b(chair|chairman|chairperson|head)\b|pangkatchair|luponhead/.test(hint)) return 0;
+        if (/\b(sec|secretary)\b|luponsecretary/.test(hint)) return 1;
+        return 2;
+    };
+
+    const groups = [];
+    byDay.forEach((memberMap, dutyDay) => {
+        const list = Array.from(memberMap.values());
+        if (list.length < 3) return;
+        list.sort((a, b) => {
+            const rankDiff = roleRank(a) - roleRank(b);
+            if (rankDiff !== 0) return rankDiff;
+            const nameA = `${a.last_name || ''}, ${a.first_name || ''}`.toLowerCase();
+            const nameB = `${b.last_name || ''}, ${b.first_name || ''}`.toLowerCase();
+            return nameA.localeCompare(nameB);
+        });
+        groups.push({
+            dutyDay,
+            count: list.length,
+            members: list,
+            panelIds: [
+                String(Number(list[0].member_id)),
+                String(Number(list[1].member_id)),
+                String(Number(list[2].member_id)),
+            ],
+        });
+    });
+
+    groups.sort((a, b) => {
+        const idxA = dayOrder.indexOf(a.dutyDay);
+        const idxB = dayOrder.indexOf(b.dutyDay);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.dutyDay.localeCompare(b.dutyDay);
+    });
+
+    return groups;
+}
+
+function renderEmbeddedDutySchedulePresets(members) {
+    const wrap = document.getElementById('referDutyGroupPresetsWrap');
+    const container = document.getElementById('referDutyGroupPresets');
+    if (!wrap || !container) return;
+
+    const groups = buildEmbeddedDutyScheduleGroups(members);
+    window.embeddedHearingsState.dutyScheduleGroups = groups;
+
+    if (groups.length === 0) {
+        container.innerHTML = '';
+        wrap.style.display = 'none';
+        return;
+    }
+
+    container.innerHTML = groups.map((g) => `
+        <button
+            type="button"
+            class="pangkat-duty-pill"
+            data-duty-day="${escapeHtml(g.dutyDay)}"
+            onclick="applyEmbeddedDutySchedulePreset('${escapeHtml(g.dutyDay)}')"
+            title="Auto-fill Chairperson, Secretary, and Regular Member from ${escapeHtml(g.dutyDay)} Duty"
+        >
+            <span>${escapeHtml(g.dutyDay)} Duty</span>
+            <span class="pangkat-duty-pill-count">(${g.count})</span>
+        </button>
+    `).join('');
+
+    wrap.style.display = 'block';
+    syncEmbeddedPangkatPanelState();
+}
+
+function applyEmbeddedDutySchedulePreset(dutyDay) {
+    const groups = window.embeddedHearingsState.dutyScheduleGroups || [];
+    const group = groups.find((g) => g.dutyDay === dutyDay);
+    if (!group || !Array.isArray(group.panelIds) || group.panelIds.length < 3) return;
+
+    const selectIds = ['referChairmanId', 'referSecretaryId', 'referMemberId'];
+    selectIds.forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        sel.value = group.panelIds[idx];
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+window.applyEmbeddedDutySchedulePreset = applyEmbeddedDutySchedulePreset;
+
+function syncEmbeddedPangkatPanelState() {
+    const chVal = document.getElementById('referChairmanId')?.value || '';
+    const secVal = document.getElementById('referSecretaryId')?.value || '';
+    const memVal = document.getElementById('referMemberId')?.value || '';
+    const selected = [chVal, secVal, memVal];
+    const filled = selected.filter(Boolean);
+    const hasDuplicates = filled.length !== new Set(filled).size;
+    const isComplete = filled.length === 3 && !hasDuplicates;
+
+    const hintEl = document.getElementById('referPanelValidationHint');
+    if (hintEl) {
+        if (hasDuplicates) {
+            hintEl.textContent = 'Chairperson, Pangkat Secretary, and Regular Member must be three different Lupon members.';
+            hintEl.style.display = 'block';
+        } else {
+            hintEl.textContent = '';
+            hintEl.style.display = 'none';
+        }
+    }
+
+    const reviewBtn = document.getElementById('referReviewNextBtn');
+    if (reviewBtn) {
+        reviewBtn.disabled = !isComplete;
+        reviewBtn.style.opacity = isComplete ? '' : '0.6';
+        reviewBtn.style.cursor = isComplete ? '' : 'not-allowed';
+    }
+
+    const groups = window.embeddedHearingsState.dutyScheduleGroups || [];
+    document.querySelectorAll('#referDutyGroupPresets .pangkat-duty-pill').forEach((btn) => {
+        const day = btn.dataset.dutyDay || '';
+        const group = groups.find((g) => g.dutyDay === day);
+        const isMatched = Boolean(
+            group
+            && chVal === group.panelIds[0]
+            && secVal === group.panelIds[1]
+            && memVal === group.panelIds[2]
+        );
+        btn.classList.toggle('is-active', isMatched);
+        btn.setAttribute('aria-pressed', isMatched ? 'true' : 'false');
+    });
+}
+window.syncEmbeddedPangkatPanelState = syncEmbeddedPangkatPanelState;
 
 function closeEmbeddedReferPangkatModal() {
     const modal = document.getElementById('wsReferPangkatModal');
@@ -8842,74 +8999,44 @@ function openKpDocumentPreviewModal(documentId, templateName, caseNumber, caseId
 }
 window.openKpDocumentPreviewModal = openKpDocumentPreviewModal;
 
-function openTriPanelPangkatModal(caseId) {
-    const activeCaseId = caseId || window.complaintData?.case_id || (new URLSearchParams(window.location.search)).get('case_id') || 0;
-    if (!activeCaseId) {
-        if (typeof notifyUser === 'function') {
-            notifyUser('Case ID is required for Pangkat notices preview.', 'warning');
-        } else {
-            alert('Case ID is required for Pangkat notices preview.');
-        }
-        return;
+function openTriPanelPangkatModal(caseId, opts = {}) {
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.open(caseId, Object.assign({
+            baseApi: '../../../backend/api/documents/kp-form.php',
+            gpsBase: '../gps/proof-service.php'
+        }, opts || {}));
+    } else {
+        console.warn('Pangkat notices editor controller not initialized.');
     }
-    const modal = document.getElementById('pangkatNoticesModal');
-    if (!modal) {
-        console.warn('pangkatNoticesModal element not found in DOM.');
-        return;
-    }
-
-    const complaintId = window.complaintData?.complaint_id || (new URLSearchParams(window.location.search)).get('id') || '';
-    const frame10 = document.getElementById('pangkatPreviewFrameKp10');
-    const frame11 = document.getElementById('pangkatPreviewFrameKp11');
-    const frame12 = document.getElementById('pangkatPreviewFrameKp12');
-    const dl10 = document.getElementById('btnDownloadPangkatKp10');
-    const dl11 = document.getElementById('btnDownloadPangkatKp11');
-    const dl12 = document.getElementById('btnDownloadPangkatKp12');
-    const retComp = document.getElementById('btnPangkatOfficersReturnComp');
-    const retResp = document.getElementById('btnPangkatOfficersReturnResp');
-    const retFull = document.getElementById('btnPangkatOfficerReturnFull');
-
-    const baseApi = `../../../backend/api/documents/kp-form.php`;
-
-    if (frame10) frame10.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&preview=1&bare=1&_t=${Date.now()}`;
-    if (frame11) frame11.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&preview=1&bare=1&_t=${Date.now()}`;
-    if (frame12) frame12.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&preview=1&bare=1&_t=${Date.now()}`;
-
-    if (dl10) dl10.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&pdf=1`;
-    if (dl11) dl11.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&pdf=1`;
-    if (dl12) dl12.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&pdf=1`;
-
-    const gpsUrl = (party) => `../gps/proof-service.php?case_id=${encodeURIComponent(activeCaseId)}&complaint_id=${encodeURIComponent(complaintId)}&stage=Conciliation&form=KP12${party ? `&party=${encodeURIComponent(party)}` : ''}`;
-    if (retComp) retComp.href = gpsUrl('Complainant');
-    if (retResp) retResp.href = gpsUrl('Respondent');
-    if (retFull) retFull.href = gpsUrl();
-
-    modal.style.display = 'flex';
 }
 window.openTriPanelPangkatModal = openTriPanelPangkatModal;
 
 function closeTriPanelPangkatModal() {
-    const modal = document.getElementById('pangkatNoticesModal');
-    if (modal) modal.style.display = 'none';
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.close();
+    } else {
+        const modal = document.getElementById('pangkatNoticesModal');
+        if (modal) modal.style.display = 'none';
+    }
 }
 window.closeTriPanelPangkatModal = closeTriPanelPangkatModal;
 
 function printPangkatFrame(which) {
-    let frameId = 'pangkatPreviewFrameKp10';
-    if (which === 'kp11') frameId = 'pangkatPreviewFrameKp11';
-    else if (which === 'kp12') frameId = 'pangkatPreviewFrameKp12';
-    const iframe = document.getElementById(frameId);
-    if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
+    if (window.__pangkatEditorController) {
+        if (which && typeof window.switchPangkatNoticeForm === 'function') {
+            window.switchPangkatNoticeForm(which);
+            setTimeout(() => window.__pangkatEditorController.printActive(), 450);
+        } else {
+            window.__pangkatEditorController.printActive();
+        }
     }
 }
 window.printPangkatFrame = printPangkatFrame;
 
 function printAllPangkatNotices() {
-    ['kp10', 'kp11', 'kp12'].forEach((which, i) => {
-        setTimeout(() => printPangkatFrame(which), i * 1500);
-    });
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.printAll();
+    }
 }
 window.printAllPangkatNotices = printAllPangkatNotices;
 
@@ -11333,68 +11460,7 @@ function openKpFormModal(caseId, formCode, hearingId = null, complaintId = null)
 window.openKpFormModal = openKpFormModal;
 window.openKPFormPreview = openKpFormModal;
 
-function openTriPanelPangkatModal(caseId) {
-    const activeCaseId = caseId || (window.complaintData ? (window.complaintData.case_id || window.complaintData.complaint?.case_id) : '');
-    const modal = document.getElementById('pangkatNoticesModal');
-    if (!modal) {
-        console.warn('pangkatNoticesModal element not found in DOM.');
-        return;
-    }
-
-    const complaintId = (window.complaintData ? (window.complaintData.complaint_id || window.complaintData.complaint?.complaint_id) : '') || '';
-    const frame10 = document.getElementById('pangkatPreviewFrameKp10');
-    const frame11 = document.getElementById('pangkatPreviewFrameKp11');
-    const frame12 = document.getElementById('pangkatPreviewFrameKp12');
-    const dl10 = document.getElementById('btnDownloadPangkatKp10');
-    const dl11 = document.getElementById('btnDownloadPangkatKp11');
-    const dl12 = document.getElementById('btnDownloadPangkatKp12');
-    const retComp = document.getElementById('btnPangkatOfficersReturnComp');
-    const retResp = document.getElementById('btnPangkatOfficersReturnResp');
-    const retFull = document.getElementById('btnPangkatOfficerReturnFull');
-
-    const baseApi = `../../../backend/api/documents/kp-form.php`;
-
-    if (frame10) frame10.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&preview=1&bare=1`;
-    if (frame11) frame11.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&preview=1&bare=1`;
-    if (frame12) frame12.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&preview=1&bare=1`;
-
-    if (dl10) dl10.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&pdf=1`;
-    if (dl11) dl11.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&pdf=1`;
-    if (dl12) dl12.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&pdf=1`;
-
-    const gpsUrl = (party) => `../gps/proof-service.php?case_id=${encodeURIComponent(activeCaseId)}&complaint_id=${encodeURIComponent(complaintId)}&stage=Conciliation&form=KP12${party ? `&party=${encodeURIComponent(party)}` : ''}`;
-    if (retComp) retComp.href = gpsUrl('Complainant');
-    if (retResp) retResp.href = gpsUrl('Respondent');
-    if (retFull) retFull.href = gpsUrl();
-
-    modal.style.display = 'flex';
-}
-window.openTriPanelPangkatModal = openTriPanelPangkatModal;
-
-function closeTriPanelPangkatModal() {
-    const modal = document.getElementById('pangkatNoticesModal');
-    if (modal) modal.style.display = 'none';
-}
-window.closeTriPanelPangkatModal = closeTriPanelPangkatModal;
-
-function printPangkatFrame(which) {
-    let frameId = 'pangkatPreviewFrameKp10';
-    if (which === 'kp11') frameId = 'pangkatPreviewFrameKp11';
-    else if (which === 'kp12') frameId = 'pangkatPreviewFrameKp12';
-    const iframe = document.getElementById(frameId);
-    if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
-    }
-}
-window.printPangkatFrame = printPangkatFrame;
-
-function printAllPangkatNotices() {
-    ['kp10', 'kp11', 'kp12'].forEach((which, i) => {
-        setTimeout(() => printPangkatFrame(which), i * 1500);
-    });
-}
-window.printAllPangkatNotices = printAllPangkatNotices;
+// Pangkat Notices Modal handlers are unified above and delegate to window.__pangkatEditorController.
 
 window.renderHeroKpFormsList = renderOfficialKpForms;
 
@@ -13337,7 +13403,7 @@ function openPaanyayaEditableModal(seed, dateVal, timeVal, venueVal) {
         venueInp.readOnly = Boolean(seed.rescheduled || mode === 'reprint');
     }
 
-    document.getElementById('pnyEditDocTitle').value = seed.doc_title || (invNum === 2 ? 'I K A L A W A N G   P A A N Y A Y A' : 'P A A N Y A Y A');
+    document.getElementById('pnyEditDocTitle').value = seed.doc_title || 'P A A N Y A Y A';
     document.getElementById('pnyEditCompName').value = seed.complainant_display || '';
     document.getElementById('pnyEditCompAddr').value = seed.complainant_address || '';
     document.getElementById('pnyEditRespName').value = seed.respondent_display || '';

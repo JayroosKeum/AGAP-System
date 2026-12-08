@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="../../assets/css/civic-dashboard-theme.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/civic-dashboard-theme.css'); ?>">
 <script src="../../assets/js/app.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/app.js'); ?>"></script>
 <script>
 if ('serviceWorker' in navigator) {

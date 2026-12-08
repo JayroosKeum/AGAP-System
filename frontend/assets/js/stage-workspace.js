@@ -804,140 +804,52 @@ window.printKpDocIframe = printKpDocIframe;
 
 
 
-function openTriPanelPangkatModal(caseId) {
-
+function openTriPanelPangkatModal(caseId, opts = {}) {
     const activeCaseId = caseId || stageWorkspaceState.caseId;
-
-    if (!activeCaseId) {
-
-        notifyUser('Case ID is required for Pangkat notices preview.', 'warning');
-
-        return;
-
-    }
-
-    const modal = document.getElementById('pangkatNoticesModal');
-
-    if (!modal) {
-
-        console.warn('pangkatNoticesModal element not found in DOM.');
-
-        return;
-
-    }
-
-
-
     const complaintId = stageWorkspaceState.complaintId || (window.currentComplaintData ? window.currentComplaintData.complaint_id : '') || (window.complaintData ? window.complaintData.complaint_id : '');
-
-    const frame10 = document.getElementById('pangkatPreviewFrameKp10');
-
-    const frame11 = document.getElementById('pangkatPreviewFrameKp11');
-
-    const frame12 = document.getElementById('pangkatPreviewFrameKp12');
-
-    const dl10 = document.getElementById('btnDownloadPangkatKp10');
-
-    const dl11 = document.getElementById('btnDownloadPangkatKp11');
-
-    const dl12 = document.getElementById('btnDownloadPangkatKp12');
-
-    const retComp = document.getElementById('btnPangkatOfficersReturnComp');
-
-    const retResp = document.getElementById('btnPangkatOfficersReturnResp');
-
-    const retFull = document.getElementById('btnPangkatOfficerReturnFull');
-
-
-
     const baseApi = (typeof getStageApiUrl === 'function')
-
         ? getStageApiUrl('documents/kp-form.php')
+        : '../../../backend/api/documents/kp-form.php';
 
-        : `../../../backend/api/documents/kp-form.php`;
-
-
-
-    if (frame10) frame10.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&preview=1&bare=1`;
-
-    if (frame11) frame11.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&preview=1&bare=1`;
-
-    if (frame12) frame12.src = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&preview=1&bare=1`;
-
-
-
-    if (dl10) dl10.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+10&pdf=1`;
-
-    if (dl11) dl11.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+11&pdf=1`;
-
-    if (dl12) dl12.href = `${baseApi}?case_id=${encodeURIComponent(activeCaseId)}&form_code=KP+Form+12&pdf=1`;
-
-
-
-    const gpsUrl = (party) => `../../pages/gps/proof-service.php?case_id=${encodeURIComponent(activeCaseId)}&complaint_id=${encodeURIComponent(complaintId)}&stage=Conciliation&form=KP12${party ? `&party=${encodeURIComponent(party)}` : ''}`;
-
-    if (retComp) retComp.href = gpsUrl('Complainant');
-
-    if (retResp) retResp.href = gpsUrl('Respondent');
-
-    if (retFull) retFull.href = gpsUrl();
-
-
-
-    modal.style.display = 'flex';
-
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.open(activeCaseId, Object.assign({
+            complaintId,
+            baseApi,
+            gpsBase: '../../pages/gps/proof-service.php'
+        }, opts || {}));
+    } else {
+        console.warn('Pangkat notices editor controller not initialized.');
+    }
 }
-
 window.openTriPanelPangkatModal = openTriPanelPangkatModal;
 
-
-
 function closeTriPanelPangkatModal() {
-
-    const modal = document.getElementById('pangkatNoticesModal');
-
-    if (modal) modal.style.display = 'none';
-
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.close();
+    } else {
+        const modal = document.getElementById('pangkatNoticesModal');
+        if (modal) modal.style.display = 'none';
+    }
 }
-
 window.closeTriPanelPangkatModal = closeTriPanelPangkatModal;
 
-
-
 function printPangkatFrame(which) {
-
-    let frameId = 'pangkatPreviewFrameKp10';
-
-    if (which === 'kp11') frameId = 'pangkatPreviewFrameKp11';
-
-    else if (which === 'kp12') frameId = 'pangkatPreviewFrameKp12';
-
-    const iframe = document.getElementById(frameId);
-
-    if (iframe && iframe.contentWindow) {
-
-        iframe.contentWindow.focus();
-
-        iframe.contentWindow.print();
-
+    if (window.__pangkatEditorController) {
+        if (which && typeof window.switchPangkatNoticeForm === 'function') {
+            window.switchPangkatNoticeForm(which);
+            setTimeout(() => window.__pangkatEditorController.printActive(), 450);
+        } else {
+            window.__pangkatEditorController.printActive();
+        }
     }
-
 }
-
 window.printPangkatFrame = printPangkatFrame;
 
-
-
 function printAllPangkatNotices() {
-
-    ['kp10', 'kp11', 'kp12'].forEach((which, i) => {
-
-        setTimeout(() => printPangkatFrame(which), i * 1500);
-
-    });
-
+    if (window.__pangkatEditorController) {
+        window.__pangkatEditorController.printAll();
+    }
 }
-
 window.printAllPangkatNotices = printAllPangkatNotices;
 
 

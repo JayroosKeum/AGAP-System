@@ -88,10 +88,9 @@ $signoutIsResident = (($_SESSION['role_name'] ?? '') === 'Resident' || (int) ($_
 <div id="globalLogoutModal" class="agap-signout-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="signoutModalTitle">
     <div class="agap-signout-card">
         <div class="agap-signout-icon-wrap">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; width: 28px; height: 28px;">
+                <line x1="12" y1="5" x2="12" y2="14"></line>
+                <circle cx="12" cy="18.5" r="1.25" fill="#dc2626" stroke="none"></circle>
             </svg>
         </div>
         <div class="agap-signout-content">

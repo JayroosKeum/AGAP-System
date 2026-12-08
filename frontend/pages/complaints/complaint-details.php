@@ -2360,19 +2360,34 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 </div>
             </div>
 
-            <!-- OFFICIAL KP FORMS Card -->
-            <div class="kp-forms-card-box" id="officialKpFormsCardBox" <?php echo ($isLuponReadOnly && $isUndocketedIntake) ? 'style="display: none;"' : ''; ?>>
-                <div class="kp-forms-header">
-                    <div>
-                        <h3 style="margin: 0;">OFFICIAL KP FORMS</h3>
-                        <span class="card-subtitle" style="font-size: 0.82rem; color: #64748b; margin-top: 2px; display: block;">Issued notices &amp; templates</span>
+            <!-- OFFICIAL KP FORMS Collapsible Accordion Card -->
+            <div class="kp-forms-card-box is-collapsible" id="officialKpFormsCardBox" <?php echo ($isLuponReadOnly && $isUndocketedIntake) ? 'style="display: none;"' : ''; ?>>
+                <button type="button" class="kp-forms-header kp-forms-accordion-toggle" id="officialKpFormsToggle" aria-expanded="false" aria-controls="officialKpFormsBody" onclick="toggleOfficialKpFormsAccordion()">
+                    <span style="display: block; text-align: left;">
+                        <span class="kp-forms-accordion-title" style="display: block;" data-en="Official KP Forms" data-tl="Mga Opisyal na Pormularyo ng KP">Official KP Forms</span>
+                        <span class="card-subtitle" style="font-size: 0.78rem; color: #64748b; margin-top: 2px; display: block;" data-en="Issued notices &amp; templates" data-tl="Mga inisyung paabiso at pormularyo">Issued notices &amp; templates</span>
+                    </span>
+                    <span class="kp-forms-accordion-right">
+                        <span id="heroKpDocCountBadge" class="badge-issued-chip">0 Issued</span>
+                        <span class="kp-forms-chevron" aria-hidden="true" style="font-size: 0.95rem; line-height: 1; display: inline-block;">&#9662;</span>
+                    </span>
+                </button>
+                <div id="officialKpFormsBody" class="kp-forms-accordion-body" hidden>
+                    <div id="heroKpFormsList" class="kp-forms-list-container">
+                        <div class="empty-detail-state">Loading issued KP forms...</div>
                     </div>
-                    <span id="heroKpDocCountBadge" class="badge-issued-chip">0 Issued</span>
-                </div>
-                <div id="heroKpFormsList" class="kp-forms-list-container">
-                    <div class="empty-detail-state">Loading issued KP forms...</div>
                 </div>
             </div>
+            <script>
+            window.toggleOfficialKpFormsAccordion = function (forceExpand) {
+                const btn = document.getElementById('officialKpFormsToggle');
+                const body = document.getElementById('officialKpFormsBody');
+                if (!btn || !body) return;
+                const nextOpen = typeof forceExpand === 'boolean' ? forceExpand : body.hidden;
+                body.hidden = !nextOpen;
+                btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+            };
+            </script>
             <?php endif; ?>
 
         </div>
@@ -3816,9 +3831,15 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                 </div>
 
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-                    <span style="font-size: 0.82rem; font-weight: 700; color: #1e293b; text-transform: uppercase; display: block; margin-bottom: 10px;">
+                    <span style="font-size: 0.82rem; font-weight: 700; color: #1e293b; text-transform: uppercase; display: block; margin-bottom: 8px;">
                         Nominate 3 Active Lupon Members
                     </span>
+                    <div id="referDutyGroupPresetsWrap" style="display: none; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
+                        <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; margin-bottom: 6px;">
+                            Quick-fill by Duty Schedule:
+                        </div>
+                        <div id="referDutyGroupPresets" class="pangkat-duty-presets" role="group" aria-label="Quick-fill Pangkat by Lupon duty schedule"></div>
+                    </div>
                     <div class="form-group" style="margin-bottom: 10px;">
                         <label for="referChairmanId" style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 4px;">1. Chairperson / Head <span class="required-mark" style="color: #dc2626;">*</span></label>
                         <select id="referChairmanId" required style="width: 100%; padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem;"></select>
@@ -3831,10 +3852,11 @@ window.__agapPaanyayaVersions = <?= json_encode($paanyayaInvitationVersions, JSO
                         <label for="referMemberId" style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 4px;">3. Regular Member <span class="required-mark" style="color: #dc2626;">*</span></label>
                         <select id="referMemberId" required style="width: 100%; padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem;"></select>
                     </div>
+                    <div id="referPanelValidationHint" style="display: none; margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #b91c1c;" role="alert"></div>
                 </div>
                 <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" class="btn-secondary" onclick="goEmbeddedReferralStep(1)">&larr; Back</button>
-                    <button type="button" class="btn-create" onclick="goEmbeddedReferralStep(3)">Review referral &rarr;</button>
+                    <button type="button" class="btn-create" id="referReviewNextBtn" onclick="goEmbeddedReferralStep(3)">Review referral &rarr;</button>
                 </div>
             </div>
 

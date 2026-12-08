@@ -1007,6 +1007,15 @@ class KpFormService
         if (!empty($req['hearing_date'])) {
             $formData['hearing_date'] = trim((string) $req['hearing_date']);
         }
+        if (!empty($req['constitution_date'])) {
+            $formData['constitution_date'] = trim((string) $req['constitution_date']);
+        }
+        if (!empty($req['time_period'])) {
+            $formData['time_period'] = trim((string) $req['time_period']);
+        }
+        if (!empty($req['chosen_member'])) {
+            $formData['chosen_member'] = trim((string) $req['chosen_member']);
+        }
         if (!empty($req['notice_date'])) {
             $nd = trim((string) $req['notice_date']);
             $formData['notice_date'] = $nd;
@@ -1022,6 +1031,18 @@ class KpFormService
             $formData['captain_name'] = $off;
             $formData['pangkat_chairman'] = $off;
             $formData['pangkat_chairman_name'] = $off;
+        }
+        if (!empty($req['chairman_name'])) {
+            $ch = trim((string) $req['chairman_name']);
+            $formData['chairman_name'] = $ch;
+            $formData['pangkat_chairman'] = $ch;
+            $formData['pangkat_chairman_name'] = $ch;
+        }
+        if (!empty($req['official_title'])) {
+            $formData['official_title'] = trim((string) $req['official_title']);
+        }
+        if (!empty($req['secretary_title'])) {
+            $formData['secretary_title'] = trim((string) $req['secretary_title']);
         }
         if (!empty($req['secretary_name'])) {
             $sec = trim((string) $req['secretary_name']);

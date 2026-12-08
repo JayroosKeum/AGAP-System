@@ -1,20 +1,31 @@
 <?php
 
+ini_set('display_errors', '0');
+ob_start();
 session_start();
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../../controllers/UserController.php';
 
+$respond = static function (array $payload, int $status = 200): void {
+    if (ob_get_length() !== false && ob_get_length() > 0) {
+        ob_clean();
+    }
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+};
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
-    exit;
+    $respond(['success' => false, 'message' => 'Method not allowed.'], 405);
 }
-if ((int) ($_SESSION['role_id'] ?? 0) !== 1 || !isset($_SESSION['user_id'])) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'message' => 'Administrator access is required.']);
-    exit;
+if (!in_array((int) ($_SESSION['role_id'] ?? 0), [1, 12], true) || !isset($_SESSION['user_id'])) {
+    $respond(['success' => false, 'message' => 'Administrator access is required.'], 403);
 }
 
-$result = (new UserController())->delete((int) ($_POST['user_id'] ?? 0), (int) $_SESSION['user_id']);
-http_response_code($result['success'] ? 200 : 422);
-echo json_encode($result);
+try {
+    $result = (new UserController())->delete((int) ($_POST['user_id'] ?? 0), (int) $_SESSION['user_id']);
+    $respond($result, !empty($result['success']) ? 200 : 422);
+} catch (Throwable $e) {
+    error_log('users/delete.php error: ' . $e->getMessage());
+    $respond(['success' => false, 'message' => 'Unable to delete the staff account right now.'], 500);
+}

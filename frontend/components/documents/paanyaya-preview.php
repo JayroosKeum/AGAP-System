@@ -43,8 +43,8 @@ $tumanaLogoUri = file_exists($tumanaLogoPath) ? '../../assets/images/tumana_logo
 $bagongLogoUri = file_exists($bagongLogoPath) ? '../../assets/images/bagong_pilipinas_logo.png' : '';
 $signatureUri = file_exists($signaturePath) ? '../../assets/images/captain_signature.png' : '';
 
-$docTitle = ($stageType === 'Paanyaya 2') ? 'IKALAWANG PAANYAYA' : 'PAANYAYA';
-$docSubtitle = ($stageType === 'Paanyaya 2') ? 'Ikalawang Paunang Imbitasyon para sa Pag-uusap' : 'Paunang Imbitasyon para sa Mapayapang Pag-uusap';
+$docTitle = 'PAANYAYA';
+$docSubtitle = 'Paunang Imbitasyon para sa Mapayapang Pag-uusap';
 ?>
 <!DOCTYPE html>
 <html lang="fil">
@@ -472,11 +472,8 @@ $docSubtitle = ($stageType === 'Paanyaya 2') ? 'Ikalawang Paunang Imbitasyon par
                     document.getElementById('viewSalaysay').textContent = '"' + (d.salaysay || '') + '"';
                 }
                 if (d.stage_type !== undefined) {
-                    const isP2 = d.stage_type === 'Paanyaya 2';
-                    document.getElementById('viewDocTitle').textContent = isP2 ? 'IKALAWANG PAANYAYA' : 'PAANYAYA';
-                    document.getElementById('viewDocSubtitle').textContent = isP2
-                        ? 'Ikalawang Paunang Imbitasyon para sa Pag-uusap'
-                        : 'Paunang Imbitasyon para sa Mapayapang Pag-uusap';
+                    document.getElementById('viewDocTitle').textContent = 'PAANYAYA';
+                    document.getElementById('viewDocSubtitle').textContent = 'Paunang Imbitasyon para sa Mapayapang Pag-uusap';
                 }
                 if (d.has_e_signature !== undefined) {
                     const sigArea = document.getElementById('sigToggleArea');

@@ -72,7 +72,7 @@ $modalSeedPayload = [
     'complaint_id' => $complaintId,
     'invitation_number' => $invitationNumber,
     'party_version' => PaanyayaPreparationService::partyVersion($preparationParties),
-    'doc_title' => $invitationNumber === 2 ? 'I K A L A W A N G   P A A N Y A Y A' : 'P A A N Y A Y A',
+    'doc_title' => 'P A A N Y A Y A',
     'complainant_display' => implode(' / ', $compNames) ?: $compDisplay,
     'complainant_address' => $compAddrDisplay,
     'respondent_display' => implode(' / ', $respNames) ?: $respDisplay,

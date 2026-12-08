@@ -85,7 +85,7 @@ $seedPayload = [
     'complaint_id' => $complaintId,
     'invitation_number' => $invitationNumber,
     'party_version' => PaanyayaPreparationService::partyVersion($ctx['preparationParties']),
-    'doc_title' => $invitationNumber === 2 ? 'I K A L A W A N G   P A A N Y A Y A' : 'P A A N Y A Y A',
+    'doc_title' => 'P A A N Y A Y A',
     'complainant_display' => implode(' / ', $ctx['compNamesList']) ?: $ctx['compDisplay'],
     'complainant_address' => $ctx['compAddrDisplay'],
     'respondent_display' => implode(' / ', $ctx['respNamesList']) ?: $ctx['respDisplay'],

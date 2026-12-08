@@ -335,20 +335,41 @@ class User {
 
     public function getAll(bool $staffOnly = false): array
     {
+        $hasVerificationToken = false;
+        try {
+            $colStmt = $this->db->query("SHOW COLUMNS FROM users LIKE 'email_verification_token'");
+            $hasVerificationToken = $colStmt !== false && (bool) $colStmt->fetch(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            $hasVerificationToken = false;
+        }
+
+        $pendingExpr = $hasVerificationToken
+            ? "(u.email_verification_token IS NOT NULL AND u.status = 'Inactive')"
+            : "0";
+
         $sql = "SELECT u.user_id, u.first_name, u.last_name, u.username, u.email, u.contact_no, u.role_id, u.status, r.role_name,
-                       (u.email_verification_token IS NOT NULL AND u.status = 'Inactive') AS pending_verification,
+                       {$pendingExpr} AS pending_verification,
                        (u.password_hash IS NOT NULL AND u.password_hash <> '') AS has_password
                 FROM users u INNER JOIN roles r ON r.role_id = u.role_id";
         if ($staffOnly) {
-            $sql .= " WHERE r.role_name IN ('Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary')";
+            $sql .= " WHERE r.role_name IN ('Administrator', 'Super Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary')";
         }
         $stmt = $this->db->query($sql . ' ORDER BY u.last_name, u.first_name');
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
         foreach ($rows as &$row) {
-            $row = $this->crypto->decryptRow($row, ['email', 'contact_no']);
+            foreach (['email', 'contact_no'] as $field) {
+                if (isset($row[$field]) && is_string($row[$field]) && PiiCryptoService::isEncrypted($row[$field])) {
+                    try {
+                        $row[$field] = $this->crypto->decrypt($row[$field]);
+                    } catch (Throwable $e) {
+                        error_log('User::getAll decrypt skipped for user_id=' . ($row['user_id'] ?? '?') . ' field=' . $field . ': ' . $e->getMessage());
+                        $row[$field] = '';
+                    }
+                }
+            }
         }
         unset($row);
-        usort($rows, static fn ($a, $b) => strcasecmp($a['last_name'] . ' ' . $a['first_name'], $b['last_name'] . ' ' . $b['first_name']));
+        usort($rows, static fn ($a, $b) => strcasecmp(($a['last_name'] ?? '') . ' ' . ($a['first_name'] ?? ''), ($b['last_name'] ?? '') . ' ' . ($b['first_name'] ?? '')));
         return $rows;
     }
 

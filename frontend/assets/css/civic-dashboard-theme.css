@@ -1,0 +1,338 @@
+/* ==========================================================================
+   AGAP Civic Case-Folder Design System — Role Dashboards & Subdued AI Utility
+   Benchmark: frontend/pages/complaints/complaint-details.php
+   Pure CSS visual layer (zero behavioral, route, or permission changes).
+   ========================================================================== */
+
+:root {
+    --civic-bg: #f8fafc;
+    --civic-surface: #ffffff;
+    --civic-surface-subtle: #f8fafc;
+    --civic-border: #e2e8f0;
+    --civic-border-strong: #cbd5e1;
+    --civic-ink: #0f172a;
+    --civic-muted: #64748b;
+    --civic-accent: #0f766e;
+    --civic-radius-card: 6px;
+    --civic-radius-control: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   1. Crisp Civic Case-Folder Geometry (4px–6px max radius, flat 1px borders)
+   Covers all 7 role dashboards:
+   Resident, BPSO, LISO/Lupon, Lupon Clerk, Summons Server, Secretary, Admin
+   -------------------------------------------------------------------------- */
+
+/* Primary structural cards, panels, shells, modals, & wrappers */
+.dashboard-panel,
+.dashboard-filter-bar,
+.dash-hero-banner,
+.dash-analytics-card,
+.mini-calendar-card,
+.dash-aside-card,
+.dash-section-card,
+.clerk-quick-actions-bar,
+.docket-queue-card,
+.setting-quick-card,
+.bento-card,
+.pb-choice-card,
+.report-modal-container,
+.dash-dropdown-menu,
+.stat-card,
+.liso-availability-card,
+.admin-brief__hero,
+.admin-brief__metric,
+.admin-brief__panel,
+.admin-brief__case,
+.bpso-shell-card,
+.bpso-subcard,
+.bpso-stat-tile,
+.bpso-quick-card,
+.sec-shell-card,
+.sec-subcard,
+.sec-stat-tile,
+.sec-feed-card,
+.sec-side-card,
+.sec-empty,
+.lupon-accessibility-bar,
+.liso-duty-card,
+.liso-screenings-panel,
+.lupon-kpi-card,
+.lupon-panel-card,
+.duty-day-banner,
+.pangkat-case-card,
+.dossier-modal-container,
+.dossier-section,
+.jurisdiction-queue-panel,
+.jurisdiction-verify-card,
+.liso-dash-card,
+.liso-subcard,
+.liso-stat-tile,
+.liso-duty-toggle-box,
+.srv-shell-card,
+.srv-subcard,
+.srv-stat-tile,
+.server-kpi-card,
+.server-dispatch-panel,
+.dispatch-task-card,
+.service-logging-card,
+.resident-hero,
+.resident-summary-card,
+.resident-panel,
+.resident-help-card,
+.rd-antispam-banner,
+.rd-stats-grid,
+.agap-form-card,
+.rd-optional-details,
+.rd-wizard-step,
+.rd-wizard-assist,
+.rd-wizard-card,
+.rd-review-box,
+.rd-extra-party-card,
+.rd-review-party-item,
+.rd-category-box,
+.rd-map-modal,
+.rd-map-canvas,
+.rd-map-info-bar,
+.table-wrap {
+    border-radius: var(--civic-radius-card) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Flat white civic surfaces & crisp 1px borders on hero/panel/KPI shells */
+.dash-hero-banner,
+.admin-brief__hero,
+.resident-hero,
+.bpso-shell-card,
+.sec-shell-card,
+.liso-dash-card,
+.srv-shell-card,
+.dashboard-panel,
+.dash-section-card,
+.dash-analytics-card,
+.dash-aside-card,
+.mini-calendar-card,
+.bento-card,
+.admin-brief__panel,
+.admin-brief__metric,
+.lupon-panel-card,
+.lupon-kpi-card,
+.liso-screenings-panel,
+.server-dispatch-panel,
+.server-kpi-card,
+.resident-panel,
+.resident-summary-card,
+.resident-help-card,
+.stat-card,
+.bpso-stat-tile,
+.sec-stat-tile,
+.liso-stat-tile,
+.srv-stat-tile {
+    background: var(--civic-surface) !important;
+    border: 1px solid var(--civic-border) !important;
+}
+
+/* Remove decorative gradient fills from dashboard hero banners & keep dark ink */
+.dash-hero-banner,
+.admin-brief__hero,
+.resident-hero {
+    background-image: none !important;
+    color: var(--civic-ink) !important;
+}
+
+.dash-hero-banner h1,
+.dash-hero-banner h2,
+.admin-brief__hero h1,
+.admin-brief__hero h2,
+.resident-hero h1,
+.resident-hero h2 {
+    color: var(--civic-ink) !important;
+    letter-spacing: -0.02em;
+}
+
+.dash-hero-banner p,
+.admin-brief__hero p,
+.resident-hero p {
+    color: var(--civic-muted) !important;
+}
+
+/* Secondary nested rows, list items, inputs, controls, & icon wrappers */
+.clerk-agenda-item,
+.staff-news-row,
+.bpso-stream-row,
+.sec-row,
+.sec-purok-item,
+.liso-stream-row,
+.duty-hearing-item,
+.dossier-doc-item,
+.pb-choice-option,
+.server-status-tabs,
+.dispatch-control,
+.dispatch-card-cta,
+.logging-textarea,
+.logging-attach-btn,
+.logging-photo-preview,
+.resident-summary-icon,
+.rd-kpi-icon,
+.btn-top-primary,
+.btn-top-secondary,
+.btn-agenda-filter,
+.system-metric-pill,
+.bento-mini-pill,
+.pb-date-range-pill {
+    border-radius: var(--civic-radius-control) !important;
+}
+
+/* Crisp low-radius inputs, selects, textareas & buttons inside dashboard containers */
+.dashboard-container input:not([type="checkbox"]):not([type="radio"]),
+.dashboard-container select,
+.dashboard-container textarea,
+.dashboard-container button,
+.admin-brief input:not([type="checkbox"]):not([type="radio"]),
+.admin-brief select,
+.admin-brief button,
+.resident-dashboard-wrap input:not([type="checkbox"]):not([type="radio"]),
+.resident-dashboard-wrap select,
+.resident-dashboard-wrap textarea,
+.resident-dashboard-wrap button,
+.bpso-shell-card a,
+.bpso-shell-card button,
+.sec-shell-card a,
+.sec-shell-card button,
+.liso-dash-card a,
+.liso-dash-card button,
+.srv-shell-card a,
+.srv-shell-card button {
+    border-radius: var(--civic-radius-control);
+}
+
+/* Declutter oversized decorative icon badges on summary KPI cards */
+.resident-summary-icon,
+.rd-kpi-icon {
+    background: #f8fafc !important;
+    border: 1px solid var(--civic-border) !important;
+    box-shadow: none !important;
+}
+
+/* Clean uppercase muted micro-labels for KPI metrics (matching complaint-details.php) */
+.stat-card .stat-label,
+.admin-brief__metric-label,
+.lupon-kpi-card .kpi-label,
+.server-kpi-card .kpi-label,
+.bpso-stat-tile .bpso-stat-label,
+.sec-stat-tile .sec-stat-label,
+.liso-stat-tile .liso-stat-label,
+.srv-stat-tile .srv-stat-label,
+.resident-summary-card .summary-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--civic-muted);
+}
+
+/* --------------------------------------------------------------------------
+   2. Subdued AI Utility Styling + Consistent Sparkle (✦) Indicator
+   De-emphasizes AI helpers into quiet light-theme secondary controls.
+   -------------------------------------------------------------------------- */
+
+/* De-emphasize AI callout containers / banners (no loud purple/blue gradients or glow) */
+.bpso-ai-card,
+.rd-voice-ai-box,
+.rd-ai-suggest-card,
+.ai-narrative-preview,
+.ai-classification-verified-banner,
+.ai-brief-card,
+#paanyayaAiDraftPreview,
+.liso-ai-card,
+.dictation-bar {
+    background: var(--civic-surface) !important;
+    background-image: none !important;
+    border: 1px solid var(--civic-border-strong) !important;
+    border-radius: var(--civic-radius-card) !important;
+    box-shadow: none !important;
+    color: var(--civic-ink) !important;
+}
+
+/* Restrained secondary/outline light-theme styling for ALL AI feature buttons */
+.btn-ai-suggest-title,
+.liso-btn-ai,
+#btnLisoAutoClassify,
+#btnGenerateAiBrief,
+#btnApplyBpsoAiSuggestion,
+#btnPaanyayaAiDraft,
+[id^="btnGenerateAiMinutesDraft"],
+.dictation-mic-btn,
+[data-dictation-start],
+.rd-voice-ai-btn,
+.btn-ai,
+.ai-btn,
+[data-ai-action] {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: var(--civic-radius-control) !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-ai-suggest-title:hover:not(:disabled),
+.liso-btn-ai:hover:not(:disabled),
+#btnLisoAutoClassify:hover:not(:disabled),
+#btnGenerateAiBrief:hover:not(:disabled),
+#btnApplyBpsoAiSuggestion:hover:not(:disabled),
+#btnPaanyayaAiDraft:hover:not(:disabled),
+[id^="btnGenerateAiMinutesDraft"]:hover:not(:disabled),
+.dictation-mic-btn:hover:not(:disabled),
+[data-dictation-start]:hover:not(:disabled),
+.rd-voice-ai-btn:hover:not(:disabled),
+.btn-ai:hover:not(:disabled),
+.ai-btn:hover:not(:disabled),
+[data-ai-action]:hover:not(:disabled) {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Consistent crisp sparkle (✦) indicator beside every AI feature button */
+.btn-ai-suggest-title::before,
+.liso-btn-ai::before,
+#btnLisoAutoClassify::before,
+#btnGenerateAiBrief::before,
+#btnApplyBpsoAiSuggestion::before,
+#btnPaanyayaAiDraft::before,
+[id^="btnGenerateAiMinutesDraft"]::before,
+.dictation-mic-btn::before,
+[data-dictation-start]::before,
+.rd-voice-ai-btn::before,
+.btn-ai::before,
+.ai-btn::before,
+[data-ai-action]::before {
+    content: "\2726";
+    display: inline-block;
+    font-size: 0.85em;
+    line-height: 1;
+    color: #0f766e;
+    margin-right: 2px;
+    flex-shrink: 0;
+}
+
+/* Preserve active recording state color on voice dictation button */
+.dictation-mic-btn.is-recording,
+[data-dictation-start].is-recording {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #b91c1c !important;
+}
+
+.dictation-mic-btn.is-recording::before,
+[data-dictation-start].is-recording::before {
+    color: #dc2626;
+}

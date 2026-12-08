@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+ob_start();
 session_start();
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../../controllers/UserController.php';
 
@@ -14,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $actorId = (int) ($_SESSION['user_id'] ?? 0);
-if ((int) ($_SESSION['role_id'] ?? 0) !== 1 || $actorId < 1) {
+if (!in_array((int) ($_SESSION['role_id'] ?? 0), [1, 12], true) || $actorId < 1) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Administrator access is required.']);
     exit;

@@ -638,6 +638,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div class="preview-outer" style="background: #f1f5f9; padding: 14px 10px; min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; box-sizing: border-box;"><div class="preview-sheet" style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $page2Open = $forPdf
@@ -822,6 +824,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -889,7 +893,7 @@ class PDFService
 
     <div style="font-size: 11pt; line-height: 2.1; text-align: justify; margin-bottom: 22px;">
         <p style="text-indent: 40px; margin: 0 0 16px 0;">
-            Kayo ay hinihilingang humarap sa akin nang personal sa ika-<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 70px; font-weight: bold; text-align: center;">' . $constDay . '</span> ng <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 130px; font-weight: bold; text-align: center;">' . $constMonth . '</span> ' . $constYear . ', sa ganap na ika-<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 80px; font-weight: bold; text-align: center;">' . $constTime . '</span> ng umaga/hapon/gabi para sa pagbubuo ng Pangkat ng Tagapagkasundo na siyang mag-aayos ng inyong mga sigalot. Kung sakali at mabigo kayong magkasundo sa kasapian ng Pangkat o humarap sa nasabing petsa para magbuo ng Pangkat, pagpapasyahan ko ito sa pamamagitan ng palabunutan.
+            Kayo ay hinihilingang humarap sa akin nang personal sa ika-<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 70px; font-weight: bold; text-align: center;">' . $constDay . '</span> ng <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 130px; font-weight: bold; text-align: center;">' . $constMonth . '</span> ' . $constYear . ', sa ganap na ika-<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 80px; font-weight: bold; text-align: center;">' . $constTime . '</span> ng ' . $constPeriod . ' para sa pagbubuo ng Pangkat ng Tagapagkasundo na siyang mag-aayos ng inyong mga sigalot. Kung sakali at mabigo kayong magkasundo sa kasapian ng Pangkat o humarap sa nasabing petsa para magbuo ng Pangkat, pagpapasyahan ko ito sa pamamagitan ng palabunutan.
         </p>
         <p style="text-indent: 40px; margin: 0;">
             Ngayong ika-<span style="display: inline-block; border-bottom: 1px solid #111; min-width: 60px; font-weight: bold; text-align: center;">' . $noticeDay . '</span> araw ng <span style="display: inline-block; border-bottom: 1px solid #111; min-width: 110px; font-weight: bold; text-align: center;">' . $noticeMonth . '</span>, ' . $noticeYear . '.
@@ -899,7 +903,7 @@ class PDFService
     <div style="margin-top: 35px; display: flex; justify-content: flex-end;">
         <div style="text-align: center; min-width: 280px;">
             <div style="border-top: 1px solid #111; padding-top: 4px; font-weight: bold; font-size: 11pt;">' . $officialName . '</div>
-            <div style="font-size: 10pt;">Punong Barangay</div>
+            <div style="font-size: 10pt;">' . $officialTitle . '</div>
         </div>
     </div>
 
@@ -974,6 +978,8 @@ class PDFService
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
         $secretaryName = !empty($data['secretary_name']) ? $this->escape((string) $data['secretary_name']) : 'PAMELA D. CONSULTA';
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $secretaryTitle = !empty($data['secretary_title']) ? $this->escape(trim((string) $data['secretary_title'])) : 'Kalihim ng Lupon';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -1055,10 +1061,10 @@ class PDFService
     <div style="margin-top: 25px; display: flex; justify-content: flex-end;">
         <div style="text-align: center; min-width: 280px;">
             <div style="border-top: 1px solid #111; padding-top: 4px; font-weight: bold; font-size: 11pt;">' . $secretaryName . '</div>
-            <div style="font-size: 10pt; margin-bottom: 22px;">Kalihim ng Lupon</div>
+            <div style="font-size: 10pt; margin-bottom: 22px;">' . $secretaryTitle . '</div>
 
             <div style="border-top: 1px solid #111; padding-top: 4px; font-weight: bold; font-size: 11pt;">' . $officialName . '</div>
-            <div style="font-size: 10pt;">Punong Barangay</div>
+            <div style="font-size: 10pt;">' . $officialTitle . '</div>
         </div>
     </div>
 
@@ -1131,6 +1137,7 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $chairmanPangkat = !empty($data['chairman_name']) ? $this->escape((string) $data['chairman_name']) : (!empty($data['pangkat_chairman']) ? $this->escape((string) $data['pangkat_chairman']) : '&nbsp;');
+        $chairmanTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Tagapangulo ng Pangkat';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -1205,7 +1212,7 @@ class PDFService
     <div style="margin-top: 35px; display: flex; justify-content: flex-end;">
         <div style="text-align: center; min-width: 280px;">
             <div style="border-top: 1px solid #111; padding-top: 4px; font-weight: bold; font-size: 11pt;">' . $chairmanPangkat . '</div>
-            <div style="font-size: 10pt;">Tagapangulo ng Pangkat</div>
+            <div style="font-size: 10pt;">' . $chairmanTitle . '</div>
         </div>
     </div>
 
@@ -1291,6 +1298,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $bodyContent = '
             <p style="text-indent: 40px; margin: 0 0 20px 0; text-align: justify; line-height: 2;">
@@ -1481,6 +1490,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -1615,6 +1626,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -1911,6 +1924,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div class="preview-outer" style="background: #f1f5f9; padding: 18px 10px; min-height: 100%; display: flex; justify-content: center; box-sizing: border-box;"><div class="preview-sheet" style="background: #fff; width: 100%; max-width: 760px; padding: 10mm 14mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -2127,6 +2142,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #334155; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div class="printable-document-sheet" style="background: #fff; width: 100%; max-width: 8.5in; min-height: 14in; padding: 18mm 20mm; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -2340,6 +2357,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -2494,6 +2513,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -3094,6 +3115,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -3589,6 +3612,8 @@ class PDFService
         $noticeYear = date('Y', $noticeTs);
 
         $officialName = $this->escape($this->getAuthorizedCaptainName($data['official_name'] ?? $data['captain_name'] ?? null));
+        $officialTitle = !empty($data['official_title']) ? $this->escape(trim((string) $data['official_title'])) : 'Punong Barangay';
+        $constPeriod = !empty($data['time_period']) ? $this->escape(trim((string) $data['time_period'])) : 'umaga/hapon/gabi';
 
         $wrapperStart = $forPdf ? '' : '<div style="background: #f1f5f9; padding: 24px 12px; min-height: 100vh; display: flex; justify-content: center;"><div style="background: #fff; width: 100%; max-width: 760px; min-height: 960px; padding: 14mm 16mm; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-radius: 4px; box-sizing: border-box;">';
         $wrapperEnd = $forPdf ? '' : '</div></div>';
@@ -4885,7 +4910,7 @@ class PDFService
         $attemptNumber = (int)($data['attempt_number'] ?? 1);
         $docTitleText = !empty($data['doc_title'])
             ? $this->escape(trim((string) $data['doc_title']))
-            : (($attemptNumber === 2) ? 'I K A L A W A N G   P A A N Y A Y A' : 'P A A N Y A Y A');
+            : 'P A A N Y A Y A';
         $salutationText = !empty($data['salutation'])
             ? $this->escape(trim((string) $data['salutation']))
             : 'Mahal na G/Gng/Bb:';

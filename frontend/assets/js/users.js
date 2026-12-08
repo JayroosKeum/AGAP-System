@@ -73,8 +73,17 @@ const request = async (url, options = {}) => {
     }
 
     const response = await fetch(url, requestOptions);
-    const data = await response.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
-    if (!response.ok || data.success === false) throw new Error(data.message || 'Request failed.');
+    const rawText = await response.text();
+    let data = null;
+    try {
+        data = rawText ? JSON.parse(rawText) : null;
+    } catch (parseErr) {
+        console.error(`[Users API] Non-JSON response from ${url} (HTTP ${response.status}):`, rawText.slice(0, 300));
+    }
+    if (!data || typeof data !== 'object') {
+        throw new Error(`Invalid server response (HTTP ${response.status}).`);
+    }
+    if (!response.ok || data.success === false) throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
     return data;
 };
 
