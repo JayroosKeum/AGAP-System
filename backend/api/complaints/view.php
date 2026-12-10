@@ -47,16 +47,31 @@ if ($wantsStageSessions) {
         $resolvedCaseId = (int) ($csLookup->fetchColumn() ?: 0);
     }
     if ($resolvedCaseId < 1) {
-        http_response_code(404);
-        echo json_encode(['success' => false, 'message' => 'Case record not found.']);
+        echo json_encode([
+            'success' => false,
+            'code' => 'CASE_NOT_FOUND',
+            'message' => 'Case record not found for complaint #' . ($id ?: 0) . '.'
+        ]);
         exit;
     }
     try {
         $stageModel = new CaseStage($db);
         $overview = $stageModel->getStageOverview($resolvedCaseId);
+        if (!$overview && $id) {
+            $csLookup = $db->prepare('SELECT case_id FROM cases WHERE complaint_id = ? ORDER BY case_id DESC LIMIT 1');
+            $csLookup->execute([(int) $id]);
+            $fallbackCaseId = (int) ($csLookup->fetchColumn() ?: 0);
+            if ($fallbackCaseId > 0 && $fallbackCaseId !== $resolvedCaseId) {
+                $resolvedCaseId = $fallbackCaseId;
+                $overview = $stageModel->getStageOverview($resolvedCaseId);
+            }
+        }
         if (!$overview) {
-            http_response_code(404);
-            echo json_encode(['success' => false, 'message' => 'Case record not found.']);
+            echo json_encode([
+                'success' => false,
+                'code' => 'CASE_NOT_FOUND',
+                'message' => "Case record not found (case_id={$resolvedCaseId}, complaint_id=" . ($id ?: 0) . ').'
+            ]);
             exit;
         }
         $overview['mediation_sessions'] = $stageModel->getSessions($resolvedCaseId, 'Mediation');

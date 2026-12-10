@@ -67,8 +67,24 @@ try {
     $stageModel = new CaseStage($db);
     $overview = $stageModel->getStageOverview($caseId);
 
+    if (!$overview && $complaintId) {
+        $cStmt = $db->prepare('SELECT case_id FROM cases WHERE complaint_id = ? ORDER BY case_id DESC LIMIT 1');
+        $cStmt->execute([$complaintId]);
+        $fallbackCaseId = (int) ($cStmt->fetchColumn() ?: 0);
+        if ($fallbackCaseId > 0 && $fallbackCaseId !== $caseId) {
+            $caseId = $fallbackCaseId;
+            $overview = $stageModel->getStageOverview($caseId);
+        }
+    }
+
     if (!$overview) {
-        $sendJson(['success' => false, 'message' => 'Case record not found.'], 404);
+        // Return HTTP 200 with success=false so reverse proxies (e.g., Azure Nginx
+        // fastcgi_intercept_errors) do not replace the JSON payload with an HTML 404 page.
+        $sendJson([
+            'success' => false,
+            'code' => 'CASE_NOT_FOUND',
+            'message' => "Case record not found (case_id={$caseId}, complaint_id=" . ($complaintId ?: 0) . ').'
+        ], 200);
     }
 
     $overview['mediation_sessions'] = $stageModel->getSessions($caseId, 'Mediation');

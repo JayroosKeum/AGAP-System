@@ -3900,6 +3900,15 @@ async function loadHearingSessions(stageType = 'Mediation') {
             }
         }
         if (!stageData) {
+            const wsHearings = data.case_workspace?.hearings || comp.case_workspace?.hearings || [];
+            if (Array.isArray(wsHearings) && wsHearings.length > 0) {
+                stageData = {
+                    mediation_sessions: wsHearings.filter((h) => ['Initial Hearing', 'Mediation'].includes(h.hearing_type)),
+                    conciliation_sessions: wsHearings.filter((h) => h.hearing_type === 'Conciliation')
+                };
+            }
+        }
+        if (!stageData) {
             throw new Error(result.json?.message || `Unable to load hearing session details (HTTP ${result.status}).`);
         }
 
