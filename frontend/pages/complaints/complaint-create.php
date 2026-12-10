@@ -1133,28 +1133,32 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                         </div>
                     </div>
                     <?php else: ?>
-                    <div id="filingTrackCard" style="margin: 14px 0; padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #f8fafc;">
-                        <input type="hidden" name="filing_track" value="bpso_to_liso">
+                    <div id="filingTrackCard" style="margin: 14px 0; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
+                        <input type="hidden" name="filing_track" id="filingTrackInput" value="<?= (!empty($old['bpso_identity_verified']) && !empty($old['bpso_respondent_in_tumana'])) ? 'bpso_to_liso' : 'bpso_blotter_only' ?>">
+                        <input type="hidden" name="bpso_submit_mode" id="bpsoSubmitModeInput" value="<?= (!empty($old['bpso_identity_verified']) && !empty($old['bpso_respondent_in_tumana'])) ? 'endorse_liso' : 'blotter_only' ?>">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
                             <div>
                                 <strong style="font-size:0.9rem; color:#0f172a;">BPSO Desk Validation &amp; LISO Endorsement</strong>
-                                <div style="font-size:0.78rem; color:#64748b;">Validate complainant identity and respondent Barangay Tumana residency, log the blotter, and endorse directly to LISO.</div>
+                                <div style="font-size:0.78rem; color:#64748b;">Verify both checklist items to endorse directly to LISO Screening, or save with incomplete checks as a Blotter Only entry.</div>
                             </div>
                         </div>
 
-                        <div id="bpsoValidationChecklistBox" style="display:grid; gap:10px; padding:12px 14px; border:1.5px solid #99f6e4; border-radius:10px; background:#ffffff;">
+                        <div id="bpsoValidationChecklistBox" style="display:grid; gap:10px; padding:12px 14px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff;">
                             <div style="font-size:0.84rem; font-weight:700; color:#115e59;">BPSO Desk Validation Checklist (Required before forwarding to LISO)</div>
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= (!isset($old['bpso_identity_verified']) || !empty($old['bpso_identity_verified'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
-                                <span><strong>Complainant Identity &amp; Details Verified:</strong> Walk-in complainant personally narrated the grievance and details are complete.</span>
+                                <input type="checkbox" id="chkBpsoIdentityVerified" name="bpso_identity_verified" value="1" <?= !empty($old['bpso_identity_verified']) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <span><strong>Nagsusumbong Identity &amp; Details Verified:</strong> Walk-in complainant personally narrated the grievance and details are complete.</span>
                             </label>
                             <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.82rem; color:#1e293b; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= (!isset($old['bpso_respondent_in_tumana']) || !empty($old['bpso_respondent_in_tumana'])) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
-                                <span><strong>Respondent is a Barangay Tumana Resident:</strong> Confirmed that the respondent resides or is situated within Barangay Tumana.</span>
+                                <input type="checkbox" id="chkBpsoRespondentTumana" name="bpso_respondent_in_tumana" value="1" <?= !empty($old['bpso_respondent_in_tumana']) ? 'checked' : '' ?> style="margin-top:2px; accent-color:#0f766e;">
+                                <span><strong>Inirereklamo is a Barangay Tumana Resident:</strong> Confirmed that the respondent resides or is situated within Barangay Tumana.</span>
                             </label>
+                            <div id="bpsoChecklistGateNotice" role="status" aria-live="polite" style="padding:8px 11px; border-radius:6px; border:1px solid #fcd34d; background:#fffbeb; color:#92400e; font-size:0.78rem; line-height:1.4;">
+                                <strong>Blotter Only Mode:</strong> Both validation checks are required before endorsing to LISO. You may still click <strong>Record Blotter Only</strong> to log this walk-in in the BPSO blotter log.
+                            </div>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
                                 <div>
-                                    <label for="bpsoAssignLisoSelect" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Assign On-Duty LISO (Optional)</label>
+                                    <label for="bpsoAssignLisoSelect" style="font-size:0.78rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Assign On-Duty LISO (Optional) <span id="bpsoAssignLisoHint" style="font-weight:500; color:#64748b;">— requires both checks</span></label>
                                     <select id="bpsoAssignLisoSelect" name="liso_assigned_to" class="form-control" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:0.84rem;">
                                         <option value="">Any Available On-Duty LISO (Queue)</option>
                                         <?php foreach ($activeLisos as $liso): ?>
@@ -1173,14 +1177,15 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                     </div>
                     <?php endif; ?>
 
-                    <div id="staffExtraDetailsCard" style="margin: 14px 0; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff;">
+                    <?php if (!empty($escalatePaanyaya)): ?>
+                    <div id="staffExtraDetailsCard" style="margin: 14px 0; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                            <strong style="font-size:0.88rem; color:#0f172a;">Classification, Blotter Ref &amp; Evidence <span style="font-weight:500; font-size:0.76rem; color:#64748b;">(Category required only for Formal Mediation / Paanyaya Escalation)</span></strong>
+                            <strong style="font-size:0.88rem; color:#0f172a;">Classification &amp; Supporting Evidence</strong>
                         </div>
                         <div class="form-row-2" style="margin-top: 6px;">
                             <div class="form-group">
                                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-                                    <label for="primaryCategoryInput" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Complaint Category <span class="optional-label">(Optional for Walk-In / BPSO)</span></label>
+                                    <label for="primaryCategoryInput" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Complaint Category <span class="required-mark">*</span></label>
                                     <button type="button" id="btnStaffSuggestCategory" class="btn-outline-sm" style="font-size: 0.72rem; padding: 3px 9px;" title="Auto-suggest category and Civil/Criminal type from the Salaysay">Auto-Classify from Salaysay</button>
                                 </div>
                                 <div style="position: relative;">
@@ -1189,7 +1194,7 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                                            name="category_name"
                                            list="categoriesList"
                                            class="form-control"
-                                           placeholder="Search KP category or leave blank for auto-classification..."
+                                           placeholder="Search KP category..."
                                            autocomplete="off"
                                            value="<?php
                                                $oldCatName = '';
@@ -1242,36 +1247,6 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             <input type="text" id="otherCategorySpecification" name="other_category_specification" maxlength="255" placeholder="Pakitukoy ang partikular na alitan o kategorya..." value="<?php echo htmlspecialchars($old['other_category_specification'] ?? ''); ?>" style="border: 1.5px solid #3b82f6; background: #f8fafc; border-radius: 6px; padding: 9px 12px; font-size: 0.88rem;">
                         </div>
 
-                        <?php
-                            $hasSecondCategory = !empty($old['secondary_category_id']) || !empty($old['secondary_other_category_specification']) || !empty($old['secondary_category_name']);
-                            $oldSecName = $old['secondary_category_name'] ?? '';
-                            if (empty($oldSecName) && !empty($old['secondary_category_id'])) {
-                                foreach ($categories as $cat) {
-                                    if ((string)$cat['category_id'] === (string)$old['secondary_category_id']) {
-                                        $oldSecName = $cat['category_name'];
-                                        break;
-                                    }
-                                }
-                            }
-                            if (empty($oldSecName) && !empty($old['secondary_other_category_specification'])) {
-                                $oldSecName = $old['secondary_other_category_specification'];
-                            }
-                        ?>
-                        <div style="margin-top: 6px; margin-bottom: 10px;">
-                            <button type="button" class="btn-outline-sm" id="btnAddSecondCategory" style="display: <?php echo $hasSecondCategory ? 'none' : 'inline-flex'; ?>; align-items: center; gap: 6px; font-weight: 600; color: #0284c7; border: 1.5px dashed #0284c7; background: #f0f9ff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">
-                                <span>+ Add 2nd Complaint (Optional)</span>
-                            </button>
-                            <div id="secondCategoryContainer" style="display: <?php echo $hasSecondCategory ? 'block' : 'none'; ?>; margin-top: 8px; padding: 12px 14px; background: #f8fafc; border: 1.5px dashed #0284c7; border-radius: 8px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                    <label for="secondaryCategoryInput" style="font-weight: 700; color: #0369a1; font-size: 0.84rem; margin: 0;">Second Complaint Category (Optional)</label>
-                                    <button type="button" id="btnRemoveSecondCategory" style="background: none; border: none; color: #ef4444; font-size: 0.8rem; font-weight: 600; cursor: pointer;">&times; Remove</button>
-                                </div>
-                                <input type="text" id="secondaryCategoryInput" name="secondary_category_name" list="categoriesList" class="form-control" placeholder="Search or type 2nd complaint category..." autocomplete="off" value="<?php echo htmlspecialchars($oldSecName); ?>" style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 0.88rem;">
-                                <input type="hidden" id="secondaryCategoryId" name="secondary_category_id" value="<?php echo htmlspecialchars($old['secondary_category_id'] ?? ''); ?>">
-                                <input type="hidden" id="secondaryOtherSpecification" name="secondary_other_category_specification" value="<?php echo htmlspecialchars($old['secondary_other_category_specification'] ?? ''); ?>">
-                            </div>
-                        </div>
-
                         <datalist id="categoriesList">
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?php echo htmlspecialchars($cat['category_name']); ?>"
@@ -1307,22 +1282,16 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             </div>
                         </div>
 
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; align-items:start;">
-                            <div class="form-group" style="margin-bottom: 0;">
-                                <label for="blotterRefNo" style="font-size: 0.82rem; font-weight: 600;">Barangay Blotter Ref No. <span class="optional-label">(Optional)</span></label>
-                                <input type="text" id="blotterRefNo" name="blotter_ref_no" placeholder="e.g. BLT-<?php echo date('Y'); ?>-000108" value="<?php echo htmlspecialchars($old['blotter_ref_no'] ?? ''); ?>">
-                            </div>
-                            <div class="form-group" style="margin-bottom: 0;">
-                                <label for="evidenceFiles" style="font-size: 0.82rem; font-weight: 600;">Supporting Evidence <span class="optional-label">(Optional, max 25 MB each)</span></label>
-                                <div class="evidence-upload-zone" id="evidenceDropZone" style="padding: 10px 12px; margin-top: 0;">
-                                    <input type="file" id="evidenceFiles" name="evidence[]" multiple accept="image/*,video/*,.pdf,.doc,.docx" class="evidence-file-input">
-                                    <div class="upload-zone-body" style="flex-direction: row; justify-content: space-between; gap: 10px;">
-                                        <div class="upload-zone-text" style="text-align: left;">
-                                            <p class="upload-primary-text" style="margin:0; font-size:0.8rem;"><strong>Choose files</strong> or drop here</p>
-                                            <p class="upload-secondary-text" style="margin:0; font-size:0.72rem;">Images, video, PDF, Word</p>
-                                        </div>
-                                        <button type="button" class="btn-browse-files" id="btnBrowseEvidence" style="padding:5px 10px; font-size:0.76rem;">Browse Files</button>
+                        <div class="form-group" style="margin-bottom: 0; margin-top: 10px;">
+                            <label for="evidenceFiles" style="font-size: 0.82rem; font-weight: 600;">Supporting Evidence <span class="optional-label">(Optional, max 25 MB each)</span></label>
+                            <div class="evidence-upload-zone" id="evidenceDropZone" style="padding: 12px 14px; margin-top: 4px; border-radius: 6px;">
+                                <input type="file" id="evidenceFiles" name="evidence[]" multiple accept="image/*,video/*,.pdf,.doc,.docx" class="evidence-file-input">
+                                <div class="upload-zone-body" style="flex-direction: row; justify-content: space-between; gap: 10px;">
+                                    <div class="upload-zone-text" style="text-align: left;">
+                                        <p class="upload-primary-text" style="margin:0; font-size:0.82rem;"><strong>Choose files</strong> or drop here</p>
+                                        <p class="upload-secondary-text" style="margin:0; font-size:0.74rem;">Images, video, PDF, Word</p>
                                     </div>
+                                    <button type="button" class="btn-browse-files" id="btnBrowseEvidence" style="padding:6px 12px; font-size:0.78rem; border-radius:6px;">Browse Files</button>
                                 </div>
                             </div>
                         </div>
@@ -1334,38 +1303,38 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             </div>
                             <ul id="evidenceQueueList" class="evidence-queue-list"></ul>
                         </div>
-
-                        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                                <div>
-                                    <label for="scannedKp7Input" style="font-size: 0.82rem; font-weight: 700; color: #0f172a; margin: 0;">Pre-Signed Paper Form / KP Form 7 Scan <span class="optional-label">(Optional)</span></label>
-                                    <div style="font-size: 0.74rem; color: #64748b;">Index a signed physical blotter or handwritten KP Form No. 7 scan (PDF, JPG, PNG; max 25 MB).</div>
-                                </div>
-                                <span id="kp7DocStatusBadge" class="badge-doc-status badge-doc-no-scan">No Scan Uploaded</span>
+                    </div>
+                    <?php else: ?>
+                    <div id="staffExtraDetailsCard" style="margin: 14px 0; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                            <div>
+                                <strong style="font-size:0.88rem; color:#0f172a;">Supporting Evidence</strong>
+                                <span class="optional-label" style="font-size:0.76rem; color:#64748b; margin-left:4px;">(Optional, max 25 MB each)</span>
                             </div>
-                            <input type="file" id="scannedKp7Input" name="scanned_kp7" accept=".pdf,.jpg,.jpeg,.png" style="display:none;">
-                            <div id="kp7DropZone" class="kp7-upload-dropzone" style="padding: 14px 16px;">
-                                <div class="kp7-dropzone-title" style="font-size: 0.84rem; margin-bottom: 2px;">Drop pre-signed paper form scan here or click to browse</div>
-                                <div class="kp7-dropzone-hint" style="font-size: 0.74rem; margin-bottom: 8px;">Attaching a KP Form 7 scan indexes the file for versioned retrieval.</div>
-                                <button type="button" id="btnBrowseKp7" class="btn-browse-files" style="padding: 5px 12px; font-size: 0.78rem;">Select Signed Scan</button>
-                            </div>
-                            <div id="kp7UploadAlert" class="evidence-alert-inline" style="display:none; margin-top:8px;"></div>
-                            <div id="kp7SelectedPreview" class="kp7-selected-preview" style="display:none;">
-                                <div class="kp7-preview-left">
-                                    <div id="kp7ThumbWrap"></div>
-                                    <div class="kp7-preview-info">
-                                        <div id="kp7FileName" class="kp7-preview-name"></div>
-                                        <div class="kp7-preview-meta"><span id="kp7FileTypeBadge"></span> &middot; <span id="kp7FileSize"></span></div>
+                            <span style="font-size:0.72rem; color:#64748b; font-weight:500;">Blotter Ref No. is auto-generated upon save</span>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <div class="evidence-upload-zone" id="evidenceDropZone" style="padding: 14px 16px; margin-top: 0; border-radius: 6px; border: 1.5px dashed #cbd5e1; background: #f8fafc;">
+                                <input type="file" id="evidenceFiles" name="evidence[]" multiple accept="image/*,video/*,.pdf,.doc,.docx" class="evidence-file-input">
+                                <div class="upload-zone-body" style="flex-direction: row; justify-content: space-between; align-items: center; gap: 12px;">
+                                    <div class="upload-zone-text" style="text-align: left;">
+                                        <p class="upload-primary-text" style="margin:0; font-size:0.82rem; color:#0f172a;"><strong>Choose files</strong> or drop here</p>
+                                        <p class="upload-secondary-text" style="margin:2px 0 0; font-size:0.74rem; color:#64748b;">Images, video, PDF, Word</p>
                                     </div>
-                                </div>
-                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                                    <button type="button" id="btnPreviewKp7Modal" class="btn-outline-sm" style="font-size:0.74rem;">Preview</button>
-                                    <button type="button" id="btnReplaceKp7" class="btn-outline-sm" style="font-size:0.74rem;">Replace</button>
-                                    <button type="button" id="btnRemoveKp7" class="btn-outline-sm" style="font-size:0.74rem; color:#dc2626; border-color:#fecaca;">Remove</button>
+                                    <button type="button" class="btn-browse-files" id="btnBrowseEvidence" style="padding:6px 12px; font-size:0.78rem; border-radius:6px;">Browse Files</button>
                                 </div>
                             </div>
                         </div>
+                        <div id="evidenceValidationAlert" class="evidence-alert-inline" style="display: none; margin-top:8px;"></div>
+                        <div id="evidenceQueueContainer" class="evidence-queue-container" style="display: none; margin-top: 10px;">
+                            <div class="evidence-queue-header">
+                                <span class="evidence-queue-title">Attached Files (<span id="evidenceCount">0</span>)</span>
+                                <button type="button" id="clearAllEvidenceBtn" class="btn-clear-evidence">Clear All</button>
+                            </div>
+                            <ul id="evidenceQueueList" class="evidence-queue-list"></ul>
+                        </div>
                     </div>
+                    <?php endif; ?>
 
                     <div id="duplicateComplaintBanner" class="duplicate-warning-banner" style="display:none; margin-top: 12px;">
                         <div class="duplicate-warning-header">
@@ -1397,9 +1366,18 @@ form.is-submitting { pointer-events:none; opacity:.78; }
                             <button type="submit" form="createComplaintForm" class="five-helper-btn" id="btnSaveComplaintDraft">Save as Draft</button>
                             <?php endif; ?>
                         </div>
-                        <button type="submit" form="createComplaintForm" class="five-primary-btn" id="btnSubmitComplaint" disabled<?= $isResidentPortal ? $rEnAttr('Submit Concern →') : '' ?>>
-                            <?= $isFromPaanyaya ? 'File Complaint &amp; Proceed to Mediation &rarr;' : ($isResidentPortal ? 'Isumite ang Sumbong →' : ($isBpsoPortal ? 'Record Blotter &amp; Endorse to LISO &rarr;' : 'Submit &amp; Accept Complaint &rarr;')) ?>
-                        </button>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <?php if (!$isResidentPortal && !$isFromPaanyaya): ?>
+                            <button type="submit" form="createComplaintForm" class="five-helper-btn" id="btnRecordBlotterOnly" disabled>Record Blotter Only</button>
+                            <button type="submit" form="createComplaintForm" class="five-primary-btn" id="btnSubmitComplaint" disabled title="Verify both BPSO checklist items before endorsing to LISO">
+                                Save &amp; Endorse to LISO &rarr;
+                            </button>
+                            <?php else: ?>
+                            <button type="submit" form="createComplaintForm" class="five-primary-btn" id="btnSubmitComplaint" disabled<?= $isResidentPortal ? $rEnAttr('Submit Concern →') : '' ?>>
+                                <?= $isFromPaanyaya ? 'File Complaint &amp; Proceed to Mediation &rarr;' : 'Isumite ang Sumbong →' ?>
+                            </button>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </section>
 
@@ -2929,14 +2907,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 addMissing('Safe Spaces 1st Offense Confirmation', document.getElementById('chkFirstOffenseCatcalling'));
             }
         }
-        <?php if (!$isResidentPortal && !$isFromPaanyaya): ?>
-        if (!document.getElementById('chkBpsoIdentityVerified')?.checked) {
-            addMissing('BPSO Identity Verification Checkbox', document.getElementById('chkBpsoIdentityVerified'));
-        }
-        if (!document.getElementById('chkBpsoRespondentTumana')?.checked) {
-            addMissing('BPSO Respondent Tumana Residency Checkbox', document.getElementById('chkBpsoRespondentTumana'));
-        }
-        <?php endif; ?>
         const privacyBoxStaff = document.getElementById('privacyNoticeAcknowledged');
         if (privacyBoxStaff && !privacyBoxStaff.checked) {
             addMissing('Data Privacy Notice Acknowledgement', privacyBoxStaff);
@@ -2948,6 +2918,88 @@ document.addEventListener('DOMContentLoaded', () => {
         return { valid: missing.length === 0, missing, firstEl, onBlocked };
     }
 
+    function isBpsoChecklistComplete() {
+        const chkId = document.getElementById('chkBpsoIdentityVerified');
+        const chkTumana = document.getElementById('chkBpsoRespondentTumana');
+        if (!chkId || !chkTumana) return true;
+        return Boolean(chkId.checked && chkTumana.checked);
+    }
+
+    function syncBpsoChecklistGate(coreValid, isSubmittingNow) {
+        const chkId = document.getElementById('chkBpsoIdentityVerified');
+        const chkTumana = document.getElementById('chkBpsoRespondentTumana');
+        const blotterBtn = document.getElementById('btnRecordBlotterOnly');
+        const submitBtn = document.getElementById('btnSubmitComplaint');
+        const gateNotice = document.getElementById('bpsoChecklistGateNotice');
+        const checklistBox = document.getElementById('bpsoValidationChecklistBox');
+        const lisoSelect = document.getElementById('bpsoAssignLisoSelect');
+        const lisoHint = document.getElementById('bpsoAssignLisoHint');
+        const trackInput = document.getElementById('filingTrackInput');
+        const modeInput = document.getElementById('bpsoSubmitModeInput');
+        if (!chkId || !chkTumana) return;
+
+        const bothChecked = Boolean(chkId.checked && chkTumana.checked);
+        const partialChecked = Boolean(chkId.checked || chkTumana.checked) && !bothChecked;
+
+        if (lisoSelect) {
+            lisoSelect.disabled = !bothChecked || isSubmittingNow;
+            if (!bothChecked) {
+                lisoSelect.value = '';
+            }
+        }
+        if (lisoHint) {
+            lisoHint.style.display = bothChecked ? 'none' : 'inline';
+        }
+        if (checklistBox) {
+            checklistBox.style.borderColor = bothChecked ? '#0f766e' : '#cbd5e1';
+        }
+        if (gateNotice) {
+            if (bothChecked) {
+                gateNotice.style.background = '#f0fdfa';
+                gateNotice.style.borderColor = '#99f6e4';
+                gateNotice.style.color = '#115e59';
+                gateNotice.innerHTML = '<strong>Validation Complete:</strong> Both checklist items are verified. You may now <strong>Save &amp; Endorse to LISO</strong> to forward this walk-in directly to LISO Screening.';
+            } else {
+                gateNotice.style.background = '#fffbeb';
+                gateNotice.style.borderColor = '#fcd34d';
+                gateNotice.style.color = '#92400e';
+                gateNotice.innerHTML = partialChecked
+                    ? '<strong>Incomplete Validation (1 of 2 checked):</strong> Both checklist items are required before endorsing to LISO. You may still click <strong>Record Blotter Only</strong> to log this entry in the BPSO blotter log.'
+                    : '<strong>Blotter Only Mode:</strong> Both validation checks are required before endorsing to LISO. You may still click <strong>Record Blotter Only</strong> to log this walk-in in the BPSO blotter log.';
+            }
+        }
+
+        if (blotterBtn) {
+            blotterBtn.disabled = isSubmittingNow || !coreValid;
+            blotterBtn.setAttribute('aria-disabled', blotterBtn.disabled ? 'true' : 'false');
+            if (!bothChecked) {
+                blotterBtn.style.background = blotterBtn.disabled ? '' : '#1e293b';
+                blotterBtn.style.color = blotterBtn.disabled ? '' : '#ffffff';
+                blotterBtn.style.borderColor = blotterBtn.disabled ? '' : '#1e293b';
+            } else {
+                blotterBtn.style.background = '';
+                blotterBtn.style.color = '';
+                blotterBtn.style.borderColor = '';
+            }
+        }
+        if (submitBtn) {
+            submitBtn.disabled = isSubmittingNow || !coreValid || !bothChecked;
+            submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
+            submitBtn.title = bothChecked
+                ? 'Record walk-in blotter and endorse directly to LISO Screening'
+                : 'Verify both BPSO checklist items before endorsing to LISO';
+        }
+        if (!isSubmittingNow && trackInput && modeInput) {
+            if (!bothChecked) {
+                trackInput.value = 'bpso_blotter_only';
+                modeInput.value = 'blotter_only';
+            } else {
+                trackInput.value = 'bpso_to_liso';
+                modeInput.value = 'endorse_liso';
+            }
+        }
+    }
+
     let intakeSummaryRevealed = false;
     function syncSubmitButtonLock(revealSummary = intakeSummaryRevealed) {
         if (!createForm) return;
@@ -2956,7 +3008,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const isSubmittingNow = createForm.dataset.submitting === '1';
         const res = evaluateComplaintCompleteness(false);
 
-        if (submitBtn) {
+        if (document.getElementById('chkBpsoIdentityVerified') && document.getElementById('chkBpsoRespondentTumana')) {
+            syncBpsoChecklistGate(res.valid, isSubmittingNow);
+        } else if (submitBtn) {
             submitBtn.disabled = isSubmittingNow || !res.valid;
             submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
         }
@@ -2986,6 +3040,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             const isDraftSubmit = document.getElementById('complaintIsDraftInput')?.value === '1';
+            const submitModeVal = document.getElementById('bpsoSubmitModeInput')?.value || '';
+            if (!isDraftSubmit && submitModeVal === 'endorse_liso' && !isBpsoChecklistComplete()) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.agapNotify?.(
+                    'Verify both BPSO Desk Validation checklist items before endorsing to LISO, or click Record Blotter Only.',
+                    'error'
+                );
+                document.getElementById('bpsoValidationChecklistBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
             const checkRes = evaluateComplaintCompleteness(isDraftSubmit);
             if (!checkRes.valid) {
                 e.preventDefault();
@@ -3126,11 +3191,22 @@ document.addEventListener('DOMContentLoaded', () => {
             createForm.dataset.submitting = '1';
             createForm.classList.add('is-submitting');
             const submitBtn = document.getElementById('btnSubmitComplaint');
+            const blotterBtn = document.getElementById('btnRecordBlotterOnly');
             const draftBtn = document.getElementById('btnSaveComplaintDraft');
+            const isBlotterOnlyAction = document.getElementById('bpsoSubmitModeInput')?.value === 'blotter_only';
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.setAttribute('aria-busy', 'true');
-                submitBtn.textContent = tr('Sine-save ang Sumbong...', 'Saving Complaint...');
+                if (!isBlotterOnlyAction) {
+                    submitBtn.textContent = tr('Sine-save ang Sumbong...', 'Saving & Endorsing...');
+                }
+            }
+            if (blotterBtn) {
+                blotterBtn.disabled = true;
+                blotterBtn.setAttribute('aria-busy', 'true');
+                if (isBlotterOnlyAction) {
+                    blotterBtn.textContent = 'Recording Blotter...';
+                }
             }
             if (draftBtn) {
                 draftBtn.disabled = true;
@@ -3153,8 +3229,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!ctrl.dataset.permanentlyDisabled) ctrl.disabled = false;
                 });
                 const sb = document.getElementById('btnSubmitComplaint');
+                const bb = document.getElementById('btnRecordBlotterOnly');
                 const db = document.getElementById('btnSaveComplaintDraft');
                 if (sb) sb.removeAttribute('aria-busy');
+                if (bb) bb.removeAttribute('aria-busy');
                 if (db) db.removeAttribute('aria-busy');
                 intakeSummaryRevealed = true;
                 syncSubmitButtonLock(true);
@@ -6004,13 +6082,22 @@ document.addEventListener('DOMContentLoaded', () => {
     syncSafeSpacesOffenseUI();
     window.isSafeSpacesCategorySelected = isSafeSpacesCategorySelected;
 
-    // ─── Stage 1 Automation: Draft flag toggle ────────────────────────────────
+    // ─── Stage 1 Automation: Draft & BPSO Submit Mode toggle ──────────────────
     const draftFlagInput = document.getElementById('complaintIsDraftInput');
+    const filingTrackInput = document.getElementById('filingTrackInput');
+    const bpsoSubmitModeInput = document.getElementById('bpsoSubmitModeInput');
     document.getElementById('btnSaveComplaintDraft')?.addEventListener('click', () => {
         if (draftFlagInput) draftFlagInput.value = '1';
     });
+    document.getElementById('btnRecordBlotterOnly')?.addEventListener('click', () => {
+        if (draftFlagInput) draftFlagInput.value = '0';
+        if (filingTrackInput) filingTrackInput.value = 'bpso_blotter_only';
+        if (bpsoSubmitModeInput) bpsoSubmitModeInput.value = 'blotter_only';
+    });
     document.getElementById('btnSubmitComplaint')?.addEventListener('click', () => {
         if (draftFlagInput) draftFlagInput.value = '0';
+        if (filingTrackInput) filingTrackInput.value = 'bpso_to_liso';
+        if (bpsoSubmitModeInput) bpsoSubmitModeInput.value = 'endorse_liso';
     });
 
     // ─── Stage 1 Automation: Walk-in Lookup & Duplicate Linking ───────────────

@@ -185,7 +185,14 @@ class Complaint
             $actorRoleName = (string) ($_SESSION['role_name'] ?? '');
             $isResidentPortal = $actorRoleName === 'Resident';
             $isBpsoActor = $actorRoleName === 'BPSO';
-            $isBpsoToLiso = !$isResidentPortal && !$paanyayaHandoff;
+            $isWalkInBpsoIntake = !$isResidentPortal && !$paanyayaHandoff;
+            $requestedSubmitMode = strtolower(trim((string) ($data['bpso_submit_mode'] ?? '')));
+            $requestedTrack = strtolower(trim((string) ($data['filing_track'] ?? '')));
+            $isBpsoBlotterOnly = $isWalkInBpsoIntake
+                && ($requestedSubmitMode === 'blotter_only' || $requestedTrack === 'bpso_blotter_only');
+            $isBpsoToLiso = $isWalkInBpsoIntake && !$isBpsoBlotterOnly;
+            $bpsoIdentityVerified = !empty($data['bpso_identity_verified']);
+            $bpsoRespondentInTumana = !empty($data['bpso_respondent_in_tumana']);
             $data['intake_source'] = $isResidentPortal ? 'Online' : 'Walk-in';
             if ($isResidentPortal) {
                 $profile = $this->conn->prepare('SELECT resident_id FROM resident_user_profiles WHERE user_id = ?');
@@ -229,7 +236,7 @@ class Complaint
                 // Staff walk-in submissions from the unified 5-step intake without a
                 // manually chosen category auto-classify from the narrative or defer
                 // to "Others (Pending LISO / Desk Classification)".
-                if (!$isBpsoToLiso) {
+                if (!$isWalkInBpsoIntake) {
                     $autoCat = ComplaintClassificationService::suggestFromNarrative(
                         $this->conn,
                         trim((string) ($data['narrative'] ?? $data['complaint_description'] ?? '')),
@@ -261,7 +268,7 @@ class Complaint
                     }
                     if ($fallbackCatId > 0) {
                         $data['category_id'] = $fallbackCatId;
-                        $data['other_category_specification'] = $isBpsoToLiso
+                        $data['other_category_specification'] = $isWalkInBpsoIntake
                             ? 'Pending Barangay LISO Classification'
                             : 'Walk-in General Complaint';
                     }
@@ -276,11 +283,19 @@ class Complaint
             $isWalkInImmediateAccept = false;
 
             if ($isBpsoToLiso) {
-                if (empty($data['bpso_identity_verified'])) {
-                    return ['success' => false, 'message' => 'Confirm complainant identity verification before logging the walk-in blotter and endorsing to LISO.'];
+                if (!$bpsoIdentityVerified) {
+                    return [
+                        'success' => false,
+                        'code' => 'BPSO_VALIDATION_INCOMPLETE',
+                        'message' => 'Confirm complainant identity verification before endorsing to LISO, or save as Blotter Only.',
+                    ];
                 }
-                if (empty($data['bpso_respondent_in_tumana'])) {
-                    return ['success' => false, 'message' => 'Confirm that the respondent resides in Barangay Tumana before endorsing to LISO.'];
+                if (!$bpsoRespondentInTumana) {
+                    return [
+                        'success' => false,
+                        'code' => 'BPSO_VALIDATION_INCOMPLETE',
+                        'message' => 'Confirm that the respondent resides in Barangay Tumana before endorsing to LISO, or save as Blotter Only.',
+                    ];
                 }
                 $requestedLiso = filter_var($data['liso_assigned_to'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
                 if ($requestedLiso !== null) {
@@ -407,14 +422,20 @@ class Complaint
             $secCatId = filter_var($data['secondary_category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
             $secOtherSpec = trim((string)($data['secondary_other_category_specification'] ?? '')) ?: null;
             $walkInActor = $actorId ?: ($data['clerk_id'] ?? $data['encoded_by'] ?? 1);
-            $bpsoStatus = $isResidentPortal ? 'Pending BPSO Review' : 'Endorsed to LISO';
+            $bpsoStatus = ($isResidentPortal || $isBpsoBlotterOnly) ? 'Pending BPSO Review' : 'Endorsed to LISO';
             $rawBlotterNo = trim((string) ($data['bpso_blotter_no'] ?? $data['blotter_ref_no'] ?? ''));
             $bpsoBlotterNo = (!$isResidentPortal && $rawBlotterNo !== '') ? mb_substr($rawBlotterNo, 0, 64) : null;
             $bpsoPrivateNotes = (!$isResidentPortal && trim((string) ($data['bpso_private_notes'] ?? '')) !== '')
                 ? mb_substr(trim((string) $data['bpso_private_notes']), 0, 2000)
                 : null;
-            $bpsoReviewedBy = $isResidentPortal ? null : $walkInActor;
-            $bpsoReviewedAt = $isResidentPortal ? null : date('Y-m-d H:i:s');
+            $bpsoReviewedBy = ($isResidentPortal || $isBpsoBlotterOnly) ? null : $walkInActor;
+            $bpsoReviewedAt = ($isResidentPortal || $isBpsoBlotterOnly) ? null : date('Y-m-d H:i:s');
+            $bpsoRespondentInTumanaVal = $isResidentPortal
+                ? null
+                : ($isBpsoBlotterOnly ? ($bpsoRespondentInTumana ? 1 : 0) : 1);
+            $bpsoIdentityVerifiedVal = $isResidentPortal
+                ? 0
+                : ($isBpsoBlotterOnly ? ($bpsoIdentityVerified ? 1 : 0) : 1);
             $initialStatus = $isWalkInImmediateAccept ? 'Accepted' : ($isBpsoToLiso ? 'Under Review' : 'Submitted');
             $stmt->execute([
                 $data['category_id'],
@@ -442,8 +463,8 @@ class Complaint
                 (($data['identity_submission_mode'] ?? '') === 'Withheld') ? 'Withheld' : 'Registered',
                 $bpsoStatus,
                 $bpsoBlotterNo,
-                $isResidentPortal ? null : 1,
-                $isResidentPortal ? 0 : 1,
+                $bpsoRespondentInTumanaVal,
+                $bpsoIdentityVerifiedVal,
                 $bpsoPrivateNotes,
                 $bpsoReviewedBy,
                 $bpsoReviewedAt,
@@ -462,7 +483,7 @@ class Complaint
 
             $complaintId = (int) $this->conn->lastInsertId();
             $intakeReference = sprintf('INT-%s-%06d', date('Y'), $complaintId);
-            if ($isBpsoToLiso && $bpsoBlotterNo === null) {
+            if ($isWalkInBpsoIntake && $bpsoBlotterNo === null) {
                 $bpsoBlotterNo = sprintf('BLT-%s-%06d', date('Y'), $complaintId);
             }
 
@@ -494,7 +515,7 @@ class Complaint
             $privacyAt = $privacyAcknowledged ? date('Y-m-d H:i:s') : null;
             $routedAt = date('Y-m-d H:i:s');
 
-            $initialAssignedQueue = ($isResidentPortal && $routingResult['assigned_queue'] === 'LISO_SCREENING')
+            $initialAssignedQueue = (($isResidentPortal || $isBpsoBlotterOnly) && $routingResult['assigned_queue'] === 'LISO_SCREENING')
                 ? 'BPSO_VALIDATION'
                 : $routingResult['assigned_queue'];
 
@@ -536,7 +557,7 @@ class Complaint
                 $routingResult['rule_version'],
                 $proposedCategoryId,
                 $routingResult['route'],
-                $routingResult['assigned_queue'],
+                $initialAssignedQueue,
                 json_encode($routingResult['reasons'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 json_encode($routingResult['matched_keywords'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 $actorId > 0 ? $actorId : null,
@@ -606,6 +627,9 @@ class Complaint
                             $lisoUrl
                         );
                     }
+                } elseif ($isBpsoBlotterOnly) {
+                    // Blotter-only walk-in entries remain in the BPSO blotter log until both
+                    // validation checks are completed and explicitly endorsed to LISO.
                 } elseif (!$paanyayaHandoff) {
                     $notifService->notifyRoles(
                         ['Administrator', 'Lupon Member'],
@@ -629,12 +653,16 @@ class Complaint
                     ? 'Walk-in complaint accepted and ready for Paanyaya preparation.'
                     : ($isResidentPortal
                         ? 'Online complaint submitted for BPSO desk validation and Tumana residency verification.'
-                        : "Walk-in blotter ({$bpsoBlotterNo}) recorded and endorsed to LISO for jurisdiction screening."),
+                        : ($isBpsoBlotterOnly
+                            ? "Walk-in blotter ({$bpsoBlotterNo}) recorded in the BPSO blotter log. Verify both checklist items to endorse to LISO."
+                            : "Walk-in blotter ({$bpsoBlotterNo}) recorded and endorsed to LISO for jurisdiction screening.")),
                 'case_id' => null,
                 'case_number' => null,
                 'status' => $initialStatus,
                 'bpso_status' => $bpsoStatus,
                 'bpso_blotter_no' => $bpsoBlotterNo,
+                'blotter_only' => $isBpsoBlotterOnly,
+                'assigned_queue' => $initialAssignedQueue,
                 'complaint_id' => $complaintId,
                 'intake_reference' => $intakeReference,
                 'complaint_number' => null,

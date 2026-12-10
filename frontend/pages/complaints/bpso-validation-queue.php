@@ -40,9 +40,10 @@ if (!$complaintFlash && ($_GET['notice'] ?? '') === 'complaint_not_found') {
 $blotterRows = [];
 foreach ($pendingQueue as $item) {
     $cid = (int) $item['complaint_id'];
-    $ref = (string) ($item['intake_reference'] ?: ('CMP-' . $cid));
+    $ref = (string) ($item['bpso_blotter_no'] ?: ($item['intake_reference'] ?: ('CMP-' . $cid)));
     $isAnonymous = (($item['identity_submission_mode'] ?? '') === 'Withheld');
     $isClarify = ($item['bpso_status'] ?? '') === 'Needs Clarification';
+    $isWalkInBlotterOnly = (($item['intake_source'] ?? '') === 'Walk-in') && !empty($item['bpso_blotter_no']);
     $compName = $isAnonymous ? 'Unverified / Pending Verification' : (trim((string) ($item['complainant_names'] ?? '')) ?: 'Complainant');
     $respName = trim((string) ($item['respondent_names'] ?? '')) ?: 'Respondent';
     $place = trim(implode(', ', array_filter([$item['incident_location'] ?? '', $item['incident_purok'] ?? '']))) ?: 'Not provided';
@@ -51,7 +52,7 @@ foreach ($pendingQueue as $item) {
         ? 'Anonymous Complaint Filed'
         : ($isClarify
             ? (!empty($item['resident_replied_at']) ? 'Complainant Replied' : 'Needs Clarification')
-            : 'Pending BPSO Validation');
+            : ($isWalkInBlotterOnly ? 'Blotter Only (Unendorsed)' : 'Pending BPSO Validation'));
     $statusTone = $isAnonymous ? 'is-anon' : ($isClarify ? 'is-clarify' : 'is-pending');
 
     $blotterRows[] = [
