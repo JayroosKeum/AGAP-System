@@ -142,6 +142,6 @@ try {
     $sendJson([
         'success' => false,
         'code' => 'STAGE_DETAILS_ERROR',
-        'message' => 'Unable to load hearing session details: ' . $e->getMessage()
+        'message' => 'Unable to load hearing session details: ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'
     ], 200);
 }

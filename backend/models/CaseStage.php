@@ -1083,7 +1083,7 @@ class CaseStage
         if ($group) {
             $memStmt = $this->conn->prepare("
                 SELECT pm.position, pm.member_id, u.status,
-                       u.first_name, u.middle_name, u.last_name,
+                       TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) AS member_name,
                        u.email, u.contact_no AS contact_number
                 FROM pangkat_members pm
                 INNER JOIN users u ON u.user_id = pm.member_id
@@ -1094,12 +1094,9 @@ class CaseStage
             $members = $memStmt->fetchAll(PDO::FETCH_ASSOC);
             require_once __DIR__ . '/../services/PiiCryptoService.php';
             foreach ($members as &$memRow) {
-                $fn = trim((string) (PiiCryptoService::decryptField($memRow['first_name'] ?? null) ?? ''));
-                $mn = trim((string) (PiiCryptoService::decryptField($memRow['middle_name'] ?? null) ?? ''));
-                $ln = trim((string) (PiiCryptoService::decryptField($memRow['last_name'] ?? null) ?? ''));
-                $memRow['member_name'] = trim(implode(' ', array_filter([$fn, $mn, $ln], static fn ($v) => $v !== '')));
-                $memRow['email'] = PiiCryptoService::decryptField($memRow['email'] ?? null);
-                $memRow['contact_number'] = PiiCryptoService::decryptField($memRow['contact_number'] ?? null);
+                $memRow['member_name'] = trim((string) PiiCryptoService::decryptStringTokens($memRow['member_name'] ?? ''));
+                $memRow['email'] = PiiCryptoService::decryptStringTokens($memRow['email'] ?? null);
+                $memRow['contact_number'] = PiiCryptoService::decryptStringTokens($memRow['contact_number'] ?? null);
             }
             unset($memRow);
         }
@@ -1108,7 +1105,7 @@ class CaseStage
         if (empty($members)) {
             $caStmt = $this->conn->prepare("
                 SELECT ca.assignment_role, ca.member_id,
-                       u.first_name, u.middle_name, u.last_name,
+                       TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) AS member_name,
                        u.email, u.contact_no AS contact_number, ca.assigned_date
                 FROM case_assignments ca
                 INNER JOIN users u ON u.user_id = ca.member_id
@@ -1121,15 +1118,12 @@ class CaseStage
             require_once __DIR__ . '/../services/PiiCryptoService.php';
             foreach ($caRows as $row) {
                 $pos = $row['assignment_role'] === 'Head' ? 'Chairman' : $row['assignment_role'];
-                $fn = trim((string) (PiiCryptoService::decryptField($row['first_name'] ?? null) ?? ''));
-                $mn = trim((string) (PiiCryptoService::decryptField($row['middle_name'] ?? null) ?? ''));
-                $ln = trim((string) (PiiCryptoService::decryptField($row['last_name'] ?? null) ?? ''));
                 $members[] = [
                     'position' => $pos,
                     'member_id' => (int) $row['member_id'],
-                    'member_name' => trim(implode(' ', array_filter([$fn, $mn, $ln], static fn ($v) => $v !== ''))),
-                    'email' => PiiCryptoService::decryptField($row['email'] ?? null),
-                    'contact_number' => PiiCryptoService::decryptField($row['contact_number'] ?? null),
+                    'member_name' => trim((string) PiiCryptoService::decryptStringTokens($row['member_name'] ?? '')),
+                    'email' => PiiCryptoService::decryptStringTokens($row['email'] ?? null),
+                    'contact_number' => PiiCryptoService::decryptStringTokens($row['contact_number'] ?? null),
                     'status' => 'Active'
                 ];
             }

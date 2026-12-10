@@ -598,6 +598,7 @@ class SummonDeliveryService
 
         if ($partyCount <= 1) {
             $delivStmt = $this->conn->prepare("
+                /* pii:raw */
                 SELECT sd.*, n.document_id AS replacement_document_id,
                        TRIM(CONCAT_WS(' ', srv_u.first_name, srv_u.middle_name, srv_u.last_name)) AS served_by_name,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.hearing_date')) AS replacement_schedule,
@@ -613,6 +614,7 @@ class SummonDeliveryService
             $delivStmt->execute([$hearingId, $partyType, $residentId, $residentId]);
         } else {
             $delivStmt = $this->conn->prepare("
+                /* pii:raw */
                 SELECT sd.*, n.document_id AS replacement_document_id,
                        TRIM(CONCAT_WS(' ', srv_u.first_name, srv_u.middle_name, srv_u.last_name)) AS served_by_name,
                        JSON_UNQUOTE(JSON_EXTRACT(n.form_data, '$.hearing_date')) AS replacement_schedule,
@@ -628,7 +630,8 @@ class SummonDeliveryService
             $delivStmt->execute([$hearingId, $partyType, $residentId]);
         }
 
-        $deliveries = $delivStmt->fetchAll(PDO::FETCH_ASSOC);
+        require_once __DIR__ . '/PiiCryptoService.php';
+        $deliveries = PiiCryptoService::decryptPayload($delivStmt->fetchAll(PDO::FETCH_ASSOC));
 
         // Filter out replacement deliveries whose embedded schedule/venue no longer matches current hearing
         $operativeDeliveries = [];
