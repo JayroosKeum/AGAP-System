@@ -571,6 +571,15 @@ class CaseModel
         require_once __DIR__ . '/CaseStage.php';
         $stageModel = new CaseStage($this->conn);
         $stageOverview = $stageModel->getStageOverview($id);
+        if (is_array($stageOverview)) {
+            try {
+                $stageOverview['mediation_sessions'] = $stageModel->getSessions($id, 'Mediation');
+                $stageOverview['conciliation_sessions'] = $stageModel->getSessions($id, 'Conciliation');
+                $stageOverview['arbitration_sessions'] = $stageModel->getSessions($id, 'Arbitration');
+            } catch (Throwable $sessErr) {
+                error_log('Workspace stage sessions load warning: ' . $sessErr->getMessage());
+            }
+        }
 
         require_once __DIR__ . '/Settlement.php';
         $settlementModel = new Settlement($this->conn);
@@ -640,7 +649,10 @@ class CaseModel
             'stages' => $stageOverview ? [
                 'mediation' => $stageOverview['mediation'],
                 'conciliation' => $stageOverview['conciliation'],
-                'arbitration' => $stageOverview['arbitration'] ?? null
+                'arbitration' => $stageOverview['arbitration'] ?? null,
+                'mediation_sessions' => $stageOverview['mediation_sessions'] ?? [],
+                'conciliation_sessions' => $stageOverview['conciliation_sessions'] ?? [],
+                'arbitration_sessions' => $stageOverview['arbitration_sessions'] ?? [],
             ] : null,
             'settlement' => $settlement ?: null,
             'arbitration' => $arbitration ?: null,

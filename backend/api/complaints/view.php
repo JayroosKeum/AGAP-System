@@ -20,6 +20,64 @@ $db = (new Database())->connect();
 agapRequireApiRoles(['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Summons Server', 'BPSO', 'Barangay Secretary', 'Secretary', 'Resident'], $db);
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$caseIdParam = filter_input(INPUT_GET, 'case_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$wantsStageSessions = !empty($_GET['stage_sessions']);
+
+if ($wantsStageSessions) {
+    if (!$id && $caseIdParam) {
+        $cLookup = $db->prepare('SELECT complaint_id FROM cases WHERE case_id = ? LIMIT 1');
+        $cLookup->execute([(int) $caseIdParam]);
+        $id = (int) ($cLookup->fetchColumn() ?: 0) ?: null;
+    }
+    if (!$id && !$caseIdParam) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'A valid case_id or complaint_id is required.']);
+        exit;
+    }
+    if ($id) {
+        agapRequireComplaintAccess($db, (int) $id, 'read', true);
+    }
+    session_write_close();
+
+    require_once __DIR__ . '/../../models/CaseStage.php';
+    $resolvedCaseId = (int) ($caseIdParam ?: 0);
+    if ($resolvedCaseId < 1 && $id) {
+        $csLookup = $db->prepare('SELECT case_id FROM cases WHERE complaint_id = ? LIMIT 1');
+        $csLookup->execute([(int) $id]);
+        $resolvedCaseId = (int) ($csLookup->fetchColumn() ?: 0);
+    }
+    if ($resolvedCaseId < 1) {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'message' => 'Case record not found.']);
+        exit;
+    }
+    try {
+        $stageModel = new CaseStage($db);
+        $overview = $stageModel->getStageOverview($resolvedCaseId);
+        if (!$overview) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Case record not found.']);
+            exit;
+        }
+        $overview['mediation_sessions'] = $stageModel->getSessions($resolvedCaseId, 'Mediation');
+        $overview['conciliation_sessions'] = $stageModel->getSessions($resolvedCaseId, 'Conciliation');
+        try {
+            $overview['arbitration_sessions'] = $stageModel->getSessions($resolvedCaseId, 'Arbitration');
+        } catch (Throwable) {
+            $overview['arbitration_sessions'] = [];
+        }
+        echo json_encode(
+            ['success' => true, 'data' => $overview],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+    } catch (Throwable $e) {
+        error_log('complaints/view stage_sessions error: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => 'Unable to load hearing session details right now.']);
+    }
+    exit;
+}
+
 if (!$id) {
     http_response_code(422);
     echo json_encode(['success' => false, 'message' => 'A valid complaint ID is required.']);

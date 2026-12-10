@@ -3804,7 +3804,7 @@ async function loadHearingSessions(stageType = 'Mediation') {
     const runPromise = (async () => {
     const data = window.complaintData || {};
     const comp = data.complaint || data;
-    const caseId = data.case_id || comp.case_id || (new URLSearchParams(window.location.search)).get('case_id');
+    const caseId = data.case_id || comp.case_id || data.case_workspace?.case?.case_id || comp.case_workspace?.case?.case_id || (new URLSearchParams(window.location.search)).get('case_id');
     const complaintId = data.complaint_id || comp.complaint_id || (new URLSearchParams(window.location.search)).get('id');
 
     const containerId = stageType === 'Mediation' ? 'mediationSessionsListContainer' : 'conciliationSessionsListContainer';
@@ -3849,28 +3849,60 @@ async function loadHearingSessions(stageType = 'Mediation') {
             _t: String(Date.now())
         });
         if (complaintId) query.set('complaint_id', String(complaintId));
-        const res = await fetch(`../../../backend/api/stages/details.php?${query.toString()}`, {
-            cache: 'no-store',
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' }
-        });
-        if (handleComplaintSessionExpired(res.status)) {
+
+        const fetchStageJson = async (url) => {
+            const res = await fetch(url, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            });
+            if (handleComplaintSessionExpired(res.status)) {
+                return { expired: true, status: res.status };
+            }
+            const rawText = await res.text();
+            let parsed = null;
+            try {
+                parsed = rawText ? JSON.parse(rawText) : null;
+            } catch (_) {
+                console.error('loadHearingSessions invalid JSON:', url, res.status, rawText.slice(0, 300));
+            }
+            return { expired: false, ok: res.ok, status: res.status, json: parsed };
+        };
+
+        let result = await fetchStageJson(`../../../backend/api/stages/details.php?${query.toString()}`);
+        if (result.expired) {
             container.innerHTML = '<div style="padding: 16px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; color: #92400e; font-size: 0.85rem;">Session timed out. Redirecting to sign in...</div>';
             return;
         }
-        const rawText = await res.text();
-        let json = {};
-        try {
-            json = rawText ? JSON.parse(rawText) : {};
-        } catch (parseErr) {
-            console.error('loadHearingSessions invalid JSON:', res.status, rawText.slice(0, 300));
-            throw new Error(`Unable to load hearing session details (HTTP ${res.status}).`);
-        }
-        if (!res.ok || !json.success || !json.data) {
-            throw new Error(json.message || `Unable to load hearing session details (HTTP ${res.status}).`);
+
+        if (!result.ok || !result.json?.success || !result.json?.data) {
+            const fbQuery = new URLSearchParams({
+                stage_sessions: '1',
+                case_id: String(caseId),
+                _t: String(Date.now())
+            });
+            if (complaintId) fbQuery.set('id', String(complaintId));
+            const fbResult = await fetchStageJson(`../../../backend/api/complaints/view.php?${fbQuery.toString()}`);
+            if (fbResult.expired) {
+                container.innerHTML = '<div style="padding: 16px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; color: #92400e; font-size: 0.85rem;">Session timed out. Redirecting to sign in...</div>';
+                return;
+            }
+            if (fbResult.ok && fbResult.json?.success && fbResult.json?.data) {
+                result = fbResult;
+            }
         }
 
-        const stageData = json.data;
+        let stageData = (result.ok && result.json?.success && result.json?.data) ? result.json.data : null;
+        if (!stageData) {
+            const cachedStages = data.case_workspace?.stages || comp.case_workspace?.stages || null;
+            if (cachedStages && (Array.isArray(cachedStages.mediation_sessions) || Array.isArray(cachedStages.conciliation_sessions))) {
+                stageData = cachedStages;
+            }
+        }
+        if (!stageData) {
+            throw new Error(result.json?.message || `Unable to load hearing session details (HTTP ${result.status}).`);
+        }
+
         const sessions = stageType === 'Mediation' ? (stageData.mediation_sessions || []) : (stageData.conciliation_sessions || []);
         if (stageType === 'Mediation') {
             window.embeddedHearingsState.mediation_sessions = sessions;
@@ -4632,7 +4664,7 @@ function openEmbeddedScheduleModal(stageType = 'Mediation', hearingId = null) {
 
     const data = window.complaintData || {};
     const comp = data.complaint || data;
-    const caseId = data.case_id || comp.case_id || (new URLSearchParams(window.location.search)).get('case_id');
+    const caseId = data.case_id || comp.case_id || data.case_workspace?.case?.case_id || comp.case_workspace?.case?.case_id || (new URLSearchParams(window.location.search)).get('case_id');
     const complaintId = data.complaint_id || comp.complaint_id || (new URLSearchParams(window.location.search)).get('id');
 
     const typeInput = document.getElementById('schedHearingType');
@@ -5052,7 +5084,7 @@ async function submitEmbeddedRecordOutcome(e) {
     
     const data = window.complaintData || {};
     const comp = data.complaint || data;
-    const caseId = data.case_id || comp.case_id || (new URLSearchParams(window.location.search)).get('case_id');
+    const caseId = data.case_id || comp.case_id || data.case_workspace?.case?.case_id || comp.case_workspace?.case?.case_id || (new URLSearchParams(window.location.search)).get('case_id');
 
     if (!caseId) {
         if (typeof showToast === 'function') {
@@ -5447,7 +5479,7 @@ async function submitEmbeddedReferPangkat(e) {
 
     const data = window.complaintData || {};
     const comp = data.complaint || data;
-    const caseId = data.case_id || comp.case_id || (new URLSearchParams(window.location.search)).get('case_id');
+    const caseId = data.case_id || comp.case_id || data.case_workspace?.case?.case_id || comp.case_workspace?.case?.case_id || (new URLSearchParams(window.location.search)).get('case_id');
 
     if (!caseId) {
         alert('Case ID is required to execute referral.');
