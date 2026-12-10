@@ -59,19 +59,7 @@ class CaseStage
                    co.other_category_specification, co.secondary_other_category_specification,
                    co.requested_resolution, co.additional_details,
                    co.created_at AS filing_date, co.incident_date, co.incident_time, co.incident_location,
-                   cat.category_name, cat2.category_name AS secondary_category_name,
-                   (
-                       SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name)) SEPARATOR ', ')
-                       FROM complaint_parties cp
-                       INNER JOIN residents r ON r.resident_id = cp.resident_id
-                       WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Complainant'
-                   ) AS complainant_names,
-                   (
-                       SELECT GROUP_CONCAT(TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, r.last_name)) SEPARATOR ', ')
-                       FROM complaint_parties cp
-                       INNER JOIN residents r ON r.resident_id = cp.resident_id
-                       WHERE cp.complaint_id = co.complaint_id AND cp.party_type = 'Respondent'
-                   ) AS respondent_names
+                   cat.category_name, cat2.category_name AS secondary_category_name
             FROM cases c
             INNER JOIN complaints co ON co.complaint_id = c.complaint_id
             LEFT JOIN complaint_categories cat ON cat.category_id = co.category_id
@@ -84,6 +72,35 @@ class CaseStage
         if (!$case) {
             return false;
         }
+
+        // Resolve party names in PHP after row-level decryption so MySQL GROUP_CONCAT
+        // (default 1024-byte cap) never truncates encrypted name:v1: tokens.
+        $complainantNames = [];
+        $respondentNames = [];
+        $partyNamesStmt = $this->conn->prepare("
+            SELECT cp.party_type, r.first_name, r.middle_name, r.last_name
+            FROM complaint_parties cp
+            INNER JOIN residents r ON r.resident_id = cp.resident_id
+            WHERE cp.complaint_id = ? AND cp.party_type IN ('Complainant', 'Respondent')
+            ORDER BY cp.party_id ASC
+        ");
+        $partyNamesStmt->execute([(int) $case['complaint_id']]);
+        foreach ($partyNamesStmt->fetchAll(PDO::FETCH_ASSOC) as $pRow) {
+            $ln = trim((string) ($pRow['last_name'] ?? ''));
+            $full = trim(implode(' ', array_filter([
+                trim((string) ($pRow['first_name'] ?? '')),
+                trim((string) ($pRow['middle_name'] ?? '')),
+                $ln !== '-' ? $ln : '',
+            ])));
+            if ($full === '') continue;
+            if (($pRow['party_type'] ?? '') === 'Complainant') {
+                $complainantNames[] = $full;
+            } elseif (($pRow['party_type'] ?? '') === 'Respondent') {
+                $respondentNames[] = $full;
+            }
+        }
+        $case['complainant_names'] = implode(', ', array_unique($complainantNames));
+        $case['respondent_names'] = implode(', ', array_unique($respondentNames));
 
         $primaryDisplay = (!empty($case['other_category_specification']) && (stripos((string) ($case['category_name'] ?? ''), 'Others') !== false || stripos((string) ($case['category_name'] ?? ''), 'Iba pa') !== false))
             ? 'Others: ' . $case['other_category_specification']

@@ -136,9 +136,12 @@ try {
         'data' => $overview
     ], 200);
 } catch (Throwable $e) {
-    error_log('stages/details error: ' . $e->getMessage());
+    error_log('stages/details error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    // Return HTTP 200 with success=false so Azure Nginx error_page 500 (/50x.html -> 404)
+    // does not mask the JSON diagnostic payload.
     $sendJson([
         'success' => false,
-        'message' => 'Unable to load hearing session details right now.'
-    ], 500);
+        'code' => 'STAGE_DETAILS_ERROR',
+        'message' => 'Unable to load hearing session details: ' . $e->getMessage()
+    ], 200);
 }

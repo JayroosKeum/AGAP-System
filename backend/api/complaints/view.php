@@ -86,9 +86,12 @@ if ($wantsStageSessions) {
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
         );
     } catch (Throwable $e) {
-        error_log('complaints/view stage_sessions error: ' . $e->getMessage());
-        http_response_code(500);
-        echo json_encode(['success' => false, 'message' => 'Unable to load hearing session details right now.']);
+        error_log('complaints/view stage_sessions error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+        echo json_encode([
+            'success' => false,
+            'code' => 'STAGE_DETAILS_ERROR',
+            'message' => 'Unable to load hearing session details: ' . $e->getMessage()
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
     exit;
 }
