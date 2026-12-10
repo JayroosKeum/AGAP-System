@@ -73,12 +73,14 @@ class CaseStage
             return false;
         }
 
-        // Resolve party names in PHP after row-level decryption so MySQL GROUP_CONCAT
-        // (default 1024-byte cap) never truncates encrypted name:v1: tokens.
+        // Resolve party names in PHP after caption decryption so MySQL GROUP_CONCAT
+        // (default 1024-byte cap) never truncates encrypted name:v1: tokens, and an
+        // unreadable token on one party never crashes the entire stage workspace.
         $complainantNames = [];
         $respondentNames = [];
         $partyNamesStmt = $this->conn->prepare("
-            SELECT cp.party_type, r.first_name, r.middle_name, r.last_name
+            SELECT cp.party_type,
+                   TRIM(CONCAT_WS(' ', r.first_name, r.middle_name, NULLIF(r.last_name, '-'))) AS full_name
             FROM complaint_parties cp
             INNER JOIN residents r ON r.resident_id = cp.resident_id
             WHERE cp.complaint_id = ? AND cp.party_type IN ('Complainant', 'Respondent')
@@ -86,12 +88,7 @@ class CaseStage
         ");
         $partyNamesStmt->execute([(int) $case['complaint_id']]);
         foreach ($partyNamesStmt->fetchAll(PDO::FETCH_ASSOC) as $pRow) {
-            $ln = trim((string) ($pRow['last_name'] ?? ''));
-            $full = trim(implode(' ', array_filter([
-                trim((string) ($pRow['first_name'] ?? '')),
-                trim((string) ($pRow['middle_name'] ?? '')),
-                $ln !== '-' ? $ln : '',
-            ])));
+            $full = trim((string) ($pRow['full_name'] ?? ''));
             if ($full === '') continue;
             if (($pRow['party_type'] ?? '') === 'Complainant') {
                 $complainantNames[] = $full;

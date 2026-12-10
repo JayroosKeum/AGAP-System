@@ -203,9 +203,19 @@ final class PiiNameStatement extends PDOStatement
         if ($kind === null || !is_string($value)) return $value;
         if (($kind === 'name' || $kind === 'caption') && str_contains($value, 'name:v1:')) {
             $crypto = new PiiCryptoService();
-            $value = $kind === 'name'
-                ? $crypto->decrypt($value)
-                : preg_replace_callback('/name:v1:[A-Za-z0-9+\/=]+/', static fn ($match) => $crypto->decrypt($match[0]), $value);
+            if ($kind === 'name') {
+                $value = $crypto->decrypt($value);
+            } else {
+                $value = preg_replace_callback('/name:v1:[A-Za-z0-9+\/=]+/', static function (array $match) use ($crypto): string {
+                    try {
+                        return (string) $crypto->decrypt($match[0]);
+                    } catch (Throwable $e) {
+                        error_log('PiiNameStatement caption token decrypt failed: ' . $e->getMessage());
+                        return '';
+                    }
+                }, $value) ?? '';
+                $value = trim((string) (preg_replace('/\s{2,}/', ' ', $value) ?? $value));
+            }
         }
         if (is_string($value) && (str_contains($value, 'enc:v1:') || str_contains($value, 'name:v1:'))) {
             return PiiCryptoService::decryptStringTokens($value);
