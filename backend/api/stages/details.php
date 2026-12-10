@@ -1,6 +1,10 @@
 <?php
 
-session_start();
+@ini_set('display_errors', '0');
+ob_start();
+
+require_once __DIR__ . '/../../services/SecurityBootstrap.php';
+SecurityBootstrap::startSession();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -8,10 +12,29 @@ header('Pragma: no-cache');
 require_once __DIR__ . '/../../models/CaseStage.php';
 require_once __DIR__ . '/../../models/CFA.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+$sendJson = static function (array $payload, int $statusCode = 200): void {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code($statusCode);
+    }
+    $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($encoded === false) {
+        error_log('stages/details json_encode error: ' . json_last_error_msg());
+        if (!headers_sent()) {
+            http_response_code(500);
+        }
+        echo '{"success":false,"message":"Unable to encode hearing session details."}';
+        exit;
+    }
+    echo $encoded;
     exit;
+};
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    $sendJson(['success' => false, 'message' => 'Method not allowed.'], 405);
 }
 
 if (
@@ -21,9 +44,7 @@ if (
         && !in_array(trim((string) ($_SESSION['role_name'] ?? '')), ['Super Administrator', 'Administrator', 'Lupon Clerk', 'Lupon Member', 'Barangay Secretary', 'Secretary'], true)
     )
 ) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'message' => 'Unauthorized.']);
-    exit;
+    $sendJson(['success' => false, 'message' => 'Unauthorized.'], 403);
 }
 
 session_write_close();
@@ -40,26 +61,41 @@ try {
     }
 
     if (!$caseId) {
-        http_response_code(422);
-        echo json_encode(['success' => false, 'message' => 'A valid case_id or complaint_id is required.']);
-        exit;
+        $sendJson(['success' => false, 'message' => 'A valid case_id or complaint_id is required.'], 422);
     }
 
     $stageModel = new CaseStage($db);
     $overview = $stageModel->getStageOverview($caseId);
 
     if (!$overview) {
-        http_response_code(404);
-        echo json_encode(['success' => false, 'message' => 'Case record not found.']);
-        exit;
+        $sendJson(['success' => false, 'message' => 'Case record not found.'], 404);
     }
 
     $overview['mediation_sessions'] = $stageModel->getSessions($caseId, 'Mediation');
     $overview['conciliation_sessions'] = $stageModel->getSessions($caseId, 'Conciliation');
-    $overview['arbitration_sessions'] = $stageModel->getSessions($caseId, 'Arbitration');
-    $overview['mediation_show_cause_hearings'] = $stageModel->getShowCauseHearings($caseId, 'Mediation');
-    $overview['conciliation_show_cause_hearings'] = $stageModel->getShowCauseHearings($caseId, 'Conciliation');
-    $overview['cfa_records'] = (new CFA($db))->getAllByCase($caseId);
+
+    try {
+        $overview['arbitration_sessions'] = $stageModel->getSessions($caseId, 'Arbitration');
+    } catch (Throwable $arbErr) {
+        error_log('stages/details arbitration_sessions warning: ' . $arbErr->getMessage());
+        $overview['arbitration_sessions'] = [];
+    }
+
+    try {
+        $overview['mediation_show_cause_hearings'] = $stageModel->getShowCauseHearings($caseId, 'Mediation');
+        $overview['conciliation_show_cause_hearings'] = $stageModel->getShowCauseHearings($caseId, 'Conciliation');
+    } catch (Throwable $scErr) {
+        error_log('stages/details show_cause_hearings warning: ' . $scErr->getMessage());
+        $overview['mediation_show_cause_hearings'] = [];
+        $overview['conciliation_show_cause_hearings'] = [];
+    }
+
+    try {
+        $overview['cfa_records'] = (new CFA($db))->getAllByCase($caseId);
+    } catch (Throwable $cfaErr) {
+        error_log('stages/details cfa_records warning: ' . $cfaErr->getMessage());
+        $overview['cfa_records'] = [];
+    }
 
     $overview['paanyaya_minutes'] = [];
     $linkedComplaintId = (int) ($overview['case']['complaint_id'] ?? 0);
@@ -79,15 +115,14 @@ try {
         }
     }
 
-    echo json_encode([
+    $sendJson([
         'success' => true,
         'data' => $overview
-    ]);
+    ], 200);
 } catch (Throwable $e) {
     error_log('stages/details error: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode([
+    $sendJson([
         'success' => false,
         'message' => 'Unable to load hearing session details right now.'
-    ]);
+    ], 500);
 }

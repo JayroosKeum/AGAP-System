@@ -1203,6 +1203,7 @@ class CaseStage
      */
     public function getSessions(int $caseId, string $stageType): array
     {
+        require_once __DIR__ . '/Hearing.php';
         $types = match ($stageType) {
             'Mediation' => ['Initial Hearing', 'Mediation'],
             'Conciliation' => ['Conciliation'],
@@ -1435,18 +1436,23 @@ class CaseStage
             ];
 
             // Fetch any linked show-cause hearings spawned from this session
-            $scStmt = $this->conn->prepare("
-                SELECT h.hearing_id, h.hearing_type, h.hearing_date, h.venue, h.status,
-                       sce.evaluation_id, sce.party_type AS evaluated_party, sce.is_justified, sce.action_taken,
-                       sce.justification_category, sce.justification_notes
-                FROM hearings h
-                LEFT JOIN show_cause_evaluations sce ON sce.hearing_id = h.hearing_id
-                WHERE h.case_id = ? AND h.rescheduled_from_id = ?
-                  AND h.hearing_type IN ('Show Cause (Complainant)', 'Show Cause (Respondent)')
-                ORDER BY h.hearing_date ASC
-            ");
-            $scStmt->execute([$caseId, $hId]);
-            $sessions[count($sessions) - 1]['show_cause_hearings'] = $scStmt->fetchAll(PDO::FETCH_ASSOC);
+            try {
+                $scStmt = $this->conn->prepare("
+                    SELECT h.hearing_id, h.hearing_type, h.hearing_date, h.venue, h.status,
+                           sce.evaluation_id, sce.party_type AS evaluated_party, sce.is_justified, sce.action_taken,
+                           sce.justification_category, sce.justification_notes
+                    FROM hearings h
+                    LEFT JOIN show_cause_evaluations sce ON sce.hearing_id = h.hearing_id
+                    WHERE h.case_id = ? AND h.rescheduled_from_id = ?
+                      AND h.hearing_type IN ('Show Cause (Complainant)', 'Show Cause (Respondent)')
+                    ORDER BY h.hearing_date ASC
+                ");
+                $scStmt->execute([$caseId, $hId]);
+                $sessions[count($sessions) - 1]['show_cause_hearings'] = $scStmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Throwable $scErr) {
+                error_log('CaseStage::getSessions show_cause_hearings warning: ' . $scErr->getMessage());
+                $sessions[count($sessions) - 1]['show_cause_hearings'] = [];
+            }
 
             $index++;
         }

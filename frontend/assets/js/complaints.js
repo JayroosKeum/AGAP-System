@@ -3844,14 +3844,30 @@ async function loadHearingSessions(stageType = 'Mediation') {
     }
 
     try {
-        const res = await fetch(`../../../backend/api/stages/details.php?case_id=${encodeURIComponent(caseId)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const query = new URLSearchParams({
+            case_id: String(caseId),
+            _t: String(Date.now())
+        });
+        if (complaintId) query.set('complaint_id', String(complaintId));
+        const res = await fetch(`../../../backend/api/stages/details.php?${query.toString()}`, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+        });
         if (handleComplaintSessionExpired(res.status)) {
             container.innerHTML = '<div style="padding: 16px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; color: #92400e; font-size: 0.85rem;">Session timed out. Redirecting to sign in...</div>';
             return;
         }
-        const json = await res.json().catch(() => ({}));
+        const rawText = await res.text();
+        let json = {};
+        try {
+            json = rawText ? JSON.parse(rawText) : {};
+        } catch (parseErr) {
+            console.error('loadHearingSessions invalid JSON:', res.status, rawText.slice(0, 300));
+            throw new Error(`Unable to load hearing session details (HTTP ${res.status}).`);
+        }
         if (!res.ok || !json.success || !json.data) {
-            throw new Error(json.message || 'Unable to load hearing session details.');
+            throw new Error(json.message || `Unable to load hearing session details (HTTP ${res.status}).`);
         }
 
         const stageData = json.data;
