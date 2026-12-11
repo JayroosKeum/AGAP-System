@@ -42,11 +42,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         ");
         $users = $uStmt ? $uStmt->fetchAll(PDO::FETCH_ASSOC) : [];
 
+        $latestDecisions = [];
+        try {
+            $auditStmt = $db->query("
+                SELECT a.affected_record AS resident_id, a.action, a.after_state, a.audit_date
+                FROM audit_trails a
+                INNER JOIN (
+                    SELECT affected_record, MAX(audit_id) AS max_audit_id
+                    FROM audit_trails
+                    WHERE module_name = 'Residents'
+                      AND affected_record IS NOT NULL
+                      AND action IN (
+                          'Verified Resident Account Residency',
+                          'Rejected / Requested Re-submission for Resident Verification',
+                          'Revoked Resident Account Residency Verification'
+                      )
+                    GROUP BY affected_record
+                ) latest ON latest.max_audit_id = a.audit_id
+            ");
+            if ($auditStmt) {
+                foreach ($auditStmt->fetchAll(PDO::FETCH_ASSOC) as $aRow) {
+                    $rid = (int) ($aRow['resident_id'] ?? 0);
+                    if ($rid > 0) {
+                        $latestDecisions[$rid] = $aRow;
+                    }
+                }
+            }
+        } catch (Throwable $auditErr) {
+            error_log('resident-verification audit lookup warning: ' . $auditErr->getMessage());
+        }
+
         $items = [];
-        $summary = ['total' => 0, 'verified' => 0, 'pending' => 0, 'incomplete' => 0];
+        $summary = ['total' => 0, 'verified' => 0, 'pending' => 0, 'incomplete' => 0, 'rejected' => 0];
 
         foreach ($users as $u) {
             $res = findMatchedResidentForUser($db, $u);
+            $residentId = $res ? (int) $res['resident_id'] : null;
             $email = trim((string) (PiiCryptoService::decryptField($res['email'] ?? null) ?: ($u['email'] ?? '')));
             $contactNo = trim((string) (PiiCryptoService::decryptField($res['contact_no'] ?? null) ?: PiiCryptoService::decryptField($u['contact_no'] ?? null) ?: ''));
             $purok = trim((string) ($res['purok'] ?? ''));
@@ -56,19 +87,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $hasAddress = ($address !== '' || $purok !== '');
             $profileComplete = ($email !== '' && $hasContact && $hasAddress);
 
-            $summary['total']++;
-            if ($verified === 1) {
-                $summary['verified']++;
-            } else {
-                $summary['pending']++;
+            $isRejected = false;
+            $rejectionNotes = '';
+            $rejectedAt = null;
+            if ($verified === 0 && $residentId !== null && isset($latestDecisions[$residentId])) {
+                $decision = $latestDecisions[$residentId];
+                $afterState = json_decode((string) ($decision['after_state'] ?? ''), true);
+                $decisionAction = is_array($afterState) ? strtolower(trim((string) ($afterState['action'] ?? ''))) : '';
+                if ($decisionAction === 'reject' || stripos((string) ($decision['action'] ?? ''), 'Rejected') !== false) {
+                    $isRejected = true;
+                    $rejectionNotes = is_array($afterState) ? trim((string) ($afterState['notes'] ?? '')) : '';
+                    $rejectedAt = !empty($decision['audit_date']) ? (string) $decision['audit_date'] : null;
+                }
             }
-            if (!$profileComplete) {
+
+            $verificationStatus = $verified === 1
+                ? 'verified'
+                : ($isRejected ? 'rejected' : ($profileComplete ? 'pending' : 'incomplete'));
+
+            $summary['total']++;
+            if ($verificationStatus === 'verified') {
+                $summary['verified']++;
+            } elseif ($verificationStatus === 'rejected') {
+                $summary['rejected']++;
+            } elseif ($verificationStatus === 'pending') {
+                $summary['pending']++;
+            } else {
                 $summary['incomplete']++;
             }
 
             $items[] = [
                 'user_id' => (int) $u['user_id'],
-                'resident_id' => $res ? (int) $res['resident_id'] : null,
+                'resident_id' => $residentId,
                 'full_name' => trim(implode(' ', array_filter([
                     $u['first_name'] ?? '',
                     $u['middle_name'] ?? '',
@@ -80,6 +130,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'purok' => $purok,
                 'address' => $address,
                 'residency_verified' => $verified,
+                'verification_status' => $verificationStatus,
+                'is_rejected' => $isRejected,
+                'rejection_notes' => $rejectionNotes,
+                'rejected_at' => $rejectedAt,
                 'has_contact' => $hasContact,
                 'has_address' => $hasAddress,
                 'profile_complete' => $profileComplete,

@@ -429,10 +429,31 @@ function openResidentVerifyModal(userId) {
     document.getElementById('rvModalAddress').value = item.address || '';
     document.getElementById('rvModalNotes').value = '';
     const isVerified = Number(item.residency_verified) === 1;
+    const vStatus = getResidentVerificationStatus(item);
+    const statusLabelMap = {
+        verified: { label: 'Verified Resident', color: '#15803d' },
+        rejected: { label: 'Rejected (Re-submission Requested)', color: '#b91c1c' },
+        pending: { label: 'Pending Review', color: '#4338ca' },
+        incomplete: { label: 'Incomplete Profile', color: '#b45309' },
+    };
+    const statusMeta = statusLabelMap[vStatus] || statusLabelMap.pending;
+    let rejectionBannerHtml = '';
+    if (vStatus === 'rejected') {
+        const formattedDate = formatRejectionTimestamp(item.rejected_at);
+        const noteText = item.rejection_notes
+            ? esc(item.rejection_notes)
+            : 'No specific note recorded.';
+        rejectionBannerHtml = `
+            <div style="margin-top:8px; padding:8px 10px; border:1px solid #fecaca; border-radius:6px; background:#fef2f2; color:#991b1b; font-size:0.82rem; line-height:1.45;">
+                <strong>Last Rejected${formattedDate ? ` (${esc(formattedDate)})` : ''}:</strong> ${noteText}
+            </div>
+        `;
+    }
     document.getElementById('rvModalSummary').innerHTML = `
         <div><strong>${esc(item.full_name || item.username)}</strong> <span style="color:#64748b;">(@${esc(item.username)})</span></div>
         <div>Email: ${esc(item.email || '—')} &bull; Mobile: ${esc(item.contact_no || '—')}</div>
-        <div>Current Status: <strong style="color:${isVerified ? '#15803d' : '#b45309'};">${isVerified ? 'Verified Resident' : 'Unverified'}</strong></div>
+        <div>Current Status: <strong style="color:${statusMeta.color};">${statusMeta.label}</strong></div>
+        ${rejectionBannerHtml}
     `;
     modal.style.display = 'flex';
 }
@@ -762,17 +783,41 @@ async function loadUsers() {
     }
 }
 
+function getResidentVerificationStatus(item) {
+    if (item && typeof item.verification_status === 'string' && item.verification_status) {
+        return item.verification_status;
+    }
+    if (Number(item?.residency_verified) === 1) return 'verified';
+    if (item?.is_rejected) return 'rejected';
+    return item?.profile_complete ? 'pending' : 'incomplete';
+}
+
+function formatRejectionTimestamp(raw) {
+    if (!raw) return '';
+    const d = new Date(String(raw).replace(' ', 'T'));
+    if (Number.isNaN(d.getTime())) return String(raw);
+    return d.toLocaleString('en-PH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
 function renderResidentTable() {
     const tbody = document.getElementById('residentVerificationTbody');
     const q = (document.getElementById('rvSearchInput')?.value || '').trim().toLowerCase();
     if (!tbody) return;
 
     const rows = cachedResidents.filter((item) => {
-        if (currentResidentFilter === 'pending' && Number(item.residency_verified) === 1) return false;
-        if (currentResidentFilter === 'verified' && Number(item.residency_verified) !== 1) return false;
-        if (currentResidentFilter === 'incomplete' && item.profile_complete) return false;
+        const vStatus = getResidentVerificationStatus(item);
+        if (currentResidentFilter === 'pending' && vStatus !== 'pending') return false;
+        if (currentResidentFilter === 'verified' && vStatus !== 'verified') return false;
+        if (currentResidentFilter === 'incomplete' && vStatus !== 'incomplete') return false;
+        if (currentResidentFilter === 'rejected' && vStatus !== 'rejected') return false;
         if (!q) return true;
-        const hay = `${item.full_name} ${item.username} ${item.email} ${item.contact_no} ${item.purok} ${item.address}`.toLowerCase();
+        const hay = `${item.full_name} ${item.username} ${item.email} ${item.contact_no} ${item.purok} ${item.address} ${item.rejection_notes || ''}`.toLowerCase();
         return hay.includes(q);
     });
 
@@ -789,8 +834,7 @@ function renderResidentTable() {
     tbody.innerHTML = rows.map((item) => {
         const uid = Number(item.user_id);
         const fullName = item.full_name || item.username;
-        const isVerified = Number(item.residency_verified) === 1;
-        const canVerify = Boolean(item.profile_complete);
+        const vStatus = getResidentVerificationStatus(item);
         const isLoginActive = (item.status || 'Active') === 'Active';
         const addrParts = [item.purok, item.address].filter(Boolean);
         const addrHtml = addrParts.length > 0
@@ -800,11 +844,17 @@ function renderResidentTable() {
             ? esc(item.contact_no)
             : '<span class="cell-placeholder">Not added yet in profile</span>';
 
-        let statusBadge = '<span class="user-status-badge status-pending">Unverified</span>';
-        if (isVerified) {
+        let statusBadge = '<span class="user-status-badge status-pending" title="Profile complete — ready for BPSO verification review">Pending Review</span>';
+        if (vStatus === 'verified') {
             statusBadge = '<span class="user-status-badge status-active">Verified Resident</span>';
-        } else if (!canVerify) {
-            statusBadge = '<span class="user-status-badge status-disabled" title="Unverified — address/residency details pending BPSO verification">Unverified</span>';
+        } else if (vStatus === 'rejected') {
+            const rejectedWhen = formatRejectionTimestamp(item.rejected_at);
+            const tooltipParts = ['Rejected by BPSO'];
+            if (rejectedWhen) tooltipParts.push(`on ${rejectedWhen}`);
+            if (item.rejection_notes) tooltipParts.push(`— ${item.rejection_notes}`);
+            statusBadge = `<span class="user-status-badge status-rejected" title="${esc(tooltipParts.join(' '))}">Rejected</span>`;
+        } else if (vStatus === 'incomplete') {
+            statusBadge = '<span class="user-status-badge status-incomplete" title="Missing mobile number or Barangay Tumana address in resident profile">Incomplete Profile</span>';
         }
 
         const loginBadge = !isLoginActive
@@ -859,6 +909,7 @@ async function loadResidents() {
         const pendingCount = Number(sum.pending ?? 0);
         const verifiedCount = Number(sum.verified ?? 0);
         const incompleteCount = Number(sum.incomplete ?? 0);
+        const rejectedCount = Number(sum.rejected ?? 0);
 
         const setTxt = (id, val) => {
             const el = document.getElementById(id);
@@ -873,6 +924,8 @@ async function loadResidents() {
         setTxt('rvPendingShare', pctText(pendingCount, total));
         setTxt('rvIncompleteCount', incompleteCount);
         setTxt('rvIncompleteShare', pctText(incompleteCount, total));
+        setTxt('rvRejectedCount', rejectedCount);
+        setTxt('rvRejectedShare', pctText(rejectedCount, total));
 
         const badge = document.getElementById('rvTabPendingBadge');
         if (badge) {

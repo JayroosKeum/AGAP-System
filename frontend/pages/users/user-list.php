@@ -243,7 +243,7 @@ include '../../layouts/header.php';
         <?php endif; ?>
 
         <section id="residentsPanel" class="users-tab-panel" role="tabpanel"<?php echo $initialTab === 'residents' ? '' : ' hidden'; ?>>
-            <div class="kpi-cards-grid">
+            <div class="kpi-cards-grid is-five-cards">
                 <article class="kpi-stat-card is-clickable" data-rv-card-filter="all" role="button" tabindex="0">
                     <div class="kpi-card-top">
                         <span class="kpi-icon-box" aria-hidden="true">
@@ -288,7 +288,7 @@ include '../../layouts/header.php';
                             <circle cx="84" cy="9" r="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
                         </svg>
                     </div>
-                    <div class="kpi-card-label">Pending verification</div>
+                    <div class="kpi-card-label">Pending review</div>
                     <div class="kpi-card-metric-row">
                         <span class="kpi-card-value" id="rvPendingCount">0</span>
                         <span class="kpi-delta-pill is-indigo" id="rvPendingShare">0%</span>
@@ -301,14 +301,31 @@ include '../../layouts/header.php';
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                         </span>
                         <svg class="kpi-sparkline" viewBox="0 0 88 28" fill="none" aria-hidden="true">
-                            <path d="M2 14 C14 7, 25 9, 36 18 C47 26, 58 25, 68 15 C75 9, 80 12, 84 12" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                            <path d="M2 14 C14 7, 25 9, 36 18 C47 26, 58 25, 68 15 C75 9, 80 12, 84 12" stroke="#d97706" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
                             <circle cx="84" cy="12" r="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
                         </svg>
                     </div>
                     <div class="kpi-card-label">Incomplete profile</div>
                     <div class="kpi-card-metric-row">
                         <span class="kpi-card-value" id="rvIncompleteCount">0</span>
-                        <span class="kpi-delta-pill is-rose" id="rvIncompleteShare">0%</span>
+                        <span class="kpi-delta-pill" id="rvIncompleteShare" style="background:#fef3c7; color:#b45309;">0%</span>
+                    </div>
+                </article>
+
+                <article class="kpi-stat-card is-clickable" data-rv-card-filter="rejected" role="button" tabindex="0">
+                    <div class="kpi-card-top">
+                        <span class="kpi-icon-box" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                        </span>
+                        <svg class="kpi-sparkline" viewBox="0 0 88 28" fill="none" aria-hidden="true">
+                            <path d="M2 14 C14 7, 25 9, 36 18 C47 26, 58 25, 68 15 C75 9, 80 12, 84 12" stroke="#e11d48" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                            <circle cx="84" cy="12" r="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+                    <div class="kpi-card-label">Rejected</div>
+                    <div class="kpi-card-metric-row">
+                        <span class="kpi-card-value" id="rvRejectedCount">0</span>
+                        <span class="kpi-delta-pill is-rose" id="rvRejectedShare">0%</span>
                     </div>
                 </article>
             </div>
@@ -327,9 +344,10 @@ include '../../layouts/header.php';
                         </div>
                         <select id="rvFilterSelect" class="users-pill-select" autocomplete="off" aria-label="Filter resident accounts">
                             <option value="all">All statuses</option>
-                            <option value="pending">Pending verification</option>
+                            <option value="pending">Pending review</option>
+                            <option value="incomplete">Incomplete profile</option>
+                            <option value="rejected">Rejected</option>
                             <option value="verified">Verified</option>
-                            <option value="incomplete">Missing mobile / address</option>
                         </select>
                     </div>
                 </div>
